@@ -12,6 +12,7 @@ import {
   calculateBMI,
 } from "../../../utils/calculateBMI";
 import { calculateBSA } from "../../../utils/calculateBSA";
+import { calculateEGFR } from "../../../utils/calculateEGFR";
 import { isVitalCalculatorEnabled, isVitalFieldVisible } from "../../../utils/vitalCalculatorVisibility";
 import { pageSizeMarginPresets } from "../../Config/PrescriptionNew/constants";
 import {
@@ -30,7 +31,7 @@ import {
   translateFollowupText,
 } from "../../../utils/rxDynamicTranslations";
 import { cleanMedicalHistoryLabel } from "../../../utils/cleanMedicalHistory";
-import { formatMedicalHistoryItemLabel } from "../../../components/EMR/MedicalHistory";
+import { formatMedicalHistoryItemLabel } from "../../../components/EMR/MedicalHistory/medicalHistoryFormatters";
 import { normalizeRxFormat } from "../../Config/PrescriptionNew/configForm";
 import { Template1 } from "./templates/Template1";
 import { Template2 } from "./templates/Template2";
@@ -990,9 +991,26 @@ function PrescriptionPreview({
       if (!isVitalVisible("spo2")) return null;
       return `SpO2 : ${vitalSigns[key]}%`;
     }
+    const tempMethodLabels = {
+      oral: "Oral (Mouth)",
+      axillary: "Axillary (Armpit)",
+      tympanic: "Tympanic (Ear)",
+      temporal: "Temporal (Forehead)",
+      rectal: "Rectal",
+    };
+
     if (key === "temperature") {
       if (!isVitalVisible("temperature")) return null;
-      return `Temperature : ${vitalSigns[key]}°F`;
+      const tUnit = vitalSigns?.temperature_unit || "°F";
+      const methodKey = vitalSigns?.temperature_method ? String(vitalSigns.temperature_method).toLowerCase() : "";
+      const methodLabel = tempMethodLabels[methodKey] || vitalSigns?.temperature_method || "";
+      return `Temperature : ${vitalSigns[key]}${tUnit}${methodLabel ? ` (${methodLabel})` : ""}`;
+    }
+    if (key === "temperature_method") {
+      if (!isVitalVisible("temperature_method") && !vitalSigns?.temperature_method) return null;
+      const methodKey = String(vitalSigns[key] || "").toLowerCase();
+      const methodLabel = tempMethodLabels[methodKey] || vitalSigns[key];
+      return `Temperature Method : ${methodLabel}`;
     }
     if (key === "pulse") {
       if (!isVitalVisible("pulse")) return null;
@@ -1049,8 +1067,10 @@ function PrescriptionPreview({
     if (key === "lmp") {
       if (!isLmpVisible()) return null;
       const lmpVal = typeof vitalSigns.lmp === 'object' && vitalSigns.lmp?.value ? vitalSigns.lmp.value : vitalSigns.lmp;
-      const formatted = lmpVal && dayjs(lmpVal).isValid() ? dayjs(lmpVal).format('DD/MM/YYYY') : lmpVal;
-      return `LMP : ${formatted}`;
+      if (!lmpVal || lmpVal === 'Invalid Date') return null;
+      const parsed = dayjs(lmpVal);
+      if (!parsed.isValid() || parsed.isAfter(dayjs().endOf('day'))) return null;
+      return `LMP : ${parsed.format('DD/MM/YYYY')}`;
     }
     if (key === "edo") {
       if (!isCalcVisible("edo")) return null;
@@ -1254,9 +1274,28 @@ function PrescriptionPreview({
         value: `${h} ${vitalSigns?.height_unit || "cm"}`,
       });
     }
+    const tempMethodLabels = {
+      oral: "Oral (Mouth)",
+      axillary: "Axillary (Armpit)",
+      tympanic: "Tympanic (Ear)",
+      temporal: "Temporal (Forehead)",
+      rectal: "Rectal",
+    };
+    const tempMethodKey = vitalSigns?.temperature_method ? String(vitalSigns.temperature_method).toLowerCase() : "";
+    const tempMethodLabel = tempMethodLabels[tempMethodKey] || vitalSigns?.temperature_method || "";
+
     if (isVitalVisible("temperature") && hasVal(vitalSigns?.temperature)) {
       const tUnit = vitalSigns?.temperature_unit || "°F";
-      rows.push({ label: "Temp", value: `${vitalSigns.temperature}${tUnit}` });
+      rows.push({
+        label: "Temp",
+        value: `${vitalSigns.temperature}${tUnit}${tempMethodLabel && !isVitalVisible("temperature_method") ? ` (${tempMethodLabel})` : ""}`,
+      });
+    }
+    if (hasVal(vitalSigns?.temperature_method) && (isVitalVisible("temperature_method") || !hasVal(vitalSigns?.temperature))) {
+      rows.push({
+        label: "Temp Method",
+        value: tempMethodLabel,
+      });
     }
     if (isVitalVisible("blood_group") && vitalSigns?.blood_group) {
       rows.push({
@@ -1308,10 +1347,11 @@ function PrescriptionPreview({
     }
     if (isLmpVisible() && vitalSigns?.lmp) {
       const lmpVal = typeof vitalSigns.lmp === 'object' && vitalSigns.lmp?.value ? vitalSigns.lmp.value : vitalSigns.lmp;
-      if (lmpVal && lmpVal !== 'Invalid Date' && dayjs(lmpVal).isValid()) {
-        rows.push({ label: "LMP", value: dayjs(lmpVal).format('DD/MM/YYYY') });
-      } else if (lmpVal) {
-        rows.push({ label: "LMP", value: String(lmpVal) });
+      if (lmpVal && lmpVal !== 'Invalid Date') {
+        const parsed = dayjs(lmpVal);
+        if (parsed.isValid() && !parsed.isAfter(dayjs().endOf('day'))) {
+          rows.push({ label: "LMP", value: parsed.format('DD/MM/YYYY') });
+        }
       }
     }
     // EDO is strictly controlled as a Calculator
@@ -1351,8 +1391,20 @@ function PrescriptionPreview({
     if (isCalcVisible("meld") && hasVal(vitalSigns?.meld)) {
       rows.push({ label: "MELD", value: String(vitalSigns.meld) });
     }
-    if (isCalcVisible("egfr") && hasVal(vitalSigns?.egfr)) {
-      rows.push({ label: "eGFR", value: `${vitalSigns.egfr} mL/min/1.73m²` });
+    if (isCalcVisible("egfr")) {
+      if (hasVal(vitalSigns?.egfr)) {
+        rows.push({ label: "eGFR", value: `${vitalSigns.egfr} mL/min/1.73m²` });
+      } else if (hasVal(vitalSigns?.creatinine)) {
+        const cVal = parseFloat(vitalSigns.creatinine);
+        const ageVal = parseFloat(patient?.age || vitalSigns?.age);
+        const genderVal = patient?.gender || 'male';
+        if (!isNaN(cVal) && !isNaN(ageVal) && cVal > 0 && ageVal > 0) {
+          const calcVal = calculateEGFR(cVal, ageVal, genderVal);
+          if (calcVal) {
+            rows.push({ label: "eGFR", value: `${calcVal} mL/min/1.73m²` });
+          }
+        }
+      }
     }
     if (isWaistHipEnabled() && vitalSigns?.waist && vitalSigns?.hip && vitalSigns?.waist_hip) {
       rows.push({ label: "Waist-Hip", value: String(vitalSigns.waist_hip) });

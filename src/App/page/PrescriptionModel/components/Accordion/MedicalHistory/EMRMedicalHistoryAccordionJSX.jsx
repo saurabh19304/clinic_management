@@ -1,6 +1,7 @@
 import React, { forwardRef, useState, useCallback } from "react";
 import PropTypes from "prop-types";
-import { MedicalHistorySection, formatMedicalHistoryItemLabel } from "../../../../../components/EMR/MedicalHistory";
+import { MedicalHistorySection } from "../../../../../components/EMR/MedicalHistory";
+import { formatMedicalHistoryItemLabel } from "../../../../../components/EMR/MedicalHistory/medicalHistoryFormatters";
 import { cleanMedicalHistoryLabel } from "../../../../../utils/cleanMedicalHistory";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";

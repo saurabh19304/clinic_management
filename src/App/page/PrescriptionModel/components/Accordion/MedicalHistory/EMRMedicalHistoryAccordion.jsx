@@ -7,7 +7,7 @@ import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import MedicalHistoryLoadingSkeleton from "../../../../../components/LoadingStates/MedicalHistoryLoadingSkeleton";
 import "./EMRMedicalHistoryAccordion.css";
 import { cleanMedicalHistoryLabel } from "../../../../../utils/cleanMedicalHistory";
-import { formatMedicalHistoryItemLabel, getConsistentConfidence } from "../../../../../components/EMR/MedicalHistory";
+import { formatMedicalHistoryItemLabel, getConsistentConfidence } from "../../../../../components/EMR/MedicalHistory/medicalHistoryFormatters";
 
 // Debounce utility
 const useDebounce = (value, delay) => {

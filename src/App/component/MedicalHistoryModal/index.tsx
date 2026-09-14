@@ -28,7 +28,7 @@ import {
 } from "@ant-design/icons";
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { fetchCommonSuggestions, searchMedicalHistory } from "../../components/EMR/MedicalHistory/api";
-import { getConsistentConfidence } from "../../components/EMR/MedicalHistory";
+import { getConsistentConfidence } from "../../components/EMR/MedicalHistory/medicalHistoryFormatters";
 import { addEmrTrainingData } from "../../services/emrTrainingDataService";
 import medicalHistoryService from "../../services/medicalHistoryService";
 import { useDebouncedValue } from "../../components/EMR/shared/useDebounce";

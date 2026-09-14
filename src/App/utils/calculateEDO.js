@@ -48,7 +48,7 @@ export const calculateEDO = (lmp, cycleLength = 28, calculationType = 'delivery'
   // Check if LMP is too old (> 42 weeks ago for pregnancy)
   const daysDiff = today.diff(lmpDate, 'day');
   if (daysDiff > 294) { // 42 weeks
-    return { value: null, error: 'LMP is too old (> 42 weeks)' };
+    return { value: null, warning: 'LMP is > 42 weeks ago', error: null };
   }
 
   let resultDate;

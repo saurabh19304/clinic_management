@@ -25,7 +25,17 @@ import "./MedicalHistorySectionJSX.css";
 import { cleanMedicalHistoryLabel, isCustomItemOrQuestion, isSurgicalOrProcedureItem } from "../../../utils/cleanMedicalHistory";
 
 import { useDebouncedValue } from "../shared/useDebounce";
-// import axios from "axios";
+import {
+  getConsistentConfidence,
+  getCategoryDisplayPrefix,
+  formatMedicalHistoryItemLabel,
+} from "./medicalHistoryFormatters";
+
+export {
+  getConsistentConfidence,
+  getCategoryDisplayPrefix,
+  formatMedicalHistoryItemLabel,
+} from "./medicalHistoryFormatters";
 
 // Maps frontend category ID to backend expected tab name
 
@@ -39,124 +49,6 @@ const mapFrontendToBackendTab = (catId: string): string => {
   };
 
   return map[catId] || catId;
-};
-
-// Canonical confidence registry across medical history items
-// Ensures each item has only one correct and consistent percentage/confidence score across all sections
-const canonicalConfidenceMap = new Map<string, number>();
-
-export const getConsistentConfidence = (label: string, rawConfidence?: any): number | null => {
-  if (!label || typeof label !== "string") return null;
-  const cleanKey = cleanMedicalHistoryLabel(label).toLowerCase().trim();
-  if (!cleanKey) return null;
-
-  if (rawConfidence != null && !isNaN(Number(rawConfidence))) {
-    const val = Number(rawConfidence);
-    const existing = canonicalConfidenceMap.get(cleanKey);
-    if (existing == null || val > existing) {
-      canonicalConfidenceMap.set(cleanKey, val);
-      return val;
-    }
-    return existing;
-  }
-
-  return canonicalConfidenceMap.get(cleanKey) ?? null;
-};
-
-export const getCategoryDisplayPrefix = (catIdOrKey: string): string => {
-  if (!catIdOrKey) return "";
-  const normalized = String(catIdOrKey).toLowerCase().trim().replace(/[\s-]+/g, "_");
-  const prefixMap: Record<string, string> = {
-    medical_problem: "Medical Problem",
-    medical_problems: "Medical Problem",
-    medicalproblems: "Medical Problem",
-    family_history: "Family History",
-    familyhistory: "Family History",
-    surgical_history: "Surgical History",
-    surgicalhistory: "Surgical History",
-    lifestyle: "Lifestyle",
-    life_style: "Lifestyle",
-    risk_factor: "Risk Factor",
-    risk_factors: "Risk Factor",
-    riskfactor: "Risk Factor",
-    riskfactors: "Risk Factor",
-    allergies: "Allergies",
-    allergy: "Allergies",
-    allergic_information: "Allergies",
-    procedure: "Procedure",
-    procedures: "Procedure",
-    other_medical_history: "Other Medical History",
-    other_history: "Other Medical History",
-    other: "Other Medical History",
-    custom_questions: "Custom",
-    custom: "Custom",
-  };
-  return prefixMap[normalized] || "";
-};
-
-export const formatMedicalHistoryItemLabel = (itemLabel: string, categoryIdOrKey?: string): string => {
-  if (!itemLabel || typeof itemLabel !== "string") return "";
-  let trimmed = itemLabel.trim();
-
-  // Strip duplicate category occurrences like:
-  // "Surgical History: Surgical History (Yes)" -> "Surgical History (Yes)"
-  // "Procedure: Procedure (No)" -> "Procedure (No)"
-  // "Procedure: Procedure (Yes)" -> "Procedure (Yes)"
-  trimmed = trimmed.replace(/^surgical\s*history:\s*surgical\s*history\s*(\([^)]+\))/i, "Surgical History $1");
-  trimmed = trimmed.replace(/^procedure:\s*procedure\s*(\([^)]+\))/i, "Procedure $1");
-  trimmed = trimmed.replace(/^([^:]+):\s*\1\s*(\([^)]+\))/i, "$1 $2");
-  trimmed = trimmed.replace(/^([^:]+):\s*\1\s*:\s*(.+)$/i, "$1: $2");
-
-  // If category is custom, return trimmed as-is
-  const catKey = (categoryIdOrKey || "").toLowerCase().trim();
-  if (catKey === "custom" || catKey === "custom_questions") {
-    return trimmed;
-  }
-
-  const knownPrefixes = [
-    "medical problem", "medical problems",
-    "family history",
-    "surgical history",
-    "lifestyle", "life style",
-    "risk factor", "risk factors",
-    "allergies", "allergy", "allergic information",
-    "procedure", "procedures",
-    "other medical history", "other",
-    "custom", "hospitalization"
-  ];
-
-  // If string already contains a colon (like a custom question: "Question: Answer"),
-  // and the part before colon is not a known medical category, it's a custom Q:A item, so return as-is
-  if (trimmed.includes(":")) {
-    const colonPrefix = trimmed.split(":")[0].trim().toLowerCase();
-    if (!knownPrefixes.includes(colonPrefix)) {
-      return trimmed;
-    }
-  }
-
-  const prefix = getCategoryDisplayPrefix(categoryIdOrKey || "");
-  if (!prefix) return trimmed;
-
-  const lowerTrimmed = trimmed.toLowerCase();
-  const lowerPrefix = prefix.toLowerCase();
-
-  // If trimmed already contains the category name at the start (e.g. "Surgical History (Yes)", "Procedure (No)", "Surgical History: ...")
-  if (
-    lowerTrimmed.startsWith(lowerPrefix + ":") ||
-    lowerTrimmed.startsWith(lowerPrefix + "s:") ||
-    lowerTrimmed.startsWith(lowerPrefix + " (") ||
-    lowerTrimmed.startsWith(lowerPrefix + "(") ||
-    lowerTrimmed === lowerPrefix
-  ) {
-    return trimmed;
-  }
-
-  const hasKnownPrefix = knownPrefixes.some(kp => lowerTrimmed.startsWith(kp + ":") || lowerTrimmed.startsWith(kp + " (") || lowerTrimmed.startsWith(kp + "("));
-  if (hasKnownPrefix) {
-    return trimmed;
-  }
-
-  return `${prefix}: ${trimmed}`;
 };
 
 // ── Maps backend category IDs → AddNewQuestionModal keys ─────────────────────

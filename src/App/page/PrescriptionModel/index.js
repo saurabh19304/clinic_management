@@ -78,7 +78,7 @@ import dayjs from "dayjs";
 import { EMRFeedbackLogger } from "../../services/emrFeedbackService";
 import { add, format } from "../../utils/timeProvider";
 import { cleanMedicalHistoryLabel } from "../../utils/cleanMedicalHistory";
-import { formatMedicalHistoryItemLabel } from "../../components/EMR/MedicalHistory";
+import { formatMedicalHistoryItemLabel } from "../../components/EMR/MedicalHistory/medicalHistoryFormatters";
 import { useData } from "../../../context/data-context";
 import PrescriptionPreview from "./PrescriptionPreview/index";
 
@@ -116,6 +116,8 @@ import { calculateQuicki } from "../../utils/calculateQuicki";
 import { calculateChildPugh } from "../../utils/calculateChildPugh";
 import { calculateEDO } from "../../utils/calculateEDO";
 import { calculateWaistHipRatio } from "../../utils/calculateWaistHipRatio";
+import { calculateEGFR } from "../../utils/calculateEGFR";
+import { calculateMeld } from "../../utils/calculateMeld";
 import SectionHeader from "./components/SectionHeader";
 import EMRGroupDropdown from "./components/Accordion/GroupDropdown/EMRGroupDropdown";
 import AIAnimationButton from "../../components/EMR/Summary/components/AIAnimationButton";
@@ -4910,6 +4912,54 @@ function PrescriptionModel() {
       changed = true;
     }
 
+    if (isVitalCalculatorEnabled(calculatorConfigs, 'egfr')) {
+      const creatinine = parseFloat(vitalSign?.creatinine);
+      let age = parseFloat(vitalSign?.age || vitalSign?.patient_age || patient?.age || patient?.patient_age);
+      if ((isNaN(age) || age <= 0) && patient?.dob) {
+        const d = dayjs(patient.dob);
+        if (d.isValid()) {
+          age = dayjs().diff(d, 'year');
+        }
+      }
+      const gender = String(
+        vitalSign?.gender ||
+        vitalSign?.patient_gender ||
+        patient?.gender ||
+        patient?.sex ||
+        'male'
+      ).trim().toLowerCase();
+
+      if (!isNaN(creatinine) && !isNaN(age) && creatinine > 0 && age > 0) {
+        const egfr = calculateEGFR(creatinine, age, gender);
+        if (egfr !== null && egfr !== vitalSign?.egfr) {
+          patch.egfr = egfr;
+          changed = true;
+        }
+      }
+    } else if (vitalSign?.egfr) {
+      patch.egfr = "";
+      changed = true;
+    }
+
+    if (isVitalCalculatorEnabled(calculatorConfigs, 'meld')) {
+      const creatinine = parseFloat(vitalSign?.creatinine);
+      const bilirubin = parseFloat(vitalSign?.bilirubin);
+      const inr = parseFloat(vitalSign?.inr);
+      const sodium = vitalSign?.sodium ? parseFloat(vitalSign.sodium) : null;
+      const albumin = vitalSign?.albumin ? parseFloat(vitalSign.albumin) : null;
+
+      if (!isNaN(creatinine) && !isNaN(bilirubin) && !isNaN(inr) && creatinine > 0 && bilirubin > 0 && inr > 0) {
+        const meld = calculateMeld(creatinine, bilirubin, inr, sodium, albumin);
+        if (meld !== null && meld !== vitalSign?.meld) {
+          patch.meld = meld;
+          changed = true;
+        }
+      }
+    } else if (vitalSign?.meld) {
+      patch.meld = "";
+      changed = true;
+    }
+
     if (changed) {
       setVitalSign(prev => ({ ...prev, ...patch }));
     }
@@ -4925,6 +4975,10 @@ function PrescriptionModel() {
     vitalSign?.inr,
     vitalSign?.ascites_score,
     vitalSign?.encephalopathy_score,
+    vitalSign?.creatinine,
+    vitalSign?.sodium,
+    vitalSign?.age,
+    vitalSign?.patient_age,
     vitalSign?.lmp,
     vitalSign?.menstrual,
     vitalSign?.waist,
@@ -4934,6 +4988,9 @@ function PrescriptionModel() {
     calculatorConfigs,
     vitalSettingRows,
     patient?.weight,
+    patient?.age,
+    patient?.patient_age,
+    patient?.dob,
     patient?.gender,
     patient?.sex
   ]);
@@ -6951,6 +7008,15 @@ function PrescriptionModel() {
             const minT = isC ? 30 : 85;
             const maxT = isC ? 43 : 110;
             if (isNaN(tempNum) || tempNum <= 0 || tempNum < minT || tempNum > maxT) sanitizedVitals.temperature = '';
+          }
+          if (sanitizedVitals.lmp) {
+            const rawLmp = typeof sanitizedVitals.lmp === 'object' && sanitizedVitals.lmp?.value ? sanitizedVitals.lmp.value : sanitizedVitals.lmp;
+            const parsedLmp = dayjs(rawLmp);
+            const today = dayjs().endOf('day');
+            if (!parsedLmp.isValid() || rawLmp === 'Invalid Date' || parsedLmp.isAfter(today)) {
+              sanitizedVitals.lmp = '';
+              sanitizedVitals.edo = '';
+            }
           }
           return {
             ...sanitizedVitals,
@@ -15783,10 +15849,8 @@ function PrescriptionModel() {
 
                             if ((isRowVisible('lmp') || isVitalCalculatorEnabled(calculatorConfigs, 'lmp')) && vitalSign.lmp) {
                               const lmpVal = typeof vitalSign.lmp === 'object' && vitalSign.lmp?.value ? vitalSign.lmp.value : vitalSign.lmp;
-                              if (lmpVal && lmpVal !== 'Invalid Date' && dayjs(lmpVal).isValid()) {
+                              if (lmpVal && lmpVal !== 'Invalid Date' && dayjs(lmpVal).isValid() && !dayjs(lmpVal).isAfter(dayjs().endOf('day'))) {
                                 chips.push({ label: 'LMP', value: dayjs(lmpVal).format('DD/MM/YYYY') });
-                              } else if (lmpVal && lmpVal !== 'Invalid Date') {
-                                chips.push({ label: 'LMP', value: String(lmpVal) });
                               }
                             }
                             if ((isVitalCalculatorEnabled(calculatorConfigs, 'edo') || isRowVisible('edo')) && vitalSign.edo) {
@@ -15814,15 +15878,16 @@ function PrescriptionModel() {
                               chips.push({ label: 'Hip', value: `${vitalSign.hip}${unit}` });
                             }
 
-                            if (isRowVisible('temperature_method') && vitalSign.temperature_method && vitalSign.temperature_method !== "") {
+                            if ((isRowVisible('temperature_method') || vitalSign.temperature_method) && vitalSign.temperature_method && vitalSign.temperature_method !== "") {
                               const methodLabels = {
-                                axillary: "Axillary",
-                                oral: "Oral",
-                                tympanic: "Tympanic",
-                                temporal: "Temporal",
+                                axillary: "Axillary (Armpit)",
+                                oral: "Oral (Mouth)",
+                                tympanic: "Tympanic (Ear)",
+                                temporal: "Temporal (Forehead)",
                                 rectal: "Rectal"
                               };
-                              chips.push({ label: 'Temp Method', value: methodLabels[vitalSign.temperature_method] || vitalSign.temperature_method });
+                              const methodKey = String(vitalSign.temperature_method).toLowerCase();
+                              chips.push({ label: 'Temp Method', value: methodLabels[methodKey] || vitalSign.temperature_method });
                             }
 
                             if (isRowVisible('menstrual') && vitalSign.menstrual !== "" && vitalSign.menstrual != null && vitalSign.menstrual !== 0 && vitalSign.menstrual !== "0") {
