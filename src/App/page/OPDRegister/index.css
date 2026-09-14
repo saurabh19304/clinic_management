@@ -481,7 +481,7 @@
  */
 
 
- 
+
 
 .opd-page {
   width: 100%;
@@ -1041,4 +1041,25 @@
 
 .ant-modal-body::-webkit-scrollbar {
   width: 3px !important;
+}
+
+
+/* Per-service refund input inside the Cancel Services modal — a plain
+   native number input (no Antd wrapper markup at all) styled to look
+   exactly like the static Original & Remaining values next to it. */
+.opd-refund-native-input {
+  box-sizing: content-box;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: normal;
+  vertical-align: baseline;
+  color: #31495d;
+  text-align: center;
+  padding: 0;
+  margin: 0;
 }
