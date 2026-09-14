@@ -1,8 +1,3 @@
-
-
-
-
-
 // import React, { useEffect, useState } from 'react';
 // import {
 //   CalendarFilled,
@@ -199,6 +194,21 @@
 
 //     return false;
 //   });
+
+
+//   const getPaidAmount = (data) => {
+//   return (
+//     parseFloat(
+//       data?.original_paid_amount ??
+//         data?.paid_amount ??
+//         0,
+//     ) || 0
+//   );
+// };
+
+// const isAppointmentPaid = (data) => {
+//   return getPaidAmount(data) > 0;
+// };
 
 //   const fetchDoctors = (params = {}) => {
 //     axios
@@ -832,78 +842,83 @@
 //       });
 //   };
 
+  
+
+    
+
 //   const fetchServices = (appointmentId) => {
-//     axios
-//       .get(
-//         '/apiV1/service-history/',
-//         {
-//           params: {
-//             appointment:
-//               appointmentId,
-//           },
-//         },
-//       )
-//       .then((res) => {
-//         const servicesWithStatus =
-//           (res?.data || []).map(
-//             (service) => ({
-//               ...service,
-//               is_cancelled:
-//                 service?.is_cancelled ||
-//                 false,
-//               revised_amount:
-//                 service?.revised_amount !==
-//                 undefined
-//                   ? parseFloat(
-//                       service.revised_amount,
-//                     )
-//                   : undefined,
-//               remaining_amount:
-//                 service?.remaining_amount !==
-//                 undefined
-//                   ? parseFloat(
-//                       service.remaining_amount,
-//                     )
-//                   : undefined,
-//             }),
-//           );
+//   console.log('Fetching services for appointment:', appointmentId);
 
-//         setServices(
-//           servicesWithStatus,
-//         );
+//   axios
+//     .get('/apiV1/service-history/', {
+//       params: {
+//         appointment: appointmentId,
+//       },
+//     })
+//     .then((res) => {
+//       console.log('SERVICE HISTORY API RESPONSE:', res?.data);
 
-//         const initialAccumulatedAmounts =
-//           {};
+//       const serviceData = Array.isArray(res?.data)
+//         ? res.data
+//         : Array.isArray(res?.data?.results)
+//         ? res.data.results
+//         : Array.isArray(res?.data?.data)
+//         ? res.data.data
+//         : [];
 
-//         servicesWithStatus.forEach(
-//           (service) => {
-//             if (
-//               service.revised_amount !==
-//                 undefined &&
-//               parseFloat(
-//                 service.revised_amount,
-//               ) > 0
-//             ) {
-//               initialAccumulatedAmounts[
-//                 service.id
-//               ] =
-//                 parseFloat(
-//                   service.revised_amount,
-//                 );
-//             }
-//           },
-//         );
+//       console.log('SERVICE DATA:', serviceData);
 
-//         setAccumulatedRefundAmounts(
-//           initialAccumulatedAmounts,
-//         );
-//       })
-//       .catch(() => {
-//         message.error(
-//           'Failed to fetch services!',
-//         );
+//       const servicesWithStatus = serviceData.map((service) => ({
+//         ...service,
+//         is_cancelled: service?.is_cancelled || false,
+
+//         revised_amount:
+//           service?.revised_amount !== undefined &&
+//           service?.revised_amount !== null
+//             ? parseFloat(service.revised_amount)
+//             : undefined,
+
+//         remaining_amount:
+//           service?.remaining_amount !== undefined &&
+//           service?.remaining_amount !== null
+//             ? parseFloat(service.remaining_amount)
+//             : undefined,
+//       }));
+
+//       console.log(
+//         'SERVICES SET IN STATE:',
+//         servicesWithStatus
+//       );
+
+//       setServices(servicesWithStatus);
+
+//       const initialAccumulatedAmounts = {};
+
+//       servicesWithStatus.forEach((service) => {
+//         if (
+//           service.revised_amount !== undefined &&
+//           parseFloat(service.revised_amount) > 0
+//         ) {
+//           initialAccumulatedAmounts[service.id] =
+//             parseFloat(service.revised_amount);
+//         }
 //       });
-//   };
+
+//       setAccumulatedRefundAmounts(
+//         initialAccumulatedAmounts
+//       );
+//     })
+//     .catch((error) => {
+//       console.error(
+//         'SERVICE HISTORY API ERROR:',
+//         error
+//       );
+
+//       message.error('Failed to fetch services!');
+//       setServices([]);
+//     });
+// };
+
 
 //   const handleOpenCancelModal = (
 //     data,
@@ -962,60 +977,36 @@
 //     }
 //   };
 
+  
+
 //   const handleServiceSelection = (
-//     serviceId,
-//     checked,
-//   ) => {
-//     if (checked) {
-//       setSelectedServices(
-//         (prev) => [
-//           ...prev,
-//           serviceId,
-//         ],
-//       );
+//   serviceId,
+//   checked,
+// ) => {
+//   if (checked) {
+//     setSelectedServices((prev) => [
+//       ...prev,
+//       serviceId,
+//     ]);
 
-//       const service =
-//         services.find(
-//           (s) =>
-//             s.id === serviceId,
-//         );
+    
+//     setServiceRefundAmounts((prev) => ({
+//       ...prev,
+//       [serviceId]: 0,
+//     }));
+//   } else {
+//     setSelectedServices((prev) =>
+//       prev.filter(
+//         (id) => id !== serviceId,
+//       ),
+//     );
 
-//       if (service) {
-//         const remainingAmount =
-//           parseFloat(
-//             service.charge,
-//           ) -
-//           (
-//             parseFloat(
-//               service.revised_amount,
-//             ) || 0
-//           );
-
-//         setServiceRefundAmounts(
-//           (prev) => ({
-//             ...prev,
-//             [serviceId]:
-//               remainingAmount,
-//           }),
-//         );
-//       }
-//     } else {
-//       setSelectedServices(
-//         (prev) =>
-//           prev.filter(
-//             (id) =>
-//               id !== serviceId,
-//           ),
-//       );
-
-//       setServiceRefundAmounts(
-//         (prev) => ({
-//           ...prev,
-//           [serviceId]: 0,
-//         }),
-//       );
-//     }
-//   };
+//     setServiceRefundAmounts((prev) => ({
+//       ...prev,
+//       [serviceId]: 0,
+//     }));
+//   }
+// };
 
 //   const handleServiceRefundAmountChange =
 //     (
@@ -1031,26 +1022,35 @@
 //       );
 //     };
 
-//   const calculateTotalRefund = () => {
-//     return selectedServices.reduce(
-//       (
-//         total,
-//         serviceId,
-//       ) => {
-//         return (
-//           total +
-//           (
-//             parseFloat(
-//               serviceRefundAmounts[
-//                 serviceId
-//               ],
-//             ) || 0
-//           )
-//         );
-//       },
-//       0,
-//     );
-//   };
+// const calculateTotalRefund = () => {
+//   return selectedServices.reduce(
+//     (total, serviceId) => {
+//       const service = services.find(
+//         (item) => item.id === serviceId
+//       );
+
+//       if (!service) {
+//         return total;
+//       }
+
+//       const originalAmount =
+//         parseFloat(service.charge) || 0;
+
+//       const accumulatedRefund =
+//         parseFloat(
+//           accumulatedRefundAmounts[serviceId]
+//         ) || 0;
+
+//       const refundableAmount = Math.max(
+//         0,
+//         originalAmount - accumulatedRefund
+//       );
+
+//       return total + refundableAmount;
+//     },
+//     0
+//   );
+// };
 
 //   const handleProceedToRefund = () => {
 //     setCancelStep('refund');
@@ -1696,57 +1696,250 @@
 //       render: (
 //         data,
 //       ) => {
-//         if (
-//           selectedAppointmentType ===
-//           'Completed'
-//         ) {
-//           return (
-//             <Space size={6}>
-//               <Button
-//                 size="small"
-//                 className="opd-cancel-btn"
-//                 onClick={() =>
-//                   handleOpenCancelModal(
-//                     data,
-//                   )
-//                 }
-//               >
-//                 Cancel Appointment
-//               </Button>
 
-//               <Dropdown
-//                 trigger={['click']}
-//                 placement="bottomRight"
-//                 menu={{
-//                   items:
-//                     getInvoiceMenuItems(
-//                       data,
-//                     ),
-//                   onClick: (
-//                     info,
-//                   ) =>
-//                     handleInvoiceMenuClick(
-//                       info,
-//                       data,
-//                     ),
+//         const isPaid =
+//       Number(data?.paid_amount || 0) > 0;
+
+//     console.log("PAYMENT DATA:", {
+//       id: data?.id,
+//       paid_amount: data?.paid_amount,
+//       original_paid_amount:
+//         data?.original_paid_amount,
+//       isPaid,
+//     });
+
+//     if (
+//       selectedAppointmentType ===
+//       'Cancelled'
+//     ) {
+//       return (
+//         <span
+//           style={{
+//             color: '#9aa9b7',
+//             fontSize: '11px',
+//           }}
+//         >
+//           —
+//         </span>
+//       );
+//     }
+
+//     // PAID APPOINTMENT
+//     if (isPaid) {
+//       return (
+//         <Space size={6}>
+//           <Button
+//             size="small"
+//             className="opd-cancel-btn"
+//             onClick={() =>
+//               handleOpenCancelModal(
+//                 data,
+//               )
+//             }
+//           >
+//             Cancel Service
+//           </Button>
+
+//           <Popconfirm
+//             title={
+//               <div
+//                 style={{
+//                   maxWidth: '300px',
 //                 }}
 //               >
-//                 <Button
-//                   size="small"
-//                   className="opd-more-btn"
-//                   icon={
-//                     <MoreOutlined />
+//                 <p>
+//                   Are you sure?
+//                 </p>
+
+//                 <p>
+//                   Your consultation with{' '}
+//                   <b>
+//                     {data?.doctor_name}
+//                   </b>{' '}
+//                   is successfully
+//                   completed.
+//                 </p>
+//               </div>
+//             }
+//             okText="Yes"
+//             cancelText="No"
+//             onConfirm={() =>
+//               handleCloseAppointment(
+//                 data,
+//               )
+//             }
+//           >
+//             <Button
+//               size="small"
+//               className="opd-done-btn"
+//               loading={
+//                 specificAppointmentData?.id ===
+//                   data?.id &&
+//                 specificAppointmentData?.loading
+//               }
+//             >
+//               Done
+//             </Button>
+//           </Popconfirm>
+
+//           <Dropdown
+//             trigger={['click']}
+//             placement="bottomRight"
+//             menu={{
+//               items:
+//                 getInvoiceMenuItems(
+//                   data,
+//                 ),
+//               onClick: (
+//                 info,
+//               ) =>
+//                 handleInvoiceMenuClick(
+//                   info,
+//                   data,
+//                 ),
+//             }}
+//           >
+//             <Button
+//               size="small"
+//               className="opd-more-btn"
+//               icon={
+//                 <MoreOutlined />
+//               }
+//               loading={
+//                 invoiceStates?.loading &&
+//                 invoiceStates?.id ===
+//                   data?.id
+//               }
+//             />
+//           </Dropdown>
+//         </Space>
+//       );
+//     }
+
+
+
+
+//         if (
+//   selectedAppointmentType ===
+//   'Completed'
+// ) {
+//   if (
+//     Number(
+//       data?.paid_amount ||
+//         data?.original_paid_amount ||
+//         0,
+//     ) > 0
+//   ) {
+//     return (
+//       <Space size={6}>
+//         <Button
+//           size="small"
+//           className="opd-cancel-btn"
+//           onClick={() =>
+//             handleOpenCancelModal(
+//               data,
+//             )
+//           }
+//         >
+//           Cancel Service
+//         </Button>
+
+//         <Popconfirm
+//           title={
+//             <div
+//               style={{
+//                 maxWidth:
+//                   '300px',
+//               }}
+//             >
+//               <p>
+//                 Are you sure?
+//               </p>
+
+//               <p>
+//                 Your consultation
+//                 with{' '}
+//                 <b>
+//                   {
+//                     data?.doctor_name
 //                   }
-//                   loading={
-//                     invoiceStates?.loading &&
-//                     invoiceStates?.id ===
-//                       data?.id
-//                   }
-//                 />
-//               </Dropdown>
-//             </Space>
-//           );
-//         }
+//                 </b>{' '}
+//                 is successfully
+//                 completed.
+//               </p>
+//             </div>
+//           }
+//           okText="Yes"
+//           cancelText="No"
+//           onConfirm={() =>
+//             handleCloseAppointment(
+//               data,
+//             )
+//           }
+//         >
+//           <Button
+//             size="small"
+//             className="opd-done-btn"
+//             loading={
+//               specificAppointmentData?.id ===
+//                 data?.id &&
+//               specificAppointmentData?.loading
+//             }
+//           >
+//             Done
+//           </Button>
+//         </Popconfirm>
+
+//         <Dropdown
+//           trigger={['click']}
+//           placement="bottomRight"
+//           menu={{
+//             items:
+//               getInvoiceMenuItems(
+//                 data,
+//               ),
+//             onClick: (
+//               info,
+//             ) =>
+//               handleInvoiceMenuClick(
+//                 info,
+//                 data,
+//               ),
+//           }}
+//         >
+//           <Button
+//             size="small"
+//             className="opd-more-btn"
+//             icon={
+//               <MoreOutlined />
+//             }
+//             loading={
+//               invoiceStates?.loading &&
+//               invoiceStates?.id ===
+//                 data?.id
+//             }
+//           />
+//         </Dropdown>
+//       </Space>
+//     );
+//   }
+
+//   // Completed but unpaid
+//   return (
+//     <Button
+//       size="small"
+//       danger
+//       className="opd-cancel-btn"
+//       onClick={() =>
+//         handleOpenCancelModal(
+//           data,
+//         )
+//       }
+//     >
+//       Cancel Appointment
+//     </Button>
+//   );
+// }
 
 //         if (
 //           selectedAppointmentType ===
@@ -1778,7 +1971,7 @@
 //                   )
 //                 }
 //               >
-//                 Cancel Appointment
+//                 Cancel Service
 //               </Button>
 
 //               <Popconfirm
@@ -2293,10 +2486,7 @@
 //               pagination={{
 //                 showSizeChanger:
 //                   false,
-//   //             total:
-//   // localSearchValue.trim()
-//   //   ? filteredRegisterData.length
-//   //   : totalCount,
+  
 //   total:
 //   localSearchValue.trim() ||
 //   appointmentTypeFilter !== 'all'
@@ -2501,884 +2691,897 @@
 //         </div>
 //       </Modal>
 
-//       <Modal
-//         open={
-//           cancelModal
-//         }
-//         onCancel={
-//           handleCloseCancelModal
-//         }
-//         title={
-//           <div className="d-flex align-items-center">
-//             <ExclamationCircleOutlined className="text-warning me-2" />
+     
 
-//             <span>
-//               Cancel Services
-//             </span>
-//           </div>
-//         }
-//         footer={null}
-//         width={900}
-//         centered
+//       {/* <Modal
+//   open={cancelModal}
+//   onCancel={handleCloseCancelModal}
+//   title={<span>Cancel Services</span>}
+//   footer={null}
+//   width={560}
+//   centered
+// >   */}
+
+//      <Modal
+//   className="opd-cancel-modal"
+//   open={cancelModal}
+//   onCancel={handleCloseCancelModal}
+//   title={
+//     cancelStep === 'refund'
+//       ? 'Refund summary'
+//       : 'Cancel Services'
+//   }
+//   footer={null}
+//   width={600}
+  
+//   centered
+// >
+
+
+//         {cancelStep === 'options' && (
+//   <div
+//     style={{
+//       padding: '4px 0 0',
+//     }}
+//   >
+//     {/* Appointment Details */}
+//     <div
+//       style={{
+//         marginBottom: 22,
+//       }}
+//     >
+//       <h6
+//         style={{
+//           margin: '0 0 12px',
+//           fontSize: 13,
+//           fontWeight: 600,
+//           color: '#25364a',
+//         }}
 //       >
-//         {cancelStep ===
-//           'options' && (
+//         Appointment details
+//       </h6>
+
+//       <div
+//         style={{
+//           background: '#eef8ff',
+//           border: '1px solid #d8eaf7',
+//           borderRadius: 8,
+//           padding: '14px 16px',
+//         }}
+//       >
+//         <Row gutter={[20, 12]}>
+//           <Col span={12}>
+//             <div
+//               style={{
+//                 fontSize: 10,
+//                 color: '#6f8497',
+//                 marginBottom: 3,
+//               }}
+//             >
+//               Patient name
+//             </div>
+
+//             <div
+//               style={{
+//                 fontSize: 12,
+//                 fontWeight: 600,
+//                 color: '#26384a',
+//               }}
+//             >
+//               {selectedAppointment?.patient_name || '-'}
+//             </div>
+//           </Col>
+
+//           <Col span={12}>
+//             <div
+//               style={{
+//                 fontSize: 10,
+//                 color: '#6f8497',
+//                 marginBottom: 3,
+//               }}
+//             >
+//               Appointment date
+//             </div>
+
+//             <div
+//               style={{
+//                 fontSize: 12,
+//                 fontWeight: 600,
+//                 color: '#26384a',
+//               }}
+//             >
+//               {selectedAppointment?.appointment_date
+//                 ? dayjs(
+//                     selectedAppointment.appointment_date,
+//                   ).format('DD MMM YYYY')
+//                 : '-'}
+//             </div>
+//           </Col>
+
+//           <Col span={12}>
+//             <div
+//               style={{
+//                 fontSize: 10,
+//                 color: '#6f8497',
+//                 marginBottom: 3,
+//               }}
+//             >
+//               Doctor
+//             </div>
+
+//             <div
+//               style={{
+//                 fontSize: 12,
+//                 fontWeight: 600,
+//                 color: '#26384a',
+//               }}
+//             >
+//               {selectedAppointment?.doctor_name || '-'}
+//             </div>
+//           </Col>
+
+//           <Col span={12}>
+//             <div
+//               style={{
+//                 fontSize: 10,
+//                 color: '#6f8497',
+//                 marginBottom: 3,
+//               }}
+//             >
+//               Total amount
+//             </div>
+
+//             <div
+//               style={{
+//                 fontSize: 12,
+//                 fontWeight: 600,
+//                 color: '#20b84b',
+//               }}
+//             >
+//               ₹
+//               {selectedAppointment?.original_paid_amount ||
+//                 selectedAppointment?.paid_amount ||
+//                 0}
+//             </div>
+//           </Col>
+//         </Row>
+//       </div>
+//     </div>
+
+//     {/* Select Action */}
+//     <div>
+//       <h6
+//         style={{
+//           margin: '0 0 12px',
+//           fontSize: 13,
+//           fontWeight: 600,
+//           color: '#25364a',
+//         }}
+//       >
+//         Choose what to do
+//       </h6>
+
+//       <Space
+//         direction="vertical"
+//         style={{
+//           width: '100%',
+//         }}
+//         size={8}
+//       >
+//         {/* Refund Only */}
+//         <Button
+//           type="default"
+//           block
+//           onClick={() =>
+//             handleActionSelection('refund_only')
+//           }
+//           style={{
+//             height: 66,
+//             padding: '8px 12px',
+//             border: '1px solid #dbe7f0',
+//             borderRadius: 10,
+//             background: '#ffffff',
+//             textAlign: 'left',
+//             boxShadow: 'none',
+//           }}
+//         >
 //           <div
 //             style={{
-//               padding:
-//                 '20px 0',
+//               display: 'flex',
+//               alignItems: 'center',
+//               width: '100%',
 //             }}
 //           >
 //             <div
 //               style={{
-//                 marginBottom:
-//                   25,
+//                 width: 34,
+//                 height: 34,
+//                 borderRadius: '50%',
+//                 background: '#f0f4f7',
+//                 display: 'flex',
+//                 alignItems: 'center',
+//                 justifyContent: 'center',
+//                 marginRight: 12,
+//                 flexShrink: 0,
 //               }}
 //             >
-//               <div
+//               <DollarOutlined
 //                 style={{
-//                   display:
-//                     'flex',
-//                   alignItems:
-//                     'center',
-//                   marginBottom:
-//                     12,
+//                   fontSize: 15,
+//                   color: '#6f8497',
 //                 }}
-//               >
-//                 <InfoCircleOutlined
-//                   style={{
-//                     color:
-//                       '#2484bd',
-//                     marginRight:
-//                       8,
-//                   }}
-//                 />
-
-//                 <h6
-//                   style={{
-//                     margin: 0,
-//                   }}
-//                 >
-//                   Appointment Details
-//                 </h6>
-//               </div>
-
-//               <Card
-//                 size="small"
-//                 className="opd-modal-card"
-//               >
-//                 <Row
-//                   gutter={[
-//                     20,
-//                     14,
-//                   ]}
-//                 >
-//                   <Col span={12}>
-//                     <div className="text-muted small">
-//                       Patient Name
-//                     </div>
-
-//                     <div className="fw-semibold">
-//                       {
-//                         selectedAppointment?.patient_name
-//                       }
-//                     </div>
-//                   </Col>
-
-//                   <Col span={12}>
-//                     <div className="text-muted small">
-//                       Appointment Date
-//                     </div>
-
-//                     <div className="fw-semibold">
-//                       {selectedAppointment?.appointment_date
-//                         ? dayjs(
-//                             selectedAppointment.appointment_date,
-//                           ).format(
-//                             'DD MMM YYYY',
-//                           )
-//                         : '-'}
-//                     </div>
-//                   </Col>
-
-//                   <Col span={12}>
-//                     <div className="text-muted small">
-//                       Doctor
-//                     </div>
-
-//                     <div className="fw-semibold">
-//                       {
-//                         selectedAppointment?.doctor_name
-//                       }
-//                     </div>
-//                   </Col>
-
-//                   <Col span={12}>
-//                     <div className="text-muted small">
-//                       Total Amount
-//                     </div>
-
-//                     <div className="fw-semibold text-success">
-//                       ₹
-//                       {selectedAppointment?.original_paid_amount ||
-//                         selectedAppointment?.paid_amount ||
-//                         0}
-//                     </div>
-//                   </Col>
-//                 </Row>
-//               </Card>
-//             </div>
-
-//             <div>
-//               <div
-//                 style={{
-//                   display:
-//                     'flex',
-//                   alignItems:
-//                     'center',
-//                   marginBottom:
-//                     12,
-//                 }}
-//               >
-//                 <InfoCircleOutlined
-//                   style={{
-//                     color:
-//                       '#2484bd',
-//                     marginRight:
-//                       8,
-//                   }}
-//                 />
-
-//                 <h6
-//                   style={{
-//                     margin: 0,
-//                   }}
-//                 >
-//                   Select Action
-//                 </h6>
-//               </div>
-
-//               <Space
-//                 direction="vertical"
-//                 style={{
-//                   width:
-//                     '100%',
-//                 }}
-//                 size={14}
-//               >
-//                 <Button
-//                   type="primary"
-//                   block
-//                   size="large"
-//                   onClick={() =>
-//                     handleActionSelection(
-//                       'refund_only',
-//                     )
-//                   }
-//                   style={{
-//                     height: 58,
-//                     background:
-//                       '#1a3a5f',
-//                     borderColor:
-//                       '#1a3a5f',
-//                     borderRadius: 8,
-//                     fontWeight: 600,
-//                   }}
-//                 >
-//                   Only Refund
-//                 </Button>
-
-//                 <Button
-//                   type="primary"
-//                   block
-//                   size="large"
-//                   onClick={() =>
-//                     handleActionSelection(
-//                       'refund_and_cancel',
-//                     )
-//                   }
-//                   style={{
-//                     height: 58,
-//                     background:
-//                       '#1a3a5f',
-//                     borderColor:
-//                       '#1a3a5f',
-//                     borderRadius: 8,
-//                     fontWeight: 600,
-//                   }}
-//                 >
-//                   Refund & Cancel Appointment
-//                 </Button>
-
-//                 <Button
-//                   type="primary"
-//                   block
-//                   size="large"
-//                   onClick={() =>
-//                     handleActionSelection(
-//                       'cancel_only',
-//                     )
-//                   }
-//                   style={{
-//                     height: 58,
-//                     background:
-//                       '#1a3a5f',
-//                     borderColor:
-//                       '#1a3a5f',
-//                     borderRadius: 8,
-//                     fontWeight: 600,
-//                   }}
-//                 >
-//                   Without Refund Cancel Appointment
-//                 </Button>
-//               </Space>
+//               />
 //             </div>
 
 //             <div
 //               style={{
-//                 display:
-//                   'flex',
-//                 justifyContent:
-//                   'flex-end',
-//                 paddingTop:
-//                   15,
-//                 marginTop:
-//                   20,
-//                 borderTop:
-//                   '1px solid #edf1f4',
+//                 flex: 1,
 //               }}
 //             >
-//               <Button
-//                 onClick={
-//                   handleCloseCancelModal
-//                 }
-//                 icon={
-//                   <CloseOutlined />
-//                 }
+//               <div
+//                 style={{
+//                   fontSize: 12,
+//                   fontWeight: 600,
+//                   color: '#142d4c',
+//                   lineHeight: '18px',
+//                 }}
 //               >
-//                 Cancel
-//               </Button>
-//             </div>
-//           </div>
-//         )}
+//                 Refund Only
+//               </div>
 
-//         {cancelStep ===
-//           'select' && (
+//               <div
+//                 style={{
+//                   fontSize: 10,
+//                   color: '#718092',
+//                   lineHeight: '15px',
+//                 }}
+//               >
+//                 Refund selected services and keep the appointment open.
+//               </div>
+//             </div>
+
+//             <ArrowRightOutlined
+//               style={{
+//                 fontSize: 11,
+//                 color: '#6f8497',
+//                 marginLeft: 8,
+//               }}
+//             />
+//           </div>
+//         </Button>
+
+//         {/* Refund and Cancel */}
+//         <Button
+//           type="default"
+//           block
+//           onClick={() =>
+//             handleActionSelection('refund_and_cancel')
+//           }
+//           style={{
+//             height: 66,
+//             padding: '8px 12px',
+//             border: '1px solid #dbe7f0',
+//             borderRadius: 10,
+//             background: '#ffffff',
+//             textAlign: 'left',
+//             boxShadow: 'none',
+//           }}
+//         >
+//           <div
+//             style={{
+//               display: 'flex',
+//               alignItems: 'center',
+//               width: '100%',
+//             }}
+//           >
+//             <div
+//               style={{
+//                 width: 34,
+//                 height: 34,
+//                 borderRadius: '50%',
+//                 background: '#f0f4f7',
+//                 display: 'flex',
+//                 alignItems: 'center',
+//                 justifyContent: 'center',
+//                 marginRight: 12,
+//                 flexShrink: 0,
+//               }}
+//             >
+//               <ExclamationCircleOutlined
+//                 style={{
+//                   fontSize: 15,
+//                   color: '#6f8497',
+//                 }}
+//               />
+//             </div>
+
+//             <div
+//               style={{
+//                 flex: 1,
+//               }}
+//             >
+//               <div
+//                 style={{
+//                   fontSize: 12,
+//                   fontWeight: 600,
+//                   color: '#142d4c',
+//                   lineHeight: '18px',
+//                 }}
+//               >
+//                 Refund and cancel the appointment
+//               </div>
+
+//               <div
+//                 style={{
+//                   fontSize: 10,
+//                   color: '#718092',
+//                   lineHeight: '15px',
+//                 }}
+//               >
+//                 Refund selected services, then cancel the visit.
+//               </div>
+//             </div>
+
+//             <ArrowRightOutlined
+//               style={{
+//                 fontSize: 11,
+//                 color: '#6f8497',
+//                 marginLeft: 8,
+//               }}
+//             />
+//           </div>
+//         </Button>
+
+//         {/* Cancel Without Refund */}
+//         <Button
+//           type="default"
+//           block
+//           onClick={() =>
+//             handleActionSelection('cancel_only')
+//           }
+//           style={{
+//             height: 66,
+//             padding: '8px 12px',
+//             border: '1px solid #dbe7f0',
+//             borderRadius: 10,
+//             background: '#ffffff',
+//             textAlign: 'left',
+//             boxShadow: 'none',
+//           }}
+//         >
+//           <div
+//             style={{
+//               display: 'flex',
+//               alignItems: 'center',
+//               width: '100%',
+//             }}
+//           >
+//             <div
+//               style={{
+//                 width: 34,
+//                 height: 34,
+//                 borderRadius: '50%',
+//                 background: '#f0f4f7',
+//                 display: 'flex',
+//                 alignItems: 'center',
+//                 justifyContent: 'center',
+//                 marginRight: 12,
+//                 flexShrink: 0,
+//               }}
+//             >
+//               <CloseOutlined
+//                 style={{
+//                   fontSize: 15,
+//                   color: '#6f8497',
+//                 }}
+//               />
+//             </div>
+
+//             <div
+//               style={{
+//                 flex: 1,
+//               }}
+//             >
+//               <div
+//                 style={{
+//                   fontSize: 12,
+//                   fontWeight: 600,
+//                   color: '#142d4c',
+//                   lineHeight: '18px',
+//                 }}
+//               >
+//                 Cancel without a refund
+//               </div>
+
+//               <div
+//                 style={{
+//                   fontSize: 10,
+//                   color: '#718092',
+//                   lineHeight: '15px',
+//                 }}
+//               >
+//                 Cancel the appointment as-is, no money moves.
+//               </div>
+//             </div>
+
+//             <ArrowRightOutlined
+//               style={{
+//                 fontSize: 11,
+//                 color: '#6f8497',
+//                 marginLeft: 8,
+//               }}
+//             />
+//           </div>
+//         </Button>
+//       </Space>
+//     </div>
+
+//     {/* Bottom Footer */}
+//     <div
+//       style={{
+//         margin: '22px -24px -24px',
+//         padding: '14px 24px',
+//         background: '#f1f7fb',
+//         borderTop: '1px solid #e2edf4',
+//         display: 'flex',
+//         justifyContent: 'flex-end',
+//       }}
+//     >
+//       <Button
+//         onClick={handleCloseCancelModal}
+//         style={{
+//           height: 36,
+//           minWidth: 76,
+//           borderRadius: 7,
+//           border: '1px solid #1677c8',
+//           color: '#1268ad',
+//           background: '#ffffff',
+//           fontSize: 12,
+//         }}
+//       >
+//         Close
+//       </Button>
+//     </div>
+//   </div>
+// )}
+
+
+
+
+
+
+// {cancelStep === 'select' && (
+//   <div
+//     style={{
+//       padding: '0',
+//     }}
+//   >
+//     {/* Appointment Details */}
+//     <div
+//       style={{
+//         marginBottom: 22,
+//       }}
+//     >
+     
+
+//       <div
+//         style={{
+//           background: '#eef8ff',
+//           border: '1px solid #d7eaf7',
+//           borderRadius: 10,
+//           padding: '14px 16px',
+//         }}
+//       >
+//         <div
+//           style={{
+//             display: 'grid',
+//             gridTemplateColumns: '1fr 1fr',
+//             rowGap: 14,
+//             columnGap: 30,
+//           }}
+//         >
 //           <div>
 //             <div
 //               style={{
-//                 marginBottom:
-//                   20,
+//                 fontSize: 11,
+//                 color: '#668198',
+//                 marginBottom: 4,
 //               }}
 //             >
-//               <div
-//                 style={{
-//                   display:
-//                     'flex',
-//                   alignItems:
-//                     'center',
-//                   marginBottom:
-//                     12,
-//                 }}
-//               >
-//                 <InfoCircleOutlined
-//                   style={{
-//                     color:
-//                       '#2484bd',
-//                     marginRight:
-//                       8,
-//                   }}
-//                 />
-
-//                 <h6
-//                   style={{
-//                     margin: 0,
-//                   }}
-//                 >
-//                   Appointment Details
-//                 </h6>
-//               </div>
-
-//               <Card
-//                 size="small"
-//                 className="opd-modal-card"
-//               >
-//                 <Row
-//                   gutter={[
-//                     20,
-//                     12,
-//                   ]}
-//                 >
-//                   <Col span={12}>
-//                     <div className="text-muted small">
-//                       Patient Name
-//                     </div>
-
-//                     <div className="fw-semibold">
-//                       {
-//                         selectedAppointment?.patient_name
-//                       }
-//                     </div>
-//                   </Col>
-
-//                   <Col span={12}>
-//                     <div className="text-muted small">
-//                       Appointment Date
-//                     </div>
-
-//                     <div className="fw-semibold">
-//                       {selectedAppointment?.appointment_date
-//                         ? dayjs(
-//                             selectedAppointment.appointment_date,
-//                           ).format(
-//                             'DD MMM YYYY',
-//                           )
-//                         : '-'}
-//                     </div>
-//                   </Col>
-
-//                   <Col span={12}>
-//                     <div className="text-muted small">
-//                       Doctor
-//                     </div>
-
-//                     <div className="fw-semibold">
-//                       {
-//                         selectedAppointment?.doctor_name
-//                       }
-//                     </div>
-//                   </Col>
-
-//                   <Col span={12}>
-//                     <div className="text-muted small">
-//                       Total Amount
-//                     </div>
-
-//                     <div className="fw-semibold text-success">
-//                       ₹
-//                       {selectedAppointment?.original_paid_amount ||
-//                         selectedAppointment?.paid_amount ||
-//                         0}
-//                     </div>
-//                   </Col>
-//                 </Row>
-//               </Card>
-//             </div>
-
-//             <div>
-//               <div
-//                 style={{
-//                   display:
-//                     'flex',
-//                   alignItems:
-//                     'center',
-//                   marginBottom:
-//                     10,
-//                 }}
-//               >
-//                 <InfoCircleOutlined
-//                   style={{
-//                     color:
-//                       '#2484bd',
-//                     marginRight:
-//                       8,
-//                   }}
-//                 />
-
-//                 <h6
-//                   style={{
-//                     margin: 0,
-//                   }}
-//                 >
-//                   {selectedAction ===
-//                   'refund_only'
-//                     ? 'Select services for refund:'
-//                     : selectedAction ===
-//                       'refund_and_cancel'
-//                     ? 'Select services to cancel with refund:'
-//                     : 'Select services to cancel without refund:'}
-//                 </h6>
-//               </div>
-
-//               {(
-//                 selectedAction ===
-//                   'refund_only' ||
-//                 selectedAction ===
-//                   'refund_and_cancel'
-//               ) && (
-//                 <div
-//                   style={{
-//                     display:
-//                       'flex',
-//                     padding:
-//                       '0 16px 8px',
-//                     color:
-//                       '#73899b',
-//                     fontSize: 10,
-//                   }}
-//                 >
-//                   <div
-//                     style={{
-//                       flex: 1,
-//                     }}
-//                   >
-//                     Service
-//                   </div>
-
-//                   <div
-//                     style={{
-//                       width: 120,
-//                       textAlign:
-//                         'center',
-//                     }}
-//                   >
-//                     Original
-//                   </div>
-
-//                   <div
-//                     style={{
-//                       width: 120,
-//                       textAlign:
-//                         'center',
-//                     }}
-//                   >
-//                     Refund
-//                   </div>
-
-//                   <div
-//                     style={{
-//                       width: 120,
-//                       textAlign:
-//                         'center',
-//                     }}
-//                   >
-//                     Remaining
-//                   </div>
-//                 </div>
-//               )}
-
-//               {availableServices.length >
-//               0 ? (
-//                 availableServices.map(
-//                   (service) => {
-//                     const hasPartialRefund =
-//                       service.revised_amount !==
-//                         undefined &&
-//                       parseFloat(
-//                         service.revised_amount,
-//                       ) > 0;
-
-//                     const isFullyCancelled =
-//                       service.is_cancelled &&
-//                       (
-//                         !service.remaining_amount ||
-//                         parseFloat(
-//                           service.remaining_amount,
-//                         ) === 0
-//                       );
-
-//                     const isSelected =
-//                       selectedServices.includes(
-//                         service.id,
-//                       );
-
-//                     const accumulatedRefund =
-//                       accumulatedRefundAmounts[
-//                         service.id
-//                       ] || 0;
-
-//                     const remainingAmount =
-//                       parseFloat(
-//                         service.charge,
-//                       ) -
-//                       accumulatedRefund;
-
-//                     const maxRefundAmount =
-//                       remainingAmount;
-
-//                     const canEditRefund =
-//                       !isFullyCancelled &&
-//                       remainingAmount >
-//                         0;
-
-//                     return (
-//                       <div
-//                         key={
-//                           service.id
-//                         }
-//                         className="mb-2"
-//                         style={{
-//                           border:
-//                             isSelected
-//                               ? '1px solid #9fc9e8'
-//                               : '1px solid #e1e9ef',
-//                           background:
-//                             isSelected
-//                               ? '#f3f9fe'
-//                               : '#ffffff',
-//                           borderRadius: 8,
-//                           padding:
-//                             '11px 14px',
-//                           display:
-//                             'flex',
-//                           alignItems:
-//                             'center',
-//                           cursor:
-//                             isFullyCancelled
-//                               ? 'default'
-//                               : 'pointer',
-//                           opacity:
-//                             isFullyCancelled
-//                               ? 0.5
-//                               : 1,
-//                         }}
-//                         onClick={() => {
-//                           if (
-//                             !isFullyCancelled
-//                           ) {
-//                             handleServiceSelection(
-//                               service.id,
-//                               !isSelected,
-//                             );
-//                           }
-//                         }}
-//                       >
-//                         <div
-//                           style={{
-//                             flex: 1,
-//                             display:
-//                               'flex',
-//                             alignItems:
-//                               'center',
-//                           }}
-//                         >
-//                           <Checkbox
-//                             checked={
-//                               isSelected
-//                             }
-//                             disabled={
-//                               isFullyCancelled
-//                             }
-//                             onChange={(
-//                               e,
-//                             ) => {
-//                               e.stopPropagation();
-
-//                               handleServiceSelection(
-//                                 service.id,
-//                                 e.target.checked,
-//                               );
-//                             }}
-//                             style={{
-//                               marginRight:
-//                                 10,
-//                             }}
-//                           />
-
-//                           <div>
-//                             <div
-//                               style={{
-//                                 display:
-//                                   'flex',
-//                                 alignItems:
-//                                   'center',
-//                                 gap: 6,
-//                                 fontSize: 11,
-//                                 fontWeight: 600,
-//                                 color:
-//                                   '#284d6b',
-//                               }}
-//                             >
-//                               {
-//                                 service.service
-//                               }
-
-//                               {hasPartialRefund && (
-//                                 <Tag
-//                                   color="warning"
-//                                   style={{
-//                                     fontSize: 8,
-//                                     margin: 0,
-//                                   }}
-//                                 >
-//                                   Partially Refunded
-//                                 </Tag>
-//                               )}
-
-//                               {isFullyCancelled && (
-//                                 <Tag
-//                                   color="error"
-//                                   style={{
-//                                     fontSize: 8,
-//                                     margin: 0,
-//                                   }}
-//                                 >
-//                                   Cancelled
-//                                 </Tag>
-//                               )}
-//                             </div>
-
-//                             <div
-//                               style={{
-//                                 fontSize: 9,
-//                                 color:
-//                                   '#8999a7',
-//                                 marginTop: 3,
-//                               }}
-//                             >
-//                               {service.description ||
-//                                 'No description available'}
-//                             </div>
-
-//                             {hasPartialRefund && (
-//                               <div
-//                                 style={{
-//                                   fontSize: 9,
-//                                   color:
-//                                     '#e5a03b',
-//                                   marginTop: 3,
-//                                 }}
-//                               >
-//                                 ₹
-//                                 {accumulatedRefund.toFixed(
-//                                   2,
-//                                 )}{' '}
-//                                 already refunded
-//                               </div>
-//                             )}
-//                           </div>
-//                         </div>
-
-//                         {(
-//                           selectedAction ===
-//                             'refund_only' ||
-//                           selectedAction ===
-//                             'refund_and_cancel'
-//                         ) && (
-//                           <div
-//                             style={{
-//                               display:
-//                                 'flex',
-//                               alignItems:
-//                                 'center',
-//                             }}
-//                           >
-//                             <div
-//                               style={{
-//                                 width: 120,
-//                                 textAlign:
-//                                   'center',
-//                                 fontSize: 10,
-//                                 fontWeight: 600,
-//                               }}
-//                             >
-//                               ₹
-//                               {
-//                                 service.charge
-//                               }
-//                             </div>
-
-//                             <div
-//                               style={{
-//                                 width: 120,
-//                                 textAlign:
-//                                   'center',
-//                               }}
-//                             >
-//                               {canEditRefund ? (
-//                                 <InputNumber
-//                                   value={
-//                                     serviceRefundAmounts[
-//                                       service.id
-//                                     ] || 0
-//                                   }
-//                                   onChange={(
-//                                     value,
-//                                   ) =>
-//                                     handleServiceRefundAmountChange(
-//                                       service.id,
-//                                       value,
-//                                     )
-//                                   }
-//                                   onClick={(
-//                                     e,
-//                                   ) =>
-//                                     e.stopPropagation()
-//                                   }
-//                                   min={0}
-//                                   max={
-//                                     maxRefundAmount
-//                                   }
-//                                   precision={2}
-//                                   disabled={
-//                                     !isSelected
-//                                   }
-//                                   style={{
-//                                     width: 100,
-//                                   }}
-//                                   size="small"
-//                                   formatter={(
-//                                     value,
-//                                   ) =>
-//                                     `₹${value}`.replace(
-//                                       /\B(?=(\d{3})+(?!\d))/g,
-//                                       ',',
-//                                     )
-//                                   }
-//                                   parser={(
-//                                     value,
-//                                   ) =>
-//                                     value.replace(
-//                                       /₹\s?|(,*)/g,
-//                                       '',
-//                                     )
-//                                   }
-//                                 />
-//                               ) : (
-//                                 <Text
-//                                   strong
-//                                   type="danger"
-//                                 >
-//                                   ₹
-//                                   {
-//                                     accumulatedRefund
-//                                   }
-//                                 </Text>
-//                               )}
-//                             </div>
-
-//                             <div
-//                               style={{
-//                                 width: 120,
-//                                 textAlign:
-//                                   'center',
-//                                 color:
-//                                   '#1aa45c',
-//                                 fontSize: 10,
-//                                 fontWeight: 600,
-//                               }}
-//                             >
-//                               ₹
-//                               {Math.max(
-//                                 0,
-//                                 remainingAmount -
-//                                   (
-//                                     parseFloat(
-//                                       serviceRefundAmounts[
-//                                         service.id
-//                                       ],
-//                                     ) || 0
-//                                   ),
-//                               ).toFixed(
-//                                 2,
-//                               )}
-//                             </div>
-//                           </div>
-//                         )}
-
-//                         {selectedAction ===
-//                           'cancel_only' && (
-//                           <div
-//                             style={{
-//                               width: 120,
-//                               textAlign:
-//                                 'center',
-//                               fontSize: 10,
-//                               fontWeight: 600,
-//                             }}
-//                           >
-//                             ₹
-//                             {
-//                               service.charge
-//                             }
-//                           </div>
-//                         )}
-//                       </div>
-//                     );
-//                   },
-//                 )
-//               ) : (
-//                 <div
-//                   style={{
-//                     textAlign:
-//                       'center',
-//                     padding: 30,
-//                     border:
-//                       '1px dashed #d8e3eb',
-//                     borderRadius: 8,
-//                   }}
-//                 >
-//                   <InfoCircleOutlined
-//                     style={{
-//                       fontSize: 22,
-//                       color:
-//                         '#93a5b4',
-//                       marginBottom:
-//                         7,
-//                     }}
-//                   />
-
-//                   <div
-//                     style={{
-//                       color:
-//                         '#7e919f',
-//                       fontSize: 11,
-//                     }}
-//                   >
-//                     No services available
-//                   </div>
-//                 </div>
-//               )}
+//               Patient name
 //             </div>
 
 //             <div
 //               style={{
-//                 display:
-//                   'flex',
-//                 justifyContent:
-//                   'space-between',
-//                 paddingTop:
-//                   15,
-//                 marginTop:
-//                   15,
-//                 borderTop:
-//                   '1px solid #edf1f4',
+//                 fontSize: 13,
+//                 fontWeight: 600,
+//                 color: '#29445c',
 //               }}
 //             >
-//               <Button
-//                 onClick={() =>
-//                   setCancelStep(
-//                     'options',
-//                   )
-//                 }
-//                 icon={
-//                   <ArrowLeftOutlined />
-//                 }
-//               >
-//                 Back
-//               </Button>
-
-//               <Button
-//                 type="primary"
-//                 onClick={
-//                   handleProceedToRefund
-//                 }
-//                 disabled={
-//                   selectedServices.length ===
-//                   0
-//                 }
-//                 icon={
-//                   <ArrowRightOutlined />
-//                 }
-//               >
-//                 {selectedAction ===
-//                 'cancel_only'
-//                   ? 'Proceed to Cancel'
-//                   : `Proceed to Refund (₹${calculateTotalRefund()})`}
-//               </Button>
+//               {selectedAppointment?.patient_name || '-'}
 //             </div>
 //           </div>
-//         )}
+
+//           <div>
+//             <div
+//               style={{
+//                 fontSize: 11,
+//                 color: '#668198',
+//                 marginBottom: 4,
+//               }}
+//             >
+//               Appointment date
+//             </div>
+
+//             <div
+//               style={{
+//                 fontSize: 13,
+//                 fontWeight: 600,
+//                 color: '#29445c',
+//               }}
+//             >
+//               {selectedAppointment?.appointment_date
+//                 ? dayjs(
+//                     selectedAppointment.appointment_date,
+//                   ).format('DD MMM YYYY')
+//                 : '-'}
+//             </div>
+//           </div>
+
+//           <div>
+//             <div
+//               style={{
+//                 fontSize: 11,
+//                 color: '#668198',
+//                 marginBottom: 4,
+//               }}
+//             >
+//               Doctor
+//             </div>
+
+//             <div
+//               style={{
+//                 fontSize: 13,
+//                 fontWeight: 600,
+//                 color: '#29445c',
+//               }}
+//             >
+//               {selectedAppointment?.doctor_name || '-'}
+//             </div>
+//           </div>
+
+//           <div>
+//             <div
+//               style={{
+//                 fontSize: 11,
+//                 color: '#668198',
+//                 marginBottom: 4,
+//               }}
+//             >
+//               Total amount
+//             </div>
+
+//             <div
+//               style={{
+//                 fontSize: 13,
+//                 fontWeight: 700,
+//                 color: '#1db954',
+//               }}
+//             >
+//               ₹
+//               {selectedAppointment?.original_paid_amount ||
+//                 selectedAppointment?.paid_amount ||
+//                 0}
+//             </div>
+//           </div>
+//         </div>
+//       </div>
+//     </div>
+
+//     {/* Services */}
+//     <div>
+//       <div
+//         style={{
+//           fontSize: 13,
+//           fontWeight: 600,
+//           color: '#283b4d',
+//           marginBottom: 12,
+//         }}
+//       >
+//         Services for this visit
+//       </div>
+
+//       {/* Table Header */}
+//       <div
+//         style={{
+//           display: 'flex',
+//           alignItems: 'center',
+//           padding: '0 14px 8px',
+//           color: '#718496',
+//           fontSize: 10,
+//           fontWeight: 600,
+//         }}
+//       >
+//         <div
+//           style={{
+//             flex: 1,
+//           }}
+//         >
+//           Service
+//         </div>
+
+//         <div
+//           style={{
+//             width: 72,
+//             textAlign: 'center',
+//           }}
+//         >
+//           Original
+//         </div>
+
+//         <div
+//           style={{
+//             width: 72,
+//             textAlign: 'center',
+//           }}
+//         >
+//           Refund
+//         </div>
+
+//         <div
+//           style={{
+//             width: 72,
+//             textAlign: 'center',
+//           }}
+//         >
+//           Remaining
+//         </div>
+//       </div>
+
+//       {availableServices.length > 0 ? (
+//         availableServices.map((service) => {
+//           const accumulatedRefund =
+//             accumulatedRefundAmounts[
+//               service.id
+//             ] || 0;
+
+//           const serviceCharge =
+//             parseFloat(service.charge) || 0;
+
+//           const remainingAmount = Math.max(
+//             0,
+//             serviceCharge - accumulatedRefund,
+//           );
+
+//           const isSelected =
+//             selectedServices.includes(service.id);
+
+//           const isFullyCancelled =
+//             service.is_cancelled &&
+//             (!service.remaining_amount ||
+//               parseFloat(
+//                 service.remaining_amount,
+//               ) === 0);
+
+//           const refundAmount =
+//             isSelected
+//               ? parseFloat(
+//                   serviceRefundAmounts[
+//                     service.id
+//                   ],
+//                 ) || 0
+//               : 0;
+
+//           const remainingAfterRefund =
+//             Math.max(
+//               0,
+//               remainingAmount - refundAmount,
+//             );
+
+//           return (
+//             <div
+//               key={service.id}
+//               onClick={() => {
+//                 if (!isFullyCancelled) {
+//                   handleServiceSelection(
+//                     service.id,
+//                     !isSelected,
+//                   );
+//                 }
+//               }}
+//               style={{
+//                 display: 'flex',
+//                 alignItems: 'center',
+//                 minHeight: 70,
+//                 padding: '10px 14px',
+//                 marginBottom: 8,
+//                 border: isSelected
+//                   ? '1px solid #9fc9e8'
+//                   : '1px solid #dfe9f1',
+//                 borderRadius: 10,
+//                 background: isSelected
+//                   ? '#f3f9fe'
+//                   : '#ffffff',
+//                 cursor: isFullyCancelled
+//                   ? 'default'
+//                   : 'pointer',
+//                 opacity: isFullyCancelled
+//                   ? 0.5
+//                   : 1,
+//                 transition:
+//                   'all 0.2s ease',
+//               }}
+//             >
+//               {/* Service Name */}
+//               <div
+//                 style={{
+//                   flex: 1,
+//                   display: 'flex',
+//                   alignItems: 'center',
+//                   minWidth: 0,
+//                 }}
+//               >
+//                 {/* Radio Circle */}
+//                 <div
+//                   style={{
+//                     width: 16,
+//                     height: 16,
+//                     borderRadius: '50%',
+//                     border: isSelected
+//                       ? '5px solid #1769aa'
+//                       : '1.5px solid #7e8f9e',
+//                     marginRight: 12,
+//                     flexShrink: 0,
+//                     boxSizing: 'border-box',
+//                     background: '#fff',
+//                   }}
+//                 />
+
+//                 <div
+//                   style={{
+//                     minWidth: 0,
+//                   }}
+//                 >
+                  
+//                   <div className="cancel-service-name">
+//   {service.service}
+// </div>
+
+// <div className="cancel-service-description">
+//   {service.description || 'No description available'}
+// </div>
+//                 </div>
+//               </div>
+
+//               {/* Original */}
+//               <div
+//                 style={{
+//                   width: 72,
+//                   textAlign: 'center',
+//                   fontSize: 11,
+//                   fontWeight: 600,
+//                   color: '#31495d',
+//                   flexShrink: 0,
+//                 }}
+//               >
+//                 ₹
+//                 {serviceCharge.toFixed(0)}
+//               </div>
+
+//               {/* Refund */}
+//               <div
+//                 style={{
+//                   width: 72,
+//                   textAlign: 'center',
+//                   fontSize: 11,
+//                   fontWeight: 600,
+//                   color: '#31495d',
+//                   flexShrink: 0,
+//                 }}
+//               >
+//                 ₹
+//                 {refundAmount.toFixed(0)}
+//               </div>
+
+//               {/* Remaining */}
+//               <div
+//                 style={{
+//                   width: 72,
+//                   textAlign: 'center',
+//                   fontSize: 11,
+//                   fontWeight: 700,
+//                   color: '#1db954',
+//                   flexShrink: 0,
+//                 }}
+//               >
+//                 ₹
+//                 {remainingAfterRefund.toFixed(0)}
+//               </div>
+//             </div>
+//           );
+//         })
+//       ) : (
+//         <div
+//           style={{
+//             textAlign: 'center',
+//             padding: 30,
+//             border: '1px dashed #d8e3eb',
+//             borderRadius: 8,
+//           }}
+//         >
+//           <InfoCircleOutlined
+//             style={{
+//               fontSize: 22,
+//               color: '#93a5b4',
+//               marginBottom: 7,
+//             }}
+//           />
+
+//           <div
+//             style={{
+//               color: '#7e919f',
+//               fontSize: 11,
+//             }}
+//           >
+//             No services available
+//           </div>
+//         </div>
+//       )}
+//     </div>
+
+//     {/* Footer */}
+//     <div
+//       style={{
+//         display: 'flex',
+//         justifyContent: 'space-between',
+//         alignItems: 'center',
+//         marginTop: 18,
+//         marginLeft: -24,
+//         marginRight: -24,
+//         marginBottom: -24,
+//         padding: '14px 24px',
+//         background: '#eef5fa',
+//         borderTop: '1px solid #dfe8ef',
+//       }}
+//     >
+//       <Button
+//         onClick={() =>
+//           setCancelStep('options')
+//         }
+//         style={{
+//           height: 34,
+//           minWidth: 76,
+//           borderRadius: 6,
+//           borderColor: '#1769aa',
+//           color: '#1769aa',
+//           fontSize: 11,
+//           fontWeight: 600,
+//         }}
+//       >
+//         Back
+//       </Button>
+
+//       <Button
+//         type="primary"
+//         onClick={handleProceedToRefund}
+//         disabled={
+//           selectedServices.length === 0
+//         }
+//         style={{
+//           height: 34,
+//           minWidth: 140,
+//           borderRadius: 6,
+//           fontSize: 11,
+//           fontWeight: 600,
+//         }}
+//       >
+//         Continue (₹
+//         {calculateTotalRefund().toFixed(0)})
+//       </Button>
+//     </div>
+//   </div>
+// )}
+
 
 //         {cancelStep ===
 //           'refund' && (
@@ -3389,7 +3592,7 @@
 //                   20,
 //               }}
 //             >
-//               <div
+//               {/* <div
 //                 style={{
 //                   display:
 //                     'flex',
@@ -3397,18 +3600,18 @@
 //                     'center',
 //                   marginBottom:
 //                     12,
-//                 }}
-//               >
-//                 <InfoCircleOutlined
+//                 }} */}
+//               {/* > */}
+//                 {/* <InfoCircleOutlined
 //                   style={{
 //                     color:
 //                       '#2484bd',
 //                     marginRight:
 //                       8,
 //                   }}
-//                 />
+//                 /> */}
 
-//                 <h6
+//                 {/* <h6
 //                   style={{
 //                     margin: 0,
 //                   }}
@@ -3421,7 +3624,7 @@
 //                     ? 'Refund & Cancel Summary'
 //                     : 'Cancel Summary'}
 //                 </h6>
-//               </div>
+//               </div> */}
 
 //               <Card
 //                 size="small"
@@ -3500,225 +3703,191 @@
 //               </h6>
 
 //               <List
-//                 size="small"
-//                 bordered
-//                 style={{
-//                   borderRadius:
-//                     8,
-//                 }}
-//                 dataSource={
-//                   services.filter(
-//                     (service) =>
-//                       selectedServices.includes(
-//                         service.id,
-//                       ),
-//                   )
-//                 }
-//                 renderItem={(
-//                   service,
-//                 ) => {
-//                   const accumulatedRefund =
-//                     accumulatedRefundAmounts[
-//                       service.id
-//                     ] || 0;
+//   size="small"
+//   dataSource={services.filter(
+//     (service) =>
+//       selectedServices.includes(service.id),
+//   )}
+//   renderItem={(service) => {
+//     const accumulatedRefund =
+//       accumulatedRefundAmounts[
+//         service.id
+//       ] || 0;
 
-//                   return (
-//                     <List.Item>
-//                       <div
-//                         style={{
-//                           width:
-//                             '100%',
-//                         }}
-//                       >
-//                         <div
-//                           style={{
-//                             display:
-//                               'flex',
-//                             alignItems:
-//                               'center',
-//                             gap: 8,
-//                             fontWeight:
-//                               600,
-//                             fontSize: 11,
-//                             color:
-//                               '#284d6b',
-//                             marginBottom:
-//                               9,
-//                           }}
-//                         >
-//                           {
-//                             service.service
-//                           }
+//     const newRefund =
+//       parseFloat(
+//         serviceRefundAmounts[
+//           service.id
+//         ],
+//       ) || 0;
 
-//                           {accumulatedRefund >
-//                             0 && (
-//                             <Tag
-//                               color="warning"
-//                               style={{
-//                                 margin: 0,
-//                                 fontSize: 8,
-//                               }}
-//                             >
-//                               Partially Refunded
-//                             </Tag>
-//                           )}
-//                         </div>
+//     const originalAmount =
+//       parseFloat(
+//         service.charge || 0,
+//       );
 
-//                         {(
-//                           selectedAction ===
-//                             'refund_only' ||
-//                           selectedAction ===
-//                             'refund_and_cancel'
-//                         ) && (
-//                           <Row
-//                             gutter={[
-//                               8,
-//                               8,
-//                             ]}
-//                           >
-//                             <Col span={6}>
-//                               <Card
-//                                 size="small"
-//                                 style={{
-//                                   textAlign:
-//                                     'center',
-//                                 }}
-//                                 bodyStyle={{
-//                                   padding: 8,
-//                                 }}
-//                               >
-//                                 <div className="text-muted small">
-//                                   Original
-//                                 </div>
+//     const remainingAmount =
+//       Math.max(
+//         0,
+//         originalAmount -
+//           accumulatedRefund -
+//           newRefund,
+//       );
 
-//                                 <div className="fw-bold">
-//                                   ₹
-//                                   {
-//                                     service.charge
-//                                   }
-//                                 </div>
-//                               </Card>
-//                             </Col>
+//     return (
+//       <List.Item
+//         style={{
+//           padding: '10px 12px',
+//           marginBottom: 8,
+//           border: '1px solid #a9c8ff',
+//           borderRadius: 14,
+//           background: '#edf5ff',
+//         }}
+//       >
+//         <div
+//           style={{
+//             width: '100%',
+//             display: 'flex',
+//             alignItems: 'center',
+//             gap: 12,
+//           }}
+//         >
 
-//                             <Col span={6}>
-//                               <Card
-//                                 size="small"
-//                                 style={{
-//                                   textAlign:
-//                                     'center',
-//                                 }}
-//                                 bodyStyle={{
-//                                   padding: 8,
-//                                 }}
-//                               >
-//                                 <div className="text-muted small">
-//                                   Refunded
-//                                 </div>
+//           {/* CHECK ICON */}
+//           <CheckCircleOutlined
+//             style={{
+//               color: '#1677ff',
+//               fontSize: 16,
+//               flexShrink: 0,
+//             }}
+//           />
 
-//                                 <div className="fw-bold text-danger">
-//                                   ₹
-//                                   {
-//                                     accumulatedRefund
-//                                   }
-//                                 </div>
-//                               </Card>
-//                             </Col>
+//           {/* SERVICE NAME + DESCRIPTION */}
+//           <div
+//             style={{
+//               flex: 1,
+//               minWidth: 0,
+//             }}
+//           >
+//             <div
+//               style={{
+//                 fontSize: 16,
+//                 fontWeight: 600,
+//                 color: '#102a56',
+//                 lineHeight: '20px',
+//               }}
+//             >
+//               {service.service}
+//             </div>
 
-//                             <Col span={6}>
-//                               <Card
-//                                 size="small"
-//                                 style={{
-//                                   textAlign:
-//                                     'center',
-//                                 }}
-//                                 bodyStyle={{
-//                                   padding: 8,
-//                                 }}
-//                               >
-//                                 <div className="text-muted small">
-//                                   New Refund
-//                                 </div>
+//             <div
+//               style={{
+//                 fontSize: 14,
+//                 color: '#6b7280',
+//                 lineHeight: '18px',
+//                 marginTop: 2,
+//               }}
+//             >
+//               {service.description ||
+//                 'No description available'}
+//             </div>
+//           </div>
 
-//                                 <div className="fw-bold text-primary">
-//                                   ₹
-//                                   {
-//                                     serviceRefundAmounts[
-//                                       service.id
-//                                     ] || 0
-//                                   }
-//                                 </div>
-//                               </Card>
-//                             </Col>
+//           {/* ORIGINAL */}
+//           <div
+//             style={{
+//               width: 80,
+//               textAlign: 'center',
+//               flexShrink: 0,
+//             }}
+//           >
+//             <div
+//               style={{
+//                 fontSize: 14,
+//                 color: '#60788e',
+//                 lineHeight: '18px',
+//               }}
+//             >
+//               Original
+//             </div>
 
-//                             <Col span={6}>
-//                               <Card
-//                                 size="small"
-//                                 style={{
-//                                   textAlign:
-//                                     'center',
-//                                 }}
-//                                 bodyStyle={{
-//                                   padding: 8,
-//                                 }}
-//                               >
-//                                 <div className="text-muted small">
-//                                   Remaining
-//                                 </div>
+//             <div
+//               style={{
+//                 fontSize: 16,
+//                 fontWeight: 600,
+//                 color: '#304b62',
+//                 marginTop: 2,
+//               }}
+//             >
+//               ₹{originalAmount}
+//             </div>
+//           </div>
 
-//                                 <div className="fw-bold text-success">
-//                                   ₹
-//                                   {(
-//                                     parseFloat(
-//                                       service.charge ||
-//                                         0,
-//                                     ) -
-//                                     accumulatedRefund -
-//                                     (
-//                                       parseFloat(
-//                                         serviceRefundAmounts[
-//                                           service.id
-//                                         ],
-//                                       ) || 0
-//                                     )
-//                                   ).toFixed(
-//                                     2,
-//                                   )}
-//                                 </div>
-//                               </Card>
-//                             </Col>
-//                           </Row>
-//                         )}
+//           {/* REFUND */}
+//           <div
+//             style={{
+//               width: 70,
+//               textAlign: 'center',
+//               flexShrink: 0,
+//             }}
+//           >
+//             <div
+//               style={{
+//                 fontSize: 14,
+//                 color: '#60788e',
+//                 lineHeight: '18px',
+//               }}
+//             >
+//               Refund
+//             </div>
 
-//                         {selectedAction ===
-//                           'cancel_only' && (
-//                           <Card
-//                             size="small"
-//                             style={{
-//                               width: 180,
-//                               textAlign:
-//                                 'center',
-//                             }}
-//                             bodyStyle={{
-//                               padding: 8,
-//                             }}
-//                           >
-//                             <div className="text-muted small">
-//                               Original Amount
-//                             </div>
+//             <div
+//               style={{
+//                 fontSize: 16,
+//                 fontWeight: 600,
+//                 color: '#304b62',
+//                 marginTop: 2,
+//               }}
+//             >
+//               ₹{newRefund}
+//             </div>
+//           </div>
 
-//                             <div className="fw-bold">
-//                               ₹
-//                               {
-//                                 service.charge
-//                               }
-//                             </div>
-//                           </Card>
-//                         )}
-//                       </div>
-//                     </List.Item>
-//                   );
-//                 }}
-//               />
+//           {/* REMAINING */}
+//           <div
+//             style={{
+//               width: 80,
+//               textAlign: 'center',
+//               flexShrink: 0,
+//             }}
+//           >
+//             <div
+//               style={{
+//                 fontSize: 14,
+//                 color: '#60788e',
+//                 lineHeight: '18px',
+//               }}
+//             >
+//               Remaining
+//             </div>
+
+//             <div
+//               style={{
+//                 fontSize: 16,
+//                 fontWeight: 600,
+//                 color: '#20a85d',
+//                 marginTop: 2,
+//               }}
+//             >
+//               ₹{remainingAmount.toFixed(0)}
+//             </div>
+//           </div>
+
+//         </div>
+//       </List.Item>
+//     );
+//   }}
+// />
 //             </div>
 
 //             <Form
@@ -3741,39 +3910,7 @@
 //                     marginTop: 18,
 //                   }}
 //                 >
-//                   <div className="d-flex align-items-center mb-2">
-//                     <InfoCircleOutlined className="text-info me-2" />
-
-//                     <h6
-//                       style={{
-//                         margin: 0,
-//                       }}
-//                     >
-//                       Refund Amount
-//                     </h6>
-//                   </div>
-
-//                   <Card
-//                     size="small"
-//                     style={{
-//                       borderColor:
-//                         '#bdd9eb',
-//                     }}
-//                   >
-//                     <div
-//                       style={{
-//                         fontSize: 20,
-//                         fontWeight: 700,
-//                         color:
-//                           '#18a65c',
-//                       }}
-//                     >
-//                       ₹
-//                       {
-//                         calculateTotalRefund()
-//                       }
-//                     </div>
-//                   </Card>
+             
 
 //                   <Form.Item
 //                     name="refund_amount_input"
@@ -3837,7 +3974,7 @@
 //                         style={{
 //                           fontWeight:
 //                             600,
-//                           fontSize: 11,
+//                           fontSize: 14,
 //                         }}
 //                       >
 //                         {selectedAction ===
@@ -3848,7 +3985,7 @@
 
 //                       <div
 //                         style={{
-//                           fontSize: 9,
+//                           fontSize: 11,
 //                           color:
 //                             '#8496a5',
 //                           marginTop: 2,
@@ -3876,7 +4013,7 @@
 //                         style={{
 //                           fontWeight:
 //                             600,
-//                           fontSize: 11,
+//                           fontSize: 14,
 //                         }}
 //                       >
 //                         {selectedAction ===
@@ -3887,7 +4024,7 @@
 
 //                       <div
 //                         style={{
-//                           fontSize: 9,
+//                           fontSize: 11,
 //                           color:
 //                             '#8496a5',
 //                           marginTop: 2,
@@ -3957,13 +4094,17 @@
 //               </div>
 //             </Form>
 //           </div>
-//         )}
+//         )} 
+
+
 //       </Modal>
 //     </React.Fragment>
 //   );
 // }
 
 // export default OPDRegister;
+
+
 
 
 
@@ -4012,7 +4153,6 @@ import {
   Row,
   Col,
   Typography,
-  InputNumber,
 } from 'antd';
 
 import axios from 'axios';
@@ -4071,7 +4211,6 @@ function OPDRegister() {
     selectedBranch,
   } = dataValue?.dataState || {};
 
-  const [isBilled, setIsBilled] = useState(true);
   const [dateOption, setDateOption] = useState('today');
   const [dateRange, setDateRange] = useState([
     now(),
@@ -4084,7 +4223,6 @@ function OPDRegister() {
   const [searchValue, setSearchValue] = useState('');
   const [appointmentTypeFilter, setAppointmentTypeFilter] = useState('all');
 const [searchQuery, setSearchQuery] = useState('');
-const [localSearchValue, setLocalSearchValue] = useState('');
   const [loading, setLoading] = useState(false);
   const [downloading, setDownloading] = useState(false);
 
@@ -4225,7 +4363,7 @@ const isAppointmentPaid = (data) => {
     page,
     date_gte: dayjs(dateRange[0]).format('YYYY-MM-DD'),
     date_lte: dayjs(dateRange[1]).format('YYYY-MM-DD'),
-    name_search: '',
+    name_search: searchQuery,
     appointment_type: selectedAppointmentType,
     is_clinic_booking: isClinicBooking,
     branch: selectedBranch,
@@ -4234,6 +4372,7 @@ const isAppointmentPaid = (data) => {
 }, [
   page,
   dateRange,
+  searchQuery,
   selectedAppointmentType,
   isClinicBooking,
   selectedDoctor,
@@ -4410,14 +4549,13 @@ function handleSearch(value) {
   const nextValue = String(value || '');
 
   setSearchValue(nextValue);
-  setLocalSearchValue(nextValue);
+  setSearchQuery(nextValue);
   setPage(1);
 }
 
 function clearSearch() {
   setSearchValue('');
   setSearchQuery('');
-  setLocalSearchValue('');
   setPage(1);
 }
 
@@ -4443,31 +4581,7 @@ const filteredRegisterData = registerData.filter((item) => {
     }
   }
 
-  const search = localSearchValue.trim().toLowerCase();
-
-  if (!search) {
-    return true;
-  }
-
-  const patientName = String(item?.patient_name || '')
-    .trim()
-    .toLowerCase();
-
-  const patientId = String(item?.patient || '')
-    .trim()
-    .toLowerCase();
-
-  const appointmentNumber = String(
-    item?.appointment_number || '',
-  )
-    .trim()
-    .toLowerCase();
-
-  return (
-    patientName.includes(search) ||
-    patientId.includes(search) ||
-    appointmentNumber.includes(search)
-  );
+  return true;
 });
 
 
@@ -4725,7 +4839,7 @@ const filteredRegisterData = registerData.filter((item) => {
             dayjs(dateRange[1]).format(
               'YYYY-MM-DD',
             ),
-        name_search: '',
+        name_search: searchQuery,
           appointment_type:
             selectedAppointmentType,
           is_clinic_booking:
@@ -4794,7 +4908,7 @@ const filteredRegisterData = registerData.filter((item) => {
             dayjs(dateRange[1]).format(
               'YYYY-MM-DD',
             ),
-         name_search: '',
+         name_search: searchQuery,
           appointment_type:
             selectedAppointmentType,
           is_clinic_booking:
@@ -4822,8 +4936,6 @@ const filteredRegisterData = registerData.filter((item) => {
     
 
   const fetchServices = (appointmentId) => {
-  console.log('Fetching services for appointment:', appointmentId);
-
   axios
     .get('/apiV1/service-history/', {
       params: {
@@ -4831,8 +4943,6 @@ const filteredRegisterData = registerData.filter((item) => {
       },
     })
     .then((res) => {
-      console.log('SERVICE HISTORY API RESPONSE:', res?.data);
-
       const serviceData = Array.isArray(res?.data)
         ? res.data
         : Array.isArray(res?.data?.results)
@@ -4840,8 +4950,6 @@ const filteredRegisterData = registerData.filter((item) => {
         : Array.isArray(res?.data?.data)
         ? res.data.data
         : [];
-
-      console.log('SERVICE DATA:', serviceData);
 
       const servicesWithStatus = serviceData.map((service) => ({
         ...service,
@@ -4859,11 +4967,6 @@ const filteredRegisterData = registerData.filter((item) => {
             ? parseFloat(service.remaining_amount)
             : undefined,
       }));
-
-      console.log(
-        'SERVICES SET IN STATE:',
-        servicesWithStatus
-      );
 
       setServices(servicesWithStatus);
 
@@ -4959,15 +5062,31 @@ const filteredRegisterData = registerData.filter((item) => {
   checked,
 ) => {
   if (checked) {
+    const service = services.find(
+      (item) => item.id === serviceId,
+    );
+
+    const accumulatedRefund =
+      parseFloat(
+        accumulatedRefundAmounts[serviceId],
+      ) || 0;
+
+    const originalAmount =
+      parseFloat(service?.charge) || 0;
+
+    const refundableAmount = Math.max(
+      0,
+      originalAmount - accumulatedRefund,
+    );
+
     setSelectedServices((prev) => [
       ...prev,
       serviceId,
     ]);
 
-    
     setServiceRefundAmounts((prev) => ({
       ...prev,
-      [serviceId]: 0,
+      [serviceId]: refundableAmount,
     }));
   } else {
     setSelectedServices((prev) =>
@@ -4988,11 +5107,32 @@ const filteredRegisterData = registerData.filter((item) => {
       serviceId,
       value,
     ) => {
+      const service = services.find(
+        (item) => item.id === serviceId,
+      );
+
+      const accumulatedRefund =
+        parseFloat(
+          accumulatedRefundAmounts[serviceId],
+        ) || 0;
+
+      const originalAmount =
+        parseFloat(service?.charge) || 0;
+
+      const refundableAmount = Math.max(
+        0,
+        originalAmount - accumulatedRefund,
+      );
+
+      const clampedValue = Math.min(
+        Math.max(0, Number(value) || 0),
+        refundableAmount,
+      );
+
       setServiceRefundAmounts(
         (prev) => ({
           ...prev,
-          [serviceId]:
-            value || 0,
+          [serviceId]: clampedValue,
         }),
       );
     };
@@ -5021,7 +5161,17 @@ const calculateTotalRefund = () => {
         originalAmount - accumulatedRefund
       );
 
-      return total + refundableAmount;
+      const enteredAmount =
+        parseFloat(
+          serviceRefundAmounts[serviceId]
+        ) || 0;
+
+      const cappedAmount = Math.min(
+        Math.max(0, enteredAmount),
+        refundableAmount,
+      );
+
+      return total + cappedAmount;
     },
     0
   );
@@ -5173,7 +5323,7 @@ const calculateTotalRefund = () => {
             dayjs(dateRange[1]).format(
               'YYYY-MM-DD',
             ),
-        name_search: '',
+        name_search: searchQuery,
           appointment_type:
             selectedAppointmentType,
           is_clinic_booking:
@@ -5572,9 +5722,11 @@ const calculateTotalRefund = () => {
               : '-'}
           </span>
 
-          <span className="opd-today-pill">
-            Today
-          </span>
+          {date && dayjs(date).isSame(dayjs(), 'day') && (
+            <span className="opd-today-pill">
+              Today
+            </span>
+          )}
         </div>
       ),
     },
@@ -5674,14 +5826,6 @@ return (
 
         const isPaid =
       Number(data?.paid_amount || 0) > 0;
-
-    console.log("PAYMENT DATA:", {
-      id: data?.id,
-      paid_amount: data?.paid_amount,
-      original_paid_amount:
-        data?.original_paid_amount,
-      isPaid,
-    });
 
     if (
       selectedAppointmentType ===
@@ -6401,11 +6545,7 @@ return (
   allowClear
   value={searchValue}
   onChange={(e) => {
-    const value = e.target.value;
-
-    setSearchValue(value);
-    setLocalSearchValue(value);
-    setPage(1);
+    setSearchValue(e.target.value);
   }}
               onKeyDown={(e) => {
                 if (
@@ -6461,12 +6601,7 @@ return (
               pagination={{
                 showSizeChanger:
                   false,
-  
-  total:
-  localSearchValue.trim() ||
-  appointmentTypeFilter !== 'all'
-    ? filteredRegisterData.length
-    : totalCount,
+                total: totalCount,
                 current:
                   page,
                 pageSize:
@@ -7296,7 +7431,7 @@ return (
 
         <div
           style={{
-            width: 72,
+            width: 90,
             textAlign: 'center',
           }}
         >
@@ -7428,7 +7563,7 @@ return (
                 </div>
               </div>
 
-              {/* Original */}
+              {/* Original
               <div
                 style={{
                   width: 72,
@@ -7441,37 +7576,137 @@ return (
               >
                 ₹
                 {serviceCharge.toFixed(0)}
-              </div>
+              </div> */}
+{/* Original */}
+<div
+  style={{
+    width: 72,
+    textAlign: 'right',
+    fontSize: 11,
+    fontWeight: 600,
+    color: '#31495d',
+    flexShrink: 0,
+    display: 'flex',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    gap: 4,
+  }}
+>
+  <span>₹</span>
+  <span>{serviceCharge.toFixed(0)}</span>
+</div>
+             
+              {/* Refund (editable when selected) */}
+<div
+  style={{
+    width: 90,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    whiteSpace: 'nowrap',
+    flexShrink: 0,
+  }}
+  onClick={(e) => e.stopPropagation()}
+>
+  {isSelected ? (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 2,
+        height: 24,
+      }}
+    >
+      <span
+        style={{
+          fontSize: 11,
+          fontWeight: 600,
+          color: '#31495d',
+          lineHeight: '20px',
+        }}
+      >
+        ₹
+      </span>
 
-              {/* Refund */}
-              <div
-                style={{
-                  width: 72,
-                  textAlign: 'center',
-                  fontSize: 11,
-                  fontWeight: 600,
-                  color: '#31495d',
-                  flexShrink: 0,
-                }}
-              >
-                ₹
-                {refundAmount.toFixed(0)}
-              </div>
+      <input
+        type="text"
+        inputMode="numeric"
+        className="opd-refund-native-input"
+        style={{
+          width: `${Math.max(
+            String(refundAmount).length,
+            1,
+          )}ch`,
+          height: 22,
+          padding: 0,
+          margin: 0,
+          border: 'none',
+          outline: 'none',
+          background: 'transparent',
+          fontSize: 11,
+          fontWeight: 600,
+          color: '#31495d',
+          lineHeight: '20px',
+          textAlign: 'left',
+        }}
+        value={refundAmount}
+        onClick={(e) => e.stopPropagation()}
+        onChange={(e) => {
+          const digitsOnly = e.target.value.replace(
+            /[^0-9]/g,
+            '',
+          );
 
+          const clamped = Math.min(
+            Number(digitsOnly) || 0,
+            remainingAmount,
+          );
+
+          handleServiceRefundAmountChange(
+            service.id,
+            clamped,
+          );
+        }}
+      />
+    </div>
+  ) : (
+    <span
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 2,
+        fontSize: 11,
+        fontWeight: 600,
+        color: '#31495d',
+        lineHeight: '20px',
+      }}
+    >
+      <span>₹</span>
+      <span>0</span>
+    </span>
+  )}
+</div>
+
+             
               {/* Remaining */}
-              <div
-                style={{
-                  width: 72,
-                  textAlign: 'center',
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: '#1db954',
-                  flexShrink: 0,
-                }}
-              >
-                ₹
-                {remainingAfterRefund.toFixed(0)}
-              </div>
+<div
+  style={{
+    width: 72,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    fontSize: 11,
+    fontWeight: 700,
+    color: '#1db954',
+    flexShrink: 0,
+    lineHeight: '20px',
+  }}
+>
+  <span>₹</span>
+  <span>{remainingAfterRefund.toFixed(0)}</span>
+</div>
             </div>
           );
         })
@@ -7567,40 +7802,6 @@ return (
                   20,
               }}
             >
-              {/* <div
-                style={{
-                  display:
-                    'flex',
-                  alignItems:
-                    'center',
-                  marginBottom:
-                    12,
-                }} */}
-              {/* > */}
-                {/* <InfoCircleOutlined
-                  style={{
-                    color:
-                      '#2484bd',
-                    marginRight:
-                      8,
-                  }}
-                /> */}
-
-                {/* <h6
-                  style={{
-                    margin: 0,
-                  }}
-                >
-                  {selectedAction ===
-                  'refund_only'
-                    ? 'Refund Summary'
-                    : selectedAction ===
-                      'refund_and_cancel'
-                    ? 'Refund & Cancel Summary'
-                    : 'Cancel Summary'}
-                </h6>
-              </div> */}
-
               <Card
                 size="small"
                 className="opd-modal-card"
