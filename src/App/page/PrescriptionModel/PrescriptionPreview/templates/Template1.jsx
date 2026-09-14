@@ -89,6 +89,7 @@ export const Template1 = ({
         secondaryDoctor={secondaryDoctor}
         clinicDetails={clinicDetails}
         fs={fs}
+        templateVariant="template1"
       />
 
       {/* Main Content respecting margins */}
@@ -115,7 +116,7 @@ export const Template1 = ({
             alignItems: "flex-start",
             paddingTop: "10px",
             paddingBottom: "8px",
-            borderBottom: "1px solid #E2E8F0",
+            borderBottom: "1px solid #E5E7EB",
             gap: "16px",
           }}
         >
@@ -126,32 +127,32 @@ export const Template1 = ({
               flexDirection: "column",
               gap: "4px",
               fontSize: fs(11),
-              color: "#1E293B",
+              color: "#000000",
               flex: 1,
             }}
           >
-            <div style={{ display: "flex", gap: "6px" }}>
-              <span style={{ fontWeight: 600, minWidth: "90px", color: "#334155" }}>
+            <div style={{ display: "flex", gap: "8px" }}>
+              <span style={{ fontWeight: 600, minWidth: "95px", color: "#000000" }}>
                 {getRxHeader("Patient Name :", "Patient Name :", language)}
               </span>
-              <span style={{ fontWeight: 700, color: "#0F2547" }}>
+              <span style={{ fontWeight: 700, color: "#000000" }}>
                 {patientFullName} {patientAgeGender ? `(${patientAgeGender})` : ""}
               </span>
             </div>
 
-            <div style={{ display: "flex", gap: "6px" }}>
-              <span style={{ fontWeight: 600, minWidth: "90px", color: "#334155" }}>
+            <div style={{ display: "flex", gap: "8px" }}>
+              <span style={{ fontWeight: 600, minWidth: "95px", color: "#000000" }}>
                 {getRxHeader("Date & Time:", "Date & Time:", language)}
               </span>
-              <span>{prescriptionDateTime}</span>
+              <span style={{ color: "#000000" }}>{prescriptionDateTime}</span>
             </div>
 
             {patientAddress && (
-              <div style={{ display: "flex", gap: "6px" }}>
-                <span style={{ fontWeight: 600, minWidth: "90px", color: "#334155" }}>
+              <div style={{ display: "flex", gap: "8px" }}>
+                <span style={{ fontWeight: 600, minWidth: "95px", color: "#000000" }}>
                   {getRxHeader("Address:", "Address:", language)}
                 </span>
-                <span>{patientAddress}</span>
+                <span style={{ color: "#000000" }}>{patientAddress}</span>
               </div>
             )}
           </div>
@@ -168,16 +169,16 @@ export const Template1 = ({
         {medicalHistoryText && (
           <div
             style={{
-              padding: "5px 0",
+              padding: "4px 0",
               fontSize: fs(10.5),
-              color: "#1E293B",
+              color: "#000000",
               display: "flex",
               gap: "8px",
               alignItems: "baseline",
-              borderBottom: "1px solid #F1F5F9",
+              borderBottom: "1px solid #F3F4F6",
             }}
           >
-            <span style={{ fontWeight: 700, minWidth: "85px", color: "#0F2547", textTransform: "uppercase" }}>
+            <span style={{ fontWeight: 700, minWidth: "95px", color: "#000000", textTransform: "uppercase" }}>
               {getRxHeader("MEDICAL HISTORY", "MEDICAL HISTORY", language)}
             </span>
             <span>{medicalHistoryText}</span>
@@ -188,11 +189,11 @@ export const Template1 = ({
         {vitalsLine && (
           <div
             style={{
-              padding: "3px 0",
+              padding: "4px 0",
               fontSize: fs(10),
-              color: "#334155",
+              color: "#000000",
               fontWeight: 500,
-              borderBottom: "1px solid #F1F5F9",
+              borderBottom: "1px solid #F3F4F6",
               lineHeight: 1.4,
             }}
           >
@@ -200,48 +201,47 @@ export const Template1 = ({
           </div>
         )}
 
-        {/* 3. Clinical details: Complaints (Symptoms), Findings, Observations, Diagnosis, Summary */}
-        {/* 3. Complaints (Symptoms), 4. Findings & Observations, 5. Diagnosis, 6. Summary */}
+        {/* 3. Clinical details: Symptoms, Diagnosis, Summary */}
         {(symptomsText || findingsText || observationsText || diagnosisText || summaryText) && (
           <div
             style={{
-              padding: "3px 0",
+              padding: "4px 0",
               display: "flex",
               flexDirection: "column",
               gap: "3px",
               fontSize: fs(10.5),
-              color: "#1E293B",
-              borderBottom: "1px solid #E2E8F0",
+              color: "#000000",
+              borderBottom: "1px solid #E5E7EB",
             }}
           >
             {symptomsText && (
-              <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline" }}>
-                <span style={{ fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, color: "#0F2547", textTransform: "uppercase" }}>
-                  {getRxHeader("COMPLAINTS (SYMPTOMS)", "COMPLAINTS (SYMPTOMS)", language)}:
+              <div style={{ display: "flex", width: "100%", gap: "8px", alignItems: "baseline" }}>
+                <span style={{ fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, minWidth: "95px", color: "#000000", textTransform: "uppercase" }}>
+                  {getRxHeader("SYMPTOMS", "SYMPTOMS", language)}
                 </span>
                 <span style={{ flex: 1 }}>{symptomsText}</span>
               </div>
             )}
             {(findingsText || observationsText) && (
-              <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline" }}>
-                <span style={{ fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, color: "#0F2547", textTransform: "uppercase" }}>
-                  {getRxHeader("FINDINGS & OBSERVATIONS", "FINDINGS & OBSERVATIONS", language)}:
+              <div style={{ display: "flex", width: "100%", gap: "8px", alignItems: "baseline" }}>
+                <span style={{ fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, minWidth: "95px", color: "#000000", textTransform: "uppercase" }}>
+                  {getRxHeader("FINDINGS & OBSERVATIONS", "FINDINGS & OBSERVATIONS", language)}
                 </span>
                 <span style={{ flex: 1 }}>{[findingsText, observationsText].filter(Boolean).join(", ")}</span>
               </div>
             )}
             {diagnosisText && (
-              <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline" }}>
-                <span style={{ fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, color: "#0F2547", textTransform: "uppercase" }}>
-                  {getRxHeader("DIAGNOSIS", "DIAGNOSIS", language)}:
+              <div style={{ display: "flex", width: "100%", gap: "8px", alignItems: "baseline" }}>
+                <span style={{ fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, minWidth: "95px", color: "#000000", textTransform: "uppercase" }}>
+                  {getRxHeader("DIAGNOSIS", "DIAGNOSIS", language)}
                 </span>
                 <span style={{ fontWeight: 400, flex: 1 }}>{diagnosisText}</span>
               </div>
             )}
             {summaryText && (
-              <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline" }}>
-                <span style={{ fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, color: "#0F2547", textTransform: "uppercase" }}>
-                  {getRxHeader("SUMMARY", "SUMMARY", language)}:
+              <div style={{ display: "flex", width: "100%", gap: "8px", alignItems: "baseline" }}>
+                <span style={{ fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, minWidth: "95px", color: "#000000", textTransform: "uppercase" }}>
+                  {getRxHeader("SUMMARY", "SUMMARY", language)}
                 </span>
                 <span style={{ flex: 1 }}>{summaryText}</span>
               </div>
@@ -254,9 +254,9 @@ export const Template1 = ({
           style={{
             fontSize: fs(22),
             fontWeight: 700,
-            color: "#0F2547",
+            color: "#000000",
             fontFamily: "serif",
-            margin: "3px 0 2px",
+            margin: "4px 0 2px",
             lineHeight: 1,
           }}
         >
@@ -270,9 +270,7 @@ export const Template1 = ({
               <thead>
                 <tr
                   style={{
-                    backgroundColor: "#F8FAFC",
-                    borderTop: "1px solid #E2E8F0",
-                    borderBottom: "1px solid #CBD5E1",
+                    borderBottom: "1px solid #E5E7EB",
                   }}
                 >
                   <th
@@ -280,8 +278,8 @@ export const Template1 = ({
                       padding: "6px 8px",
                       textAlign: "left",
                       fontSize: fs(10.5),
-                      fontWeight: 700,
-                      color: "#334155",
+                      fontWeight: 600,
+                      color: "#000000",
                       width: "34%",
                     }}
                   >
@@ -292,8 +290,8 @@ export const Template1 = ({
                       padding: "6px 8px",
                       textAlign: "center",
                       fontSize: fs(10.5),
-                      fontWeight: 700,
-                      color: "#334155",
+                      fontWeight: 600,
+                      color: "#000000",
                       width: "16%",
                     }}
                   >
@@ -304,8 +302,8 @@ export const Template1 = ({
                       padding: "6px 8px",
                       textAlign: "left",
                       fontSize: fs(10.5),
-                      fontWeight: 700,
-                      color: "#334155",
+                      fontWeight: 600,
+                      color: "#000000",
                       width: "24%",
                     }}
                   >
@@ -316,8 +314,8 @@ export const Template1 = ({
                       padding: "6px 8px",
                       textAlign: "left",
                       fontSize: fs(10.5),
-                      fontWeight: 700,
-                      color: "#334155",
+                      fontWeight: 600,
+                      color: "#000000",
                       width: "14%",
                     }}
                   >
@@ -328,8 +326,8 @@ export const Template1 = ({
                       padding: "6px 8px",
                       textAlign: "right",
                       fontSize: fs(10.5),
-                      fontWeight: 700,
-                      color: "#334155",
+                      fontWeight: 600,
+                      color: "#000000",
                       width: "12%",
                     }}
                   >
@@ -342,7 +340,7 @@ export const Template1 = ({
                   <React.Fragment key={idx}>
                     <tr
                       style={{
-                        borderBottom: "1px solid #F1F5F9",
+                        borderBottom: "1px solid #F3F4F6",
                         verticalAlign: "top",
                       }}
                     >

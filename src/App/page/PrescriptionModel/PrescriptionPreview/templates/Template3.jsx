@@ -89,6 +89,7 @@ export const Template3 = ({
         secondaryDoctor={secondaryDoctor}
         clinicDetails={clinicDetails}
         fs={fs}
+        templateVariant="template3"
       />
 
       <div
@@ -107,46 +108,47 @@ export const Template3 = ({
         }}
       >
         {/* Template 3: Split Patient Info (Left: Details, Right: Date + Barcode) */}
+        {/* Template 3: Split Patient Info (Left: Details, Right: Date + Barcode) matching PDF 4 */}
         <div
           style={{
             display: "flex",
             justifyContent: "space-between",
             alignItems: "flex-start",
-            paddingTop: "12px",
+            paddingTop: "10px",
             paddingBottom: "8px",
-            borderBottom: "1px solid #E2E8F0",
+            borderBottom: "1px solid #E5E7EB",
             gap: "16px",
           }}
         >
           {/* Left Details */}
-          <div style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: fs(11), color: "#1E293B" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: fs(11), color: "#000000" }}>
             <div style={{ display: "flex", gap: "6px" }}>
-              <span style={{ fontWeight: 600, color: "#334155" }}>
+              <span style={{ fontWeight: 600, color: "#000000" }}>
                 {getRxHeader("Patient Name :", "Patient Name :", language)}
               </span>
-              <span style={{ fontWeight: 700, color: "#0F2547" }}>{patientFullName}</span>
+              <span style={{ fontWeight: 700, color: "#000000" }}>{patientFullName}</span>
             </div>
 
             <div style={{ display: "flex", gap: "6px" }}>
-              <span style={{ fontWeight: 600, color: "#334155" }}>
+              <span style={{ fontWeight: 600, color: "#000000" }}>
                 {getRxHeader("Age / Gender :", "Age / Gender :", language)}
               </span>
-              <span>{patientAgeGenderYears || "—"}</span>
+              <span style={{ color: "#000000" }}>{patientAgeGenderYears || "—"}</span>
             </div>
 
             {patientAddress && (
               <div style={{ display: "flex", gap: "6px" }}>
-                <span style={{ fontWeight: 600, color: "#334155" }}>
+                <span style={{ fontWeight: 600, color: "#000000" }}>
                   {getRxHeader("Address :", "Address :", language)}
                 </span>
-                <span>{patientAddress}</span>
+                <span style={{ color: "#000000" }}>{patientAddress}</span>
               </div>
             )}
           </div>
 
           {/* Right Date & Barcode */}
           <div style={{ textAlign: "right", display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
-            <div style={{ fontSize: fs(11), fontWeight: 600, color: "#1E293B", marginBottom: "4px" }}>
+            <div style={{ fontSize: fs(11), fontWeight: 700, color: "#000000", marginBottom: "4px" }}>
               {getRxHeader("Date", "Date", language)} - {prescriptionDateOnly}
             </div>
             <RxBarcode barcodeDataUrl={barcodeDataUrl} uhidDisplay={uhidDisplay} fs={fs} />
@@ -157,80 +159,81 @@ export const Template3 = ({
         {medicalHistoryText && (
           <div
             style={{
-              padding: "5px 0",
+              padding: "4px 0",
               display: "flex",
               gap: "6px",
-              fontSize: fs(10.5),
-              color: "#1E293B",
-              borderBottom: "1px solid #F1F5F9",
+              fontSize: fs(10),
+              color: "#000000",
+              borderBottom: "1px solid #F3F4F6",
             }}
           >
-            <span style={{ fontWeight: 700, color: "#0F2547", textTransform: "uppercase" }}>
+            <span style={{ fontWeight: 700, color: "#000000", textTransform: "uppercase" }}>
               {getRxHeader("MEDICAL HISTORY", "MEDICAL HISTORY", language)}:
             </span>
             <span>{medicalHistoryText}</span>
           </div>
         )}
 
-        {/* 2. Template 3: Single Line Spaced Vitals */}
+        {/* 2. Single Line Spaced Vitals matching PDF 4 */}
         {vitalsSpacedLine && (
           <div
             style={{
-              padding: "6px 0",
+              padding: "5px 0",
               fontSize: fs(10),
-              color: "#334155",
+              color: "#000000",
               fontWeight: 500,
               lineHeight: 1.4,
-              borderBottom: "1px solid #F1F5F9",
+              borderBottom: "1px solid #F3F4F6",
             }}
           >
             {vitalsSpacedLine}
           </div>
         )}
 
-        {/* 3. Complaints (Symptoms), 4. Findings & Observations, 5. Diagnosis, 6. Summary */}
+        {/* 3. Horizontal Inline Clinical Details: SYMPTOMS, DIAGNOSIS, SUMMARY matching PDF 4 */}
         {(symptomsText || findingsText || observationsText || diagnosisText || summaryText) && (
           <div
             style={{
-              padding: "3px 0",
+              padding: "4px 0",
               display: "flex",
-              flexDirection: "column",
-              gap: "3px",
-              fontSize: fs(10.5),
-              color: "#1E293B",
-              borderBottom: "1px solid #E2E8F0",
+              alignItems: "baseline",
+              gap: "18px",
+              flexWrap: "wrap",
+              fontSize: fs(10),
+              color: "#000000",
+              borderBottom: "1px solid #E5E7EB",
             }}
           >
             {symptomsText && (
-              <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline" }}>
-                <span style={{ fontWeight: 700, color: "#0F2547", textTransform: "uppercase", whiteSpace: "nowrap", flexShrink: 0 }}>
-                  {getRxHeader("COMPLAINTS (SYMPTOMS)", "COMPLAINTS (SYMPTOMS)", language)}:
+              <div style={{ display: "inline-flex", gap: "6px", alignItems: "baseline" }}>
+                <span style={{ fontWeight: 700, color: "#000000", textTransform: "uppercase" }}>
+                  {getRxHeader("SYMPTOMS", "SYMPTOMS", language)}
                 </span>
-                <span style={{ flex: 1 }}>{symptomsText}</span>
+                <span style={{ color: "#000000" }}>{symptomsText}</span>
               </div>
             )}
             {(findingsText || observationsText) && (
-              <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline" }}>
-                <span style={{ fontWeight: 700, color: "#0F2547", textTransform: "uppercase", whiteSpace: "nowrap", flexShrink: 0 }}>
-                  {getRxHeader("FINDINGS & OBSERVATIONS", "FINDINGS & OBSERVATIONS", language)}:
+              <div style={{ display: "inline-flex", gap: "6px", alignItems: "baseline" }}>
+                <span style={{ fontWeight: 700, color: "#000000", textTransform: "uppercase" }}>
+                  {getRxHeader("FINDINGS & OBSERVATIONS", "FINDINGS & OBSERVATIONS", language)}
                 </span>
-                <span style={{ flex: 1 }}>{[findingsText, observationsText].filter(Boolean).join(", ")}</span>
+                <span style={{ color: "#000000" }}>{[findingsText, observationsText].filter(Boolean).join(", ")}</span>
               </div>
             )}
             {diagnosisText && (
-              <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline" }}>
-                <span style={{ fontWeight: 700, color: "#0F2547", textTransform: "uppercase", whiteSpace: "nowrap", flexShrink: 0 }}>
-                  {getRxHeader("DIAGNOSIS", "DIAGNOSIS", language)}:
+              <div style={{ display: "inline-flex", gap: "6px", alignItems: "baseline" }}>
+                <span style={{ fontWeight: 700, color: "#000000", textTransform: "uppercase" }}>
+                  {getRxHeader("DIAGNOSIS", "DIAGNOSIS", language)}
                 </span>
-                <span style={{ fontWeight: 400, flex: 1 }}>{diagnosisText}</span>
+                <span style={{ color: "#000000" }}>{diagnosisText}</span>
               </div>
             )}
             {summaryText && (
-              <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline" }}>
-                <span style={{ fontWeight: 700, color: "#0F2547", textTransform: "uppercase", whiteSpace: "nowrap", flexShrink: 0 }}>
-                  {getRxHeader("SUMMARY", "SUMMARY", language)}:
+              <div style={{ display: "inline-flex", gap: "6px", alignItems: "baseline" }}>
+                <span style={{ fontWeight: 700, color: "#000000", textTransform: "uppercase" }}>
+                  {getRxHeader("SUMMARY", "SUMMARY", language)}
                 </span>
-                <span style={{ flex: 1 }}>{summaryText}</span>
+                <span style={{ color: "#000000" }}>{summaryText}</span>
               </div>
             )}
           </div>
@@ -241,34 +244,33 @@ export const Template3 = ({
           style={{
             fontSize: fs(22),
             fontWeight: 700,
-            color: "#0F2547",
+            color: "#000000",
             fontFamily: "serif",
-            margin: "3px 0 2px",
+            margin: "4px 0 2px",
             lineHeight: 1,
           }}
         >
           ℞
         </div>
 
-        {/* 4-Column Medicines Table: No. | Drug Name & Composition | Dosage & Instructions | Duration */}
+        {/* 4-Column Medicines Table: No. | Drug Name | Dosage | Freq - Duration matching PDF 4 */}
         {parsedMedicines.length > 0 && (
           <div style={{ width: "100%", marginBottom: "8px" }}>
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
                 <tr
                   style={{
-                    borderBottom: "1px solid #CBD5E1",
-                    backgroundColor: "#F8FAFC",
+                    borderBottom: "1px solid #E5E7EB",
                   }}
                 >
                   <th
                     style={{
                       padding: "6px 8px",
                       textAlign: "left",
-                      fontSize: fs(10.5),
+                      fontSize: fs(10),
                       fontWeight: 700,
-                      color: "#334155",
-                      width: "40px",
+                      color: "#000000",
+                      width: "36px",
                     }}
                   >
                     {getRxHeader("No.", "No.", language)}
@@ -277,37 +279,37 @@ export const Template3 = ({
                     style={{
                       padding: "6px 8px",
                       textAlign: "left",
-                      fontSize: fs(10.5),
+                      fontSize: fs(10),
                       fontWeight: 700,
-                      color: "#334155",
+                      color: "#000000",
                       width: "42%",
                     }}
                   >
-                    {getRxHeader("Drug Name & Composition", "Drug Name & Composition", language)}
+                    {getRxHeader("Drug Name", "Drug Name", language)}
                   </th>
                   <th
                     style={{
                       padding: "6px 8px",
                       textAlign: "left",
-                      fontSize: fs(10.5),
+                      fontSize: fs(10),
                       fontWeight: 700,
-                      color: "#334155",
-                      width: "36%",
+                      color: "#000000",
+                      width: "38%",
                     }}
                   >
-                    {getRxHeader("Dosage & Instructions", "Dosage & Instructions", language)}
+                    {getRxHeader("Dosage", "Dosage", language)}
                   </th>
                   <th
                     style={{
                       padding: "6px 8px",
                       textAlign: "right",
-                      fontSize: fs(10.5),
+                      fontSize: fs(10),
                       fontWeight: 700,
-                      color: "#334155",
+                      color: "#000000",
                       width: "16%",
                     }}
                   >
-                    {getRxHeader("Duration", "Duration", language)}
+                    {getRxHeader("Freq - Duration", "Freq - Duration", language)}
                   </th>
                 </tr>
               </thead>
@@ -316,12 +318,12 @@ export const Template3 = ({
                   <React.Fragment key={idx}>
                     <tr
                       style={{
-                        borderBottom: "1px solid #F1F5F9",
+                        borderBottom: "1px solid #F3F4F6",
                         verticalAlign: "top",
                       }}
                     >
                       {/* No. */}
-                      <td style={{ padding: "3px 8px", fontSize: fs(10.5), fontWeight: 600, color: "#64748B" }}>
+                      <td style={{ padding: "4px 8px", fontSize: fs(10), fontWeight: 600, color: "#000000" }}>
                         {idx + 1}
                       </td>
 
@@ -331,7 +333,7 @@ export const Template3 = ({
                           style={{
                             fontWeight: 700,
                             fontSize: fs(11),
-                            color: "#0F2547",
+                            color: "#000000",
                             lineHeight: 1.25,
                           }}
                         >
@@ -354,7 +356,7 @@ export const Template3 = ({
 
                       {/* Dosage & Timing */}
                       <td style={{ padding: "6px 8px" }}>
-                        <div style={{ fontSize: fs(10.5), fontWeight: 600, color: "#1E293B" }}>
+                        <div style={{ fontSize: fs(10.5), fontWeight: 500, color: "#000000" }}>
                           {formatDosageWithParentheses(med.dosagePart)}
                           {med.instruction && med.instruction !== "—" ? med.instruction : ""}
                         </div>
@@ -377,7 +379,7 @@ export const Template3 = ({
                           textAlign: "right",
                           fontSize: fs(10.5),
                           fontWeight: 700,
-                          color: "#0F2547",
+                          color: "#000000",
                         }}
                       >
                         {med.duration}

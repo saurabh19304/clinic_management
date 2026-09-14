@@ -235,15 +235,54 @@
 }
 
 .medical-history-chip.selected {
-  border-color: #c3d4ea;
-  background: #e7f2ff;
-  color: #01549a;
+  border-color: #bfdbfe;
+  background: #ffffff;
+  color: #0f172a;
   font-weight: 400;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 .medical-history-chip.selected:hover {
-  background: #e7f2ff;
-  opacity: 0.9;
+  background: #f8fafc;
+  border-color: #93c5fd;
+}
+
+.chip-label-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.chip-category-badge {
+  display: inline-block;
+  background: #dbeafe;
+  color: #1e40af;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+  line-height: 1.5;
+}
+
+.chip-data-text {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #0f172a;
+  line-height: 1.4;
+}
+
+.medical-history-chip.selected .chip-delete-icon {
+  color: #94a3b8;
+  font-size: 12px;
+  transition: color 0.15s ease;
+}
+
+.medical-history-chip.selected .chip-delete-icon:hover {
+  color: #ef4444;
 }
 
 /* Collapsed state */

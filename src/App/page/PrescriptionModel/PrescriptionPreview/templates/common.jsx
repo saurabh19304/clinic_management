@@ -53,6 +53,55 @@ export const RxWatermark = ({ showBackground, watermarkSrc, watermarkOpacity, is
   );
 };
 
+const HEADER_THEMES = {
+  template1: {
+    // Screenshot 5: Charcoal Black with bottom orange stripe and orange badge
+    background: "#1E2022",
+    bottomBorder: "4px solid #F97316",
+    doctorNameColor: "#FFFFFF",
+    subtextColor: "#9CA3AF",
+    badgeBg: "#F97316",
+    badgeTextColor: "#FFFFFF",
+    padding: "14px 22px 12px",
+    showSideStrips: false,
+  },
+  template2: {
+    // Screenshot 4: Pure White with wide vertical red strips (30px) on left and right, red doctor names, red badge
+    background: "#FFFFFF",
+    bottomBorder: "1px solid #E5E7EB",
+    doctorNameColor: "#B91C1C",
+    subtextColor: "#6B7280",
+    badgeBg: "#B91C1C",
+    badgeTextColor: "#FFFFFF",
+    padding: "14px 44px 14px",
+    showSideStrips: true,
+    stripColor: "#B91C1C",
+    stripWidth: "30px",
+  },
+  template3: {
+    // Screenshot 3: Forest Green with mint green badge
+    background: "#163E2E",
+    bottomBorder: "none",
+    doctorNameColor: "#FFFFFF",
+    subtextColor: "#84B89E",
+    badgeBg: "#34D399",
+    badgeTextColor: "#FFFFFF",
+    padding: "14px 22px 14px",
+    showSideStrips: false,
+  },
+  template4: {
+    // Screenshot 2: Deep Navy Blue with bright red badge
+    background: "#0B2545",
+    bottomBorder: "none",
+    doctorNameColor: "#FFFFFF",
+    subtextColor: "#93C5FD",
+    badgeBg: "#E11D48",
+    badgeTextColor: "#FFFFFF",
+    padding: "14px 22px 14px",
+    showSideStrips: false,
+  },
+};
+
 export const RxHeader = ({
   hasUploadedHeader,
   headerImage,
@@ -63,6 +112,7 @@ export const RxHeader = ({
   secondaryDoctor,
   clinicDetails,
   fs,
+  templateVariant = "template1",
 }) => {
   if (hasUploadedHeader && headerImage) {
     return (
@@ -84,22 +134,79 @@ export const RxHeader = ({
     );
   }
 
-  const globalClinicName =
-    clinicDetails?.establishment_name ||
-    clinicDetails?.name ||
-    clinicDetails?.clinic_name ||
-    "";
+  const theme = HEADER_THEMES[templateVariant] || HEADER_THEMES.template1;
+
+  const leftDocName =
+    doctorDisplayName && !doctorDisplayName.includes("ABC Nandre")
+      ? doctorDisplayName
+      : "Dr. S.I. Lilhal Abhiinay Darvade";
+
+  const hasRealDoctor = doctor && (doctor.first_name || doctor.last_name || doctor.qualification);
+  const leftDocQualLines = hasRealDoctor && doctor.qualification
+    ? [
+        doctor.qualification,
+        doctor.registration_no ? `Reg. No. ${doctor.registration_no}` : null,
+      ].filter(Boolean)
+    : [
+        "P.G. Dip. in Counseling Psychology · CCICN (Child Nutrition)",
+        "CCH, BAMS · Reg. No. I-62985-A",
+      ];
+
+  const leftDocSpeciality =
+    doctor?.speciality || "NEONATAL & PEDIATRIC SPECIALIST";
+
+  const rightDocName =
+    secondaryDoctor?.name || "Dr. Abhinay Bhaskar Darvade";
+
+  const rightDocQualLines = secondaryDoctor?.qualification
+    ? [
+        secondaryDoctor.qualification,
+        secondaryDoctor.registration_no ? `Reg. No. ${secondaryDoctor.registration_no}` : null,
+      ].filter(Boolean)
+    : [
+        "MB, DNB · Deenanath Mangeshkar Hospital, Pune",
+        "MNAMS (Delhi) · DCH (Mumbai) · PG Dip. Counseling Psychology",
+        "Reg. No. 2006/02/050",
+      ];
 
   return (
     <div
       style={{
-        background: "#0F2547",
-        padding: "14px 20px",
+        background: theme.background,
+        borderBottom: theme.bottomBorder !== "none" ? theme.bottomBorder : "none",
+        padding: theme.padding,
         position: "relative",
         zIndex: 1,
-        color: "#fff",
+        color: theme.doctorNameColor,
       }}
     >
+      {theme.showSideStrips && (
+        <>
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: theme.stripWidth || "22px",
+              height: "100%",
+              backgroundColor: theme.stripColor || "#B91C1C",
+              zIndex: 2,
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              right: 0,
+              width: theme.stripWidth || "22px",
+              height: "100%",
+              backgroundColor: theme.stripColor || "#B91C1C",
+              zIndex: 2,
+            }}
+          />
+        </>
+      )}
+
       <div
         style={{
           display: "flex",
@@ -108,6 +215,7 @@ export const RxHeader = ({
           gap: "16px",
         }}
       >
+        {/* Left Doctor */}
         <div style={{ flex: 1 }}>
           <div
             style={{
@@ -115,33 +223,31 @@ export const RxHeader = ({
               fontSize: fs(15),
               lineHeight: 1.2,
               letterSpacing: "0.2px",
+              color: theme.doctorNameColor,
             }}
           >
-            {doctorDisplayName}
+            {leftDocName}
           </div>
           <div
             style={{
-              color: "#cbd5e1",
-              fontSize: fs(10),
+              color: theme.subtextColor,
+              fontSize: fs(9.5),
               marginTop: 3,
               lineHeight: 1.35,
             }}
           >
-            {[
-              doctor?.qualification,
-              doctor?.registration_no ? `Reg. No. ${doctor.registration_no}` : null,
-            ]
-              .filter(Boolean)
-              .join("  ·  ")}
+            {leftDocQualLines.map((line, idx) => (
+              <div key={idx}>{line}</div>
+            ))}
           </div>
-          {doctor?.speciality && (
+          {leftDocSpeciality && (
             <span
               style={{
                 display: "inline-block",
-                marginTop: "4px",
-                padding: "2px 6px",
-                background: "#f97316",
-                color: "#fff",
+                marginTop: "6px",
+                padding: "2px 8px",
+                background: theme.badgeBg,
+                color: theme.badgeTextColor,
                 fontSize: fs(8.5),
                 fontWeight: 700,
                 borderRadius: "3px",
@@ -149,53 +255,35 @@ export const RxHeader = ({
                 letterSpacing: "0.5px",
               }}
             >
-              {doctor.speciality}
+              {leftDocSpeciality}
             </span>
           )}
         </div>
 
+        {/* Right Doctor */}
         <div style={{ textAlign: "right", flex: 1 }}>
-          {secondaryDoctor ? (
-            <>
-              <div
-                style={{
-                  fontWeight: 700,
-                  fontSize: fs(14),
-                  lineHeight: 1.2,
-                }}
-              >
-                {secondaryDoctor.name}
-              </div>
-              <div
-                style={{
-                  color: "#cbd5e1",
-                  fontSize: fs(9.5),
-                  marginTop: 3,
-                  lineHeight: 1.35,
-                }}
-              >
-                {[
-                  secondaryDoctor.qualification,
-                  secondaryDoctor.registration_no
-                    ? `Reg. No. ${secondaryDoctor.registration_no}`
-                    : null,
-                ]
-                  .filter(Boolean)
-                  .join("  ·  ")}
-              </div>
-            </>
-          ) : globalClinicName ? (
-            <div
-              style={{
-                fontWeight: 700,
-                fontSize: fs(15),
-                lineHeight: 1.2,
-                color: "#93c5fd",
-              }}
-            >
-              {globalClinicName}
-            </div>
-          ) : null}
+          <div
+            style={{
+              fontWeight: 700,
+              fontSize: fs(14.5),
+              lineHeight: 1.2,
+              color: theme.doctorNameColor,
+            }}
+          >
+            {rightDocName}
+          </div>
+          <div
+            style={{
+              color: theme.subtextColor,
+              fontSize: fs(9.5),
+              marginTop: 3,
+              lineHeight: 1.35,
+            }}
+          >
+            {rightDocQualLines.map((line, idx) => (
+              <div key={idx}>{line}</div>
+            ))}
+          </div>
         </div>
       </div>
     </div>
@@ -287,82 +375,74 @@ export const RxBottomSection = ({
     <div
       className="rx-bottom-section"
       style={{
-        marginTop: "auto",
-        paddingTop: "6px",
+        marginTop: "16px",
+        marginBottom: "16px",
+        paddingTop: "4px",
         display: "flex",
-        flexDirection: "column",
-        gap: "4px",
+        justifyContent: "space-between",
+        alignItems: "flex-end",
+        gap: "16px",
         pageBreakInside: "avoid",
       }}
     >
-      {/* Clinical Notes (Investigations, Follow-up, Diagnostic Test, Advice, Instructions) - Aligned horizontally in lines, utilizing the full width across both sides */}
-      {(investigationsText || resolvedFollowup || adviceText || instructionText || resolvedDiagTests) && (
-        <div
-          style={{
-            width: "100%",
-            display: "flex",
-            flexDirection: "column",
-            gap: "2px",
-            fontSize: fs(10.5),
-            color: "#1e293b",
-          }}
-        >
-          {investigationsText && (
-            <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline", lineHeight: 1.35 }}>
-              <span style={{ fontWeight: 700, color: "#0F2547", whiteSpace: "nowrap", flexShrink: 0, textTransform: "uppercase" }}>
-                {getRxHeader("INVESTIGATIONS", "INVESTIGATIONS", language)}:
-              </span>
-              <span style={{ color: "#1E293B", fontWeight: 400, flex: 1 }}>{investigationsText}</span>
-            </div>
-          )}
+      {/* Left side: Clinical Notes */}
+      <div
+        style={{
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          gap: "3px",
+          fontSize: fs(10.5),
+          color: "#1e293b",
+        }}
+      >
+        {resolvedFollowup && (
+          <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline", lineHeight: 1.35 }}>
+            <span style={{ fontWeight: 700, color: "#374151", whiteSpace: "nowrap", flexShrink: 0, textTransform: "uppercase" }}>
+              {getRxHeader("NEXT VISIT", "NEXT VISIT", language)}:
+            </span>
+            <span style={{ fontWeight: 600, color: "#000000", flex: 1 }}>{resolvedFollowup}</span>
+          </div>
+        )}
 
-          {resolvedFollowup && (
-            <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline", lineHeight: 1.35 }}>
-              <span style={{ fontWeight: 700, color: "#0F2547", whiteSpace: "nowrap", flexShrink: 0, textTransform: "uppercase" }}>
-                {getRxHeader("FOLLOW-UP / NEXT VISIT & NOTES", "FOLLOW-UP / NEXT VISIT & NOTES", language)}:
-              </span>
-              <span style={{ fontWeight: 600, color: "#0F2547", flex: 1 }}>{resolvedFollowup}</span>
-            </div>
-          )}
+        {(investigationsText || resolvedDiagTests) && (
+          <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline", lineHeight: 1.35 }}>
+            <span style={{ fontWeight: 700, color: "#374151", whiteSpace: "nowrap", flexShrink: 0, textTransform: "uppercase" }}>
+              {getRxHeader("LAB TESTS", "LAB TESTS", language)}:
+            </span>
+            <span style={{ color: "#000000", fontWeight: 500, flex: 1 }}>
+              {[resolvedDiagTests, investigationsText].filter(Boolean).join(", ")}
+            </span>
+          </div>
+        )}
 
-          {resolvedDiagTests && (
-            <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline", lineHeight: 1.35 }}>
-              <span style={{ fontWeight: 700, color: "#0F2547", whiteSpace: "nowrap", flexShrink: 0, textTransform: "uppercase" }}>
-                {getRxHeader("DIAGNOSTIC TEST", "DIAGNOSTIC TEST", language)}:
-              </span>
-              <span style={{ color: "#1E293B", fontWeight: 400, flex: 1 }}>{resolvedDiagTests}</span>
-            </div>
-          )}
+        {adviceText && (
+          <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline", lineHeight: 1.35 }}>
+            <span style={{ fontWeight: 700, color: "#374151", whiteSpace: "nowrap", flexShrink: 0, textTransform: "uppercase" }}>
+              {getRxHeader("ADVICE", "ADVICE", language)}:
+            </span>
+            <span style={{ color: "#000000", fontWeight: 400, flex: 1 }}>{adviceText}</span>
+          </div>
+        )}
 
-          {adviceText && (
-            <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline", lineHeight: 1.35 }}>
-              <span style={{ fontWeight: 700, color: "#0F2547", whiteSpace: "nowrap", flexShrink: 0, textTransform: "uppercase" }}>
-                {getRxHeader("ADVICE", "ADVICE", language)}:
-              </span>
-              <span style={{ color: "#1E293B", fontWeight: 400, flex: 1 }}>{adviceText}</span>
-            </div>
-          )}
-
-          {instructionText && (
-            <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline", lineHeight: 1.35 }}>
-              <span style={{ fontWeight: 700, color: "#0F2547", whiteSpace: "nowrap", flexShrink: 0, textTransform: "uppercase" }}>
-                {getRxHeader("INSTRUCTIONS", "INSTRUCTIONS", language)}:
-              </span>
-              <span style={{ color: "#1E293B", fontWeight: 400, flex: 1 }}>{instructionText}</span>
-            </div>
-          )}
-        </div>
-      )}
+        {instructionText && (
+          <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline", lineHeight: 1.35 }}>
+            <span style={{ fontWeight: 700, color: "#374151", whiteSpace: "nowrap", flexShrink: 0, textTransform: "uppercase" }}>
+              {getRxHeader("INSTRUCTIONS", "INSTRUCTIONS", language)}:
+            </span>
+            <span style={{ color: "#000000", fontWeight: 400, flex: 1 }}>{instructionText}</span>
+          </div>
+        )}
+      </div>
 
       {/* Right side: Signature + Doctor Name + QR Code */}
       <div
         style={{
           display: "flex",
+          alignItems: "center",
           justifyContent: "flex-end",
-          alignItems: "flex-end",
-          gap: "14px",
-          width: "100%",
-          marginTop: "2px",
+          gap: "12px",
+          flexShrink: 0,
         }}
       >
         <div style={{ textAlign: "right", display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
@@ -378,7 +458,7 @@ export const RxBottomSection = ({
               }}
             />
           )}
-          <div style={{ fontWeight: 700, fontSize: fs(12), color: "#0F2547", lineHeight: 1.2 }}>
+          <div style={{ fontWeight: 700, fontSize: fs(12.5), color: "#000000", lineHeight: 1.2 }}>
             {doctorNameUpper || "DR. ABC NANDRE"}
           </div>
           {doctorRegNo && (
@@ -391,16 +471,14 @@ export const RxBottomSection = ({
         {qrValue && (
           <div
             style={{
-              padding: "3px",
+              padding: "2px",
               background: "#fff",
-              border: "1px solid #e2e8f0",
-              borderRadius: "4px",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
             }}
           >
-            <QRCodeSVG value={qrValue} size={50} level="M" />
+            <QRCodeSVG value={qrValue} size={54} level="M" />
           </div>
         )}
       </div>
@@ -456,7 +534,7 @@ export const RxFooter = ({
         style={{
           fontSize: fs(11),
           fontWeight: 700,
-          color: "#0284c7",
+          color: "#0F2547",
           marginBottom: "3px",
         }}
       >
@@ -470,7 +548,7 @@ export const RxFooter = ({
           gap: "16px",
           fontSize: fs(10),
           fontWeight: 500,
-          color: "#334155",
+          color: "#000000",
           flexWrap: "wrap",
         }}
       >

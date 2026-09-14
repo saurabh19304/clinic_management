@@ -1326,13 +1326,25 @@ const finalModalCategories = React.useMemo(() => {
                   const cat = typeof item === "object" ? (item?.category_id || item?.category) : undefined;
                   const label = formatMedicalHistoryItemLabel(rawLabel, cat);
 
+                  const colonIdx = label.indexOf(":");
+                  const hasCategory = colonIdx !== -1;
+                  const categoryPrefix = hasCategory ? label.slice(0, colonIdx).trim() : "";
+                  const dataValue = hasCategory ? label.slice(colonIdx + 1).trim() : label;
+
                   return (
                     <span
                       key={`selected-${label}-${idx}`}
                       className="medical-history-chip selected"
                       style={{ cursor: "default" }}
                     >
-                      <span className="chip-label-text">{label}</span>
+                      {hasCategory ? (
+                        <span className="chip-label-content">
+                          <span className="chip-category-badge">{categoryPrefix}</span>
+                          <span className="chip-data-text">{dataValue}</span>
+                        </span>
+                      ) : (
+                        <span className="chip-label-text">{label}</span>
+                      )}
                       <i
                         className="fas fa-times chip-delete-icon"
                         style={{ cursor: "pointer", marginLeft: "6px" }}
