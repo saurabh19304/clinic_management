@@ -209,20 +209,21 @@ export const Template2 = ({
           </div>
         )}
 
-        {/* 2. Template 2: 8-Column Vitals Stat Row (Label Top, Value Bottom) */}
+        {/* 2. Template 2: Vitals Stat Row (Label Top, Value Bottom) */}
         {vitalsGrid.length > 0 && (
           <div
             style={{
               display: "flex",
-              justifyContent: "space-between",
+              justifyContent: "flex-start",
               alignItems: "flex-start",
+              flexWrap: "wrap",
               padding: "6px 0",
               borderBottom: "1px solid #E5E7EB",
-              gap: "8px",
+              gap: "8px 18px",
             }}
           >
             {vitalsGrid.map((v, i) => (
-              <div key={i} style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+              <div key={i} style={{ display: "flex", flexDirection: "column", gap: "2px", minWidth: "55px" }}>
                 <span style={{ fontSize: fs(9), fontWeight: 700, color: "#4B5563", textTransform: "uppercase", letterSpacing: "0.2px" }}>
                   {v.label}
                 </span>

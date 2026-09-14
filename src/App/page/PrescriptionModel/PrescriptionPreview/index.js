@@ -1261,14 +1261,14 @@ function PrescriptionPreview({
     const hasVal = (v) => v !== undefined && v !== null && String(v).trim() !== "" && String(v).trim() !== "0";
 
     const w = vitalSigns?.weight ?? patient?.weight;
-    if (isVitalVisible("weight") && w != null && String(w).trim() !== "" && String(w).trim() !== "0") {
+    if (w != null && String(w).trim() !== "" && String(w).trim() !== "0") {
       rows.push({
         label: "Weight",
         value: `${w} ${vitalSigns?.weight_unit || "kg"}`,
       });
     }
     const h = vitalSigns?.height;
-    if (isVitalVisible("height") && h != null && String(h).trim() !== "" && String(h).trim() !== "0") {
+    if (h != null && String(h).trim() !== "" && String(h).trim() !== "0") {
       rows.push({
         label: "Height",
         value: `${h} ${vitalSigns?.height_unit || "cm"}`,
@@ -1284,35 +1284,35 @@ function PrescriptionPreview({
     const tempMethodKey = vitalSigns?.temperature_method ? String(vitalSigns.temperature_method).toLowerCase() : "";
     const tempMethodLabel = tempMethodLabels[tempMethodKey] || vitalSigns?.temperature_method || "";
 
-    if (isVitalVisible("temperature") && hasVal(vitalSigns?.temperature)) {
+    if (hasVal(vitalSigns?.temperature)) {
       const tUnit = vitalSigns?.temperature_unit || "°F";
       rows.push({
         label: "Temp",
         value: `${vitalSigns.temperature}${tUnit}${tempMethodLabel && !isVitalVisible("temperature_method") ? ` (${tempMethodLabel})` : ""}`,
       });
     }
-    if (hasVal(vitalSigns?.temperature_method) && (isVitalVisible("temperature_method") || !hasVal(vitalSigns?.temperature))) {
+    if (hasVal(vitalSigns?.temperature_method) && !hasVal(vitalSigns?.temperature)) {
       rows.push({
         label: "Temp Method",
         value: tempMethodLabel,
       });
     }
-    if (isVitalVisible("blood_group") && vitalSigns?.blood_group) {
+    if (vitalSigns?.blood_group) {
       rows.push({
         label: "Blood Group",
         value: String(vitalSigns.blood_group).toUpperCase(),
       });
     }
-    if ((isVitalVisible("respiratory_rate") || isVitalVisible("rr")) && hasVal(vitalSigns?.respiratory_rate)) {
+    if (hasVal(vitalSigns?.respiratory_rate)) {
       rows.push({ label: "RR", value: `${vitalSigns.respiratory_rate} bpm` });
     }
-    if (isVitalVisible("pulse") && hasVal(vitalSigns?.pulse)) {
+    if (hasVal(vitalSigns?.pulse)) {
       rows.push({ label: "Pulse", value: `${vitalSigns.pulse} bpm` });
     }
-    if (isVitalVisible("spo2") && hasVal(vitalSigns?.spo2)) {
+    if (hasVal(vitalSigns?.spo2)) {
       rows.push({ label: "SpO2", value: `${vitalSigns.spo2}%` });
     }
-    if (isVitalVisible("bp") && isValidBpNum(vitalSigns?.high_bp, 40, 300) && isValidBpNum(vitalSigns?.low_bp, 40, 200) && parseFloat(vitalSigns.high_bp) > parseFloat(vitalSigns.low_bp)) {
+    if (hasVal(vitalSigns?.high_bp) && hasVal(vitalSigns?.low_bp)) {
       const bpPos = vitalSigns?.bp_position
         ? ` (${vitalSigns.bp_position.charAt(0).toUpperCase() + vitalSigns.bp_position.slice(1)})`
         : "";
@@ -1321,41 +1321,42 @@ function PrescriptionPreview({
         value: `${vitalSigns.high_bp}/${vitalSigns.low_bp} mmHg${bpPos}`,
       });
     }
-    if (isVitalVisible("glucose_level") && hasVal(vitalSigns?.glucose_level)) {
+    if (hasVal(vitalSigns?.glucose_level)) {
       rows.push({
         label: "Blood Glucose",
         value: `${vitalSigns.glucose_level} mg/dL`,
       });
     }
-    if (isVitalVisible("head_circumference") && hasVal(vitalSigns?.head_circumference)) {
+    if (hasVal(vitalSigns?.head_circumference)) {
       const unit = vitalSigns?.head_circumference_unit ? ` ${vitalSigns.head_circumference_unit}` : "";
       rows.push({
         label: "Head Circ",
         value: `${vitalSigns.head_circumference}${unit}`,
       });
     }
-    if (isVitalVisible("waist") && hasVal(vitalSigns?.waist)) {
+    if (hasVal(vitalSigns?.waist)) {
       const unit = vitalSigns?.waist_unit ? ` ${vitalSigns.waist_unit}` : " cm";
       rows.push({ label: "Waist", value: `${vitalSigns.waist}${unit}` });
     }
-    if (isVitalVisible("hip") && hasVal(vitalSigns?.hip)) {
+    if (hasVal(vitalSigns?.hip)) {
       const unit = vitalSigns?.hip_unit ? ` ${vitalSigns.hip_unit}` : " cm";
       rows.push({ label: "Hip", value: `${vitalSigns.hip}${unit}` });
     }
-    if (isVitalVisible("menstrual") && hasVal(vitalSigns?.menstrual)) {
+    if (hasVal(vitalSigns?.menstrual)) {
       rows.push({ label: "Menstrual Cycle", value: `${vitalSigns.menstrual} days` });
     }
-    if (isLmpVisible() && vitalSigns?.lmp) {
+    if (vitalSigns?.lmp) {
       const lmpVal = typeof vitalSigns.lmp === 'object' && vitalSigns.lmp?.value ? vitalSigns.lmp.value : vitalSigns.lmp;
       if (lmpVal && lmpVal !== 'Invalid Date') {
         const parsed = dayjs(lmpVal);
         if (parsed.isValid() && !parsed.isAfter(dayjs().endOf('day'))) {
           rows.push({ label: "LMP", value: parsed.format('DD/MM/YYYY') });
+        } else {
+          rows.push({ label: "LMP", value: String(lmpVal) });
         }
       }
     }
-    // EDO is strictly controlled as a Calculator
-    if (isCalcVisible("edo") && vitalSigns?.edo) {
+    if (vitalSigns?.edo) {
       const edoVal = typeof vitalSigns.edo === 'object' && vitalSigns.edo?.value ? vitalSigns.edo.value : vitalSigns.edo;
       if (edoVal && edoVal !== 'Invalid Date' && dayjs(edoVal).isValid()) {
         rows.push({ label: "EDO", value: dayjs(edoVal).format('DD/MM/YYYY') });
@@ -1366,48 +1367,44 @@ function PrescriptionPreview({
     const cw = vitalSigns?.weight || patient?.weight;
     const ch = vitalSigns?.height;
     const hu = vitalSigns?.height_unit || "cm";
-    if (isCalcVisible("bmi") && cw && ch) {
-      const bmiValue = calculateBMI(cw, ch, hu);
-      if (bmiValue) {
-        rows.push({ label: "BMI", value: bmiValue });
-      }
+    const bmiValue = (hasVal(vitalSigns?.bmi) && parseFloat(vitalSigns.bmi) > 0)
+      ? vitalSigns.bmi
+      : (cw && ch ? calculateBMI(cw, ch, hu) : null);
+    if (hasVal(bmiValue) && parseFloat(bmiValue) > 0) {
+      rows.push({ label: "BMI", value: String(bmiValue) });
     }
-    if (isCalcVisible("bsa")) {
-      if (vitalSigns?.bsa) {
-        rows.push({ label: "BSA", value: `${vitalSigns.bsa} m²` });
-      } else if (cw && ch) {
-        const bsaValue = calculateBSA(cw, ch, hu);
-        if (bsaValue) {
-          rows.push({ label: "BSA", value: `${bsaValue} m²` });
-        }
-      }
+    const bsaValue = (hasVal(vitalSigns?.bsa) && parseFloat(vitalSigns.bsa) > 0)
+      ? vitalSigns.bsa
+      : (cw && ch ? calculateBSA(cw, ch, hu) : null);
+    if (hasVal(bsaValue) && parseFloat(bsaValue) > 0) {
+      rows.push({ label: "BSA", value: String(bsaValue).includes("m²") ? String(bsaValue) : `${bsaValue} m²` });
     }
-    if (isCalcVisible("quicki") && hasVal(vitalSigns?.quicki)) {
+    if (hasVal(vitalSigns?.quicki) && parseFloat(vitalSigns?.quicki) > 0) {
       rows.push({ label: "QUICKI", value: String(vitalSigns.quicki) });
     }
-    if ((isCalcVisible("child") || isCalcVisible("child_pugh")) && (vitalSigns?.child || vitalSigns?.child_pugh)) {
-      rows.push({ label: "Child-Pugh", value: String(vitalSigns.child || vitalSigns.child_pugh) });
+    const childVal = vitalSigns?.child || vitalSigns?.child_pugh;
+    if (hasVal(childVal)) {
+      rows.push({ label: "Child-Pugh", value: String(childVal) });
     }
-    if (isCalcVisible("meld") && hasVal(vitalSigns?.meld)) {
+    if (hasVal(vitalSigns?.meld)) {
       rows.push({ label: "MELD", value: String(vitalSigns.meld) });
     }
-    if (isCalcVisible("egfr")) {
-      if (hasVal(vitalSigns?.egfr)) {
-        rows.push({ label: "eGFR", value: `${vitalSigns.egfr} mL/min/1.73m²` });
-      } else if (hasVal(vitalSigns?.creatinine)) {
-        const cVal = parseFloat(vitalSigns.creatinine);
-        const ageVal = parseFloat(patient?.age || vitalSigns?.age);
-        const genderVal = patient?.gender || 'male';
-        if (!isNaN(cVal) && !isNaN(ageVal) && cVal > 0 && ageVal > 0) {
-          const calcVal = calculateEGFR(cVal, ageVal, genderVal);
-          if (calcVal) {
-            rows.push({ label: "eGFR", value: `${calcVal} mL/min/1.73m²` });
-          }
+    if (hasVal(vitalSigns?.egfr) && parseFloat(vitalSigns?.egfr) > 0) {
+      rows.push({ label: "eGFR", value: String(vitalSigns.egfr).includes("mL/min") ? String(vitalSigns.egfr) : `${vitalSigns.egfr} mL/min` });
+    } else if (hasVal(vitalSigns?.creatinine)) {
+      const cVal = parseFloat(vitalSigns.creatinine);
+      const ageVal = parseFloat(patient?.age || vitalSigns?.age);
+      const genderVal = patient?.gender || 'male';
+      if (!isNaN(cVal) && !isNaN(ageVal) && cVal > 0 && ageVal > 0) {
+        const calcVal = calculateEGFR(cVal, ageVal, genderVal);
+        if (calcVal) {
+          rows.push({ label: "eGFR", value: `${calcVal} mL/min` });
         }
       }
     }
-    if (isWaistHipEnabled() && vitalSigns?.waist && vitalSigns?.hip && vitalSigns?.waist_hip) {
-      rows.push({ label: "Waist-Hip", value: String(vitalSigns.waist_hip) });
+    const whrVal = vitalSigns?.waist_hip || (vitalSigns?.waist && vitalSigns?.hip ? calculateWaistHipRatio(vitalSigns.waist, vitalSigns.hip, vitalSigns.waist_unit, vitalSigns.hip_unit) : null);
+    if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
+      rows.push({ label: "WHR", value: String(whrVal) });
     }
     // Custom added vitals from settings
     (effectiveVitalSettingRows || [])
@@ -2006,15 +2003,33 @@ function PrescriptionPreview({
   return (
     <>
       <style>{`
+        @page {
+          size: ${isA5 ? "A5" : "A4"} portrait;
+          margin: 0mm !important;
+        }
         @media print {
           @page {
             size: ${isA5 ? "A5" : "A4"} portrait;
-            margin: 0;
+            margin: 0mm !important;
+          }
+          html, body {
+            margin: 0 !important;
+            padding: 0 !important;
+            width: ${isA5 ? "148mm" : "210mm"} !important;
+            background: #fff !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+          body {
+            margin: 0 !important;
+            padding: 0 !important;
+            display: block !important;
           }
           .template1-rx-container,
           .template2-rx-container,
           .template3-rx-container,
           .template4-rx-container,
+          .rx-container,
           .classic-rx-container,
           .clinical-rx-container,
           .premium-rx-container,
@@ -2023,9 +2038,10 @@ function PrescriptionPreview({
             width: ${isA5 ? "148mm" : "210mm"} !important;
             max-width: ${isA5 ? "148mm" : "210mm"} !important;
             min-height: ${isA5 ? "210mm" : "297mm"} !important;
-            margin: 0 auto !important;
+            margin: 0 !important;
             box-shadow: none !important;
             border: none !important;
+            box-sizing: border-box !important;
           }
         }
       `}</style>

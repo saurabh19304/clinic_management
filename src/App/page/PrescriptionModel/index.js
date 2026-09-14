@@ -17930,16 +17930,7 @@ function PrescriptionModel() {
                                     onChange={(date) => {
                                       if (!date || !date.isValid()) return;
                                       const selectedDay = dayjs(date);
-                                      const dayName = selectedDay.format("dddd");
 
-                                      if (selectedDay.day() === 0) {
-                                        message.error("Clinic is closed on Sundays");
-                                        return;
-                                      }
-                                      if (!isDayOpen(selectedDay)) {
-                                        message.error(`Clinic is closed on ${dayName}s`);
-                                        return;
-                                      }
                                       if (!selectedDay.isBefore(dayjs().startOf("day"))) {
                                         setSelectedDate(selectedDay);
                                         setSelectedFollowUp(-1);
@@ -21166,19 +21157,6 @@ function PrescriptionModel() {
                 if (!date || !date.isValid()) return;
 
                 const selectedDay = dayjs(date);
-                const dayName = selectedDay.format('dddd');
-                const isSunday = selectedDay.day() === 0;
-
-                if (isSunday) {
-                  message.error("Clinic is closed on Sundays");
-                  return;
-                }
-
-                if (!isDayOpen(selectedDay)) {
-                  message.error(`Clinic is closed on ${dayName}s`);
-                  return;
-                }
-
                 if (!selectedDay.isBefore(dayjs().startOf('day'))) {
                   setSelectedDate(selectedDay);
                   setSelectedFollowUp(-1);
@@ -21190,13 +21168,7 @@ function PrescriptionModel() {
               }}
               disabledDate={(current) => {
                 if (!current || !current.isValid()) return true;
-
-                const currentDate = dayjs(current);
-                const isPastDate = currentDate.isBefore(dayjs().startOf('day'));
-                const isSunday = currentDate.day() === 0;
-                const isClinicClosed = !isDayOpen(currentDate);
-
-                return isPastDate || isSunday || isClinicClosed;
+                return dayjs(current).isBefore(dayjs().startOf('day'));
               }}
               allowClear={false}
               format="DD MMM YYYY - dddd"

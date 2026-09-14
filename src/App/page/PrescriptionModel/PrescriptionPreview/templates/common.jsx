@@ -137,37 +137,39 @@ export const RxHeader = ({
   const theme = HEADER_THEMES[templateVariant] || HEADER_THEMES.template1;
 
   const leftDocName =
-    doctorDisplayName && !doctorDisplayName.includes("ABC Nandre")
-      ? doctorDisplayName
-      : "Dr. S.I. Lilhal Abhiinay Darvade";
+    doctorDisplayName ||
+    (doctor
+      ? `Dr. ${[doctor.first_name, doctor.middle_name, doctor.last_name].filter(Boolean).join(" ")}`.trim()
+      : "");
 
-  const hasRealDoctor = doctor && (doctor.first_name || doctor.last_name || doctor.qualification);
-  const leftDocQualLines = hasRealDoctor && doctor.qualification
-    ? [
-        doctor.qualification,
-        doctor.registration_no ? `Reg. No. ${doctor.registration_no}` : null,
-      ].filter(Boolean)
-    : [
-        "P.G. Dip. in Counseling Psychology · CCICN (Child Nutrition)",
-        "CCH, BAMS · Reg. No. I-62985-A",
-      ];
+  const leftDocQualLines = [
+    doctor?.qualification,
+    doctor?.registration_no ? `Reg. No. ${doctor.registration_no}` : null,
+  ].filter(Boolean);
 
-  const leftDocSpeciality =
-    doctor?.speciality || "NEONATAL & PEDIATRIC SPECIALIST";
+  const leftDocSpeciality = doctor?.speciality || doctor?.designation || "";
 
-  const rightDocName =
-    secondaryDoctor?.name || "Dr. Abhinay Bhaskar Darvade";
+  const hasSecondaryDoctor = Boolean(
+    secondaryDoctor && (secondaryDoctor.name || secondaryDoctor.displayName)
+  );
+  const rightDocName = hasSecondaryDoctor
+    ? (secondaryDoctor.displayName || secondaryDoctor.name)
+    : "";
 
-  const rightDocQualLines = secondaryDoctor?.qualification
+  const rightDocQualLines = hasSecondaryDoctor
     ? [
         secondaryDoctor.qualification,
         secondaryDoctor.registration_no ? `Reg. No. ${secondaryDoctor.registration_no}` : null,
+        secondaryDoctor.designation,
       ].filter(Boolean)
-    : [
-        "MB, DNB · Deenanath Mangeshkar Hospital, Pune",
-        "MNAMS (Delhi) · DCH (Mumbai) · PG Dip. Counseling Psychology",
-        "Reg. No. 2006/02/050",
-      ];
+    : [];
+
+  const clinicName = !hasSecondaryDoctor
+    ? (clinicDetails?.name || clinicDetails?.clinic_name || clinicDetails?.establishment_name || "")
+    : "";
+  const clinicContact = !hasSecondaryDoctor
+    ? (clinicDetails?.contact_number || clinicDetails?.phone || clinicDetails?.telephone || "")
+    : "";
 
   return (
     <div
@@ -187,7 +189,7 @@ export const RxHeader = ({
               position: "absolute",
               top: 0,
               left: 0,
-              width: theme.stripWidth || "22px",
+              width: theme.stripWidth || "30px",
               height: "100%",
               backgroundColor: theme.stripColor || "#B91C1C",
               zIndex: 2,
@@ -198,7 +200,7 @@ export const RxHeader = ({
               position: "absolute",
               top: 0,
               right: 0,
-              width: theme.stripWidth || "22px",
+              width: theme.stripWidth || "30px",
               height: "100%",
               backgroundColor: theme.stripColor || "#B91C1C",
               zIndex: 2,
@@ -217,29 +219,33 @@ export const RxHeader = ({
       >
         {/* Left Doctor */}
         <div style={{ flex: 1 }}>
-          <div
-            style={{
-              fontWeight: 700,
-              fontSize: fs(15),
-              lineHeight: 1.2,
-              letterSpacing: "0.2px",
-              color: theme.doctorNameColor,
-            }}
-          >
-            {leftDocName}
-          </div>
-          <div
-            style={{
-              color: theme.subtextColor,
-              fontSize: fs(9.5),
-              marginTop: 3,
-              lineHeight: 1.35,
-            }}
-          >
-            {leftDocQualLines.map((line, idx) => (
-              <div key={idx}>{line}</div>
-            ))}
-          </div>
+          {leftDocName && (
+            <div
+              style={{
+                fontWeight: 700,
+                fontSize: fs(15),
+                lineHeight: 1.2,
+                letterSpacing: "0.2px",
+                color: theme.doctorNameColor,
+              }}
+            >
+              {leftDocName}
+            </div>
+          )}
+          {leftDocQualLines.length > 0 && (
+            <div
+              style={{
+                color: theme.subtextColor,
+                fontSize: fs(9.5),
+                marginTop: 3,
+                lineHeight: 1.35,
+              }}
+            >
+              {leftDocQualLines.map((line, idx) => (
+                <div key={idx}>{line}</div>
+              ))}
+            </div>
+          )}
           {leftDocSpeciality && (
             <span
               style={{
@@ -260,31 +266,66 @@ export const RxHeader = ({
           )}
         </div>
 
-        {/* Right Doctor */}
-        <div style={{ textAlign: "right", flex: 1 }}>
-          <div
-            style={{
-              fontWeight: 700,
-              fontSize: fs(14.5),
-              lineHeight: 1.2,
-              color: theme.doctorNameColor,
-            }}
-          >
-            {rightDocName}
+        {/* Right Doctor or Clinic Header */}
+        {(hasSecondaryDoctor || clinicName) && (
+          <div style={{ textAlign: "right", flex: 1 }}>
+            {hasSecondaryDoctor ? (
+              <>
+                <div
+                  style={{
+                    fontWeight: 700,
+                    fontSize: fs(14.5),
+                    lineHeight: 1.2,
+                    color: theme.doctorNameColor,
+                  }}
+                >
+                  {rightDocName}
+                </div>
+                {rightDocQualLines.length > 0 && (
+                  <div
+                    style={{
+                      color: theme.subtextColor,
+                      fontSize: fs(9.5),
+                      marginTop: 3,
+                      lineHeight: 1.35,
+                    }}
+                  >
+                    {rightDocQualLines.map((line, idx) => (
+                      <div key={idx}>{line}</div>
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : (
+              clinicName && (
+                <>
+                  <div
+                    style={{
+                      fontWeight: 700,
+                      fontSize: fs(14.5),
+                      lineHeight: 1.2,
+                      color: theme.doctorNameColor,
+                    }}
+                  >
+                    {clinicName}
+                  </div>
+                  {clinicContact && (
+                    <div
+                      style={{
+                        color: theme.subtextColor,
+                        fontSize: fs(9.5),
+                        marginTop: 3,
+                        lineHeight: 1.35,
+                      }}
+                    >
+                      ☎ {clinicContact}
+                    </div>
+                  )}
+                </>
+              )
+            )}
           </div>
-          <div
-            style={{
-              color: theme.subtextColor,
-              fontSize: fs(9.5),
-              marginTop: 3,
-              lineHeight: 1.35,
-            }}
-          >
-            {rightDocQualLines.map((line, idx) => (
-              <div key={idx}>{line}</div>
-            ))}
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );
@@ -516,6 +557,11 @@ export const RxFooter = ({
     );
   }
 
+  const hasAnyFooterData = clinicNote || clinicAddress || clinicPhone;
+  if (!hasAnyFooterData) {
+    return null;
+  }
+
   return (
     <div
       className="rx-footer"
@@ -530,34 +576,35 @@ export const RxFooter = ({
         zIndex: 1,
       }}
     >
-      <div
-        style={{
-          fontSize: fs(11),
-          fontWeight: 700,
-          color: "#0F2547",
-          marginBottom: "3px",
-        }}
-      >
-        {clinicNote || "★ परत येतांना हा कागद सोबत आणावा. ★"}
-      </div>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          gap: "16px",
-          fontSize: fs(10),
-          fontWeight: 500,
-          color: "#000000",
-          flexWrap: "wrap",
-        }}
-      >
-        <span>
-          {clinicAddress ||
-            "अशोक नगर, पाण्याच्या टाकीसमोर, फाशीपूल, धुळे- 424001"}
-        </span>
-        {clinicPhone && <span>☎ : {clinicPhone}</span>}
-      </div>
+      {clinicNote && (
+        <div
+          style={{
+            fontSize: fs(11),
+            fontWeight: 700,
+            color: "#0F2547",
+            marginBottom: "3px",
+          }}
+        >
+          {clinicNote}
+        </div>
+      )}
+      {(clinicAddress || clinicPhone) && (
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            gap: "16px",
+            fontSize: fs(10),
+            fontWeight: 500,
+            color: "#000000",
+            flexWrap: "wrap",
+          }}
+        >
+          {clinicAddress && <span>{clinicAddress}</span>}
+          {clinicPhone && <span>☎ : {clinicPhone}</span>}
+        </div>
+      )}
     </div>
   );
 };

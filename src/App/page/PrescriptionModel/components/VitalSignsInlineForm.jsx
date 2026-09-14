@@ -1064,7 +1064,7 @@ export default function VitalSignsInlineForm({
                 row={row}
                 vitalSign={vitalSign}
                 patch={patch}
-                readOnly={true}
+                readOnly={false}
               />
             ))}
           {isLmpConfigured && (
@@ -1139,21 +1139,28 @@ export default function VitalSignsInlineForm({
             </div>
           )}
           {isEdoConfigured && (
-            <SplitField label="EDO (Auto)" className="vs-split-field--readonly">
+            <SplitField label="EDO">
               <div
                 onKeyDownCapture={(e) => handleDateKeyDown(e, setEdoAlphaError)}
                 onPasteCapture={(e) => handleDatePaste(e, setEdoAlphaError)}
               >
                 <DatePicker
-                  className={`vs-value-unit vs-date-picker-inline vs-value-unit--disabled ${edoAlphaError ? 'vs-date-picker-error' : ''}`}
+                  className={`vs-value-unit vs-date-picker-inline ${edoAlphaError ? 'vs-date-picker-error' : ''}`}
                   status={edoAlphaError ? "error" : undefined}
-                  disabled={true}
-                  inputReadOnly={true}
-                  open={false}
+                  disabled={false}
+                  inputReadOnly={false}
                   value={(() => {
                     const edoVal = typeof vitalSign?.edo === 'object' && vitalSign?.edo?.value ? vitalSign.edo.value : vitalSign?.edo;
                     return edoVal && dayjs(edoVal).isValid() ? dayjs(edoVal) : null;
                   })()}
+                  onChange={(date) => {
+                    setEdoAlphaError(null);
+                    if (!date) {
+                      patch({ edo: null });
+                      return;
+                    }
+                    patch({ edo: date.format("YYYY-MM-DD") });
+                  }}
                   format="DD/MM/YYYY"
                   placeholder="DD/MM/YYYY"
                   suffixIcon={<CalendarOutlined className="vs-date-icon" />}
