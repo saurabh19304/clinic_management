@@ -21,9 +21,9 @@ import {
 
 const DEFAULT_MENSTRUAL_CYCLE_DAYS = 28;
 const VITAL_VALIDATION_RULES = {
-  // Blood Pressure - systolic (high) and diastolic (low)
+  // Blood Pressure - systolic (high) and diastolic (low) (40-300 range per specification)
   high_bp: { min: 40, max: 300, message: "Systolic BP must be 40-300 mmHg" },
-  low_bp: { min: 20, max: 200, message: "Diastolic BP must be 20-200 mmHg" },
+  low_bp: { min: 40, max: 200, message: "Diastolic BP must be 40-200 mmHg" },
 
   // Heart Rate & RR (must match backend save constraints: pulse 30-250, RR 5-60)
   pulse: { min: 30, max: 250, message: "Pulse must be 30-250 /min" },
@@ -303,11 +303,21 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
   const handleLowBpBlur = () => {
     if (readOnly) return;
     setBpTouched(true);
+    const val = parseFloat(d('low_bp'));
+    if (!isNaN(val) && (val < 40 || val > 200)) {
+      message.warning('Diastolic BP must be between 40-200 mmHg');
+      patch({ low_bp: null });
+    }
   };
 
   const handleHighBpBlur = () => {
     if (readOnly) return;
     setBpTouched(true);
+    const val = parseFloat(d('high_bp'));
+    if (!isNaN(val) && (val < 40 || val > 300)) {
+      message.warning('Systolic BP must be between 40-300 mmHg');
+      patch({ high_bp: null });
+    }
   };
 
   if (row.id === "bp") {
@@ -334,6 +344,7 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
             <InputNumber
               className="vs-value-unit__value"
               variant="borderless"
+              min={40}
               max={300}
               value={d("high_bp")}
               placeholder="120"
@@ -348,6 +359,7 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
             <InputNumber
               className="vs-value-unit__value"
               variant="borderless"
+              min={40}
               max={200}
               value={d("low_bp")}
               placeholder="80"
@@ -917,9 +929,19 @@ export default function VitalSignsInlineForm({
     .sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
 
   const isEdoConfigured = isVitalCalculatorEnabled(calculatorConfigs, 'edo');
-  const isLmpConfigured = isVitalFieldVisible(vitalSettingRows, 'lmp');
+  const isLmpConfigured = (() => {
+    if (typeof window !== 'undefined') {
+      const savedLmp = localStorage.getItem('vital_settings_lmp');
+      if (savedLmp === 'false') return false;
+      if (savedLmp === 'true') return true;
+    }
+    return isVitalFieldVisible(vitalSettingRows, 'lmp') || isVitalCalculatorEnabled(calculatorConfigs, 'lmp');
+  })();
 
   const visibleCalculators = (calculatorConfigs || []).filter(calc => isVitalCalculatorEnabled(calculatorConfigs, calc.id));
+  if (isVitalCalculatorEnabled(calculatorConfigs, 'meld') && !visibleCalculators.some(c => c.id === 'meld')) {
+    visibleCalculators.push({ id: 'meld', label: 'MELD', visible: true });
+  }
 
   const manualRows = visibleRows
     .filter(row => row.mode !== "Auto" && row.id !== "bmi" && row.id !== "bsa")
@@ -932,7 +954,7 @@ export default function VitalSignsInlineForm({
   const allAutoFields = [
     ...autoRows,
     ...visibleCalculators
-      .filter(calc => calc.id !== 'edo')
+      .filter(calc => calc.id !== 'edo' && calc.id !== 'lmp')
       .map(calc => ({
       ...calc,
       type: "Number",

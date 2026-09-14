@@ -509,11 +509,36 @@ const formatMedicalHistoryList = (rawInput, language = "en") => {
     const raw = String(text).trim();
     if (!raw || raw.startsWith("{") || raw.startsWith("[")) return;
     const colonMatch = raw.match(/^([^:]+):\s*(.*)$/);
-    const categoryName = colonMatch ? colonMatch[1].trim() : "Medical Problem";
-    const categoryKey = categoryName.toLowerCase();
-    const issueName = colonMatch ? colonMatch[2].trim() : cleanMedicalHistoryLabel(raw).trim();
+    let categoryName = colonMatch ? colonMatch[1].trim() : "";
+    let issueName = colonMatch ? colonMatch[2].trim() : "";
+
+    if (!categoryName) {
+      if (/^surgical\s*history/i.test(raw)) {
+        categoryName = "Surgical History";
+        issueName = raw.replace(/^surgical\s*history\s*/i, "").trim() || "Yes";
+      } else if (/^procedure/i.test(raw)) {
+        categoryName = "Procedure";
+        issueName = raw.replace(/^procedure\s*/i, "").trim() || "Yes";
+      } else {
+        categoryName = "Medical Problem";
+        issueName = cleanMedicalHistoryLabel(raw).trim();
+      }
+    }
+
     if (!issueName) return;
 
+    // Strip category name repetitions and outer parentheses
+    const catRegex = new RegExp(`^${categoryName}\\s*`, "i");
+    if (catRegex.test(issueName)) {
+      issueName = issueName.replace(catRegex, "").trim();
+    }
+    const parenMatch = issueName.match(/^\((.+)\)$/);
+    if (parenMatch) {
+      issueName = parenMatch[1].trim();
+    }
+    if (!issueName) issueName = raw;
+
+    const categoryKey = categoryName.toLowerCase();
     const issueKey = issueName.toLowerCase();
     if (!categoryMap.has(categoryKey)) {
       categoryMap.set(categoryKey, {
@@ -529,8 +554,27 @@ const formatMedicalHistoryList = (rawInput, language = "en") => {
     }
   });
 
+  const getCategoryOrderRank = (name) => {
+    const norm = String(name || "").toLowerCase().replace(/[\s_-]+/g, "");
+    if (norm.startsWith("medicalproblem") || norm.startsWith("medicalhistory") || norm === "illness" || norm === "disease") return 1;
+    if (norm.startsWith("surgicalhistory") || norm.startsWith("surgery")) return 2;
+    if (norm.startsWith("familyhistory") || norm === "family") return 3;
+    if (norm.startsWith("lifestyle") || norm.startsWith("life")) return 4;
+    if (norm.startsWith("riskfactor") || norm === "risk") return 5;
+    if (norm.startsWith("allerg") || norm.startsWith("allergicinformation")) return 6;
+    if (norm.startsWith("procedure")) return 7;
+    if (norm.startsWith("hospitalization")) return 8;
+    if (norm.startsWith("othermedicalhistory") || norm.startsWith("otherhistory") || norm === "other") return 9;
+    if (norm.startsWith("custom")) return 10;
+    return 100;
+  };
+
+  const sortedGroups = Array.from(categoryMap.values()).sort(
+    (a, b) => getCategoryOrderRank(a.category) - getCategoryOrderRank(b.category)
+  );
+
   const formattedGroups = [];
-  categoryMap.forEach((group) => {
+  sortedGroups.forEach((group) => {
     if (group.issues.length > 0) {
       formattedGroups.push(`${group.category}: ${group.issues.join(", ")}`);
     }
@@ -752,7 +796,9 @@ function PrescriptionPreview({
 
   const effectiveCalculatorConfigs = calculatorConfigs || (() => {
     try {
-      const saved = localStorage.getItem(`calculator_configs_${docId}`) ||
+      const saved = localStorage.getItem(`emr_vital_calculator_configs_${docId}`) ||
+                    localStorage.getItem(`calculator_configs_${docId}`) ||
+                    localStorage.getItem("emr_vital_calculator_configs") ||
                     localStorage.getItem("calculator_configs_default") ||
                     localStorage.getItem("calculator_configs");
       if (saved) return JSON.parse(saved);
@@ -761,6 +807,7 @@ function PrescriptionPreview({
       { id: "bmi", visible: true },
       { id: "bsa", visible: true },
       { id: "edo", visible: true },
+      { id: "lmp", visible: true },
       { id: "waist_hip", visible: false },
       { id: "quicki", visible: false },
       { id: "child", visible: false },
@@ -781,6 +828,14 @@ function PrescriptionPreview({
 
   const isCalcVisible = (calcId) => isVitalCalculatorEnabled(effectiveCalculatorConfigs, calcId);
   const isVitalVisible = (fieldId) => isVitalFieldVisible(effectiveVitalSettingRows, fieldId);
+  const isLmpVisible = () => {
+    if (typeof window !== "undefined") {
+      const savedLmp = localStorage.getItem("vital_settings_lmp");
+      if (savedLmp === "false") return false;
+      if (savedLmp === "true") return true;
+    }
+    return isVitalVisible("lmp") || isCalcVisible("lmp");
+  };
   const isWaistHipEnabled = () => {
     if (!isCalcVisible("waist_hip")) return false;
     if (!isVitalVisible("waist_hip")) return false;
@@ -882,13 +937,25 @@ function PrescriptionPreview({
     const timeDiff = revisitDate.getTime() - currentDate.getTime();
     const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
 
+    let timeStr = "";
+    const timeMatch = dateString.match(/(?:at\s+)?(\d{1,2}:\d{2}(?::\d{2})?(?:\s*[ap]m)?)/i);
+    if (timeMatch) {
+      timeStr = ` at ${timeMatch[1]}`;
+    } else if (revisitDate.getHours() !== 0 || revisitDate.getMinutes() !== 0) {
+      const hours = revisitDate.getHours();
+      const minutes = revisitDate.getMinutes().toString().padStart(2, "0");
+      const ampm = hours >= 12 ? "PM" : "AM";
+      const formattedHours = hours % 12 || 12;
+      timeStr = ` at ${formattedHours}:${minutes} ${ampm}`;
+    }
+
     let result = "";
     if (daysDiff > 0) {
-      result = `After ${daysDiff} day${daysDiff !== 1 ? "s" : ""} - ${formattedDate} (${dayName})`;
+      result = `After ${daysDiff} day${daysDiff !== 1 ? "s" : ""} - ${formattedDate} (${dayName})${timeStr}`;
     } else if (daysDiff === 0) {
-      result = `Today - ${formattedDate} (${dayName})`;
+      result = `Today - ${formattedDate} (${dayName})${timeStr}`;
     } else {
-      result = `${formattedDate} (${dayName})`;
+      result = `${formattedDate} (${dayName})${timeStr}`;
     }
 
     if (lang && lang !== "en") {
@@ -979,6 +1046,18 @@ function PrescriptionPreview({
       if (!isVitalVisible("waist")) return null;
       return `Waist : ${vitalSigns[key]} cm`;
     }
+    if (key === "lmp") {
+      if (!isLmpVisible()) return null;
+      const lmpVal = typeof vitalSigns.lmp === 'object' && vitalSigns.lmp?.value ? vitalSigns.lmp.value : vitalSigns.lmp;
+      const formatted = lmpVal && dayjs(lmpVal).isValid() ? dayjs(lmpVal).format('DD/MM/YYYY') : lmpVal;
+      return `LMP : ${formatted}`;
+    }
+    if (key === "edo") {
+      if (!isCalcVisible("edo")) return null;
+      const edoVal = typeof vitalSigns.edo === 'object' && vitalSigns.edo?.value ? vitalSigns.edo.value : vitalSigns.edo;
+      const formatted = edoVal && dayjs(edoVal).isValid() ? dayjs(edoVal).format('DD/MM/YYYY') : edoVal;
+      return `EDO : ${formatted}`;
+    }
 
     if (!isVitalVisible(key)) return null;
     return `${key?.split("_")?.join(" ")} : ${vitalSigns[key]}`;
@@ -989,9 +1068,14 @@ function PrescriptionPreview({
     const wUnit = vitalSigns?.weight_unit || "kg";
     vitals.unshift(`Weight : ${w} ${wUnit}`);
   }
-  const hasLowBp = vitalSigns?.low_bp !== undefined && vitalSigns?.low_bp !== null && vitalSigns?.low_bp !== "";
-  const hasHighBp = vitalSigns?.high_bp !== undefined && vitalSigns?.high_bp !== null && vitalSigns?.high_bp !== "";
-  if (isVitalVisible("bp") && hasLowBp && hasHighBp) {
+  const isValidBpNum = (val, min, max) => {
+    if (val === undefined || val === null || val === "") return false;
+    const num = parseFloat(val);
+    return !isNaN(num) && num >= min && num <= max;
+  };
+  const hasLowBp = isValidBpNum(vitalSigns?.low_bp, 40, 200);
+  const hasHighBp = isValidBpNum(vitalSigns?.high_bp, 40, 300);
+  if (isVitalVisible("bp") && hasLowBp && hasHighBp && parseFloat(vitalSigns.high_bp) > parseFloat(vitalSigns.low_bp)) {
     const bpPos = vitalSigns?.bp_position
       ? ` (${vitalSigns.bp_position.charAt(0).toUpperCase() + vitalSigns.bp_position.slice(1)})`
       : "";
@@ -1189,7 +1273,7 @@ function PrescriptionPreview({
     if (isVitalVisible("spo2") && hasVal(vitalSigns?.spo2)) {
       rows.push({ label: "SpO2", value: `${vitalSigns.spo2}%` });
     }
-    if (isVitalVisible("bp") && hasVal(vitalSigns?.high_bp) && hasVal(vitalSigns?.low_bp)) {
+    if (isVitalVisible("bp") && isValidBpNum(vitalSigns?.high_bp, 40, 300) && isValidBpNum(vitalSigns?.low_bp, 40, 200) && parseFloat(vitalSigns.high_bp) > parseFloat(vitalSigns.low_bp)) {
       const bpPos = vitalSigns?.bp_position
         ? ` (${vitalSigns.bp_position.charAt(0).toUpperCase() + vitalSigns.bp_position.slice(1)})`
         : "";
@@ -1222,7 +1306,7 @@ function PrescriptionPreview({
     if (isVitalVisible("menstrual") && hasVal(vitalSigns?.menstrual)) {
       rows.push({ label: "Menstrual Cycle", value: `${vitalSigns.menstrual} days` });
     }
-    if (isVitalVisible("lmp") && vitalSigns?.lmp) {
+    if (isLmpVisible() && vitalSigns?.lmp) {
       const lmpVal = typeof vitalSigns.lmp === 'object' && vitalSigns.lmp?.value ? vitalSigns.lmp.value : vitalSigns.lmp;
       if (lmpVal && lmpVal !== 'Invalid Date' && dayjs(lmpVal).isValid()) {
         rows.push({ label: "LMP", value: dayjs(lmpVal).format('DD/MM/YYYY') });

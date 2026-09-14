@@ -31,16 +31,105 @@ export const fetchComplaintsOnSectionOpen = async (
   }
 };
 
+function complaintRowLabel(c: any): string {
+  if (typeof c === 'string') return c.trim();
+  if (!c || typeof c !== 'object') return '';
+  for (const key of ['label', 'symptomes', 'symptoms', 'name', 'value']) {
+    const val = (c as any)[key];
+    if (val != null && String(val).trim() !== '') {
+      return String(val).trim();
+    }
+  }
+  return '';
+}
+
+function normalizeComplaintItem(item: any, idx: number): any {
+  const label = complaintRowLabel(item) || `Complaint ${idx + 1}`;
+  const id = item?.id ? String(item.id) : `complaint-${Date.now()}-${idx}`;
+  const selectedAt = item?.selected_at || new Date().toISOString();
+  const category = item?.category || 'general';
+  return {
+    id,
+    label,
+    symptomes: item?.symptomes || label,
+    name: item?.name || label,
+    category,
+    severity: item?.severity || 'mild',
+    duration: item?.duration || item?.custom_duration || '',
+    onset: item?.onset || '',
+    description: item?.description || item?.custom_notes || '',
+    selected_at: selectedAt,
+  };
+}
+
+export function normalizeComplaintsSectionSavePayload(data: any): any {
+  if (!data || typeof data !== 'object') return data;
+
+  // Resolve patient_id and appointment_id with sessionStorage fallbacks
+  let patientId = data.patient_id || data.patient;
+  let appointmentId = data.appointment_id || data.appointment;
+
+  if (!patientId || !appointmentId) {
+    try {
+      const storedPatientRaw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('patientData') : null;
+      if (storedPatientRaw) {
+        const storedPatient = JSON.parse(storedPatientRaw);
+        if (!patientId) patientId = storedPatient?.id || storedPatient?.patient_id;
+        if (!appointmentId) appointmentId = storedPatient?.appointment_id || storedPatient?.appointment;
+      }
+    } catch (_e) {}
+  }
+
+  // Extract raw complaint items from complaints_data.selected_complaints, data.selected_complaints, or data.complaints
+  const rawList = Array.isArray(data.complaints_data?.selected_complaints)
+    ? data.complaints_data.selected_complaints
+    : Array.isArray(data.selected_complaints)
+    ? data.selected_complaints
+    : Array.isArray(data.complaints)
+    ? data.complaints
+    : [];
+
+  const normalizedComplaints = rawList
+    .map((item: any, idx: number) => normalizeComplaintItem(item, idx))
+    .filter((item: any) => Boolean(item.label));
+
+  const chiefComplaint = data.complaints_data?.chief_complaint || data.chief_complaint || (normalizedComplaints[0]?.label || '');
+  const historyNotes = data.complaints_data?.history_notes || data.history_notes || '';
+  const timestamp = data.timestamp || new Date().toISOString();
+
+  return {
+    patient_id: patientId || '',
+    appointment_id: appointmentId || '',
+    complaints_data: {
+      selected_complaints: normalizedComplaints,
+      chief_complaint: chiefComplaint,
+      history_notes: historyNotes,
+      custom_complaints: data.complaints_data?.custom_complaints || data.custom_complaints || [],
+      complaint_groups: data.complaints_data?.complaint_groups || data.complaint_groups || [],
+    },
+    // Top-level aliases so DRF serializers accept regardless of schema nesting
+    selected_complaints: normalizedComplaints,
+    complaints: normalizedComplaints.map((c: any) => c.label),
+    chief_complaint: chiefComplaint,
+    history_notes: historyNotes,
+    timestamp,
+  };
+}
+
 export const saveComplaintsSectionState = async (
   doctorId: string,
   data: SaveSectionStateRequest
 ): Promise<{ success: boolean; message: string }> => {
+  if (!doctorId) {
+    return { success: false, message: 'Doctor ID is required' };
+  }
+  const payload = normalizeComplaintsSectionSavePayload(data);
   try {
-    const response = await api.post(`/complaints/${doctorId}/save-section-state/`, data);
+    const response = await api.post(`/complaints/${doctorId}/save-section-state/`, payload);
     return response.data;
   } catch (error) {
     try {
-      const fallbackResponse = await api.post(`/complaints/${doctorId}/save-section-state`, data);
+      const fallbackResponse = await api.post(`/complaints/${doctorId}/save-section-state`, payload);
       return fallbackResponse.data;
     } catch (e) {
       console.error('Error saving complaints:', error);

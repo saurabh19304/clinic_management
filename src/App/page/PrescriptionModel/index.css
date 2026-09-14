@@ -1546,56 +1546,68 @@ body .ant-select-dropdown.medicine-search-dropdown.ant-select-dropdown-placement
 
 /* Follow Up Options - Medical History Chip Styling */
 #followup-date .date-filters {
-  gap: 10px;
+  gap: 10px 12px !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center;
+  width: 100% !important;
+  margin-bottom: 12px;
 }
 
 #followup-date .date-filters__button,
 #followup-date .date-filters__button-selected {
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 10px;
-  gap: 10px;
-  min-width: 106px;
-  width: fit-content;
-  height: 39px;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 8px 14px !important;
+  gap: 8px !important;
+  min-width: fit-content !important;
+  width: auto !important;
+  max-width: 100% !important;
+  height: auto !important;
+  min-height: 38px !important;
   background: #ffffff;
-  border: 2px solid #e7f2ff;
-  border-radius: 10px;
-  color: #64748b;
-  font-family: "Roboto", sans-serif;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1;
+  border: 1px solid #bfdbfe !important;
+  border-radius: 8px !important;
+  color: #334155 !important;
+  font-family: inherit;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 1.3 !important;
   cursor: pointer;
   transition: all 0.2s ease;
   user-select: none;
   opacity: 1;
-  white-space: nowrap;
+  white-space: normal !important;
+  word-break: break-word !important;
 }
 
 #followup-date .date-filters__button-selected {
-  background: #f0f7ff;
-  border-color: #93c5fd;
-  color: #01549a;
+  background: #eff6ff !important;
+  border-color: #3b82f6 !important;
+  color: #1d4ed8 !important;
+  box-shadow: 0 1px 3px rgba(59, 130, 246, 0.15) !important;
 }
 
 #followup-date .date-filters__button:hover {
-  background: #f0f7ff;
-  border-color: #93c5fd;
-  color: #01549a;
+  background: #f0f7ff !important;
+  border-color: #60a5fa !important;
+  color: #01549a !important;
 }
 
 #followup-date .date-filters__button__content {
-  font-size: 14px !important;
-  font-weight: 500;
-  color: inherit;
-  gap: 6px;
+  display: inline-flex !important;
+  align-items: center !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: inherit !important;
+  gap: 6px !important;
+  white-space: normal !important;
 }
 
 #followup-date .date-filters__button-selected .date-filters__button__content {
-  color: #01549a;
+  color: #1d4ed8 !important;
 }
 
 /* Follow Up Preview Section */
@@ -10881,7 +10893,7 @@ textarea.prescription-figma-drawer-input {
 
   /* 5. Follow Up Date Presets */
   #followup-date .date-filters {
-    gap: 8px !important;
+    gap: 8px 10px !important;
     display: flex !important;
     flex-wrap: wrap !important;
     width: 100% !important;
@@ -10889,14 +10901,18 @@ textarea.prescription-figma-drawer-input {
 
   #followup-date .date-filters__button,
   #followup-date .date-filters__button-selected {
-    flex: 1 1 calc(25% - 8px) !important;
-    min-width: 80px !important;
-    max-width: calc(33.333% - 6px) !important;
-    height: 36px !important;
-    font-size: 12px !important;
-    padding: 4px 6px !important;
+    flex: 0 1 auto !important;
+    width: auto !important;
+    min-width: unset !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 36px !important;
+    font-size: 12.5px !important;
+    padding: 6px 12px !important;
     text-align: center !important;
     justify-content: center !important;
+    white-space: normal !important;
+    word-break: break-word !important;
   }
 
   /* 6. Medicine Table Horizontal Scrolling on Tablet */
@@ -10960,6 +10976,9 @@ textarea.prescription-figma-drawer-input {
   #followup-date .date-filters__button-selected {
     flex: 1 1 calc(50% - 6px) !important;
     max-width: 100% !important;
+    height: auto !important;
+    min-height: 36px !important;
+    padding: 6px 10px !important;
   }
 
   .vitals-grid-container,

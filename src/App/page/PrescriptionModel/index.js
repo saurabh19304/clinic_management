@@ -324,8 +324,10 @@ const formatFollowUpDate = (date) => {
   const monthName = validDate.format('MMM');
   const year = validDate.format('YYYY');
   const weekNumber = getWeekOfMonth(validDate);
+  const hasTime = validDate.hour() !== 0 || validDate.minute() !== 0;
+  const timePart = hasTime ? ` at ${validDate.format('hh:mm A')}` : '';
 
-  return `${dayOfMonth} ${monthName} ${year} (${dayName}) - Week ${weekNumber} of ${monthName}`;
+  return `${dayOfMonth} ${monthName} ${year} (${dayName})${timePart} - Week ${weekNumber} of ${monthName}`;
 };
 
 const formatComplaintChipLabel = (label) => {
@@ -489,6 +491,7 @@ const DEFAULT_CALCULATOR_CONFIGS = [
   { id: "bmi", label: "BMI", visible: true },
   { id: "bsa", label: "BSA", visible: true },
   { id: "edo", label: "EDO", visible: true }, // EDO visible by default
+  { id: "lmp", label: "LMP", visible: true },
   { id: "waist_hip", label: "Waist-hip-ratio", visible: false },
   { id: "quicki", label: "Quicki", visible: false },
   { id: "child", label: "Child", visible: false },
@@ -4697,6 +4700,11 @@ function PrescriptionModel() {
             const m = merged.find(r => r.id === 'menstrual');
             if (m) m.visible = savedMenstrual === 'true';
           }
+          const savedLmp = localStorage.getItem('vital_settings_lmp');
+          if (savedLmp !== null) {
+            const lmpRow = merged.find(r => r.id === 'lmp');
+            if (lmpRow) lmpRow.visible = savedLmp === 'true';
+          }
           return merged;
         }
       }
@@ -4709,6 +4717,11 @@ function PrescriptionModel() {
       if (savedMenstrual !== null) {
         const m = defaultFields.find(r => r.id === 'menstrual');
         if (m) m.visible = savedMenstrual === 'true';
+      }
+      const savedLmp = localStorage.getItem('vital_settings_lmp');
+      if (savedLmp !== null) {
+        const lmpRow = defaultFields.find(r => r.id === 'lmp');
+        if (lmpRow) lmpRow.visible = savedLmp === 'true';
       }
     } catch (e) {}
     return defaultFields;
@@ -4735,6 +4748,11 @@ function PrescriptionModel() {
             const m = merged.find(r => r.id === 'menstrual');
             if (m) m.visible = savedMenstrual === 'true';
           }
+          const savedLmp = localStorage.getItem('vital_settings_lmp');
+          if (savedLmp !== null) {
+            const lmpRow = merged.find(r => r.id === 'lmp');
+            if (lmpRow) lmpRow.visible = savedLmp === 'true';
+          }
           return merged;
         }
       }
@@ -4747,6 +4765,11 @@ function PrescriptionModel() {
       if (savedMenstrual !== null) {
         const m = defaultFields.find(r => r.id === 'menstrual');
         if (m) m.visible = savedMenstrual === 'true';
+      }
+      const savedLmp = localStorage.getItem('vital_settings_lmp');
+      if (savedLmp !== null) {
+        const lmpRow = defaultFields.find(r => r.id === 'lmp');
+        if (lmpRow) lmpRow.visible = savedLmp === 'true';
       }
     } catch (e) {}
     return defaultFields;
@@ -7829,14 +7852,16 @@ function PrescriptionModel() {
   ]);
 
   const persistAllEmrSectionStates = useCallback(async (options = {}) => {
-    const appointmentId = patient?.appointment_id || patient?.appointment;
-    if (!selectedDoctor || !patient?.id || !appointmentId) {
+    const appointmentId = patient?.appointment_id || patient?.appointment || storedPatientData?.appointment_id || storedPatientData?.appointment || location?.state?.appointmentDetails?.id || appointmentIdForDraft || "";
+    const currentPatientId = patient?.id || storedPatientData?.id || patientId;
+    if (!selectedDoctor || !currentPatientId) {
       return { ok: false, skipped: true, failed: ['missing_context'] };
     }
 
     const base = {
-      patient_id: patient.id,
+      patient_id: currentPatientId,
       appointment_id: appointmentId,
+      timestamp: new Date().toISOString(),
     };
 
     investigationsStateRef.current = investigations;
@@ -7858,7 +7883,15 @@ function PrescriptionModel() {
 
     const normalizeWithTempId = (items) => (items || []).map((item, idx) => {
       if (typeof item === 'string') {
-        return { id: `temp-${idx}`, label: item, symptomes: item, name: item, diagnosis: item };
+        return {
+          id: `temp-${idx}`,
+          label: item,
+          symptomes: item,
+          name: item,
+          diagnosis: item,
+          category: 'general',
+          selected_at: new Date().toISOString()
+        };
       }
       if (typeof item === 'object' && item !== null) {
         const id = item.id || `temp-${idx}`;
@@ -7869,7 +7902,9 @@ function PrescriptionModel() {
           label: item.label || name,
           symptomes: item.symptomes || name,
           name: item.name || name,
-          diagnosis: item.diagnosis || name
+          diagnosis: item.diagnosis || name,
+          category: item.category || 'general',
+          selected_at: item.selected_at || new Date().toISOString()
         };
       }
       return item;
@@ -11122,8 +11157,8 @@ function PrescriptionModel() {
 
     // Trigger backend Complaints selection event so confidence accumulates
     if (selectedDoctor) {
-      const patientIdVal = patient?.id || patientId;
-      const appointmentIdVal = patient?.appointment_id || patient?.appointment || "";
+      const patientIdVal = patient?.id || storedPatientData?.id || patientId;
+      const appointmentIdVal = patient?.appointment_id || patient?.appointment || storedPatientData?.appointment_id || location?.state?.appointmentDetails?.id || appointmentIdForDraft || "";
       if (patientIdVal) {
         saveComplaintSectionStateApi(selectedDoctor, {
           patient_id: patientIdVal,
@@ -11131,13 +11166,16 @@ function PrescriptionModel() {
           complaints_data: {
             selected_complaints: updatedSymptoms.map((s, idx) => ({
               id: s?.id || `temp-${idx}`,
-              label: s?.label || s?.symptomes || s?.name || s,
-              symptomes: s?.symptomes || s?.label || s?.name || s,
-              name: s?.name || s?.label || s?.symptomes || s,
+              label: s?.label || s?.symptomes || s?.name || (typeof s === 'string' ? s : ''),
+              symptomes: s?.symptomes || s?.label || s?.name || (typeof s === 'string' ? s : ''),
+              name: s?.name || s?.label || s?.symptomes || (typeof s === 'string' ? s : ''),
+              category: s?.category || 'general',
+              selected_at: s?.selected_at || new Date().toISOString(),
             })),
             custom_complaints: [],
             complaint_groups: [],
           },
+          timestamp: new Date().toISOString(),
         }).catch(err => console.warn('[Complaints Selection Event] save-section-state notice:', err));
       }
     }
@@ -14087,7 +14125,7 @@ function PrescriptionModel() {
         pulse: 30,
         respiratory_rate: 5,
         spo2: 50,
-        low_bp: 20,
+        low_bp: 40,
         high_bp: 40,
         head_circumference: 10,
         waist: 20,
@@ -14109,6 +14147,20 @@ function PrescriptionModel() {
         const minTemp = isC ? 30 : 85;
         if (isNaN(tempNum) || tempNum < minTemp) {
           delete vitalsToSave.temperature;
+        }
+      }
+
+      // Enforce max bounds and validity for BP
+      if (vitalsToSave.high_bp !== undefined && vitalsToSave.high_bp !== null && vitalsToSave.high_bp !== '') {
+        const h = parseFloat(vitalsToSave.high_bp);
+        if (isNaN(h) || h < 40 || h > 300) {
+          delete vitalsToSave.high_bp;
+        }
+      }
+      if (vitalsToSave.low_bp !== undefined && vitalsToSave.low_bp !== null && vitalsToSave.low_bp !== '') {
+        const l = parseFloat(vitalsToSave.low_bp);
+        if (isNaN(l) || l < 40 || l > 200) {
+          delete vitalsToSave.low_bp;
         }
       }
 
@@ -14155,7 +14207,7 @@ function PrescriptionModel() {
       if (vitalsToSave.high_bp && vitalsToSave.low_bp) {
         const high = parseFloat(vitalsToSave.high_bp);
         const low = parseFloat(vitalsToSave.low_bp);
-        if (!isNaN(high) && !isNaN(low) && high > 0 && low > 0 && high <= low) {
+        if (!isNaN(high) && !isNaN(low) && (high <= low)) {
           delete vitalsToSave.high_bp;
           delete vitalsToSave.low_bp;
         }
@@ -15338,7 +15390,7 @@ function PrescriptionModel() {
             selectedFollowUp !== null && selectedFollowUp !== undefined
               ? (selectedFollowUp !== -1
                 ? getFollowUpDisplayText(selectedFollowUp, selectedDate)
-                : (selectedDate && selectedDate.isValid() ? `On ${selectedDate.format("DD MMM YYYY (dddd)")}` : ""))
+                : (selectedDate && selectedDate.isValid() ? `On ${selectedDate.format("DD MMM YYYY (dddd)")}${selectedDate.hour() !== 0 || selectedDate.minute() !== 0 ? ` at ${selectedDate.format("hh:mm A")}` : ""}` : ""))
               : ""
           }
           settings={settings}
@@ -15685,7 +15737,7 @@ function PrescriptionModel() {
                               if (val === "" || val === null || val === undefined) return false;
                               const num = parseFloat(val);
                               if (isNaN(num)) return false;
-                              const VITAL_MIN_RANGES = { weight: 0.5, height: 10, pulse: 30, respiratory_rate: 5, spo2: 50, low_bp: 20, high_bp: 40, head_circumference: 10, waist: 20, hip: 20, glucose_level: 20 };
+                              const VITAL_MIN_RANGES = { weight: 0.5, height: 10, pulse: 30, respiratory_rate: 5, spo2: 50, low_bp: 40, high_bp: 40, head_circumference: 10, waist: 20, hip: 20, glucose_level: 20 };
                               if (VITAL_MIN_RANGES[field] !== undefined && num < VITAL_MIN_RANGES[field]) return false;
                               if (field === 'temperature') {
                                 const isC = unit === '°C' || unit === 'c';
@@ -15720,23 +15772,29 @@ function PrescriptionModel() {
                               chips.push({ label: 'SpO2', value: `${vitalSign.spo2}%` });
                             }
                             if (isRowVisible('bp') && isValidVital('low_bp', vitalSign.low_bp) && isValidVital('high_bp', vitalSign.high_bp)) {
-                              const unit = vitalSign.bp_unit ? ` ${vitalSign.bp_unit}` : "";
-                              const bpPosStr = vitalSign.bp_position ? ` (${vitalSign.bp_position.charAt(0).toUpperCase() + vitalSign.bp_position.slice(1)})` : "";
-                              chips.push({ label: 'BP', value: `${vitalSign.high_bp}/${vitalSign.low_bp}${unit}${bpPosStr}` });
+                              const high = parseFloat(vitalSign.high_bp);
+                              const low = parseFloat(vitalSign.low_bp);
+                              if (high >= 40 && high <= 300 && low >= 40 && low <= 200 && high > low) {
+                                const unit = vitalSign.bp_unit ? ` ${vitalSign.bp_unit}` : "";
+                                const bpPosStr = vitalSign.bp_position ? ` (${vitalSign.bp_position.charAt(0).toUpperCase() + vitalSign.bp_position.slice(1)})` : "";
+                                chips.push({ label: 'BP', value: `${vitalSign.high_bp}/${vitalSign.low_bp}${unit}${bpPosStr}` });
+                              }
                             }
 
-                            const isPatientMale = String(patient?.gender || patient?.sex || '').trim().toLowerCase() === 'male';
-
-                            if (!isPatientMale && isRowVisible('lmp') && vitalSign.lmp) {
+                            if ((isRowVisible('lmp') || isVitalCalculatorEnabled(calculatorConfigs, 'lmp')) && vitalSign.lmp) {
                               const lmpVal = typeof vitalSign.lmp === 'object' && vitalSign.lmp?.value ? vitalSign.lmp.value : vitalSign.lmp;
                               if (lmpVal && lmpVal !== 'Invalid Date' && dayjs(lmpVal).isValid()) {
                                 chips.push({ label: 'LMP', value: dayjs(lmpVal).format('DD/MM/YYYY') });
+                              } else if (lmpVal && lmpVal !== 'Invalid Date') {
+                                chips.push({ label: 'LMP', value: String(lmpVal) });
                               }
                             }
-                            if (isVitalCalculatorEnabled(calculatorConfigs, 'edo') && isRowVisible('edo') && vitalSign.edo) {
+                            if ((isVitalCalculatorEnabled(calculatorConfigs, 'edo') || isRowVisible('edo')) && vitalSign.edo) {
                               const edoVal = typeof vitalSign.edo === 'object' && vitalSign.edo?.value ? vitalSign.edo.value : vitalSign.edo;
                               if (edoVal && edoVal !== 'Invalid Date' && dayjs(edoVal).isValid()) {
                                 chips.push({ label: 'EDO', value: dayjs(edoVal).format('DD/MM/YYYY') });
+                              } else if (edoVal && edoVal !== 'Invalid Date') {
+                                chips.push({ label: 'EDO', value: String(edoVal) });
                               }
                             }
 
@@ -15873,15 +15931,31 @@ function PrescriptionModel() {
                           closeSubSection(e, 'complaints');
                           if (selectedDoctor) {
                             try {
-                              await saveComplaintSectionStateApi(selectedDoctor, {
-                                patient_id: patient?.id,
-                                appointment_id: patient?.appointment_id,
-                                complaints_data: {
-                                  selected_complaints: selectedSymptoms || [],
-                                  custom_complaints: [],
-                                  complaint_groups: [],
-                                },
-                              });
+                              let storedPatientData = null;
+                              try {
+                                storedPatientData = JSON.parse(sessionStorage.getItem('patientData') || '{}');
+                              } catch (_) {}
+                              const resolvedPatientId = patient?.id || patientId || storedPatientData?.id || storedPatientData?.patient_id;
+                              const resolvedAppointmentId = patient?.appointment_id || patient?.appointment || storedPatientData?.appointment_id || storedPatientData?.appointment || appointmentIdForDraft || "";
+                              if (resolvedPatientId) {
+                                await saveComplaintSectionStateApi(selectedDoctor, {
+                                  patient_id: resolvedPatientId,
+                                  appointment_id: resolvedAppointmentId,
+                                  complaints_data: {
+                                    selected_complaints: (selectedSymptoms || []).map((s, idx) => ({
+                                      id: s?.id || `temp-${idx}`,
+                                      label: s?.label || s?.symptomes || s?.name || (typeof s === 'string' ? s : ''),
+                                      symptomes: s?.symptomes || s?.label || s?.name || (typeof s === 'string' ? s : ''),
+                                      name: s?.name || s?.label || s?.symptomes || (typeof s === 'string' ? s : ''),
+                                      category: s?.category || 'general',
+                                      selected_at: s?.selected_at || new Date().toISOString(),
+                                    })),
+                                    custom_complaints: [],
+                                    complaint_groups: [],
+                                  },
+                                  timestamp: new Date().toISOString(),
+                                });
+                              }
                             } catch (err) {
                               console.warn('Complaints section save failed on close', err);
                             }
@@ -15904,8 +15978,12 @@ function PrescriptionModel() {
                           setSymptomOptions([]);
 
                           if (selectedDoctor) {
-                            const patientIdVal = patient?.id || patientId;
-                            const appointmentIdVal = patient?.appointment_id || patient?.appointment || "";
+                            let storedPatientData = null;
+                            try {
+                              storedPatientData = JSON.parse(sessionStorage.getItem('patientData') || '{}');
+                            } catch (_) {}
+                            const patientIdVal = patient?.id || patientId || storedPatientData?.id || storedPatientData?.patient_id;
+                            const appointmentIdVal = patient?.appointment_id || patient?.appointment || storedPatientData?.appointment_id || storedPatientData?.appointment || appointmentIdForDraft || "";
                             if (patientIdVal) {
                               saveComplaintSectionStateApi(selectedDoctor, {
                                 patient_id: patientIdVal,
@@ -15913,13 +15991,16 @@ function PrescriptionModel() {
                                 complaints_data: {
                                   selected_complaints: updated.map((s, idx) => ({
                                     id: s?.id || `temp-${idx}`,
-                                    label: s?.label || s?.symptomes || s?.name || s,
-                                    symptomes: s?.symptomes || s?.label || s?.name || s,
-                                    name: s?.name || s?.label || s?.symptomes || s,
+                                    label: s?.label || s?.symptomes || s?.name || (typeof s === 'string' ? s : ''),
+                                    symptomes: s?.symptomes || s?.label || s?.name || (typeof s === 'string' ? s : ''),
+                                    name: s?.name || s?.label || s?.symptomes || (typeof s === 'string' ? s : ''),
+                                    category: s?.category || 'general',
+                                    selected_at: s?.selected_at || new Date().toISOString(),
                                   })),
                                   custom_complaints: [],
                                   complaint_groups: [],
                                 },
+                                timestamp: new Date().toISOString(),
                               }).catch(err => console.warn('[Complaints Selection Event] save-section-state notice:', err));
                             }
                           }
@@ -16019,8 +16100,12 @@ function PrescriptionModel() {
                           }
 
                           if (selectedDoctor) {
-                            const patientIdVal = patient?.id || patientId;
-                            const appointmentIdVal = patient?.appointment_id || patient?.appointment || "";
+                            let storedPatientData = null;
+                            try {
+                              storedPatientData = JSON.parse(sessionStorage.getItem('patientData') || '{}');
+                            } catch (_) {}
+                            const patientIdVal = patient?.id || patientId || storedPatientData?.id || storedPatientData?.patient_id;
+                            const appointmentIdVal = patient?.appointment_id || patient?.appointment || storedPatientData?.appointment_id || storedPatientData?.appointment || appointmentIdForDraft || "";
                             if (patientIdVal) {
                               saveComplaintSectionStateApi(selectedDoctor, {
                                 patient_id: patientIdVal,
@@ -16028,13 +16113,16 @@ function PrescriptionModel() {
                                 complaints_data: {
                                   selected_complaints: updatedSymptoms.map((s, idx) => ({
                                     id: s?.id || `temp-${idx}`,
-                                    label: s?.label || s?.symptomes || s?.name || s,
-                                    symptomes: s?.symptomes || s?.label || s?.name || s,
-                                    name: s?.name || s?.label || s?.symptomes || s,
+                                    label: s?.label || s?.symptomes || s?.name || (typeof s === 'string' ? s : ''),
+                                    symptomes: s?.symptomes || s?.label || s?.name || (typeof s === 'string' ? s : ''),
+                                    name: s?.name || s?.label || s?.symptomes || (typeof s === 'string' ? s : ''),
+                                    category: s?.category || 'general',
+                                    selected_at: s?.selected_at || new Date().toISOString(),
                                   })),
                                   custom_complaints: [],
                                   complaint_groups: [],
                                 },
+                                timestamp: new Date().toISOString(),
                               }).catch(err => console.warn('[Complaints Selection Event] save-section-state notice:', err));
                             }
                           }
@@ -17656,7 +17744,7 @@ function PrescriptionModel() {
                                         textDecoration: isDisabledOption ? 'line-through' : 'none'
                                       }}
                                     >
-                                      <span style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
+                                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                                         {chipLabel}
                                         {suggestion.sublabel && (
                                           <span style={{ fontSize: '11px', color: isSelected ? '#ffffff' : '#888' }}>
@@ -17742,6 +17830,7 @@ function PrescriptionModel() {
                                     open
                                     placement="topLeft"
                                     inputReadOnly
+                                    showTime={{ use12Hours: true, format: "hh:mm A" }}
                                     value={selectedDate && dayjs(selectedDate).isValid() ? dayjs(selectedDate) : dayjs()}
                                     panelRender={(panelNode) => (
                                       <div style={{ position: "relative" }}>
@@ -17756,7 +17845,7 @@ function PrescriptionModel() {
                                           borderTopRightRadius: 8,
                                         }}>
                                           <span style={{ fontSize: "12px", fontWeight: 600, color: "#334155" }}>
-                                            Select Follow-up Date
+                                            Select Follow-up Date & Time
                                           </span>
                                           <Button
                                             type="text"
@@ -17789,8 +17878,9 @@ function PrescriptionModel() {
                                       if (!selectedDay.isBefore(dayjs().startOf("day"))) {
                                         setSelectedDate(selectedDay);
                                         setSelectedFollowUp(-1);
-                                        setShowInlineDatePicker(false);
-                                        message.success(`Follow-up set for ${selectedDay.format("DD MMM YYYY (dddd)")}`);
+                                        const hasTime = selectedDay.hour() !== 0 || selectedDay.minute() !== 0;
+                                        const timeStr = hasTime ? ` at ${selectedDay.format("hh:mm A")}` : "";
+                                        message.success(`Follow-up set for ${selectedDay.format("DD MMM YYYY (dddd)")}${timeStr}`);
                                       } else {
                                         message.error("Please select today or a future date");
                                       }
@@ -17805,7 +17895,7 @@ function PrescriptionModel() {
                                       );
                                     }}
                                     allowClear={false}
-                                    format="DD MMM YYYY - dddd"
+                                    format="DD MMM YYYY - dddd, hh:mm A"
                                     suffixIcon={<i className="fas fa-calendar-alt" style={{ color: "#6B7280" }} />}
                                     getPopupContainer={(trigger) => trigger.parentElement}
                                   />

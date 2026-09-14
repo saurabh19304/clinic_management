@@ -156,8 +156,9 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
             otherValues.push(`Hospitalization: ${subPayload.hospitalizationValue.trim()}`);
           }
           if (subPayload.medicalHistoryValue?.trim()) {
-            otherValues.push(`Medical History: ${subPayload.medicalHistoryValue.trim()}`);
+            otherValues.push(`Other Medical History: ${subPayload.medicalHistoryValue.trim()}`);
           }
+          subPayload.selectedItems = otherValues.length > 0 ? otherValues : (subPayload.selectedItems || []);
           label = otherValues.length > 0 ? otherValues.join(', ') : 'Other Medical History';
         } else if (subPayload.displayLabel) {
           label = subPayload.displayLabel;
@@ -174,18 +175,28 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
       return;
     }
 
+    const modalCatKey = payload?.category || payload?.selectedCategory;
+    const resolvedCatId = (modalCatKey && MODAL_TO_CATEGORY_ID[modalCatKey]) 
+      ? MODAL_TO_CATEGORY_ID[modalCatKey] 
+      : category.id;
+
+    const targetCategoryId = (payload?.category === 'custom' || payload?.category_id === 'custom_questions') 
+      ? 'custom_questions' 
+      : resolvedCatId;
+
     let label;
 
     if (payload?.category === 'custom' || payload?.category_id === 'custom_questions') {
       label = payload.label || payload.name || payload.question || payload.questionText || 'Custom Medical History';
-    } else if (category.id === 'other_history') {
+    } else if (category.id === 'other_history' || targetCategoryId === 'other_history') {
       const otherValues = [];
       if (payload.hospitalizationValue?.trim()) {
         otherValues.push(`Hospitalization: ${payload.hospitalizationValue.trim()}`);
       }
       if (payload.medicalHistoryValue?.trim()) {
-        otherValues.push(`Medical History: ${payload.medicalHistoryValue.trim()}`);
+        otherValues.push(`Other Medical History: ${payload.medicalHistoryValue.trim()}`);
       }
+      payload.selectedItems = otherValues.length > 0 ? otherValues : (payload.selectedItems || []);
       label = otherValues.length > 0 ? otherValues.join(', ') : category.label;
     } else if (payload.displayLabel) {
       label = payload.displayLabel;
@@ -199,15 +210,6 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
         payload.question ||
         category.label;
     }
-
-    const modalCatKey = payload?.category || payload?.selectedCategory;
-    const resolvedCatId = (modalCatKey && MODAL_TO_CATEGORY_ID[modalCatKey]) 
-      ? MODAL_TO_CATEGORY_ID[modalCatKey] 
-      : category.id;
-
-    const targetCategoryId = (payload?.category === 'custom' || payload?.category_id === 'custom_questions') 
-      ? 'custom_questions' 
-      : resolvedCatId;
 
     return onSave({ ...payload, label, displayLabel: label }, targetCategoryId);
   };

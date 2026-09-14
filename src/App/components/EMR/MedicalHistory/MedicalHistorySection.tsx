@@ -1101,10 +1101,15 @@ const finalModalCategories = React.useMemo(() => {
             const categoryPrefix = getCategoryDisplayPrefix(backendCategoryId).toLowerCase();
 
             // Find existing preview items that belong to this category
+            const isOtherCategory = backendCategoryId === "other_medical_history";
             const existingItemsForCategory = (previewItems || []).filter((p: any) => {
               const pCat = typeof p === "object" && p !== null ? (p.category_id || p.category) : null;
               const pRaw = typeof p === "string" ? p : (p.label || p.name || "");
               const pPrefix = (pRaw.match(/^([^:]+):/) || [])[1]?.trim().toLowerCase();
+              if (isOtherCategory) {
+                return (pCat && (pCat === "other_medical_history" || pCat === "other_history" || pCat === "other")) ||
+                  pPrefix === "other medical history" || pPrefix === "other" || pPrefix === "hospitalization";
+              }
               return (pCat && mapFrontendToBackendTab(pCat) === backendCategoryId) || (pPrefix && pPrefix === categoryPrefix);
             });
 
@@ -1179,10 +1184,15 @@ const finalModalCategories = React.useMemo(() => {
 
             // Remove existing item for this single-choice / text category if already present
             const categoryPrefix = getCategoryDisplayPrefix(backendCategoryId).toLowerCase();
+            const isOtherCategory = backendCategoryId === "other_medical_history";
             const existingItemsForCategory = (previewItems || []).filter((p: any) => {
               const pCat = typeof p === "object" && p !== null ? (p.category_id || p.category) : null;
               const pRaw = typeof p === "string" ? p : (p.label || p.name || "");
               const pPrefix = (pRaw.match(/^([^:]+):/) || [])[1]?.trim().toLowerCase();
+              if (isOtherCategory) {
+                return (pCat && (pCat === "other_medical_history" || pCat === "other_history" || pCat === "other")) ||
+                  pPrefix === "other medical history" || pPrefix === "other" || pPrefix === "hospitalization";
+              }
               if (backendCategoryId === "procedure") {
                 return /procedure/i.test(pRaw) || (pCat && (pCat === "procedure" || pCat === "procedures"));
               }

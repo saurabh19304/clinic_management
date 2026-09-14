@@ -235,6 +235,9 @@ export const normalizeModalCategoryKey = (catIdOrKey: string): string => {
     other: "other",
     otherhistory: "other",
     othermedicalhistory: "other",
+    hospitalization: "other",
+    anyhospitalizationrecord: "other",
+    anysignificantmedicalhistory: "other",
 
     custom: "custom",
     customquestion: "custom",
@@ -325,7 +328,7 @@ export const parsePreviewItemForModal = (item: any): { tabKey: string; cleanName
     } else if (/^allerg/i.test(raw)) {
       tabKey = "allergies";
       clean = clean.replace(/^allerg(?:ies|y|ic(?:\s*information)?)\s*[-:(]?\s*/i, "").replace(/\)$/, "").trim();
-    } else if (/^other/i.test(raw)) {
+    } else if (/^other/i.test(raw) || /^hospitalization/i.test(raw)) {
       tabKey = "other";
     }
   }
@@ -677,11 +680,13 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
             else if (lowerRaw.includes("no")) initialProcedureAns = "no";
           }
         }
-        if (tabKey === "other") {
+        if (tabKey === "other" || /hospitalization:/i.test(rawLabel) || /medical history:/i.test(rawLabel)) {
           if (/hospitalization:/i.test(rawLabel)) {
             initialHosp = rawLabel.replace(/.*hospitalization:\s*/i, "").trim();
           }
-          if (/medical history:/i.test(rawLabel)) {
+          if (/other medical history:/i.test(rawLabel)) {
+            initialMedHist = rawLabel.replace(/.*other medical history:\s*/i, "").trim();
+          } else if (/medical history:/i.test(rawLabel)) {
             initialMedHist = rawLabel.replace(/.*medical history:\s*/i, "").trim();
           }
         }
@@ -1521,7 +1526,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     if (selectedCategory === "other" || touchedTabsRef.current.has("other")) {
       const otherItems = [...(allTabsSelected["other"] || [])].filter(Boolean);
       if (hospitalizationValue.trim()) otherItems.push(`Hospitalization: ${hospitalizationValue.trim()}`);
-      if (medicalHistoryValue.trim()) otherItems.push(`Medical History: ${medicalHistoryValue.trim()}`);
+      if (medicalHistoryValue.trim()) otherItems.push(`Other Medical History: ${medicalHistoryValue.trim()}`);
 
       if (otherItems.length > 0) {
         bulkSubmissions.push({

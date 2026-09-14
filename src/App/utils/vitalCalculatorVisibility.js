@@ -2,6 +2,7 @@ const DEFAULT_CALC_VISIBILITY = {
   bmi: true,
   bsa: true,
   edo: true,
+  lmp: true,
   waist_hip: false,
   waist_hip_ratio: false,
   hip_ratio: false,
@@ -18,6 +19,8 @@ const CANONICAL_IDS = {
   hipratio: 'waist_hip',
   child: 'child',
   childpugh: 'child',
+  lmp: 'lmp',
+  meld: 'meld',
 };
 
 const getCanonicalId = (id) => {

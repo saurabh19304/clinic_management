@@ -172,7 +172,10 @@ export const getFollowUpDisplayText = (selectedFollowUp, selectedDate = null, op
   }
 
   if (selectedFollowUp === -1) {
-    return selectedDate ? `${selectedDate.format('DD MMM YYYY (dddd)')}` : 'Select Date';
+    if (!selectedDate) return 'Select Date';
+    const hasTime = typeof selectedDate.hour === 'function' && (selectedDate.hour() !== 0 || selectedDate.minute() !== 0);
+    const timeStr = hasTime ? ` at ${selectedDate.format('hh:mm A')}` : '';
+    return `${selectedDate.format('DD MMM YYYY (dddd)')}${timeStr}`;
   }
 
   // Try to find option by days value first (backend format), then by value (legacy format)

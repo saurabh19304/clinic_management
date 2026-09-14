@@ -184,7 +184,25 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
   const collapsedSummary = groupedCategories.size > 0 ? (
     <div className="medical-history-collapsed-content">
       <div className="medical-history-collapsed-chips">
-        {Array.from(groupedCategories.values()).map((group, groupIndex) => {
+        {Array.from(groupedCategories.values())
+          .sort((a, b) => {
+            const getRank = (name) => {
+              const norm = String(name || "").toLowerCase().replace(/[\s_-]+/g, "");
+              if (norm.startsWith("medicalproblem") || norm.startsWith("medicalhistory") || norm === "illness" || norm === "disease") return 1;
+              if (norm.startsWith("surgicalhistory") || norm.startsWith("surgery")) return 2;
+              if (norm.startsWith("familyhistory") || norm === "family") return 3;
+              if (norm.startsWith("lifestyle") || norm.startsWith("life")) return 4;
+              if (norm.startsWith("riskfactor") || norm === "risk") return 5;
+              if (norm.startsWith("allerg") || norm.startsWith("allergicinformation")) return 6;
+              if (norm.startsWith("procedure")) return 7;
+              if (norm.startsWith("hospitalization")) return 8;
+              if (norm.startsWith("othermedicalhistory") || norm.startsWith("otherhistory") || norm === "other") return 9;
+              if (norm.startsWith("custom")) return 10;
+              return 100;
+            };
+            return getRank(a.title) - getRank(b.title);
+          })
+          .map((group, groupIndex) => {
           return (
             <span
               key={`${group.title}-${groupIndex}`}
