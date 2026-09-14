@@ -1,8 +1,9 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { Button, Drawer, Form, message, AutoComplete, Spin } from 'antd';
-import { CloseOutlined } from '@ant-design/icons';
+import { CloseOutlined, ThunderboltFilled } from '@ant-design/icons';
 import axios from 'axios';
 import { getMilestoneLabel, defaultMilestoneForSeq } from './vaccinationUtils';
+import { getVaccinationRecommendations } from '../../../services/vaccinationService';
 
 const DEFAULT_DOSE_NUMBERS = [
   { value: "0 dose", label: "0 dose" },
@@ -33,6 +34,8 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const [autofilling, setAutofilling] = useState(false);
+  const [recommendations, setRecommendations] = useState([]);
+  const [loadingRecs, setLoadingRecs] = useState(false);
   const [rawVaccines, setRawVaccines] = useState([]);
   const [rawManufacturers, setRawManufacturers] = useState([]);
   const [rawBrands, setRawBrands] = useState([]);
@@ -50,6 +53,7 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
     form.resetFields();
     autofillRecordsRef.current = [];
     autofillMetadataRef.current = { route: "IM", site: "left_arm" };
+    setRecommendations([]);
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
     }
@@ -152,6 +156,7 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
 
       // 4. Construct unified Setup payload
       const payload = {
+        patient: patientId ? Number(patientId) : undefined,
         vaccine: vaccinePayload,
         dose: {
           dose_name: `${vaccineName} ${doseNumberStr}`,
@@ -197,13 +202,92 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
     }
   };
 
+  const fetchRecommendations = async () => {
+    if (!patientId) return;
+    setLoadingRecs(true);
+    try {
+      const data = await getVaccinationRecommendations(patientId);
+      const recs = data?.data?.recommendations || [];
+      setRecommendations(recs);
+    } catch (err) {
+      console.warn("Could not fetch ML recommendations:", err);
+      setRecommendations([]);
+    } finally {
+      setLoadingRecs(false);
+    }
+  };
+
+  const handleApplyRecommendation = (rec) => {
+    if (!rec) return;
+    const vaccineName = rec.vaccine?.name || "";
+    const doseName = rec.dose?.name || (rec.dose?.sequence ? `Dose ${rec.dose.sequence}` : "Dose 1");
+    let scheduleStr = "";
+    if (rec.scheduled_age) {
+      if (rec.scheduled_age.type === "birth" || rec.scheduled_age.value === "0" || rec.scheduled_age.value === 0) {
+        scheduleStr = "Birth";
+      } else {
+        const val = rec.scheduled_age.value;
+        const type = rec.scheduled_age.type || "week";
+        scheduleStr = getMilestoneLabel(type, val);
+      }
+    }
+    const brandName = rec.brand?.name || "";
+    const mfrName = rec.manufacturer?.name || "";
+    const route = rec.route || "IM";
+    const site = rec.site || "left_arm";
+
+    autofillMetadataRef.current = { route, site };
+
+    const updateFields = {
+      product_name: vaccineName,
+      dose_number: doseName,
+      route_of_administration: route,
+    };
+    if (scheduleStr) updateFields.schedule = scheduleStr;
+    if (brandName) updateFields.vaccine_brand = brandName;
+    if (mfrName) updateFields.manufacturer = mfrName;
+
+    form.setFieldsValue(updateFields);
+
+    if (mfrName) {
+      setManufacturerOptions((prev) =>
+        prev.some((o) => (o.value || '').toLowerCase() === mfrName.toLowerCase())
+          ? prev
+          : [{ value: mfrName, label: mfrName }, ...prev]
+      );
+    }
+    if (brandName) {
+      setBrandOptions((prev) =>
+        prev.some((o) => (o.value || '').toLowerCase() === brandName.toLowerCase())
+          ? prev
+          : [{ value: brandName, label: brandName }, ...prev]
+      );
+    }
+    if (scheduleStr) {
+      setScheduleOptions((prev) =>
+        prev.some((o) => (o.value || '').toLowerCase() === scheduleStr.toLowerCase())
+          ? prev
+          : [{ value: scheduleStr, label: scheduleStr }, ...prev]
+      );
+    }
+
+    message.success({
+      content: `Applied recommended details for ${vaccineName}`,
+      key: "rec-applied-msg",
+      duration: 2,
+    });
+  };
+
   useEffect(() => {
     if (open) {
       fetchVaccines();
       fetchManufacturers();
       fetchBrands();
+      if (patientId) {
+        fetchRecommendations();
+      }
     }
-  }, [open]);
+  }, [open, patientId]);
 
   const fetchVaccines = async () => {
     try {
@@ -292,18 +376,25 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
       const payloadData = res.data?.data !== undefined ? res.data.data : res.data;
 
       let records = [];
-      if (Array.isArray(payloadData)) {
+      let mfrList = [];
+      let brandList = [];
+
+      if (payloadData && typeof payloadData === 'object' && Array.isArray(payloadData.doses)) {
+        records = payloadData.doses;
+        mfrList = payloadData.manufacturers || [];
+        brandList = payloadData.brands || [];
+      } else if (Array.isArray(payloadData)) {
         records = payloadData;
       } else if (payloadData && typeof payloadData === 'object') {
         records = [payloadData];
       }
 
-      if (records.length > 0) {
+      if (records.length > 0 || mfrList.length > 0 || brandList.length > 0) {
         autofillRecordsRef.current = records;
 
-        // Populate dose options dynamically if the response contains multiple doses
+        // Populate dose options dynamically if the response contains doses
         const dynamicDoseOptions = records
-          .map((r, i) => {
+          .map((r) => {
             const val = r.dose || r.dose_name || (r.sequence ? `Dose ${r.sequence}` : null);
             return val ? { value: val, label: val } : null;
           })
@@ -320,7 +411,7 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
           setDoseNumberOptions(mergedDoses);
         }
 
-        const primary = records[0];
+        const primary = records[0] || {};
         const doseStr =
           primary.dose ||
           primary.dose_name ||
@@ -335,11 +426,13 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
         }
 
         const mfrStr =
+          (mfrList.length > 0 ? (typeof mfrList[0] === 'object' ? mfrList[0]?.name : mfrList[0]) : null) ||
           (typeof primary.manufacturer === 'object'
             ? (primary.manufacturer?.name || primary.manufacturer?.m_name)
             : primary.manufacturer) || primary.manufacturer_name || "";
 
         const brandStr =
+          (brandList.length > 0 ? (typeof brandList[0] === 'object' ? brandList[0]?.name : brandList[0]) : null) ||
           (typeof primary.brand === 'object'
             ? primary.brand?.name
             : primary.brand) || primary.brand_name || primary.vaccine_brand || "";
@@ -361,14 +454,29 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
         form.setFieldsValue(updateFields);
 
         // Include any newly returned strings into their respective options
-        if (mfrStr) {
+        if (mfrList.length > 0) {
+          setManufacturerOptions((prev) => {
+            const names = mfrList.map((m) => (typeof m === 'object' ? m.name : m)).filter(Boolean);
+            const seen = new Set(prev.map((p) => (p.value || '').toLowerCase()));
+            const newOpts = names.filter((n) => !seen.has(n.toLowerCase())).map((n) => ({ value: n, label: n }));
+            return [...newOpts, ...prev];
+          });
+        } else if (mfrStr) {
           setManufacturerOptions((prev) =>
             prev.some((o) => (o.value || '').toLowerCase() === mfrStr.toLowerCase())
               ? prev
               : [{ value: mfrStr, label: mfrStr }, ...prev]
           );
         }
-        if (brandStr) {
+
+        if (brandList.length > 0) {
+          setBrandOptions((prev) => {
+            const names = brandList.map((b) => (typeof b === 'object' ? b.name : b)).filter(Boolean);
+            const seen = new Set(prev.map((p) => (p.value || '').toLowerCase()));
+            const newOpts = names.filter((n) => !seen.has(n.toLowerCase())).map((n) => ({ value: n, label: n }));
+            return [...newOpts, ...prev];
+          });
+        } else if (brandStr) {
           setBrandOptions((prev) =>
             prev.some((o) => (o.value || '').toLowerCase() === brandStr.toLowerCase())
               ? prev
@@ -508,7 +616,85 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
         </div>
 
         {/* Subtle Horizontal Divider */}
-        <div style={{ height: 1, backgroundColor: '#E2E8F0', marginTop: 16, marginBottom: 20 }} />
+        <div style={{ height: 1, backgroundColor: '#E2E8F0', marginTop: 16, marginBottom: 16 }} />
+
+        {/* ML Smart Recommendations Quick-Fill Chips */}
+        {loadingRecs ? (
+          <div style={{ marginBottom: 16, padding: '10px 12px', background: '#F8FAFC', border: '1px dashed #CBD5E1', borderRadius: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Spin size="small" />
+            <span style={{ fontSize: 12, color: '#64748B' }}>Fetching AI recommendations for this patient...</span>
+          </div>
+        ) : recommendations && recommendations.length > 0 ? (
+          <div style={{ marginBottom: 18, padding: '12px 14px', background: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: '#166534', display: 'flex', alignItems: 'center', gap: 6 }}>
+                <ThunderboltFilled style={{ color: '#16A34A', fontSize: 13 }} /> Recommended Next Doses
+              </span>
+              <span style={{ fontSize: 11, color: '#15803D', fontWeight: 500 }}>Click to quick-fill</span>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {recommendations.slice(0, 5).map((rec, idx) => {
+                const isOverdue = rec.timing?.is_overdue || rec.timing?.category === 'overdue';
+                const isDue = rec.timing?.is_due || rec.timing?.category === 'due';
+                const badge = isOverdue
+                  ? { bg: '#FEE2E2', border: '#FCA5A5', text: '#991B1B', label: 'Overdue' }
+                  : isDue
+                  ? { bg: '#FEF3C7', border: '#FCD34D', text: '#92400E', label: 'Due' }
+                  : { bg: '#E0E7FF', border: '#C7D2FE', text: '#3730A3', label: 'Upcoming' };
+
+                const doseLabel = rec.dose?.name || (rec.dose?.sequence ? `${rec.vaccine?.name} D${rec.dose.sequence}` : rec.vaccine?.name);
+
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => handleApplyRecommendation(rec)}
+                    title={`Click to autofill ${rec.vaccine?.name} (${rec.dose?.name})`}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      padding: '4px 10px',
+                      borderRadius: 6,
+                      background: '#FFFFFF',
+                      border: '1px solid #D1D5DB',
+                      cursor: 'pointer',
+                      fontSize: 12,
+                      fontWeight: 600,
+                      color: '#1F2937',
+                      transition: 'all 0.15s ease',
+                      boxShadow: '0 1px 2px rgba(0,0,0,0.03)',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.borderColor = '#16A34A';
+                      e.currentTarget.style.backgroundColor = '#DCFCE7';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.borderColor = '#D1D5DB';
+                      e.currentTarget.style.backgroundColor = '#FFFFFF';
+                    }}
+                  >
+                    <span>{doseLabel}</span>
+                    <span
+                      style={{
+                        fontSize: 10,
+                        padding: '1px 5px',
+                        borderRadius: 4,
+                        background: badge.bg,
+                        border: `1px solid ${badge.border}`,
+                        color: badge.text,
+                        fontWeight: 700,
+                        lineHeight: '13px',
+                      }}
+                    >
+                      {badge.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
 
         {/* Form Fields: ONLY 5 REQUIRED FIELDS */}
         <Form

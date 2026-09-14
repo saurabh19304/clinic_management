@@ -79,40 +79,27 @@ export const validateVaccinationInput = ({
   resolvedBrandId,
   brandsList = [],
 }) => {
-  const day = administeredDay ? dayjs(administeredDay) : dayjs();
-  if (day.isAfter(dayjs(), "day")) {
-    return {
-      valid: false,
-      message: "Administration date cannot be in the future.",
-    };
-  }
-  if (dueDate && day.isBefore(dayjs(dueDate), "day")) {
-    return {
-      valid: false,
-      message: `Vaccination date cannot be before the scheduled due date (${dayjs(
-        dueDate
-      ).format("DD MMM YYYY")}).`,
-    };
-  }
+  // Per backend documentation (VACCINATION_API_DOCS (1).md Section 5.2):
+  // administered_on accepts any date (past or future). It is not blocked.
   if (!batch || String(batch).trim().length === 0) {
     return {
       valid: false,
-      message: "Please enter a batch number.",
+      message: "Please enter a batch number (minimum 4 characters).",
     };
   }
   if (String(batch).trim().length < 4) {
     return {
       valid: false,
-      message: "Batch number must be at least 4 characters long.",
+      message: "Batch number must be at least 4 characters long (e.g. BAT-001).",
     };
   }
-  // Brand is optional per backend schema (null=True, blank=True)
   if (resolvedManufacturerId && resolvedBrandId) {
     const selectedBrand = brandsList.find((b) => b.id === resolvedBrandId);
     const belongsToMfr =
       !selectedBrand ||
       !selectedBrand.manufacturer ||
-      selectedBrand.manufacturer === resolvedManufacturerId;
+      selectedBrand.manufacturer === resolvedManufacturerId ||
+      (typeof selectedBrand.manufacturer === "object" && selectedBrand.manufacturer.id === resolvedManufacturerId);
     if (!belongsToMfr) {
       return {
         valid: false,
@@ -130,7 +117,7 @@ export const resolveIdFromList = (value, list, nameKey = "name") => {
     const match = list.find(
       (item) =>
         (item[nameKey] || item.m_name || "").toLowerCase() ===
-          value.toLowerCase() || String(item.id) === value
+        value.toLowerCase() || String(item.id) === value
     );
     return match ? match.id : null;
   }
