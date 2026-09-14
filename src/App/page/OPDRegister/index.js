@@ -7831,10 +7831,12 @@ return (
                             '#18a65c',
                         }}
                       >
-                        ₹
-                        {
-                          calculateTotalRefund()
-                        }
+                      ₹
+  {parseFloat(
+    selectedAppointment?.original_paid_amount ||
+    selectedAppointment?.paid_amount ||
+    0
+  ).toFixed(0)}
                       </div>
                     </Col>
                   )}
