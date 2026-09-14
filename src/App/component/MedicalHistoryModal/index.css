@@ -494,6 +494,14 @@
   border-bottom: 2px solid #01549A;
 }
 
+.surgical-segmented.no-slide .ant-segmented-thumb {
+  transition: none !important;
+}
+
+.surgical-segmented.no-slide .ant-segmented-thumb-motion {
+  transition: none !important;
+}
+
 .chip-selection-content {
   padding: 8px 0;
 }
@@ -572,11 +580,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 10px;
-  gap: 10px;
-  min-width: 106px;
+  padding: 8px 12px;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
   width: fit-content;
-  height: 39px;
+  min-height: 38px;
+  height: auto;
   background: #ffffff;
   border: 1px solid #bfdbfe;
   border-radius: 10px;
@@ -584,10 +594,13 @@
   font-family: "Roboto", sans-serif;
   font-size: 13px;
   font-weight: 500;
-  line-height: 1;
+  line-height: 1.4;
   cursor: pointer;
   transition: all 0.2s ease;
   user-select: none;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: break-word;
   opacity: 1;
 }
 
@@ -601,6 +614,16 @@
   background: #e7f2ff !important;
   border-color: #c3d4ea !important;
   color: #01549a !important;
+}
+
+.mh-selected-chip {
+  height: auto !important;
+  min-height: 34px !important;
+  max-width: 100% !important;
+  white-space: normal !important;
+  word-break: break-word !important;
+  overflow-wrap: break-word !important;
+  line-height: 1.4 !important;
 }
 
 .mh-chip-content {
@@ -1631,8 +1654,13 @@
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
-  padding: 18px 20px;
+  padding: 16px 18px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 .gf-preview-draft-card {
@@ -1642,10 +1670,12 @@
 
 .gf-preview-card-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   margin-bottom: 14px;
-  gap: 10px;
+  gap: 12px;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .gf-preview-card-actions {
@@ -1691,6 +1721,12 @@
   font-size: 15px;
   font-weight: 600;
   color: #1e293b;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  white-space: normal;
+  line-height: 1.4;
 }
 
 .gf-required-star {

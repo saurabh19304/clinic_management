@@ -330,22 +330,21 @@ const finalModalCategories = React.useMemo(() => {
     return modalCategories;
   }
 
-  // Map of Medical History modal keys to EMR ML backend keys
-  const modalKeyToMlTabMap: Record<string, string> = {
-    medicalProblems: "medical_problem",
-    familyHistory: "family_history",
-    lifestyle: "lifestyle",
-    riskFactor: "risk_factor",
-    allergies: "allergy",
+  // Map of Medical History modal keys to EMR ML backend keys (supporting both singular and plural keys)
+  const modalKeyToMlTabMap: Record<string, string[]> = {
+    medicalProblems: ["medical_problem", "medical_problems"],
+    familyHistory: ["family_history", "family_histories"],
+    lifestyle: ["lifestyle", "lifestyles"],
+    riskFactor: ["risk_factor", "risk_factors"],
+    allergies: ["allergy", "allergies", "allergic_information"],
   };
 
-
   return modalCategories.map(cat => {
+    const candidateKeys = modalKeyToMlTabMap[cat.key] || [cat.key];
+    const matchedKey = candidateKeys.find(k => emrSuggestions && Array.isArray(emrSuggestions[k]) && emrSuggestions[k].length > 0);
 
-    const mlTab = modalKeyToMlTabMap[cat.key];
-
-    if (mlTab && emrSuggestions[mlTab]) {
-      const mlChips = (emrSuggestions[mlTab] || [])
+    if (matchedKey && emrSuggestions[matchedKey]) {
+      const mlChips = (emrSuggestions[matchedKey] || [])
         .map((s: any) => {
 
           const label = s.label || (typeof s === 'string' ? s : '');
@@ -1664,7 +1663,7 @@ const finalModalCategories = React.useMemo(() => {
         {/* ── Category Modal ─────────────────────────────────────────────────── */}
 
         <CategoryModal
-          key={modalCategory?.id || "closed"}
+          key={modalCategory ? "active-category-modal" : "closed-category-modal"}
           category={modalCategory}
 
           categories={finalModalCategories}

@@ -113,7 +113,7 @@ const FALLBACK_CATEGORIES = [
     title: "Any high risk factors",
     options: [
       "Obesity",
-      "Family History CAD",
+      "Cardiovascular Disease Risk",
       "Dyslipidemia",
       "Smoking",
       "Physical Inactivity",
@@ -343,7 +343,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   onSubmit,
   onSearch,
   onCategorySelect,
-  initialCategory = "custom",
+  initialCategory = "medicalProblems",
   categories = null,
   doctorId,
   branchId,
@@ -384,17 +384,18 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   }, [validBackendCategories]);
 
   const getCategoryConfig = useCallback((key: string) => {
-  const category = categoryList?.find((c: any) => c.key === key);
-  if (category) return category;
-  return FALLBACK_CATEGORIES.find((c: any) => c.key === key);
-}, [categoryList]);
+    const normKey = normalizeModalCategoryKey(key);
+    const category = categoryList?.find((c: any) => c.key === normKey || c.key === key);
+    if (category) return category;
+    return FALLBACK_CATEGORIES.find((c: any) => c.key === normKey || c.key === key);
+  }, [categoryList]);
 
   const validatedCategories = categoryList;
-  const selectedCategoryRef = useRef(initialCategory);
+  const selectedCategoryRef = useRef(initialCategory || "medicalProblems");
   const categoryOptionsCacheRef = useRef<Record<string, any[]>>({});
 
   const getCategoryImmediateOptions = useCallback((catKey: string) => {
-    if (catKey === "custom") return ["Yes", "No"];
+    if (catKey === "custom") return ["Option 1", "Option 2"];
     if (categoryOptionsCacheRef.current[catKey]?.length > 0) {
       return categoryOptionsCacheRef.current[catKey];
     }
@@ -410,17 +411,21 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     return mapped;
   }, [getCategoryConfig]);
 
-  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
+  const [selectedCategory, setSelectedCategory] = useState(initialCategory || "medicalProblems");
   const [questionText, setQuestionText] = useState("");
   const [answerType, setAnswerType] = useState("multi_select");
-  const [options, setOptions] = useState<any[]>(() => getCategoryImmediateOptions(initialCategory));
+  const [options, setOptions] = useState<any[]>(() => {
+    const cat = initialCategory || "medicalProblems";
+    if (cat === "custom") return ["Option 1", "Option 2"];
+    return getCategoryImmediateOptions(cat);
+  });
  
   const [required, setRequired] = useState(false);
   const [searchValue, setSearchValue] = useState("");
   const [selectedItemsByTab, setSelectedItemsByTab] = useState<Record<string, string[]>>(() => buildInitialTabMap(previewItems || []));
   const [selectedItems, setSelectedItems] = useState<string[]>(() => {
     const map = buildInitialTabMap(previewItems || []);
-    return map[initialCategory] || [];
+    return map[initialCategory || "medicalProblems"] || [];
   });
   const [surgicalAnswer, setSurgicalAnswer] = useState<string | null>(null);
   const [procedureAnswer, setProcedureAnswer] = useState<string | null>(null);
@@ -591,12 +596,21 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
 
   useEffect(() => {
     if (open) {
-      touchedTabsRef.current = new Set([initialCategory]);
-      setSelectedCategory(initialCategory);
+      const activeCat = initialCategory || "medicalProblems";
+      touchedTabsRef.current = new Set([activeCat]);
+      selectedCategoryRef.current = activeCat;
+      setSelectedCategory(activeCat);
       setBackendSearchResults(null);
       setIsSearching(false);
       setShowDropdown(false);
       setHighlightedIndex(-1);
+      
+      // Update options immediately to prevent any Yes/No flash
+      if (activeCat === "custom") {
+        setOptions(["Option 1", "Option 2"]);
+      } else {
+        setOptions(getCategoryImmediateOptions(activeCat));
+      }
       
       try {
         ["medical_problems", "surgical_history", "family_history", "risk_factors", "lifestyle", "allergies", "allergic_information", "procedure", "other_history"].forEach(k => {
@@ -778,10 +792,10 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         fetchQuestion();
       }
     } else {
-      setSelectedCategory("custom");
+      setSelectedCategory("medicalProblems");
       setQuestionText("");
       setAnswerType("multi_select");
-      setOptions(["Yes", "No"]);
+      setOptions(["Option 1", "Option 2"]);
       setRequired(false);
       setSearchValue("");
       setSelectedItems([]);
@@ -931,7 +945,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
 
     // INSTANTLY update options to the target tab synchronously — eliminating delay, lag, and cross-tab bleeding
     if (newCategoryKey === "custom") {
-      setOptions(["Yes", "No"]);
+      setOptions(["Option 1", "Option 2"]);
     } else {
       const immediate = getCategoryImmediateOptions(newCategoryKey);
       setOptions(immediate);
@@ -1157,6 +1171,16 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         message.warning("Duplicate options detected. Please make all options unique.");
         return;
       }
+
+      // Distinguish Multiple Choice vs dedicated Yes/No
+      if (["single_select", "multi_select"].includes(answerType)) {
+        const normalizedOpts = validOptions.map((o) => (typeof o === "string" ? o.trim().toLowerCase() : (o.option_text || "").trim().toLowerCase()));
+        if (normalizedOpts.length === 2 && normalizedOpts.includes("yes") && normalizedOpts.includes("no")) {
+          message.info("For Yes/No questions, please use the dedicated 'Yes / No' question type.");
+          setAnswerType("yes_no");
+          return;
+        }
+      }
     }
 
     setIsSavingQuestion(true);
@@ -1243,7 +1267,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     // Reset builder form for adding another question
     setQuestionText("");
     setAnswerType("multi_select");
-    setOptions(["Yes", "No"]);
+    setOptions(["Option 1", "Option 2"]);
     setRequired(false);
     setEditingQuestionId(null);
     setIsSavingQuestion(false);
@@ -1253,7 +1277,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     setEditingQuestionId(null);
     setQuestionText("");
     setAnswerType("multi_select");
-    setOptions(["Yes", "No"]);
+    setOptions(["Option 1", "Option 2"]);
     setRequired(false);
     setTimeout(() => {
       const panel = document.querySelector(".mh-panel");
@@ -1691,17 +1715,29 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     setAnswerType(newType);
 
     if (newType === "yes_no") {
+      // Yes / No is exclusively for Yes and No
       setOptions(["Yes", "No"]);
     } else if (newType === "single_select") {
-      setOptions(["Option 1"]);
-    } else if (newType === "multi_select") {
-      const filteredOptions = options.filter((opt) => opt && (typeof opt === "string" ? opt.trim() : opt.option_text?.trim()));
-      if (filteredOptions.length === 0) {
-        setOptions(["Option 1", "Option 2"]);
-      } else if (filteredOptions.length === 1) {
-        setOptions([typeof filteredOptions[0] === "string" ? filteredOptions[0] : filteredOptions[0].option_text, "Option 2"]);
+      // Single choice should have distinct options, not Yes/No
+      const nonYesNo = options
+        .map((opt) => (typeof opt === "string" ? opt.trim() : opt.option_text?.trim() || ""))
+        .filter((opt) => opt && opt.toLowerCase() !== "yes" && opt.toLowerCase() !== "no");
+      if (nonYesNo.length > 0) {
+        setOptions(nonYesNo);
       } else {
-        setOptions(filteredOptions.slice(0, 10).map((opt) => typeof opt === "string" ? opt : opt.option_text));
+        setOptions(["Option 1", "Option 2"]);
+      }
+    } else if (newType === "multi_select") {
+      // Multiple choice should have distinct options, not Yes/No
+      const nonYesNo = options
+        .map((opt) => (typeof opt === "string" ? opt.trim() : opt.option_text?.trim() || ""))
+        .filter((opt) => opt && opt.toLowerCase() !== "yes" && opt.toLowerCase() !== "no");
+      if (nonYesNo.length >= 2) {
+        setOptions(nonYesNo.slice(0, 10));
+      } else if (nonYesNo.length === 1) {
+        setOptions([nonYesNo[0], "Option 2"]);
+      } else {
+        setOptions(["Option 1", "Option 2"]);
       }
     } else {
       setOptions([]);
@@ -1837,26 +1873,60 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
                 "";
 
               return (
-                <div key={`preview-sel-${q.id}-${qIdx}`} className="gf-preview-card">
+                <div key={`preview-sel-${q.id}-${qIdx}`} className="gf-preview-card" style={{ maxWidth: "100%", overflowWrap: "break-word", wordBreak: "break-word" }}>
                   <div
                     className="gf-preview-card-header"
                     style={{
                       display: "flex",
                       justifyContent: "space-between",
-                      alignItems: "center",
+                      alignItems: "flex-start",
                       marginBottom: 12,
                       gap: 12,
                     }}
                   >
-                    <div className="gf-preview-question" style={{ flex: 1, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <div
+                      className="gf-preview-question"
+                      style={{
+                        flex: 1,
+                        minWidth: 0,
+                        display: "flex",
+                        alignItems: "flex-start",
+                        gap: 8,
+                        flexWrap: "wrap",
+                        overflowWrap: "break-word",
+                        wordBreak: "break-word",
+                      }}
+                    >
                       <Checkbox
                         checked={selectedCustomQuestionIds.some((id) => String(id) === String(q.id))}
                         onChange={() => handleToggleSelectCustomQuestion(q.id)}
-                        style={{ marginRight: 2 }}
+                        style={{ marginTop: 2, marginRight: 2, flexShrink: 0 }}
                       />
-                      <span><span className="gf-preview-num">Q{qIdx + 1}.</span> {qText}</span>
-                      {q.required && <span className="gf-required-star">*</span>}
-                      <span style={{ fontSize: 11, background: "#f1f5f9", color: "#475569", padding: "2px 8px", borderRadius: 10, fontWeight: 500 }}>
+                      <span
+                        style={{
+                          flex: 1,
+                          minWidth: 0,
+                          wordBreak: "break-word",
+                          overflowWrap: "break-word",
+                          whiteSpace: "normal",
+                          lineHeight: 1.4,
+                        }}
+                      >
+                        <span className="gf-preview-num">Q{qIdx + 1}.</span> {qText}
+                      </span>
+                      {q.required && <span className="gf-required-star" style={{ flexShrink: 0 }}>*</span>}
+                      <span
+                        style={{
+                          fontSize: 11,
+                          background: "#f1f5f9",
+                          color: "#475569",
+                          padding: "2px 8px",
+                          borderRadius: 10,
+                          fontWeight: 500,
+                          flexShrink: 0,
+                          alignSelf: "flex-start",
+                        }}
+                      >
                         {qType === "paragraph" ? "Paragraph" : qType === "short_answer" ? "Short Answer" : qType === "yes_no" ? "Yes / No" : qType === "single_select" ? "Single Choice" : "Multiple Choice"}
                       </span>
                     </div>
@@ -2042,6 +2112,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
                       onChange={(e) => handleOptionChange(index, e.target.value)}
                       maxLength={100}
                       disabled={answerType === "yes_no"}
+                      readOnly={answerType === "yes_no"}
                     />
                     {options.length > 1 && answerType !== "yes_no" && (
                       <Button
@@ -2120,7 +2191,8 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
           {config?.question || fallback?.question || "Have you undergone any Surgeries ?"}
         </div>
         <Segmented
-          className="surgical-segmented"
+          key="surgical-segmented"
+          className="surgical-segmented no-slide"
           options={answers.map((a: string) => ({ label: a, value: a.toLowerCase().replace(/\s+/g, "_") }))}
           value={surgicalAnswer}
           onChange={setSurgicalAnswer}
@@ -2139,7 +2211,8 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
           {config?.question || fallback?.question || "Have you undergone any procedures ?"}
         </div>
         <Segmented
-          className="surgical-segmented"
+          key="procedure-segmented"
+          className="surgical-segmented no-slide"
           options={answers.map((a: string) => ({ label: a, value: a.toLowerCase().replace(/\s+/g, "_") }))}
           value={procedureAnswer}
           onChange={setProcedureAnswer}
@@ -2163,21 +2236,44 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     };
     const tabKey = mapping[selectedCategory] || selectedCategory;
 
-    const rawOptions = searchValue.trim()
+    const rawOptions = (searchValue.trim()
       ? (backendSearchResults ?? defaultOptions.filter((opt: any) => {
           const raw = typeof opt === "string" ? opt : opt?.label || opt?.name;
           const label = cleanMedicalHistoryLabel(raw);
-          if (selectedCategory === "medicalProblems") {
-            if (isCustomItemOrQuestion(opt, savedCustomQuestions) || isCustomItemOrQuestion(raw, savedCustomQuestions) || isCustomItemOrQuestion(label, savedCustomQuestions)) {
-              return false;
-            }
-            if (isSurgicalOrProcedureItem(opt) || isSurgicalOrProcedureItem(raw) || isSurgicalOrProcedureItem(label)) {
-              return false;
-            }
-          }
           return label?.toLowerCase().includes(searchValue.trim().toLowerCase());
         }))
-      : defaultOptions;
+      : defaultOptions
+    ).filter((opt: any) => {
+      const raw = typeof opt === "string" ? opt : opt?.label || opt?.name || "";
+      const label = cleanMedicalHistoryLabel(raw);
+      if (!label) return false;
+
+      // Filter for medicalProblems: strictly no custom, surgical, or procedure
+      if (selectedCategory === "medicalProblems") {
+        if (isCustomItemOrQuestion(opt, savedCustomQuestions) || isCustomItemOrQuestion(raw, savedCustomQuestions) || isCustomItemOrQuestion(label, savedCustomQuestions)) {
+          return false;
+        }
+        if (isSurgicalOrProcedureItem(opt) || isSurgicalOrProcedureItem(raw) || isSurgicalOrProcedureItem(label)) {
+          return false;
+        }
+      }
+
+      // Filter for riskFactor: strictly no family history items
+      if (selectedCategory === "riskFactor") {
+        if (/^family\s*history/i.test(label) || /^family/i.test(label) || (typeof opt === "object" && (opt?.category_id === "family_history" || opt?.category === "familyHistory"))) {
+          return false;
+        }
+      }
+
+      // Filter for familyHistory: strictly no surgical or procedure
+      if (selectedCategory === "familyHistory") {
+        if (isSurgicalOrProcedureItem(opt) || isSurgicalOrProcedureItem(raw) || isSurgicalOrProcedureItem(label)) {
+          return false;
+        }
+      }
+
+      return true;
+    });
 
     // Deduplicate options by lowercase trimmed label, keeping highest confidence
     const deduplicatedOptionsMap = new Map<string, any>();
@@ -2189,6 +2285,16 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         if (isCustomItemOrQuestion(opt, savedCustomQuestions) || isCustomItemOrQuestion(rawLabel, savedCustomQuestions) || isCustomItemOrQuestion(label, savedCustomQuestions)) {
           return;
         }
+        if (isSurgicalOrProcedureItem(opt) || isSurgicalOrProcedureItem(rawLabel) || isSurgicalOrProcedureItem(label)) {
+          return;
+        }
+      }
+      if (selectedCategory === "riskFactor") {
+        if (/^family\s*history/i.test(label) || /^family/i.test(label) || (typeof opt === "object" && (opt?.category_id === "family_history" || opt?.category === "familyHistory"))) {
+          return;
+        }
+      }
+      if (selectedCategory === "familyHistory") {
         if (isSurgicalOrProcedureItem(opt) || isSurgicalOrProcedureItem(rawLabel) || isSurgicalOrProcedureItem(label)) {
           return;
         }
@@ -2491,18 +2597,18 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       allergies: "Allergic details",
     };
     const cached = categoryOptionsCacheRef.current[selectedCategory];
-    const backendOptions = (cached && cached.length > 0)
+    // Strict category isolation: only use suggestions cached for this category or its own config options; NEVER generic options
+    const categoryOptions = (cached && cached.length > 0)
       ? cached
-      : (options && options.length > 0 ? options : (config?.options || []));
-    const resolveOptions = (backendOpts: any[] | null) => (backendOpts && backendOpts.length > 0 ? backendOpts : (config?.options || []));
+      : (config?.options && config.options.length > 0 ? config.options : []);
 
     switch (selectedCategory) {
-      case "medicalProblems": return { title: config?.title || defaultTitles.medicalProblems, options: resolveOptions(backendOptions) };
-      case "familyHistory": return { title: config?.title || defaultTitles.familyHistory, options: resolveOptions(backendOptions) };
-      case "lifestyle": return { title: config?.title || defaultTitles.lifestyle, options: resolveOptions(backendOptions) };
-      case "riskFactor": return { title: config?.title || defaultTitles.riskFactor, options: resolveOptions(backendOptions) };
-      case "allergies": return { title: config?.title || defaultTitles.allergies, options: resolveOptions(backendOptions) };
-      default: return { title: config?.title || "Add new question", options: resolveOptions(backendOptions) };
+      case "medicalProblems": return { title: config?.title || defaultTitles.medicalProblems, options: categoryOptions };
+      case "familyHistory": return { title: config?.title || defaultTitles.familyHistory, options: categoryOptions };
+      case "lifestyle": return { title: config?.title || defaultTitles.lifestyle, options: categoryOptions };
+      case "riskFactor": return { title: config?.title || defaultTitles.riskFactor, options: categoryOptions };
+      case "allergies": return { title: config?.title || defaultTitles.allergies, options: categoryOptions };
+      default: return { title: config?.title || "Add new question", options: categoryOptions };
     }
   };
 

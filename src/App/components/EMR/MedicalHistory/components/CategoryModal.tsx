@@ -1,6 +1,6 @@
 import React from 'react';
 // @ts-ignore
-import AddNewQuestionModal from '../../../../component/MedicalHistoryModal';
+import AddNewQuestionModal, { normalizeModalCategoryKey } from '../../../../component/MedicalHistoryModal';
 // @ts-ignore
 import MedicalHistoryT2DMModal from '../../../../page/PrescriptionModel/components/MedicalHistoryT2DMModal';
 // @ts-ignore
@@ -17,14 +17,31 @@ import MedicalHistoryAllergicInformationModal from '../../../../page/Prescriptio
 // Maps the 9 category button IDs → the key expected by AddNewQuestionModal
 const CATEGORY_KEY_MAP: Record<string, string> = {
   medical_problems: 'medicalProblems',
+  medical_problem: 'medicalProblems',
+  medicalproblems: 'medicalProblems',
+  medicalproblem: 'medicalProblems',
+  medicalProblems: 'medicalProblems',
   surgical_history: 'surgicalHistory',
+  surgicalhistory: 'surgicalHistory',
+  surgicalHistory: 'surgicalHistory',
   family_history: 'familyHistory',
+  familyhistory: 'familyHistory',
+  familyHistory: 'familyHistory',
   lifestyle: 'lifestyle',
   risk_factors: 'riskFactor',
+  risk_factor: 'riskFactor',
+  riskfactors: 'riskFactor',
+  riskfactor: 'riskFactor',
+  riskFactor: 'riskFactor',
   allergies: 'allergies',
+  allergic_information: 'allergies',
+  procedure: 'procedure',
   procedures: 'procedure',
   other_history: 'other',
+  other_medical_history: 'other',
+  other: 'other',
   custom_questions: 'custom',
+  custom: 'custom',
 };
 
 // Reverse map: modal category key → category ID
@@ -121,7 +138,8 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
 }) => {
   if (!category) return null;
 
-  const initialCategory = propInitialCategory || CATEGORY_KEY_MAP[category.id] || 'custom';
+  const normalizedKey = normalizeModalCategoryKey(category.id);
+  const initialCategory = propInitialCategory || CATEGORY_KEY_MAP[category.id] || CATEGORY_KEY_MAP[normalizedKey] || normalizedKey || 'medicalProblems';
 
   const handleSubmit = async (payload: any) => {
     if (payload?.bulkSubmissions && Array.isArray(payload.bulkSubmissions) && payload.bulkSubmissions.length > 0) {
