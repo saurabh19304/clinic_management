@@ -3421,12 +3421,21 @@ const renderDeletableOption = (
   ]);
 
   // Auto-fill highest confidence score / suggested data into un-modified columns.
-  // When a medicine is selected or suggestions/recommendations update, ONLY the highest
-  // confidence score item from each tab/field gets selected unless explicitly modified by user.
+  // CRITICAL FIX: Auto-selection MUST happen ONLY ONCE when the medicine is first selected.
+  // When another medicine is selected later and confidence scores update, existing medicine rows
+  // MUST NOT be re-auto-selected or overwritten.
+  const autoSelectedMedKeyRef = useRef(null);
+
   useEffect(() => {
     if (!medicine?.drug_name) return;
 
     const currentMed = prescriptionRef.current?.[index] || medicine;
+    const medKey = currentMed.id ? `id-${currentMed.id}` : `name-${currentMed.drug_name}`;
+
+    // Prevent re-selection: auto-selection must happen ONLY ONCE for this medicine
+    if (autoSelectedMedKeyRef.current === medKey || currentMed._autoSelectedOnce) {
+      return;
+    }
 
     let changed = false;
     let typeVal = currentMed.type;
@@ -3439,61 +3448,57 @@ const renderDeletableOption = (
     let durNumVal = currentMed.durationNumber;
     let routeVal = currentMed.route_of_administration;
 
-    // 1. Type (Form) - Auto-select highest confidence score form (effectiveTypeChoices[0])
-    if (!currentMed._userCleared?.type && !currentMed._userModified?.type && effectiveTypeChoices?.length > 0) {
+    // 1. Type (Form) - Auto-select highest confidence score form if not already filled
+    if (!typeVal && !currentMed._userCleared?.type && !currentMed._userModified?.type && effectiveTypeChoices?.length > 0) {
       const top = effectiveTypeChoices[0];
       const val = typeof top === 'string' ? top : (top.value || top.title);
-      if (val && val !== typeVal) {
+      if (val) {
         typeVal = val;
         changed = true;
       }
     }
 
-    // 2. Dosage Frequency - Auto-select highest confidence score frequency (effectiveDosageChoices[0])
-    if (!currentMed._userCleared?.frequency && !currentMed._userModified?.frequency && effectiveDosageChoices?.length > 0) {
+    // 2. Dosage Frequency - Auto-select highest confidence score frequency if not already filled
+    if (!freqVal && !currentMed._userCleared?.frequency && !currentMed._userModified?.frequency && effectiveDosageChoices?.length > 0) {
       const top = effectiveDosageChoices[0];
       const val = normalizeDosageFrequencyLabel(top.title || top.value);
-      if (val && val !== freqVal) {
+      if (val) {
         freqVal = val;
         freqObj = top;
         changed = true;
       }
     }
 
-    // 3. Intake / Instructions - Auto-select highest confidence score instruction (effectiveInstructionChoices[0])
-    if (!currentMed._userCleared?.Intake && !currentMed._userModified?.Intake && effectiveInstructionChoices?.length > 0) {
+    // 3. Intake / Instructions - Auto-select highest confidence score instruction if not already filled
+    if (!intakeVal && !currentMed._userCleared?.Intake && !currentMed._userModified?.Intake && effectiveInstructionChoices?.length > 0) {
       const top = effectiveInstructionChoices[0];
       const val = top.title || top.value;
-      if (val && val !== intakeVal) {
+      if (val) {
         intakeVal = val;
         intakeObj = top;
         changed = true;
       }
     }
 
-    // 4. Duration Type - Auto-select highest confidence score duration type (effectiveDurationTypeChoices[0])
-    if (!currentMed._userCleared?.durationType && !currentMed._userModified?.durationType && effectiveDurationTypeChoices?.length > 0) {
+    // 4. Duration Type - Auto-select highest confidence score duration type if not already filled
+    if (!durTypeVal && !currentMed._userCleared?.durationType && !currentMed._userModified?.durationType && effectiveDurationTypeChoices?.length > 0) {
       const top = effectiveDurationTypeChoices[0];
       const rawDt = typeof top === 'string' ? top : (top.value || top.title);
       if (rawDt && !/^\d+$/.test(String(rawDt).trim())) {
         const normalized = String(rawDt).toLowerCase();
-        if (normalized !== durTypeVal) {
-          durTypeVal = normalized;
-          changed = true;
-        }
+        durTypeVal = normalized;
+        changed = true;
       }
     }
 
-    // 5. Duration Number - Auto-select highest confidence score duration number (effectiveDurationChoices[0])
-    if (!currentMed._userCleared?.durationNumber && !currentMed._userModified?.durationNumber && effectiveDurationChoices?.length > 0) {
+    // 5. Duration Number - Auto-select highest confidence score duration number if not already filled
+    if (!durNumVal && !currentMed._userCleared?.durationNumber && !currentMed._userModified?.durationNumber && effectiveDurationChoices?.length > 0) {
       const top = effectiveDurationChoices[0];
       const val = top.title || top.value;
       if (val !== undefined && val !== null && val !== '') {
         const num = Number(val) || val;
-        if (num !== durNumVal) {
-          durNumVal = num;
-          changed = true;
-        }
+        durNumVal = num;
+        changed = true;
       }
     }
 
@@ -3506,15 +3511,18 @@ const renderDeletableOption = (
       }
     }
 
-    // 6. Route of administration - Auto-select highest confidence score route (effectiveRouteChoices[0])
-    if (!currentMed._userCleared?.route_of_administration && !currentMed._userModified?.route_of_administration && effectiveRouteChoices?.length > 0) {
+    // 6. Route of administration - Auto-select highest confidence score route if not already filled
+    if (!routeVal && !currentMed._userCleared?.route_of_administration && !currentMed._userModified?.route_of_administration && effectiveRouteChoices?.length > 0) {
       const top = effectiveRouteChoices[0];
       const val = typeof top === 'string' ? top : (top.title || top.label || top.value);
-      if (val && val !== routeVal) {
+      if (val) {
         routeVal = val;
         changed = true;
       }
     }
+
+    // Mark that this medicine row has run its auto-selection
+    autoSelectedMedKeyRef.current = medKey;
 
     if (changed) {
       setPrescription((prevPrescription) => {
@@ -3523,6 +3531,7 @@ const renderDeletableOption = (
           return {
             ...med,
             _autoFilled: true,
+            _autoSelectedOnce: true,
             type: typeVal,
             frequency: freqVal,
             frequency_obj: freqObj,

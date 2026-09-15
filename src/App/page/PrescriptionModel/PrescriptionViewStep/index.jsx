@@ -63,50 +63,97 @@ function PrescriptionViewStep({
 }) {
   const [form] = useForm();
   const dataValue = useData();
-  const { settings: config } = dataValue?.dataState;
-  const doctorId = dataValue?.dataState?.selectedDoctor;
+  const { settings: config } = dataValue?.dataState || {};
+  const rawDoctorId = dataValue?.dataState?.selectedDoctor;
+  const doctorId =
+    (typeof rawDoctorId === "object" ? rawDoctorId?.id : rawDoctorId) ||
+    dataValue?.dataState?.selectedDoctorDetails?.id ||
+    localStorage.getItem("selectedDoctor");
+  const effectiveDoctorId = doctorId;
+
+  const effectiveSettings = useMemo(() => {
+    let base = {};
+    if (effectiveDoctorId) {
+      try {
+        const cached = localStorage.getItem(`rx_settings_${effectiveDoctorId}`);
+        if (cached) base = JSON.parse(cached);
+      } catch (e) {}
+    }
+    if (!base.id) {
+      try {
+        const fallback = localStorage.getItem("rx_settings_default");
+        if (fallback) base = { ...base, ...JSON.parse(fallback) };
+      } catch (e) {}
+    }
+    return {
+      ...base,
+      ...(config || {}),
+      ...(settings || {}),
+    };
+  }, [effectiveDoctorId, config, settings]);
 
   useEffect(() => {
-    if (!config && doctorId) {
+    if (!config?.id && effectiveDoctorId) {
       axios
-        .get("/apiV1/master-settings/", { params: { doctor: doctorId } })
+        .get("/apiV1/master-settings/", { params: { doctor: effectiveDoctorId } })
         .then((res) => {
-          if (res?.data?.length > 0) {
-            const data = res?.data[0];
+          const raw = res?.data;
+          const list = Array.isArray(raw) ? raw : raw?.results ? raw.results : (raw ? [raw] : []);
+          if (list.length > 0) {
+            const data = list[0];
             const boundedFontSize = Math.min(
               18,
               Math.max(8, Number(data?.font_size) || 14)
             );
+            const rawFormat = String(data?.prescription_format || data?.prescription_formate || data?.presciption_formate || "template1").toLowerCase();
+            const normalizedFormat = rawFormat.startsWith("template")
+              ? rawFormat
+              : rawFormat === "classic"
+              ? "template1"
+              : rawFormat === "modern"
+              ? "template2"
+              : rawFormat === "compact"
+              ? "template3"
+              : rawFormat === "detailed"
+              ? "template4"
+              : "template1";
+
             const settingsObj = {
               id: data?.id,
               fontSize: boundedFontSize,
-              customLayout: data?.custom_layout,
-              pageSize: data?.page_size_type,
-              topMargin: data?.top_margin,
-              bottomMargin: data?.bottom_margin,
-              leftMargin: data?.left_margin,
-              rightMargin: data?.right_margin,
-              format: data?.prescription_format || data?.prescription_formate || "classic",
-              language: data?.communication_language,
-              showBackground: data?.show_background,
-              headerImage: data?.header_image,
-              footerImage: data?.footer_image,
-              backgroundGraphics: data?.background_graphics,
-              signature: data?.signature,
-              communicationLanguage: data?.communication_language,
-              prescription_type: data?.prescription_type,
-              analogImage: data?.analog_image,
+              customLayout: data?.custom_layout !== undefined ? Boolean(data?.custom_layout) : !data?.hide_header_footer,
+              pageSize: data?.page_size_type || "A4",
+              topMargin: Number(data?.top_margin) || 0,
+              bottomMargin: Number(data?.bottom_margin) || 0,
+              leftMargin: Number(data?.left_margin) || 0,
+              rightMargin: Number(data?.right_margin) || 0,
+              format: normalizedFormat,
+              language: data?.communication_language || "en",
+              showBackground: Boolean(data?.show_background),
+              headerImage: data?.header_image || null,
+              footerImage: data?.footer_image || null,
+              backgroundGraphics: data?.background_graphics || null,
+              signature: data?.signature || null,
+              communicationLanguage: data?.communication_language || "en",
+              prescription_type: data?.prescription_type || "digital",
+              analogImage: data?.analog_image || null,
               analogDetails: data?.analog_details ?? {
                 height: 2000,
                 width: 1414,
               },
-              headerHeight: data?.header_height,
-              useHeaderHeight: data?.use_header_height ?? false,
-              footerHeight: data?.footer_height,
-              useFooterHeight: data?.use_footer_height ?? false,
+              headerHeight: Number(data?.header_height) || 0,
+              useHeaderHeight: Boolean(data?.use_header_height),
+              footerHeight: Number(data?.footer_height) || 0,
+              useFooterHeight: Boolean(data?.use_footer_height),
               watermarkIntensity: data?.watermark_intensity ?? 50,
               useCustomWatermark: data?.use_custom_watermark ?? true,
             };
+
+            if (effectiveDoctorId) {
+              localStorage.setItem(`rx_settings_${effectiveDoctorId}`, JSON.stringify(settingsObj));
+            }
+            localStorage.setItem("rx_settings_default", JSON.stringify(settingsObj));
+
             dataValue.dispatch({
               type: "SET_STATE",
               payload: {
@@ -118,12 +165,12 @@ function PrescriptionViewStep({
         })
         .catch((err) => console.log(err, "err of master setting"));
     }
-  }, [config, doctorId, dataValue]);
-  const [previewLanguage, setPreviewLanguage] = useState(config?.language ?? 'en');
+  }, [config?.id, effectiveDoctorId, dataValue]);
+  const [previewLanguage, setPreviewLanguage] = useState(effectiveSettings?.language ?? 'en');
   const [isTranslating, setIsTranslating] = useState(false);
   const [rateLimitError, setRateLimitError] = useState(false);
 
-  const currentLanguage = config?.language ?? 'en';
+  const currentLanguage = effectiveSettings?.language ?? 'en';
   const isEn = !previewLanguage || previewLanguage === 'en';
 
   const [isMobile, setIsMobile] = useState(() =>
@@ -525,7 +572,8 @@ function PrescriptionViewStep({
             <div className="prescription-preview-step__pdf-scroll">
               <div className="prescription-preview-step__pdf-inner">
                 <PrescriptionPreview
-                  {...config}
+                  {...effectiveSettings}
+                  settings={effectiveSettings}
                   appointment_number={appointment_number}
                   patient={patient}
                   doctor={doctor}

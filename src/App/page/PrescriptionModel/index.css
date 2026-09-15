@@ -7951,12 +7951,9 @@ body .ant-select-dropdown.medicine-search-dropdown.ant-select-dropdown-placement
   padding: 8px 12px;
   gap: 8px;
   flex: 1;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scroll-behavior: smooth;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: #bfdbfe transparent;
+  flex-wrap: wrap;
+  overflow-x: visible;
+  overflow-y: visible;
 }
 
 .diagnostic-selected-row {
@@ -7966,38 +7963,17 @@ body .ant-select-dropdown.medicine-search-dropdown.ant-select-dropdown-placement
   padding: 8px 0;
   gap: 8px;
   flex: 1;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scroll-behavior: smooth;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: #bfdbfe transparent;
+  flex-wrap: wrap;
+  overflow-x: visible;
+  overflow-y: visible;
 }
 
 .diagnostic-selected-row::-webkit-scrollbar {
-  height: 4px;
-}
-
-.diagnostic-selected-row::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.diagnostic-selected-row::-webkit-scrollbar-thumb {
-  background: #bfdbfe;
-  border-radius: 2px;
+  display: none;
 }
 
 .diagnostic-collapsed-chips::-webkit-scrollbar {
-  height: 4px;
-}
-
-.diagnostic-collapsed-chips::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.diagnostic-collapsed-chips::-webkit-scrollbar-thumb {
-  background: #bfdbfe;
-  border-radius: 2px;
+  display: none;
 }
 
 .diagnostic-collapsed-chip {

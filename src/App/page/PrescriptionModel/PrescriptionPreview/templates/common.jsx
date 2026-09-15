@@ -577,8 +577,8 @@ export const RxBottomSection = ({
               </tr>
             )}
 
-            {/* 5. Diagnosis */}
-            {(diagnosisText || resolvedDiagTests) && (
+            {/* 5. Diagnostic Tests */}
+            {resolvedDiagTests && (
               <tr style={{ verticalAlign: "top" }}>
                 <td
                   style={{
@@ -591,10 +591,10 @@ export const RxBottomSection = ({
                     border: "none",
                   }}
                 >
-                  {getRxHeader("DIAGNOSIS", "DIAGNOSIS", language)}:
+                  {getRxHeader("DIAGNOSTIC TESTS", "DIAGNOSTIC TESTS", language)}:
                 </td>
                 <td style={{ padding: "3px 0", color: "#000000", fontWeight: 400, border: "none" }}>
-                  {[diagnosisText, resolvedDiagTests].filter(Boolean).join(", ")}
+                  {resolvedDiagTests}
                 </td>
               </tr>
             )}
@@ -602,16 +602,28 @@ export const RxBottomSection = ({
         </table>
       </div>
 
-      {/* Right side: Signature + Doctor Name + QR Code */}
+      {/* Right side: QR Code on Left + Doctor Name / Signature on Right */}
       <div
         style={{
           display: "flex",
           alignItems: "center",
           justifyContent: "flex-end",
-          gap: "12px",
+          gap: "14px",
           flexShrink: 0,
         }}
       >
+        <div
+          style={{
+            padding: "2px",
+            background: "#fff",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <QRCodeSVG value={qrValue || "https://welldonehealth.in"} size={54} level="M" />
+        </div>
+
         <div style={{ textAlign: "right", display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
           {signature && (
             <img
@@ -635,18 +647,6 @@ export const RxBottomSection = ({
               (Reg No : {doctorRegNo})
             </div>
           )}
-        </div>
-
-        <div
-          style={{
-            padding: "2px",
-            background: "#fff",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <QRCodeSVG value={qrValue || "https://welldonehealth.in"} size={54} level="M" />
         </div>
       </div>
     </div>

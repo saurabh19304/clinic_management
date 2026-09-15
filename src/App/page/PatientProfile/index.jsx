@@ -658,6 +658,13 @@ function PatientProfile() {
     sessionStorage.setItem("appointmentDetails", JSON.stringify(selectedPatient));
     sessionStorage.setItem("filterDate", dayjs(selectedDate).format("YYYY-MM-DD"));
     sessionStorage.setItem("selectedTab", currentTab || "Recent");
+    if (options?.lastVisit) {
+      try {
+        sessionStorage.setItem("lastCaseData", JSON.stringify(options.lastVisit));
+      } catch (e) {
+        console.warn("Failed to store lastCaseData in sessionStorage:", e);
+      }
+    }
     if (isNewCaseStudy) {
       sessionStorage.setItem("isNewCase", "true");
     } else {
@@ -681,6 +688,7 @@ function PatientProfile() {
         isNewCase: options?.isNewCase || false,
         source: options?.source || 'auto',
         selectedTab: currentTab,
+        lastVisit: options?.lastVisit || null,
       },
     });
   }

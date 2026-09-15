@@ -1,5 +1,5 @@
 import React from "react";
-import { RxHeader, RxFooter, RxWatermark, RxBarcode, RxBottomSection, renderMedicalHistory } from "./common";
+import { RxHeader, RxFooter, RxWatermark, RxBarcode, RxBottomSection, formatDosageWithParentheses, renderMedicalHistory } from "./common";
 
 export const Template1 = ({
   isPrint,
@@ -224,7 +224,7 @@ export const Template1 = ({
         )}
 
         {/* 3. Clinical details: Symptoms, Summary */}
-        {(symptomsText || findingsText || observationsText || summaryText) && (
+        {(symptomsText || findingsText || observationsText || diagnosisText || summaryText) && (
           <div
             style={{
               padding: "4px 0",
@@ -252,6 +252,14 @@ export const Template1 = ({
                 <span style={{ flex: 1 }}>{[findingsText, observationsText].filter(Boolean).join(", ")}</span>
               </div>
             )}
+            {diagnosisText && (
+              <div style={{ display: "flex", width: "100%", gap: "8px", alignItems: "baseline" }}>
+                <span style={{ fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, minWidth: "95px", color: "#000000", textTransform: "uppercase" }}>
+                  {getRxHeader("DIAGNOSIS", "DIAGNOSIS", language)}
+                </span>
+                <span style={{ flex: 1 }}>{diagnosisText}</span>
+              </div>
+            )}
             {summaryText && (
               <div style={{ display: "flex", width: "100%", gap: "8px", alignItems: "baseline" }}>
                 <span style={{ fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, minWidth: "95px", color: "#000000", textTransform: "uppercase" }}>
@@ -277,7 +285,7 @@ export const Template1 = ({
           ℞
         </div>
 
-        {/* 5-Column Medicines Table */}
+        {/* 4-Column Medicines Table */}
         {parsedMedicines.length > 0 && (
           <div style={{ width: "100%", marginBottom: "8px" }}>
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
@@ -294,7 +302,19 @@ export const Template1 = ({
                       fontSize: fs(10.5),
                       fontWeight: 600,
                       color: "#000000",
-                      width: "34%",
+                      width: "36px",
+                    }}
+                  >
+                    {getRxHeader("No.", "No.", language)}
+                  </th>
+                  <th
+                    style={{
+                      padding: "6px 8px",
+                      textAlign: "left",
+                      fontSize: fs(10.5),
+                      fontWeight: 600,
+                      color: "#000000",
+                      width: "42%",
                     }}
                   >
                     {getRxHeader("Drug name", "Drug name", language)}
@@ -302,38 +322,14 @@ export const Template1 = ({
                   <th
                     style={{
                       padding: "6px 8px",
-                      textAlign: "center",
-                      fontSize: fs(10.5),
-                      fontWeight: 600,
-                      color: "#000000",
-                      width: "16%",
-                    }}
-                  >
-                    {getRxHeader("Dosage", "Dosage", language)}
-                  </th>
-                  <th
-                    style={{
-                      padding: "6px 8px",
                       textAlign: "left",
                       fontSize: fs(10.5),
                       fontWeight: 600,
                       color: "#000000",
-                      width: "24%",
+                      width: "40%",
                     }}
                   >
-                    {getRxHeader("Instructions", "Instructions", language)}
-                  </th>
-                  <th
-                    style={{
-                      padding: "6px 8px",
-                      textAlign: "left",
-                      fontSize: fs(10.5),
-                      fontWeight: 600,
-                      color: "#000000",
-                      width: "14%",
-                    }}
-                  >
-                    {getRxHeader("Timing", "Timing", language)}
+                    {getRxHeader("Instructions / Dosage", "Instructions / Dosage", language)}
                   </th>
                   <th
                     style={{
@@ -342,7 +338,7 @@ export const Template1 = ({
                       fontSize: fs(10.5),
                       fontWeight: 600,
                       color: "#000000",
-                      width: "12%",
+                      width: "16%",
                     }}
                   >
                     {getRxHeader("Duration", "Duration", language)}
@@ -358,6 +354,11 @@ export const Template1 = ({
                         verticalAlign: "top",
                       }}
                     >
+                      {/* No. */}
+                      <td style={{ padding: "6px 8px", fontSize: fs(10), fontWeight: 600, color: "#000000" }}>
+                        {idx + 1}
+                      </td>
+
                       {/* Drug Name */}
                       <td style={{ padding: "6px 8px" }}>
                         <div
@@ -385,20 +386,7 @@ export const Template1 = ({
                         )}
                       </td>
 
-                      {/* Dosage */}
-                      <td
-                        style={{
-                          padding: "6px 8px",
-                          textAlign: "center",
-                          fontSize: fs(10.5),
-                          fontWeight: 600,
-                          color: "#1E293B",
-                        }}
-                      >
-                        {med.dosagePart}
-                      </td>
-
-                      {/* Instructions */}
+                      {/* Instructions / Dosage */}
                       <td
                         style={{
                           padding: "6px 8px",
@@ -407,7 +395,15 @@ export const Template1 = ({
                           lineHeight: 1.3,
                         }}
                       >
-                        <div style={{ fontWeight: 600 }}>{med.instruction}</div>
+                        <div style={{ fontSize: fs(10.5), fontWeight: 500, color: "#1E293B" }}>
+                          {formatDosageWithParentheses(med.dosagePart)}
+                          {med.instruction && med.instruction !== "—" ? ` ${med.instruction}` : ""}
+                        </div>
+                        {med.timing && med.timing !== "—" && (
+                          <div style={{ fontSize: fs(9), color: "#64748B", marginTop: "1px", lineHeight: 1.2 }}>
+                            Timing - {med.timing}
+                          </div>
+                        )}
                         {med.notes && (
                           <div style={{ color: "#64748B", fontSize: fs(9) }}>
                             Note: {med.notes}
@@ -418,18 +414,6 @@ export const Template1 = ({
                             Route: {med.route}
                           </div>
                         )}
-                      </td>
-
-                      {/* Timing */}
-                      <td
-                        style={{
-                          padding: "6px 8px",
-                          fontSize: fs(10),
-                          color: "#334155",
-                          fontWeight: 500,
-                        }}
-                      >
-                        {med.timing}
                       </td>
 
                       {/* Duration */}
@@ -457,14 +441,22 @@ export const Template1 = ({
                             fontSize: fs(9.5),
                           }}
                         >
-                          <td style={{ padding: "3px 8px 3px 24px", color: "#0369A1", fontWeight: 600 }}>
-                            ↳ {step.doseLabel || `Dose ${sIdx + 2}`}
+                          <td style={{ padding: "3px 8px", textAlign: "center", color: "#006CC7", fontWeight: 700 }}>
+                            ↳
                           </td>
-                          <td style={{ padding: "3px 8px", textAlign: "center", fontWeight: 600, color: "#1E293B" }}>
-                            {step.dosagePart || step.dosage || step.frequency || "—"}
+                          <td style={{ padding: "3px 8px", fontWeight: 600, color: "#0369A1" }}>
+                            {step.doseLabel || `Dose ${sIdx + 2}`}
                           </td>
                           <td style={{ padding: "3px 8px", color: "#1E293B", lineHeight: 1.3 }}>
-                            <div style={{ fontWeight: 600 }}>{step.instruction || "—"}</div>
+                            <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B" }}>
+                              {formatDosageWithParentheses(step.dosagePart || step.dosage || step.frequency || "")}
+                              {step.instruction && step.instruction !== "—" ? ` ${step.instruction}` : ""}
+                            </div>
+                            {step.timing && step.timing !== "—" && (
+                              <div style={{ fontSize: fs(9), color: "#64748B", marginTop: "1px" }}>
+                                Timing - {step.timing}
+                              </div>
+                            )}
                             {step.notes && (
                               <div style={{ color: "#64748B", fontSize: fs(9) }}>
                                 Note: {step.notes}
@@ -475,9 +467,6 @@ export const Template1 = ({
                                 Route: {step.route}
                               </div>
                             )}
-                          </td>
-                          <td style={{ padding: "3px 8px", color: "#334155", fontWeight: 500 }}>
-                            {step.timing || "—"}
                           </td>
                           <td style={{ padding: "3px 8px", textAlign: "right", fontWeight: 600, color: "#0F2547" }}>
                             {step.duration || "—"}

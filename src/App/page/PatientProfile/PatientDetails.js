@@ -760,7 +760,13 @@ console.log(showPrescriptionHistory);
       message.error('No previous prescription history found');
       return;
     }
-    handleNewCase(null, { isNewCase: true, source: 'last-case' });
+    const lastVisit = prescriptionHistory[0];
+    try {
+      sessionStorage.setItem("lastCaseData", JSON.stringify(lastVisit));
+    } catch (e) {
+      console.warn("Failed to store lastCaseData in sessionStorage:", e);
+    }
+    handleNewCase(null, { isNewCase: true, source: 'last-case', lastVisit });
   }
   const handleCardDragOver = (e) => {
     e.preventDefault();

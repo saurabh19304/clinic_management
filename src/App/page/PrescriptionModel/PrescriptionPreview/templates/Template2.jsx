@@ -233,7 +233,7 @@ export const Template2 = ({
         )}
 
         {/* 2. Template 2: Vitals Stat Row (Label Top, Value Bottom) */}
-        {vitalsGrid.length > 0 && (
+        {Array.isArray(vitalsGrid) && vitalsGrid.length > 0 ? (
           <div
             style={{
               display: "flex",
@@ -256,10 +256,22 @@ export const Template2 = ({
               </div>
             ))}
           </div>
-        )}
+        ) : vitalsLine ? (
+          <div
+            style={{
+              padding: "4px 0",
+              fontSize: fs(10),
+              color: "#000000",
+              lineHeight: 1.3,
+              borderBottom: "1px solid #E5E7EB",
+            }}
+          >
+            {vitalsLine}
+          </div>
+        ) : null}
 
-        {/* 3. Horizontal Clinical Row: SYMPTOMS, SUMMARY */}
-        {(symptomsText || findingsText || observationsText || summaryText) && (
+        {/* 3. Horizontal Clinical Row: SYMPTOMS, FINDINGS, DIAGNOSIS, SUMMARY */}
+        {(symptomsText || findingsText || observationsText || diagnosisText || summaryText) && (
           <div
             style={{
               padding: "4px 0",
@@ -286,6 +298,14 @@ export const Template2 = ({
                   {getRxHeader("FINDINGS & OBSERVATIONS", "FINDINGS & OBSERVATIONS", language)}
                 </span>
                 <span style={{ color: "#000000" }}>{[findingsText, observationsText].filter(Boolean).join(", ")}</span>
+              </div>
+            )}
+            {diagnosisText && (
+              <div style={{ display: "inline-flex", gap: "6px", alignItems: "baseline" }}>
+                <span style={{ fontWeight: 700, color: "#000000", textTransform: "uppercase" }}>
+                  {getRxHeader("DIAGNOSIS", "DIAGNOSIS", language)}
+                </span>
+                <span style={{ color: "#000000" }}>{diagnosisText}</span>
               </div>
             )}
             {summaryText && (

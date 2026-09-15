@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { PlusOutlined, CaretDownOutlined, SearchOutlined } from "@ant-design/icons";
-import { Tooltip, Dropdown, Input, Tag, message } from "antd";
+import { Tooltip, Dropdown, Input, Tag, message, DatePicker } from "antd";
+import dayjs from "dayjs";
 import { useData } from "../../../../context/data-context";
 import { fetchMedicineSettingCached } from "./medicineSettingsCache";
 import { searchMedicineNotes } from "../../../components/EMR/Medicines/api";
@@ -31,6 +32,10 @@ const DEFAULT_INTERNAL_NOTES = [
   "Take with plenty of water",
   "Avoid alcohol",
   "Complete full course"
+];
+
+const DEFAULT_UNITS = [
+  "mg", "ml", "gm", "tablet", "capsule", "drops", "puffs", "mcg", "IU", "vial", "ampoule", "sachet", "teaspoon", "tablespoon"
 ];
 
 const BASELINE_CONFIDENCE = {
@@ -66,6 +71,10 @@ const BASELINE_CONFIDENCE = {
   },
   quantity: {
     "10": 95, "15": 95, "30": 92, "5": 90, "6": 88, "7": 85, "20": 82, "60": 80, "1": 75, "2": 70,
+  },
+  unit: {
+    "mg": 98, "ml": 95, "gm": 90, "tablet": 92, "capsule": 90, "drops": 88,
+    "puffs": 85, "mcg": 85, "iu": 80, "vial": 80, "ampoule": 78, "sachet": 75,
   },
   route: {
     "oral (po)": 98, "oral": 98, "topical": 95,
@@ -118,6 +127,22 @@ const HeaderSearchDropdown = ({
     return list.sort((a, b) => (b.score || 0) - (a.score || 0));
   }, [items, search]);
 
+  const hasExactMatch = useMemo(() => {
+    if (!search.trim()) return true;
+    const q = search.toLowerCase().trim();
+    return (items || []).some(
+      (item) => String(item.label || item.key || "").toLowerCase().trim() === q
+    );
+  }, [items, search]);
+
+  const handleApplyCustom = () => {
+    if (search.trim()) {
+      onSelect(search.trim());
+      setOpen(false);
+      setSearch("");
+    }
+  };
+
   const overlay = (
     <div
       style={{
@@ -143,12 +168,39 @@ const HeaderSearchDropdown = ({
             setSearch(val);
             if (onSearchDb) onSearchDb(val);
           }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && search.trim()) {
+              e.preventDefault();
+              handleApplyCustom();
+            }
+          }}
           autoFocus
           style={{ borderRadius: "6px" }}
         />
       </div>
       <div style={{ maxHeight: "240px", overflowY: "auto", padding: "4px" }}>
-        {filteredItems.length === 0 ? (
+        {search.trim() && !hasExactMatch && (
+          <div
+            onClick={handleApplyCustom}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              padding: "7px 10px",
+              borderRadius: "6px",
+              cursor: "pointer",
+              fontSize: "13px",
+              color: "#0284C7",
+              background: "#F0F9FF",
+              marginBottom: "4px",
+              fontWeight: 600,
+            }}
+            onMouseEnter={(e) => (e.currentTarget.style.background = "#E0F2FE")}
+            onMouseLeave={(e) => (e.currentTarget.style.background = "#F0F9FF")}
+          >
+            + Use "{search.trim()}"
+          </div>
+        )}
+        {filteredItems.length === 0 && (!search.trim() || hasExactMatch) ? (
           <div style={{ padding: "12px", textAlign: "center", color: "#94A3B8", fontSize: 13 }}>
             No options found
           </div>
@@ -199,6 +251,129 @@ const HeaderSearchDropdown = ({
           ))
         )}
       </div>
+    </div>
+  );
+
+  return (
+    <Dropdown
+      open={open}
+      onOpenChange={setOpen}
+      dropdownRender={() => overlay}
+      trigger={["click"]}
+    >
+      <div
+        className={`col-header ${colClass}`}
+        style={{
+          cursor: "pointer",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          width: "100%",
+          height: "100%",
+          userSelect: "none",
+        }}
+      >
+        <span>{title}</span>
+        <CaretDownOutlined style={{ fontSize: 10, color: "#64748B", marginLeft: 4 }} />
+      </div>
+    </Dropdown>
+  );
+};
+
+// Reusable Header Dropdown for Date Range Column
+const HeaderDateRangeDropdown = ({
+  title = "Date Range",
+  colClass = "",
+  onSelect,
+}) => {
+  const [open, setOpen] = useState(false);
+  const [selectedRange, setSelectedRange] = useState(null);
+
+  const presets = [
+    { label: "3 Days", days: 3 },
+    { label: "5 Days", days: 5 },
+    { label: "7 Days (1 Wk)", days: 7 },
+    { label: "10 Days", days: 10 },
+    { label: "14 Days (2 Wks)", days: 14 },
+    { label: "1 Month (30d)", days: 30 },
+    { label: "2 Months (60d)", days: 60 },
+    { label: "3 Months (90d)", days: 90 },
+  ];
+
+  const handlePreset = (days) => {
+    const start = dayjs().format("YYYY-MM-DD");
+    const end = dayjs().add(days - 1, "day").format("YYYY-MM-DD");
+    const str = `${start} to ${end}`;
+    onSelect(str);
+    setOpen(false);
+  };
+
+  const overlay = (
+    <div
+      style={{
+        background: "#FFFFFF",
+        borderRadius: "8px",
+        boxShadow: "0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12)",
+        border: "1px solid #E2E8F0",
+        minWidth: "270px",
+        padding: "12px",
+      }}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div style={{ fontSize: "12px", fontWeight: 600, color: "#64748B", marginBottom: "8px" }}>
+        Quick Presets (from Today)
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px", marginBottom: "12px" }}>
+        {presets.map((p) => (
+          <button
+            key={p.label}
+            type="button"
+            onClick={() => handlePreset(p.days)}
+            style={{
+              padding: "6px 8px",
+              border: "1px solid #E2E8F0",
+              borderRadius: "6px",
+              background: "#F8FAFC",
+              fontSize: "12px",
+              cursor: "pointer",
+              textAlign: "left",
+              color: "#1E293B",
+              fontWeight: 500,
+              transition: "all 0.15s ease",
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.borderColor = "#3B82F6";
+              e.currentTarget.style.background = "#EFF6FF";
+              e.currentTarget.style.color = "#1D4ED8";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.borderColor = "#E2E8F0";
+              e.currentTarget.style.background = "#F8FAFC";
+              e.currentTarget.style.color = "#1E293B";
+            }}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+
+      <div style={{ fontSize: "12px", fontWeight: 600, color: "#64748B", marginBottom: "6px" }}>
+        Custom Date Range
+      </div>
+      <DatePicker.RangePicker
+        size="small"
+        style={{ width: "100%", borderRadius: "6px" }}
+        disabledDate={(current) => current && current < dayjs().startOf("day")}
+        value={selectedRange}
+        onChange={(dates) => {
+          setSelectedRange(dates);
+          if (dates && dates[0] && dates[1]) {
+            const str = `${dates[0].format("YYYY-MM-DD")} to ${dates[1].format("YYYY-MM-DD")}`;
+            onSelect(str);
+            setOpen(false);
+          }
+        }}
+      />
     </div>
   );
 
@@ -439,6 +614,18 @@ const MedicineTableHeader = ({
     message.success(`Applied Note to all rows`);
   };
 
+  const handleUnitSelect = (val) => {
+    updateAllRows("unit", val);
+    message.success(`Applied Unit "${val}" to all rows`);
+  };
+
+  const handleDateRangeSelect = (val) => {
+    updateAllRows("date_range", val, {
+      dateRange: () => val,
+    });
+    message.success(`Applied Date Range to all rows`);
+  };
+
   const gridTemplateColumns = [
     "35px",
     "minmax(130px, 1.1fr)",
@@ -652,6 +839,15 @@ const MedicineTableHeader = ({
     return items.sort((a, b) => (b.score || 0) - (a.score || 0));
   }, [internalNotesChoices]);
 
+  // Unit Items
+  const unitMenuItems = useMemo(() => {
+    return DEFAULT_UNITS.map((u) => ({
+      key: u,
+      label: u,
+      score: getHeaderConfidence("unit", u),
+    })).sort((a, b) => (b.score || 0) - (a.score || 0));
+  }, []);
+
   return (
     <div
       className="med-table-header"
@@ -757,6 +953,28 @@ const MedicineTableHeader = ({
               items={internalNotesMenuItems}
               placeholder="Search notes..."
               onSelect={handleInternalNotesSelect}
+            />
+          );
+        }
+        if (col.id === "unit") {
+          return (
+            <HeaderSearchDropdown
+              key={col.id}
+              title="Unit"
+              colClass=""
+              items={unitMenuItems}
+              placeholder="Search or enter unit..."
+              onSelect={handleUnitSelect}
+            />
+          );
+        }
+        if (col.id === "date_range" || col.id === "dateRange") {
+          return (
+            <HeaderDateRangeDropdown
+              key={col.id}
+              title="Date Range"
+              colClass=""
+              onSelect={handleDateRangeSelect}
             />
           );
         }

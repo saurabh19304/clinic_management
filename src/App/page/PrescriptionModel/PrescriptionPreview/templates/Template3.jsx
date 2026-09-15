@@ -198,7 +198,7 @@ export const Template3 = ({
         )}
 
         {/* 2. Single Line Spaced Vitals matching PDF 4 */}
-        {vitalsSpacedLine && (
+        {(vitalsSpacedLine || vitalsLine) && (
           <div
             style={{
               padding: "5px 0",
@@ -209,12 +209,12 @@ export const Template3 = ({
               borderBottom: "1px solid #F3F4F6",
             }}
           >
-            {vitalsSpacedLine}
+            {vitalsSpacedLine || vitalsLine}
           </div>
         )}
 
-        {/* 3. Horizontal Inline Clinical Details: SYMPTOMS, SUMMARY matching PDF 4 */}
-        {(symptomsText || findingsText || observationsText || summaryText) && (
+        {/* 3. Horizontal Inline Clinical Details: SYMPTOMS, FINDINGS, DIAGNOSIS, SUMMARY matching PDF 4 */}
+        {(symptomsText || findingsText || observationsText || diagnosisText || summaryText) && (
           <div
             style={{
               padding: "4px 0",
@@ -241,6 +241,14 @@ export const Template3 = ({
                   {getRxHeader("FINDINGS & OBSERVATIONS", "FINDINGS & OBSERVATIONS", language)}
                 </span>
                 <span style={{ color: "#000000" }}>{[findingsText, observationsText].filter(Boolean).join(", ")}</span>
+              </div>
+            )}
+            {diagnosisText && (
+              <div style={{ display: "inline-flex", gap: "6px", alignItems: "baseline" }}>
+                <span style={{ fontWeight: 700, color: "#000000", textTransform: "uppercase" }}>
+                  {getRxHeader("DIAGNOSIS", "DIAGNOSIS", language)}
+                </span>
+                <span style={{ color: "#000000" }}>{diagnosisText}</span>
               </div>
             )}
             {summaryText && (

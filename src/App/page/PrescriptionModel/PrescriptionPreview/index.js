@@ -1525,8 +1525,19 @@ if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
     }
     return val;
   };
+  const resolvedFormat =
+    format ||
+    settings?.format ||
+    settings?.prescription_format ||
+    settings?.presciption_formate ||
+    "template1";
+  const activeFormat = normalizeRxFormat(resolvedFormat);
 
-  const activeFormat = normalizeRxFormat(format);
+  const resolvedTopMargin = topMargin !== undefined && topMargin !== 0 ? topMargin : (settings?.topMargin ?? topMargin);
+  const resolvedBottomMargin = bottomMargin !== undefined && bottomMargin !== 0 ? bottomMargin : (settings?.bottomMargin ?? bottomMargin);
+  const resolvedLeftMargin = leftMargin !== undefined && leftMargin !== 1.5 ? leftMargin : (settings?.leftMargin ?? leftMargin);
+  const resolvedRightMargin = rightMargin !== undefined && rightMargin !== 1.5 ? rightMargin : (settings?.rightMargin ?? rightMargin);
+
   const fs = (n) => `${n * fontScale}px`;
 
   const doctorFullName = [
@@ -1765,10 +1776,10 @@ if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
     const composition = med.composition_name || "";
 
     const rawFreq = (
-      med.dosage ||
-      med.dosage_frequency ||
-      med.frequency_obj?.title ||
       med.frequency ||
+      med.frequency_obj?.title ||
+      med.dosage_frequency ||
+      med.dosage ||
       med.dose ||
       med.amount ||
       ""
@@ -1781,14 +1792,14 @@ if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
     if (leadingParen) {
       dosagePart = leadingParen.dosagePart;
       schedulePart = leadingParen.schedulePart;
-    } else if (/^\d+[\s-]+\d+[\s-]+\d+/.test(rawFreq)) {
-      dosagePart = rawFreq.trim();
     } else {
-      dosagePart = getMedicineDosage(med, language);
+      dosagePart = rawFreq || getMedicineDosage(med, language);
     }
 
     const rawTiming = (
+      med.Intake ||
       med.Intake_obj?.title ||
+      med.instructions ||
       med.intake ||
       med.timing ||
       ""
@@ -1799,7 +1810,7 @@ if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
     if (schedulePart) {
       instruction = translateClinicalText(schedulePart, language);
     } else {
-      instruction = getMedicineInstruction(med, language);
+      instruction = getMedicineInstruction(med, language) || timing;
     }
 
     const notes = getMedicineNotes(med, language);
@@ -1829,10 +1840,10 @@ if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
         : []
       ).map((step, sIdx) => {
         const rawStepFreq = (
-          step.dosage ||
-          step.dosage_frequency ||
-          step.frequency_obj?.title ||
           step.frequency ||
+          step.frequency_obj?.title ||
+          step.dosage_frequency ||
+          step.dosage ||
           step.dose ||
           step.amount ||
           ""
@@ -1844,18 +1855,16 @@ if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
         if (stepLeadingParen) {
           stepDosagePart = stepLeadingParen.dosagePart;
           stepSchedulePart = stepLeadingParen.schedulePart;
-        } else if (/^\d+[\s-]+\d+[\s-]+\d+/.test(rawStepFreq)) {
-          stepDosagePart = rawStepFreq.trim();
         } else {
-          stepDosagePart = getMedicineDosage(step, language);
+          stepDosagePart = rawStepFreq || getMedicineDosage(step, language);
         }
 
         const rawStepTiming = (
+          step.Intake ||
           step.Intake_obj?.title ||
+          step.instructions ||
           step.intake ||
           step.timing ||
-          step.Intake ||
-          step.instructions ||
           ""
         ).trim();
         const stepTiming = rawStepTiming ? translateClinicalText(rawStepTiming, language) : "";
@@ -1951,10 +1960,10 @@ if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
     fs,
     fontScale,
     isA5,
-    topMargin,
-    bottomMargin,
-    leftMargin,
-    rightMargin,
+    topMargin: resolvedTopMargin,
+    bottomMargin: resolvedBottomMargin,
+    leftMargin: resolvedLeftMargin,
+    rightMargin: resolvedRightMargin,
     showBackground,
     watermarkSrc,
     watermarkOpacity,

@@ -137,6 +137,7 @@ import {
   searchMedicineNotes as searchMedicineNotesApi,
 } from "../../components/EMR/Medicines/api";
 import VisitHistoryModal from "./components/VisitHistoryModal";
+import WhatsAppShareModal from "./components/WhatsAppShareModal";
 import MedicineTableHeader from "./components/MedicineTableHeader";
 import FollowUpNoteSelect from "./components/FollowUpNoteSelect";
 import { trackDoctorFollowupNoteUsage } from "../../services/followupNotesService";
@@ -1304,8 +1305,30 @@ function PrescriptionModel() {
     selectedBranchDetails,
     selectedDoctorDetails,
     selectedDoctor,
-    settings,
-  } = dataValue?.dataState;
+    settings: contextSettings,
+  } = dataValue?.dataState || {};
+
+  const doctorId =
+    (typeof selectedDoctor === "object" ? selectedDoctor?.id : selectedDoctor) ||
+    selectedDoctorDetails?.id ||
+    localStorage.getItem("selectedDoctor");
+
+  const settings = useMemo(() => {
+    if (contextSettings && Object.keys(contextSettings).length > 0 && contextSettings.id) {
+      return contextSettings;
+    }
+    if (doctorId) {
+      try {
+        const cached = localStorage.getItem(`rx_settings_${doctorId}`);
+        if (cached) return JSON.parse(cached);
+      } catch (e) {}
+    }
+    try {
+      const fallback = localStorage.getItem("rx_settings_default");
+      if (fallback) return JSON.parse(fallback);
+    } catch (e) {}
+    return contextSettings || {};
+  }, [contextSettings, doctorId]);
   const [addInstructionChipLabel, setAddInstructionChipLabel] = useState(null);
   const [showAddInstructionModal, setShowAddInstructionModal] = useState(false);
   const [instructionSeverityData, setInstructionSeverityData] = useState({});
@@ -2030,7 +2053,7 @@ function PrescriptionModel() {
     if (!visitData) return;
     const v = parsePrescriptionToVisit(visitData.raw || visitData) || visitData;
 
-    // Copy all visit data sections to current form
+    // 1. Medical History
     if (v.medical_history) {
       const parsed = parseMedicalHistoryItems(v.medical_history);
       if (parsed.length > 0) {
@@ -2039,6 +2062,8 @@ function PrescriptionModel() {
         setSavedMedicalHistoryMostUsed(items);
       }
     }
+
+    // 2. Vitals
     const rawVitals = visitData.vitals || v.vitals || visitData.raw?.vital_sign || visitData.raw?.vitals || visitData.rawPrescriptionBlob?.vital_sign || {};
     let parsedVitals = rawVitals;
     if (typeof parsedVitals === 'string') {
@@ -2062,32 +2087,70 @@ function PrescriptionModel() {
       });
     }
     setVitalSign(prev => ({ ...prev, ...newVitals }));
+    try {
+      vitalsForm?.setFieldsValue?.(newVitals);
+    } catch (e) {}
+
     isPrescriptionSubmittedRef.current = false;
+
+    // 3. Complaints / Symptoms
     if (v.complaints && v.complaints.length > 0) {
       setSelectedSymptoms(v.complaints.map((c, idx) => typeof c === 'object' ? c : { symptomes: c, label: c, name: c, id: `complaint-${idx}` }));
     }
+
+    // 4. Findings / Observations
     if (v.findings && v.findings.length > 0) {
       const fItems = v.findings.map(f => typeof f === 'object' ? f : { label: f, name: f, value: f });
       setFindings(fItems);
       setFindingsTagList(v.findings);
     }
+
+    // 5. Diagnosis
     if (v.diagnosis && v.diagnosis.length > 0) {
       setSelectedDiagnosis(v.diagnosis.map((d, idx) => typeof d === 'object' ? d : { symptomes: d, label: d, name: d, id: `diagnosis-${idx}` }));
     }
+
+    // 6. Medicines (Prescription) - mark each as _autoSelectedOnce so ML does not overwrite
     if (v.medicines && v.medicines.length > 0) {
-      setPrescription(mapVisitMedicinesToPrescription(v.medicines));
+      const mapped = mapVisitMedicinesToPrescription(v.medicines).map(m => ({ ...m, _autoSelectedOnce: true }));
+      setPrescription(mapped);
     }
+
+    // 7. Investigations
     if (v.investigations && v.investigations.length > 0) {
-      setInvestigations(v.investigations);
+      const invRows = v.investigations.map(inv => ({
+        id: inv.id || generateId(),
+        parameter: inv.parameter || inv.name || '',
+        result: inv.result || '',
+        unit: inv.unit || '',
+        ref_range: inv.ref_range || inv.reference_range || '',
+        isNewParameter: false,
+      }));
+      setInvestigations(invRows);
     }
+
+    // 8. Advice
     if (v.advice && v.advice.length > 0) {
       setAdvice(v.advice);
     }
+
+    // 9. Instructions
     if (v.instructions && v.instructions.length > 0) {
       setInstruction(v.instructions);
     }
+
+    // 10. Diagnostics / Tests for next visit
     if (v.tests_for_next_visit && v.tests_for_next_visit.length > 0) {
       setLabTest(v.tests_for_next_visit.map((t, idx) => typeof t === 'object' ? t : { label: t, name: t, id: `test-${idx}` }));
+    }
+
+    // 11. Follow-up & Notes
+    if (v.follow_up_date) {
+      const pDate = dayjs(v.follow_up_date);
+      if (pDate.isValid()) {
+        setSelectedDate(pDate);
+        setSelectedFollowUp(-1);
+      }
     }
     if (v.followup_note) {
       setFollowupNote(v.followup_note);
@@ -2095,11 +2158,18 @@ function PrescriptionModel() {
     if (v.medicinal_note) {
       setMedicinalNote({ note: v.medicinal_note, show: true });
     }
+
+    // 12. Summary
     const tSummary = extractSummaryString(v.summary || v.summary_text || v.ml_summary || v.raw?.summary || v.raw?.summary_text);
     if (tSummary) {
       setSummaryText(tSummary);
     }
-    message.success("Visit data loaded as template");
+
+    try {
+      sessionStorage.removeItem("lastCaseData");
+    } catch (e) {}
+
+    message.success("Last visit data loaded successfully");
     setVisitHistoryModalOpen(false);
   };
   const fallbackCopyToClipboard = (text) => {
@@ -4349,6 +4419,13 @@ function PrescriptionModel() {
     setSelectedVisitForPreview(visit);
     setPreviewModalOpen(true);
   };
+  const [whatsappModalOpen, setWhatsappModalOpen] = useState(false);
+  const [selectedVisitForWhatsapp, setSelectedVisitForWhatsapp] = useState(null);
+
+  const handleWhatsAppVisit = (visit) => {
+    setSelectedVisitForWhatsapp(visit);
+    setWhatsappModalOpen(true);
+  };
   const [activeVisitIndex, setActiveVisitIndex] = useState(0);
   const [showAllVisitsInTimeline, setShowAllVisitsInTimeline] = useState(false);
   const [patientVisitHistory, setPatientVisitHistory] = useState([]);
@@ -5161,8 +5238,6 @@ function PrescriptionModel() {
   const handledInitialLoadRef = useRef(false);
   const medicalHistoryPrefilledRef = useRef(false);
   const currentPatientIdRef = useRef(null);
-
-  const doctorId = dataValue?.dataState?.selectedDoctor || localStorage.getItem('selectedDoctor') || selectedDoctor;
 
   // Dynamic EMR State helpers
   const getEMRKnownTabs = useCallback(() => {
@@ -7710,10 +7785,10 @@ function PrescriptionModel() {
     handledInitialLoadRef.current = true;
 
     const isNewCaseFromStorage = typeof window !== 'undefined' && sessionStorage.getItem("isNewCase") === "true";
-    const isNewCase = Boolean((location?.state?.isNewCase || isNewCaseFromStorage) && location?.state?.source !== 'last-case');
-    const source = location?.state?.source;
+    const source = location?.state?.source || (typeof window !== 'undefined' && sessionStorage.getItem("lastCaseData") ? 'last-case' : 'auto');
+    const isNewCase = Boolean((location?.state?.isNewCase || isNewCaseFromStorage) && source !== 'last-case');
 
-    if (isNewCase && source === 'last-case') {
+    if (source === 'last-case') {
       clearLocalDraft();
       load('last-case');
     } else if (isNewCase) {
@@ -12768,13 +12843,23 @@ function PrescriptionModel() {
   }, []);
 
   const loadLastCaseData = useCallback(async () => {
-    const lastPrescription = await fetchLastPrescription();
-    if (lastPrescription) {
-      hydrateFromLastPrescription(lastPrescription);
-      setDataSource('last-case');
-      message.success('Last case data loaded successfully!');
+    let lastPrescription = location?.state?.lastVisit;
+    if (!lastPrescription) {
+      try {
+        const stored = sessionStorage.getItem("lastCaseData");
+        if (stored) lastPrescription = JSON.parse(stored);
+      } catch (e) {}
     }
-  }, [fetchLastPrescription]);
+    if (!lastPrescription) {
+      lastPrescription = await fetchLastPrescription();
+    }
+    if (lastPrescription) {
+      handleUseAsTemplate(lastPrescription);
+      setDataSource('last-case');
+    } else {
+      message.warning('No previous prescription data available');
+    }
+  }, [location?.state?.lastVisit, fetchLastPrescription, handleUseAsTemplate]);
 
   const saveAsTemplate = useCallback((title) => {
     setTemplateLoading(true);
@@ -13090,6 +13175,45 @@ function PrescriptionModel() {
     );
   }, [allInvestigationTemplates]);
 
+  const getDoctorInvestigationDefault = useCallback((paramName) => {
+    if (!doctorId || !paramName) return null;
+    const cleanParam = String(paramName).trim().toLowerCase();
+    try {
+      const storageKey = `doctor_inv_defaults_${doctorId}`;
+      const map = JSON.parse(localStorage.getItem(storageKey) || '{}');
+      return map[cleanParam] || null;
+    } catch (e) {
+      return null;
+    }
+  }, [doctorId]);
+
+  const saveDoctorInvestigationDefault = useCallback((paramName, unit, refRange) => {
+    if (!doctorId || !paramName) return;
+    const cleanParam = String(paramName).trim().toLowerCase();
+    try {
+      const storageKey = `doctor_inv_defaults_${doctorId}`;
+      const map = JSON.parse(localStorage.getItem(storageKey) || '{}');
+      map[cleanParam] = {
+        unit: unit !== undefined ? unit : (map[cleanParam]?.unit || ''),
+        ref_range: refRange !== undefined ? refRange : (map[cleanParam]?.ref_range || ''),
+        updated_at: new Date().toISOString()
+      };
+      localStorage.setItem(storageKey, JSON.stringify(map));
+
+      // Non-blocking sync with backend API endpoint
+      axios.post('/apiV1/doctor-investigation-defaults/', {
+        doctor: doctorId,
+        parameter: String(paramName).trim(),
+        unit: map[cleanParam].unit,
+        ref_range: map[cleanParam].ref_range,
+      }).catch(() => {
+        // Backend endpoint will process once deployed
+      });
+    } catch (e) {
+      console.warn('[Doctor Investigation Default] Save error:', e);
+    }
+  }, [doctorId]);
+
   const updateInvestigation = useCallback((id, field, value) => {
     let safeValue = (value ?? "").toString();
     if (field === 'result' || field.startsWith('past_result')) {
@@ -13105,39 +13229,52 @@ function PrescriptionModel() {
     }
     const processedValue = field === 'parameter' ? capitalizeFirstLetter(safeValue) : safeValue;
 
-    setInvestigations(prev => prev.map(inv =>
-      inv.id === id ? { ...inv, [field]: processedValue } : inv
-    ));
+    setInvestigations(prev => {
+      const updated = prev.map(inv =>
+        inv.id === id ? { ...inv, [field]: processedValue } : inv
+      );
+
+      // Save ref_range or unit changes as default for this doctor
+      if (field === 'ref_range' || field === 'unit') {
+        const target = updated.find(i => i.id === id);
+        if (target?.parameter && target.parameter.trim()) {
+          saveDoctorInvestigationDefault(target.parameter, target.unit, target.ref_range);
+        }
+      }
+
+      return updated;
+    });
 
     if (field === 'parameter' && safeValue.trim()) {
+      const docDefault = getDoctorInvestigationDefault(safeValue.trim());
       const existingTemplate = findExistingTemplate(safeValue.trim());
-      if (existingTemplate) {
-        setInvestigations(prev => prev.map(inv =>
-          inv.id === id ? {
-            ...inv,
-            parameter: existingTemplate.parameter,
-            result: inv.result || '',
-            unit: existingTemplate.unit || '',
-            ref_range: existingTemplate.ref_range || '',
-            isNewParameter: false,
-            templateId: existingTemplate.id
-          } : inv
-        ));
-      } else {
-        setInvestigations(prev => prev.map(inv =>
-          inv.id === id ? { ...inv, isNewParameter: true, templateId: null } : inv
-        ));
-      }
+
+      setInvestigations(prev => prev.map(inv => {
+        if (inv.id !== id) return inv;
+        const finalUnit = docDefault?.unit !== undefined && docDefault.unit !== ''
+          ? docDefault.unit
+          : (existingTemplate?.unit || inv.unit || '');
+        const finalRefRange = docDefault?.ref_range !== undefined && docDefault.ref_range !== ''
+          ? docDefault.ref_range
+          : (existingTemplate?.ref_range || inv.ref_range || '');
+
+        return {
+          ...inv,
+          parameter: existingTemplate?.parameter || capitalizeFirstLetter(safeValue),
+          result: inv.result || '',
+          unit: finalUnit,
+          ref_range: finalRefRange,
+          isNewParameter: !existingTemplate,
+          templateId: existingTemplate?.id || null
+        };
+      }));
     }
 
-  }, [findExistingTemplate]);
+  }, [findExistingTemplate, getDoctorInvestigationDefault, saveDoctorInvestigationDefault]);
 
   const handleInvestigationEnterKey = useCallback(async (currentId, currentParameter) => {
     if (!currentParameter || !currentParameter.trim()) return currentId;
 
-    // We only need to fetch if it's considered a new parameter and we don't have unit/ref_range yet.
-    // Instead of querying state directly which might be stale, we update functionally.
-    // But we need to fetch first.
     try {
       const catalogBranchId = dataValue?.dataState?.selectedBranch || localStorage.getItem('selectedBranch');
       const catalogParams = { search: currentParameter.trim() };
@@ -13147,17 +13284,19 @@ function PrescriptionModel() {
       const items = Array.isArray(res.data) ? res.data : (res.data?.results || []);
 
       if (items.length > 0) {
-        // find exact match or take first
         const match = items.find(item =>
           (item.parameter || item.name || '').toLowerCase() === currentParameter.toLowerCase()
         ) || items[0];
 
         if (match) {
+          const matchParam = match.parameter || match.name || currentParameter;
+          const docDefault = getDoctorInvestigationDefault(matchParam);
+
           setInvestigations(prev => prev.map(inv =>
             (inv.id === currentId && !inv.ref_range && !inv.unit) ? {
               ...inv,
-              unit: match.unit || '',
-              ref_range: match.ref_range || '',
+              unit: docDefault?.unit !== undefined && docDefault.unit !== '' ? docDefault.unit : (match.unit || ''),
+              ref_range: docDefault?.ref_range !== undefined && docDefault.ref_range !== '' ? docDefault.ref_range : (match.ref_range || ''),
               isNewParameter: false
             } : inv
           ));
@@ -13167,28 +13306,27 @@ function PrescriptionModel() {
       console.warn('[Investigations] Failed to fetch parameter details on blur/enter:', err);
     }
     return currentId;
-  }, [dataValue?.dataState?.selectedBranch]);
+  }, [dataValue?.dataState?.selectedBranch, getDoctorInvestigationDefault]);
 
   const handleInvestigationSelect = useCallback((investigationId, selectedOption) => {
-    console.log("Selected ID:", investigationId);
-    console.log("Selected Option:", selectedOption);
-    console.log("Template Data:", selectedOption.data);
     const templateData = selectedOption.data;
+    const paramName = capitalizeFirstLetter(templateData.parameter);
+    const docDefault = getDoctorInvestigationDefault(paramName);
 
     setInvestigations(prev => prev.map(inv =>
       inv.id === investigationId ? {
         ...inv,
-        parameter: capitalizeFirstLetter(templateData.parameter),
+        parameter: paramName,
         result: '',
-        unit: templateData.unit || '',
-        ref_range: templateData.ref_range || '',
+        unit: docDefault?.unit !== undefined && docDefault.unit !== '' ? docDefault.unit : (templateData.unit || ''),
+        ref_range: docDefault?.ref_range !== undefined && docDefault.ref_range !== '' ? docDefault.ref_range : (templateData.ref_range || ''),
         isNewParameter: false,
         templateId: templateData.id
       } : inv
     ));
 
     message.success(`Loaded template: ${templateData.parameter}`);
-  }, []);
+  }, [getDoctorInvestigationDefault]);
 
   const handlePastDateChange = useCallback((colId, date) => {
     if (!date) return;
@@ -18673,6 +18811,7 @@ function PrescriptionModel() {
                                       }}
                                     />
                                     <Button
+                                      onClick={() => handleWhatsAppVisit(visit)}
                                       icon={<WhatsAppOutlined style={{ fontSize: '24px' }} />}
                                       style={{
                                         width: '45px',
@@ -19392,6 +19531,15 @@ function PrescriptionModel() {
               handleUseAsTemplate(visit);
               setActiveSection('follow-up');
             }}
+          />
+
+          {/* WhatsApp Share Modal */}
+          <WhatsAppShareModal
+            open={whatsappModalOpen}
+            onClose={() => setWhatsappModalOpen(false)}
+            visit={selectedVisitForWhatsapp}
+            patient={patient}
+            doctor={selectedDoctorDetails}
           />
         </div>
       )}
