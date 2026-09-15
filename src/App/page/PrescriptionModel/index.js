@@ -326,10 +326,8 @@ const formatFollowUpDate = (date) => {
   const monthName = validDate.format('MMM');
   const year = validDate.format('YYYY');
   const weekNumber = getWeekOfMonth(validDate);
-  const hasTime = validDate.hour() !== 0 || validDate.minute() !== 0;
-  const timePart = hasTime ? ` at ${validDate.format('hh:mm A')}` : '';
 
-  return `${dayOfMonth} ${monthName} ${year} (${dayName})${timePart} - Week ${weekNumber} of ${monthName}`;
+  return `${dayOfMonth} ${monthName} ${year} (${dayName}) - Week ${weekNumber} of ${monthName}`;
 };
 
 const formatComplaintChipLabel = (label) => {
@@ -1570,9 +1568,14 @@ function PrescriptionModel() {
     const medical_history = parseMedicalHistoryItems(rawMedHistory);
 
     // 2. Vitals
-    let vitals = raw.vitals || pBlob.vital_sign || pBlob.vitals || raw.vital_sign || {};
+    let vitals = raw.vitals || raw.vital_sign || raw.vital_signs || pBlob.vital_sign || pBlob.vitals || pBlob.vital_signs || {};
     if (typeof vitals === 'string') {
       try { vitals = JSON.parse(vitals); } catch (e) { vitals = {}; }
+    }
+    if (vitals && typeof vitals === 'object') {
+      if (vitals.high_bp && vitals.low_bp && !vitals.bp) {
+        vitals.bp = `${vitals.high_bp}/${vitals.low_bp}`;
+      }
     }
 
     // 3. Complaints / Symptoms
@@ -1820,8 +1823,17 @@ function PrescriptionModel() {
           if ((!matchingApiVisit.diagnosis || matchingApiVisit.diagnosis.length === 0) && loc.diagnosis?.length > 0) {
             matchingApiVisit.diagnosis = loc.diagnosis;
           }
-          if ((!matchingApiVisit.vitals || Object.keys(matchingApiVisit.vitals).length === 0) && loc.vitals) {
-            matchingApiVisit.vitals = loc.vitals;
+          if (loc.vitals && typeof loc.vitals === 'object') {
+            const mergedVitals = { ...(matchingApiVisit.vitals || {}) };
+            Object.keys(loc.vitals).forEach(k => {
+              const val = loc.vitals[k];
+              if (val !== undefined && val !== null && val !== '') {
+                if (!mergedVitals[k] || mergedVitals[k] === '') {
+                  mergedVitals[k] = val;
+                }
+              }
+            });
+            matchingApiVisit.vitals = mergedVitals;
           }
           if (!matchingApiVisit.date && (loc.date || loc.created_at)) {
             matchingApiVisit.date = loc.date || loc.created_at;
@@ -1866,9 +1878,26 @@ function PrescriptionModel() {
         if (existingIdx === -1) {
           dedupedVisits.push(v);
         } else {
-          if (!String(v.id).startsWith('visit_') && String(dedupedVisits[existingIdx].id).startsWith('visit_')) {
-            dedupedVisits[existingIdx] = { ...dedupedVisits[existingIdx], ...v, id: v.id };
-          }
+          const existing = dedupedVisits[existingIdx];
+          const mergedVitals = { ...(v.vitals || {}), ...(existing.vitals || {}) };
+          Object.keys(existing.vitals || {}).forEach(k => {
+            if (existing.vitals[k] !== undefined && existing.vitals[k] !== null && existing.vitals[k] !== '') {
+              mergedVitals[k] = existing.vitals[k];
+            }
+          });
+          Object.keys(v.vitals || {}).forEach(k => {
+            if (v.vitals[k] !== undefined && v.vitals[k] !== null && v.vitals[k] !== '') {
+              if (!mergedVitals[k]) mergedVitals[k] = v.vitals[k];
+            }
+          });
+          dedupedVisits[existingIdx] = {
+            ...existing,
+            ...v,
+            id: (!String(v.id).startsWith('visit_')) ? v.id : existing.id,
+            vitals: mergedVitals,
+            medicines: (v.medicines && v.medicines.length > 0) ? v.medicines : existing.medicines,
+            diagnosis: (v.diagnosis && v.diagnosis.length > 0) ? v.diagnosis : existing.diagnosis,
+          };
         }
       });
 
@@ -11989,6 +12018,9 @@ function PrescriptionModel() {
     try {
       await saveDraft({ force: true, silent: true });
       await persistAllEmrSectionStates();
+      if (typeof _savePatientVitals === 'function') {
+        await _savePatientVitals();
+      }
     } catch (flushErr) {
       console.warn('Pre-submit flush failed:', flushErr);
     }
@@ -12148,6 +12180,13 @@ function PrescriptionModel() {
     const effectiveAppointmentId = (isNewCaseSession || apptAlreadyDone) ? null : currentApptId;
     const effectiveAppointmentNumber = (isNewCaseSession || apptAlreadyDone) ? null : patient?.appointment_number;
 
+    const submittedVitals = {
+      ...(vitalSign || {}),
+      bp: (vitalSign?.high_bp && vitalSign?.low_bp)
+        ? `${vitalSign.high_bp}/${vitalSign.low_bp}`
+        : (vitalSign?.bp || ""),
+    };
+
     let formValue = {
       doctor: selectedDoctor,
       patient: currentPid,
@@ -12158,6 +12197,8 @@ function PrescriptionModel() {
       language: 'en',
       summary: summaryText || prescriptionDetails?.summary || "",
       summary_text: summaryText || prescriptionDetails?.summary || "",
+      vital_sign: submittedVitals,
+      vitals: submittedVitals,
     };
 
     if (effectiveAppointmentId) {
@@ -12234,7 +12275,8 @@ function PrescriptionModel() {
       instruction_file: instructionFile,
       lab_test: labTest,
       investigations: prescriptionDetails.investigations || [],
-      vital_sign: vitalSign,
+      vital_sign: submittedVitals,
+      vitals: submittedVitals,
       followup_note: followupNote,
       medicinalNote: prescriptionDetails.medicinalNote,
       medical_history: prescriptionDetails.medical_history || [],
@@ -12406,7 +12448,7 @@ function PrescriptionModel() {
         medical_history: Array.isArray(prescriptionDetails.medical_history)
           ? prescriptionDetails.medical_history.map(m => typeof m === 'string' ? m : (m.label || m.name || '')).filter(Boolean)
           : (prescriptionDetails.medical_history ? [prescriptionDetails.medical_history] : []),
-        vitals: vitalSign || {},
+        vitals: submittedVitals,
         complaints: complaintsList,
         findings: findingsList,
         diagnosis: diagnosisList,
@@ -12432,7 +12474,8 @@ function PrescriptionModel() {
           diagnosis: diagnosisList,
           prescription: formattedMedicines,
           medicines: formattedMedicines,
-          vital_sign: vitalSign || {},
+          vital_sign: submittedVitals,
+          vitals: submittedVitals,
           next_follow_up: prescriptionData["next_follow_up"] || null,
           summary: summaryText || prescriptionDetails?.summary || "",
           advice: Array.isArray(advice) ? [...advice] : [],
@@ -17745,22 +17788,15 @@ function PrescriptionModel() {
                                     futureDate = dayjs().add(days, 'day');
                                   }
 
-                                  // If target date lands on a closed day or Sunday, roll forward to the next working day
-                                  let checks = 0;
-                                  while (checks < 7) {
-                                    const dayName = futureDate.format('dddd');
-                                    const dayTiming = clinicTimings.find(timing => timing.day === dayName);
-                                    const isClosed = (dayTiming && dayTiming.is_open === false);
-                                    if (isClosed) {
-                                      futureDate = futureDate.add(1, 'day');
-                                      checks++;
-                                    } else {
-                                      break;
-                                    }
-                                  }
+                                  const dayName = futureDate.format('dddd');
+                                  const dayTiming = clinicTimings.find(timing => timing.day === dayName);
+                                  const isClosed = (dayTiming && dayTiming.is_open === false);
 
-                                  // Follow up presets should always remain selectable and enabled
-                                  isDisabledOption = false;
+                                  // Sunday (day() === 0) should NOT be selectable / clickable
+                                  if (futureDate.day() === 0 || isClosed) {
+                                    isDisabledOption = true;
+                                    disabledReason = futureDate.day() === 0 ? "Sunday is not selectable" : `Clinic is closed on ${dayName}`;
+                                  }
                                 }
 
                                 const dateText = futureDate
@@ -17895,8 +17931,11 @@ function PrescriptionModel() {
                                     open
                                     placement="topLeft"
                                     inputReadOnly
-                                    showTime={{ use12Hours: true, format: "hh:mm A" }}
-                                    value={selectedDate && dayjs(selectedDate).isValid() ? dayjs(selectedDate) : dayjs()}
+                                    value={
+                                      selectedDate && dayjs(selectedDate).isValid() && dayjs(selectedDate).day() !== 0
+                                        ? dayjs(selectedDate)
+                                        : (dayjs().day() === 0 ? dayjs().add(1, 'day') : dayjs())
+                                    }
                                     panelRender={(panelNode) => (
                                       <div style={{ position: "relative" }}>
                                         <div style={{
@@ -17910,7 +17949,7 @@ function PrescriptionModel() {
                                           borderTopRightRadius: 8,
                                         }}>
                                           <span style={{ fontSize: "12px", fontWeight: 600, color: "#334155" }}>
-                                            Select Follow-up Date & Time
+                                            Select Follow-up Date
                                           </span>
                                           <Button
                                             type="text"
@@ -17931,27 +17970,25 @@ function PrescriptionModel() {
                                       if (!date || !date.isValid()) return;
                                       const selectedDay = dayjs(date);
 
+                                      if (selectedDay.day() === 0) {
+                                        message.error("Sundays are not selectable for follow-up");
+                                        return;
+                                      }
+
                                       if (!selectedDay.isBefore(dayjs().startOf("day"))) {
                                         setSelectedDate(selectedDay);
                                         setSelectedFollowUp(-1);
-                                        const hasTime = selectedDay.hour() !== 0 || selectedDay.minute() !== 0;
-                                        const timeStr = hasTime ? ` at ${selectedDay.format("hh:mm A")}` : "";
-                                        message.success(`Follow-up set for ${selectedDay.format("DD MMM YYYY (dddd)")}${timeStr}`);
+                                        message.success(`Follow-up set for ${selectedDay.format("DD MMM YYYY (dddd)")}`);
                                       } else {
                                         message.error("Please select today or a future date");
                                       }
                                     }}
                                     disabledDate={(current) => {
                                       if (!current || !current.isValid()) return true;
-                                      const currentDate = dayjs(current);
-                                      return (
-                                        currentDate.isBefore(dayjs().startOf("day")) ||
-                                        currentDate.day() === 0 ||
-                                        !isDayOpen(currentDate)
-                                      );
+                                      return dayjs(current).isBefore(dayjs().startOf("day")) || dayjs(current).day() === 0;
                                     }}
                                     allowClear={false}
-                                    format="DD MMM YYYY - dddd, hh:mm A"
+                                    format="DD MMM YYYY - dddd"
                                     suffixIcon={<i className="fas fa-calendar-alt" style={{ color: "#6B7280" }} />}
                                     getPopupContainer={(trigger) => trigger.parentElement}
                                   />
@@ -18739,13 +18776,16 @@ function PrescriptionModel() {
                                       <div className="emr-visit-card-content" style={{ display: 'flex', gap: '20px', flexWrap: 'wrap', marginTop: '12px', paddingBottom: '4px' }}>
                                         {visit.vitals.weight && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>Weight - <span style={{ fontWeight: 600 }}>{visit.vitals.weight} {visit.vitals.weight_unit || 'kg'}</span></Typography.Text>}
                                         {visit.vitals.height && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>Height - <span style={{ fontWeight: 600 }}>{visit.vitals.height} {visit.vitals.height_unit || 'cm'}</span></Typography.Text>}
-                                        {visit.vitals.temperature && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>Temperature - <span style={{ fontWeight: 600 }}>{visit.vitals.temperature} {visit.vitals.temperature_unit || '°F'}</span></Typography.Text>}
+                                        {visit.vitals.temperature && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>Temperature - <span style={{ fontWeight: 600 }}>{visit.vitals.temperature} {visit.vitals.temperature_unit || '°F'}{visit.vitals.temperature_method ? ` (${visit.vitals.temperature_method})` : ''}</span></Typography.Text>}
                                         {visit.vitals.pulse && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>Pulse - <span style={{ fontWeight: 600 }}>{visit.vitals.pulse} bpm</span></Typography.Text>}
                                         {visit.vitals.spo2 && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>SpO2 - <span style={{ fontWeight: 600 }}>{visit.vitals.spo2}%</span></Typography.Text>}
-                                        {((visit.vitals.high_bp && visit.vitals.low_bp) || visit.vitals.bp) && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>BP - <span style={{ fontWeight: 600 }}>{visit.vitals.low_bp && visit.vitals.high_bp ? `${visit.vitals.low_bp}/${visit.vitals.high_bp}` : visit.vitals.bp} {visit.vitals.bp_unit || 'mmHg'}</span></Typography.Text>}
+                                        {((visit.vitals.high_bp && visit.vitals.low_bp) || visit.vitals.bp) && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>BP - <span style={{ fontWeight: 600 }}>{visit.vitals.high_bp && visit.vitals.low_bp ? `${visit.vitals.high_bp}/${visit.vitals.low_bp}` : visit.vitals.bp} {visit.vitals.bp_unit || 'mmHg'}{visit.vitals.bp_position ? ` (${visit.vitals.bp_position})` : ''}</span></Typography.Text>}
                                         {visit.vitals.respiratory_rate && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>RR - <span style={{ fontWeight: 600 }}>{visit.vitals.respiratory_rate} /min</span></Typography.Text>}
                                         {visit.vitals.blood_group && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>Blood Group - <span style={{ fontWeight: 600 }}>{visit.vitals.blood_group}</span></Typography.Text>}
                                         {visit.vitals.glucose_level && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>Glucose - <span style={{ fontWeight: 600 }}>{visit.vitals.glucose_level} mg/dL</span></Typography.Text>}
+                                        {visit.vitals.head_circumference && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>Head Circ - <span style={{ fontWeight: 600 }}>{visit.vitals.head_circumference} {visit.vitals.head_circumference_unit || 'cm'}</span></Typography.Text>}
+                                        {visit.vitals.waist && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>Waist - <span style={{ fontWeight: 600 }}>{visit.vitals.waist} {visit.vitals.waist_unit || 'cm'}</span></Typography.Text>}
+                                        {visit.vitals.hip && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>Hip - <span style={{ fontWeight: 600 }}>{visit.vitals.hip} {visit.vitals.hip_unit || 'cm'}</span></Typography.Text>}
                                         {visit.vitals.bmi && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>BMI - <span style={{ fontWeight: 600 }}>{visit.vitals.bmi} kg/m²</span></Typography.Text>}
                                         {visit.vitals.bsa && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>BSA - <span style={{ fontWeight: 600 }}>{visit.vitals.bsa} m²</span></Typography.Text>}
                                         {visit.vitals.quicki && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>QUICKI - <span style={{ fontWeight: 600 }}>{visit.vitals.quicki}</span></Typography.Text>}
@@ -21152,11 +21192,19 @@ function PrescriptionModel() {
               style={{ width: '100%' }}
               size="large"
               inputReadOnly={true}
-              value={selectedDate && dayjs(selectedDate).isValid() ? dayjs(selectedDate) : dayjs()}
+              value={
+                selectedDate && dayjs(selectedDate).isValid() && dayjs(selectedDate).day() !== 0
+                  ? dayjs(selectedDate)
+                  : (dayjs().day() === 0 ? dayjs().add(1, 'day') : dayjs())
+              }
               onChange={(date) => {
                 if (!date || !date.isValid()) return;
 
                 const selectedDay = dayjs(date);
+                if (selectedDay.day() === 0) {
+                  message.error("Sundays are not selectable for follow-up");
+                  return;
+                }
                 if (!selectedDay.isBefore(dayjs().startOf('day'))) {
                   setSelectedDate(selectedDay);
                   setSelectedFollowUp(-1);
@@ -21168,7 +21216,7 @@ function PrescriptionModel() {
               }}
               disabledDate={(current) => {
                 if (!current || !current.isValid()) return true;
-                return dayjs(current).isBefore(dayjs().startOf('day'));
+                return dayjs(current).isBefore(dayjs().startOf('day')) || dayjs(current).day() === 0;
               }}
               allowClear={false}
               format="DD MMM YYYY - dddd"

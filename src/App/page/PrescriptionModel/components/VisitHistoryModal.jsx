@@ -645,8 +645,8 @@ const VisitHistoryModal = ({
           <Tag className="vital-tag">
             <span className="vital-label">BP:</span>
             <span className="vital-value">
-              {vitals.low_bp && vitals.high_bp
-                ? `${vitals.low_bp}/${vitals.high_bp}`
+              {vitals.high_bp && vitals.low_bp
+                ? `${vitals.high_bp}/${vitals.low_bp}`
                 : vitals.bp}
             </span>
             <span className="vital-unit">{vitals.bp_unit || "mmHg"}</span>

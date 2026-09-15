@@ -13,6 +13,7 @@ import {
 } from "../../../utils/calculateBMI";
 import { calculateBSA } from "../../../utils/calculateBSA";
 import { calculateEGFR } from "../../../utils/calculateEGFR";
+import { calculateWaistHipRatio } from "../../../utils/calculateWaistHipRatio";
 import { isVitalCalculatorEnabled, isVitalFieldVisible } from "../../../utils/vitalCalculatorVisibility";
 import { pageSizeMarginPresets } from "../../Config/PrescriptionNew/constants";
 import {
@@ -37,6 +38,7 @@ import { Template1 } from "./templates/Template1";
 import { Template2 } from "./templates/Template2";
 import { Template3 } from "./templates/Template3";
 import { Template4 } from "./templates/Template4";
+import { renderMedicalHistory } from "./templates/common";
 
 export const formatDosageWithParentheses = (dosagePart) => {
   if (!dosagePart || dosagePart === "—" || dosagePart === "-") return "";
@@ -400,8 +402,11 @@ export const RX_HEADER_TRANSLATIONS = {
 };
 
 export const getRxHeader = (key, defaultText, lang = "en") => {
-  if (lang && lang !== "en" && RX_HEADER_TRANSLATIONS[lang]?.[key]) {
-    return RX_HEADER_TRANSLATIONS[lang][key];
+  if (lang && lang !== "en") {
+    if (RX_HEADER_TRANSLATIONS[lang]?.[key]) return RX_HEADER_TRANSLATIONS[lang][key];
+    if (key === "INVESTIGATION" && RX_HEADER_TRANSLATIONS[lang]?.["INVESTIGATIONS"]) {
+      return RX_HEADER_TRANSLATIONS[lang]["INVESTIGATIONS"];
+    }
   }
   return defaultText || key;
 };
@@ -791,6 +796,9 @@ function PrescriptionPreview({
   language = "en",
   translatedRx = null,
   translated_prescription = null,
+  settings = null,
+  clinicNote: propClinicNote = "",
+  footer_note: propFooterNote = "",
 }) {
   const isNonEn = Boolean(language && language !== "en");
   const docId = doctor?._id || doctor?.id || "default";
@@ -905,7 +913,8 @@ function PrescriptionPreview({
     }
 
     if (isNaN(revisitDate.getTime())) {
-      return lang && lang !== "en" ? translateFollowupText(dateString, lang) : dateString;
+      const cleaned = dateString.replace(/(?:\s+at)?\s+\d{1,2}:\d{2}(?::\d{2})?(?:\s*[ap]m)?(?=[,\s\)]|$)/gi, "").replace(/\s{2,}/g, " ").trim();
+      return lang && lang !== "en" ? translateFollowupText(cleaned, lang) : cleaned;
     }
 
     const days = [
@@ -938,25 +947,13 @@ function PrescriptionPreview({
     const timeDiff = revisitDate.getTime() - currentDate.getTime();
     const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
 
-    let timeStr = "";
-    const timeMatch = dateString.match(/(?:at\s+)?(\d{1,2}:\d{2}(?::\d{2})?(?:\s*[ap]m)?)/i);
-    if (timeMatch) {
-      timeStr = ` at ${timeMatch[1]}`;
-    } else if (revisitDate.getHours() !== 0 || revisitDate.getMinutes() !== 0) {
-      const hours = revisitDate.getHours();
-      const minutes = revisitDate.getMinutes().toString().padStart(2, "0");
-      const ampm = hours >= 12 ? "PM" : "AM";
-      const formattedHours = hours % 12 || 12;
-      timeStr = ` at ${formattedHours}:${minutes} ${ampm}`;
-    }
-
     let result = "";
     if (daysDiff > 0) {
-      result = `After ${daysDiff} day${daysDiff !== 1 ? "s" : ""} - ${formattedDate} (${dayName})${timeStr}`;
+      result = `After ${daysDiff} day${daysDiff !== 1 ? "s" : ""} - ${formattedDate} (${dayName})`;
     } else if (daysDiff === 0) {
-      result = `Today - ${formattedDate} (${dayName})${timeStr}`;
+      result = `Today - ${formattedDate} (${dayName})`;
     } else {
-      result = `${formattedDate} (${dayName})${timeStr}`;
+      result = `${formattedDate} (${dayName})`;
     }
 
     if (lang && lang !== "en") {
@@ -1466,12 +1463,7 @@ if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
     clinicDetails?.name ||
     clinicDetails?.clinic_name ||
     "";
-  const qrValue =
-    patient?.public_url && String(patient.public_url).startsWith("http")
-      ? patient.public_url
-      : patient?.id
-        ? `https://welldonehealth.in/patient/${patient?.id}`
-        : null;
+  const qrValue = "https://welldonehealth.in";
   // Barcode value (UHID / ABHA) — raw digits for CODE128 encoding
   const barcodeRaw = resolvePatientBarcodeRaw(patient);
   const barcodeValue = hasPatientBarcode(patient) ? barcodeRaw : "0000000000";
@@ -1537,16 +1529,26 @@ if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
   const activeFormat = normalizeRxFormat(format);
   const fs = (n) => `${n * fontScale}px`;
 
-  const doctorFullName = [doctor?.first_name, doctor?.middle_name, doctor?.last_name]
+  const doctorFullName = [
+    doctor?.first_name,
+    doctor?.middle_name,
+    doctor?.last_name,
+  ]
     .filter(Boolean)
     .join(" ")
-    .trim();
+    .trim() ||
+    doctor?.name ||
+    doctor?.doctor_name ||
+    doctor?.full_name ||
+    doctor?.user?.name ||
+    [doctor?.user?.first_name, doctor?.user?.last_name].filter(Boolean).join(" ").trim() ||
+    "";
   const doctorDisplayName = doctorFullName
     ? /^dr\.?\s/i.test(doctorFullName)
       ? doctorFullName
       : `Dr. ${doctorFullName}`
-    : "Dr. ABC Nandre";
-  const doctorDisplayNameUpper = doctorDisplayName.toUpperCase();
+    : "";
+  const doctorDisplayNameUpper = doctorDisplayName ? doctorDisplayName.toUpperCase() : "";
 
   const secondaryDoctor = (() => {
     const c = clinicDetails;
@@ -1679,7 +1681,7 @@ if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
         patient?.appointment__appointment_number ||
         appointment_number ||
         barcodeValue ||
-        "20-2677-4646-4428"
+        ""
     )
   );
 
@@ -1924,13 +1926,28 @@ if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
   const clinicAddress =
     clinicDetails?.owner_details_address?.address ||
     clinicDetails?.address ||
+    clinicDetails?.clinic_address ||
     "";
   const clinicPhone =
     clinicDetails?.owner_details_address?.public_contact ||
     clinicDetails?.contact ||
+    clinicDetails?.contact_number ||
+    clinicDetails?.phone ||
+    clinicDetails?.telephone ||
+    "";
+  const clinicNote =
+    clinicDetails?.note ||
+    clinicDetails?.clinic_note ||
+    clinicDetails?.footer_note ||
+    clinicDetails?.settings?.clinicNote ||
+    clinicDetails?.settings?.footer_note ||
+    propClinicNote ||
+    propFooterNote ||
+    (settings ? (settings.clinicNote || settings.footer_note) : "") ||
     "";
 
   const commonTemplateProps = {
+    isPrint,
     fs,
     fontScale,
     isA5,
@@ -1989,7 +2006,7 @@ if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
     instructionText,
     clinicAddress,
     clinicPhone,
-    clinicNote: "★ परत येतांना हा कागद सोबत आणावा. ★",
+    clinicNote,
     language,
     getRxHeader,
   };
@@ -2013,17 +2030,22 @@ if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
       <style>{`
         @page {
           size: ${isA5 ? "A5" : "A4"} portrait;
-          margin: 0mm !important;
+          margin: 0;
+        }
+        @page :first {
+          margin: 0;
+        }
+        @page :left {
+          margin: 0;
+        }
+        @page :right {
+          margin: 0;
         }
         @media print {
-          @page {
-            size: ${isA5 ? "A5" : "A4"} portrait;
-            margin: 0mm !important;
-          }
           html, body {
             margin: 0 !important;
             padding: 0 !important;
-            width: ${isA5 ? "148mm" : "210mm"} !important;
+            width: 100% !important;
             background: #fff !important;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
@@ -2032,6 +2054,7 @@ if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
             margin: 0 !important;
             padding: 0 !important;
             display: block !important;
+            width: 100% !important;
           }
           .template1-rx-container,
           .template2-rx-container,
@@ -2043,8 +2066,9 @@ if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
           .premium-rx-container,
           .minimal-rx-container,
           .modern-rx-container {
-            width: ${isA5 ? "148mm" : "210mm"} !important;
-            max-width: ${isA5 ? "148mm" : "210mm"} !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 100% !important;
             min-height: ${isA5 ? "210mm" : "297mm"} !important;
             margin: 0 !important;
             box-shadow: none !important;
@@ -2248,7 +2272,7 @@ const UnifiedPatientHeader = ({
               {getRxHeader("MEDICAL HISTORY", "MEDICAL HISTORY", language)}
             </span>
             <span style={{ fontWeight: 700, color: "#475569" }}>:</span>
-            <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>{getMedicalHistoryStr()}</span>
+            <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>{renderMedicalHistory(getMedicalHistoryStr())}</span>
           </div>
         )}
 

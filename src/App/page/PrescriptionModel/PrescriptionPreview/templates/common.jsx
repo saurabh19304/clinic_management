@@ -385,6 +385,47 @@ export const RxBarcode = ({ barcodeDataUrl, uhidDisplay, fs }) => {
   );
 };
 
+export const stripTimeFromFollowup = (text) => {
+  if (!text || typeof text !== "string") return text;
+  return text
+    .replace(/(?:\s+at)?\s+\d{1,2}:\d{2}(?::\d{2})?(?:\s*[ap]m)?(?=[,\s\)]|$)/gi, "")
+    .replace(/T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+};
+
+export const renderMedicalHistory = (text) => {
+  if (!text || typeof text !== "string") return text;
+
+  const groups = text.split(/;\s*/);
+
+  return groups.map((group, gIdx) => {
+    const trimmed = group.trim();
+    if (!trimmed) return null;
+
+    const colonIdx = trimmed.indexOf(":");
+    if (colonIdx !== -1) {
+      const label = trimmed.slice(0, colonIdx + 1);
+      const value = trimmed.slice(colonIdx + 1);
+
+      return (
+        <span key={gIdx}>
+          <strong style={{ fontWeight: 700, color: "#000000" }}>{label}</strong>
+          <span>{value}</span>
+          {gIdx < groups.length - 1 ? "; " : ""}
+        </span>
+      );
+    }
+
+    return (
+      <span key={gIdx}>
+        <span>{trimmed}</span>
+        {gIdx < groups.length - 1 ? "; " : ""}
+      </span>
+    );
+  });
+};
+
 export const RxBottomSection = ({
   investigationsText,
   revisitText,
@@ -394,6 +435,7 @@ export const RxBottomSection = ({
   instructionText,
   diagnosticTestsText,
   testsText,
+  diagnosisText,
   signature,
   doctorNameUpper,
   doctorRegNo,
@@ -402,15 +444,15 @@ export const RxBottomSection = ({
   getRxHeader,
   language,
 }) => {
-  const resolvedFollowup =
+  const rawFollowup =
     followupDisplay ||
     (revisitText && followupNote
       ? `${revisitText} (Note: ${followupNote})`
       : revisitText || (followupNote ? `Note: ${followupNote}` : ""));
 
-  const resolvedDiagTests =
-    diagnosticTestsText ||
-    (!investigationsText ? testsText : "");
+  const resolvedFollowup = stripTimeFromFollowup(rawFollowup);
+
+  const resolvedDiagTests = diagnosticTestsText || "";
 
   return (
     <div
@@ -437,43 +479,127 @@ export const RxBottomSection = ({
           color: "#1e293b",
         }}
       >
-        {resolvedFollowup && (
-          <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline", lineHeight: 1.35 }}>
-            <span style={{ fontWeight: 700, color: "#374151", whiteSpace: "nowrap", flexShrink: 0, textTransform: "uppercase" }}>
-              {getRxHeader("NEXT VISIT", "NEXT VISIT", language)}:
-            </span>
-            <span style={{ fontWeight: 600, color: "#000000", flex: 1 }}>{resolvedFollowup}</span>
-          </div>
-        )}
+        <table
+          style={{
+            width: "100%",
+            borderCollapse: "collapse",
+            border: "none",
+            fontSize: fs(10.5),
+            lineHeight: 1.4,
+          }}
+        >
+          <tbody>
+            {/* 1. Investigation */}
+            {investigationsText && (
+              <tr style={{ verticalAlign: "top" }}>
+                <td
+                  style={{
+                    padding: "3px 14px 3px 0",
+                    fontWeight: 700,
+                    color: "#374151",
+                    whiteSpace: "nowrap",
+                    width: "1%",
+                    textTransform: "uppercase",
+                    border: "none",
+                  }}
+                >
+                  {getRxHeader("INVESTIGATION", getRxHeader("INVESTIGATIONS", "INVESTIGATION", language), language)}:
+                </td>
+                <td style={{ padding: "3px 0", color: "#000000", fontWeight: 500, border: "none" }}>
+                  {investigationsText}
+                </td>
+              </tr>
+            )}
 
-        {(investigationsText || resolvedDiagTests) && (
-          <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline", lineHeight: 1.35 }}>
-            <span style={{ fontWeight: 700, color: "#374151", whiteSpace: "nowrap", flexShrink: 0, textTransform: "uppercase" }}>
-              {getRxHeader("LAB TESTS", "LAB TESTS", language)}:
-            </span>
-            <span style={{ color: "#000000", fontWeight: 500, flex: 1 }}>
-              {[resolvedDiagTests, investigationsText].filter(Boolean).join(", ")}
-            </span>
-          </div>
-        )}
+            {/* 2. Next Visit (Follow Up) */}
+            {resolvedFollowup && (
+              <tr style={{ verticalAlign: "top" }}>
+                <td
+                  style={{
+                    padding: "3px 14px 3px 0",
+                    fontWeight: 700,
+                    color: "#374151",
+                    whiteSpace: "nowrap",
+                    width: "1%",
+                    textTransform: "uppercase",
+                    border: "none",
+                  }}
+                >
+                  {getRxHeader("NEXT VISIT", "NEXT VISIT", language)}:
+                </td>
+                <td style={{ padding: "3px 0", fontWeight: 600, color: "#000000", border: "none" }}>
+                  {resolvedFollowup}
+                </td>
+              </tr>
+            )}
 
-        {adviceText && (
-          <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline", lineHeight: 1.35 }}>
-            <span style={{ fontWeight: 700, color: "#374151", whiteSpace: "nowrap", flexShrink: 0, textTransform: "uppercase" }}>
-              {getRxHeader("ADVICE", "ADVICE", language)}:
-            </span>
-            <span style={{ color: "#000000", fontWeight: 400, flex: 1 }}>{adviceText}</span>
-          </div>
-        )}
+            {/* 3. Advice */}
+            {adviceText && (
+              <tr style={{ verticalAlign: "top" }}>
+                <td
+                  style={{
+                    padding: "3px 14px 3px 0",
+                    fontWeight: 700,
+                    color: "#374151",
+                    whiteSpace: "nowrap",
+                    width: "1%",
+                    textTransform: "uppercase",
+                    border: "none",
+                  }}
+                >
+                  {getRxHeader("ADVICE", "ADVICE", language)}:
+                </td>
+                <td style={{ padding: "3px 0", color: "#000000", fontWeight: 400, border: "none" }}>
+                  {adviceText}
+                </td>
+              </tr>
+            )}
 
-        {instructionText && (
-          <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline", lineHeight: 1.35 }}>
-            <span style={{ fontWeight: 700, color: "#374151", whiteSpace: "nowrap", flexShrink: 0, textTransform: "uppercase" }}>
-              {getRxHeader("INSTRUCTIONS", "INSTRUCTIONS", language)}:
-            </span>
-            <span style={{ color: "#000000", fontWeight: 400, flex: 1 }}>{instructionText}</span>
-          </div>
-        )}
+            {/* 4. Instructions */}
+            {instructionText && (
+              <tr style={{ verticalAlign: "top" }}>
+                <td
+                  style={{
+                    padding: "3px 14px 3px 0",
+                    fontWeight: 700,
+                    color: "#374151",
+                    whiteSpace: "nowrap",
+                    width: "1%",
+                    textTransform: "uppercase",
+                    border: "none",
+                  }}
+                >
+                  {getRxHeader("INSTRUCTIONS", "INSTRUCTIONS", language)}:
+                </td>
+                <td style={{ padding: "3px 0", color: "#000000", fontWeight: 400, border: "none" }}>
+                  {instructionText}
+                </td>
+              </tr>
+            )}
+
+            {/* 5. Diagnosis */}
+            {(diagnosisText || resolvedDiagTests) && (
+              <tr style={{ verticalAlign: "top" }}>
+                <td
+                  style={{
+                    padding: "3px 14px 3px 0",
+                    fontWeight: 700,
+                    color: "#374151",
+                    whiteSpace: "nowrap",
+                    width: "1%",
+                    textTransform: "uppercase",
+                    border: "none",
+                  }}
+                >
+                  {getRxHeader("DIAGNOSIS", "DIAGNOSIS", language)}:
+                </td>
+                <td style={{ padding: "3px 0", color: "#000000", fontWeight: 400, border: "none" }}>
+                  {[diagnosisText, resolvedDiagTests].filter(Boolean).join(", ")}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
       </div>
 
       {/* Right side: Signature + Doctor Name + QR Code */}
@@ -499,9 +625,11 @@ export const RxBottomSection = ({
               }}
             />
           )}
-          <div style={{ fontWeight: 700, fontSize: fs(12.5), color: "#000000", lineHeight: 1.2 }}>
-            {doctorNameUpper || "DR. ABC NANDRE"}
-          </div>
+          {doctorNameUpper ? (
+            <div style={{ fontWeight: 700, fontSize: fs(12.5), color: "#000000", lineHeight: 1.2 }}>
+              {doctorNameUpper}
+            </div>
+          ) : null}
           {doctorRegNo && (
             <div style={{ fontSize: fs(9), color: "#64748b", marginTop: "1px", lineHeight: 1.2 }}>
               (Reg No : {doctorRegNo})
@@ -509,19 +637,17 @@ export const RxBottomSection = ({
           )}
         </div>
 
-        {qrValue && (
-          <div
-            style={{
-              padding: "2px",
-              background: "#fff",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <QRCodeSVG value={qrValue} size={54} level="M" />
-          </div>
-        )}
+        <div
+          style={{
+            padding: "2px",
+            background: "#fff",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <QRCodeSVG value={qrValue || "https://welldonehealth.in"} size={54} level="M" />
+        </div>
       </div>
     </div>
   );

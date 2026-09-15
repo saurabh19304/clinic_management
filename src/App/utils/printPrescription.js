@@ -74,7 +74,16 @@ function printPrescription({
     <style>
       @page {
         size: A4 portrait;
-        margin: 0mm !important;
+        margin: 0;
+      }
+      @page :first {
+        margin: 0;
+      }
+      @page :left {
+        margin: 0;
+      }
+      @page :right {
+        margin: 0;
       }
       html, body {
         margin: 0 !important;
@@ -88,6 +97,7 @@ function printPrescription({
         margin: 0 !important;
         padding: 0 !important;
         display: block !important;
+        width: 100% !important;
       }
       .prescription-container,
       .clinical-rx-container,
@@ -99,40 +109,39 @@ function printPrescription({
       .template3-rx-container,
       .template4-rx-container,
       .rx-container {
-        width: ${paperWidth} !important;
-        max-width: ${paperWidth} !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 100% !important;
         min-height: 297mm !important;
-        margin: 0 auto !important;
+        margin: 0 !important;
         box-shadow: none !important;
         border: none !important;
         box-sizing: border-box !important;
       }
       .classic-rx-container {
-        width: ${paperWidth} !important;
-        max-width: ${paperWidth} !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 100% !important;
         height: 297mm !important;
         min-height: 297mm !important;
-        margin: 0 auto !important;
+        margin: 0 !important;
         box-shadow: none !important;
         border: none !important;
         position: relative !important;
         box-sizing: border-box !important;
       }
       @media print {
-        @page {
-          size: A4 portrait;
-          margin: 0mm !important;
-        }
         html, body {
           background-color: white !important;
           -webkit-print-color-adjust: exact !important;
           print-color-adjust: exact !important;
-          width: ${paperWidth} !important;
+          width: 100% !important;
           margin: 0 !important;
           padding: 0 !important;
         }
         body {
           display: block !important;
+          width: 100% !important;
         }
         .prescription-container,
         .template1-rx-container,
@@ -145,8 +154,9 @@ function printPrescription({
         .premium-rx-container,
         .minimal-rx-container,
         .modern-rx-container {
-          width: ${paperWidth} !important;
-          max-width: ${paperWidth} !important;
+          width: 100% !important;
+          max-width: 100% !important;
+          min-width: 100% !important;
           min-height: 297mm !important;
           margin: 0 !important;
           border: none !important;
@@ -155,11 +165,12 @@ function printPrescription({
           box-sizing: border-box !important;
         }
         .classic-rx-container {
-          width: ${paperWidth} !important;
-          max-width: ${paperWidth} !important;
+          width: 100% !important;
+          max-width: 100% !important;
+          min-width: 100% !important;
           height: 297mm !important;
           min-height: 297mm !important;
-          margin: 0 auto !important;
+          margin: 0 !important;
           border: none !important;
           box-shadow: none !important;
           page-break-inside: avoid !important;

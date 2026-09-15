@@ -1,7 +1,8 @@
 import React from "react";
-import { RxHeader, RxFooter, RxWatermark, RxBottomSection, formatDosageWithParentheses } from "./common";
+import { RxHeader, RxFooter, RxWatermark, RxBottomSection, formatDosageWithParentheses, renderMedicalHistory } from "./common";
 
 export const Template4 = ({
+  isPrint,
   fs,
   isA5,
   topMargin,
@@ -60,11 +61,11 @@ export const Template4 = ({
     <div
       className="template4-rx-container rx-container"
       style={{
-        width: isA5 ? "148mm" : "210mm",
+        width: isPrint ? "100%" : isA5 ? "148mm" : "210mm",
         minHeight: isA5 ? "210mm" : "297mm",
         maxWidth: "100%",
         backgroundColor: "#fff",
-        margin: "0 auto",
+        margin: isPrint ? "0" : "0 auto",
         padding: 0,
         fontFamily: "'Roboto', 'Arial', sans-serif",
         color: "#000",
@@ -217,17 +218,39 @@ export const Template4 = ({
           <div
             style={{
               padding: "4px 0",
-              display: "flex",
-              gap: "6px",
-              fontSize: fs(10),
-              color: "#000000",
               borderBottom: "1px solid #F3F4F6",
             }}
           >
-            <span style={{ fontWeight: 700, color: "#000000", textTransform: "uppercase" }}>
-              {getRxHeader("MEDICAL HISTORY", "MEDICAL HISTORY", language)}:
-            </span>
-            <span>{medicalHistoryText}</span>
+            <table
+              style={{
+                width: "100%",
+                borderCollapse: "collapse",
+                border: "none",
+                fontSize: fs(10),
+                lineHeight: 1.35,
+              }}
+            >
+              <tbody>
+                <tr style={{ verticalAlign: "top" }}>
+                  <td
+                    style={{
+                      padding: "2px 8px 2px 0",
+                      fontWeight: 800,
+                      color: "#000000",
+                      whiteSpace: "nowrap",
+                      width: "1%",
+                      textTransform: "uppercase",
+                      border: "none",
+                    }}
+                  >
+                    {getRxHeader("MEDICAL HISTORY", "MEDICAL HISTORY", language)}:
+                  </td>
+                  <td style={{ padding: "2px 0", color: "#000000", border: "none" }}>
+                    {renderMedicalHistory(medicalHistoryText)}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         )}
 
@@ -302,12 +325,12 @@ export const Template4 = ({
           </div>
         ) : null}
 
-        {/* 3. Stacked Clinical Info: SYMPTOMS, DIAGNOSIS, SUMMARY matching PDF 3 */}
-        {(symptomsText || findingsText || observationsText || diagnosisText || summaryText) && (
+        {/* 3. Stacked Clinical Info: SYMPTOMS, SUMMARY matching PDF 3 */}
+        {(symptomsText || findingsText || observationsText || summaryText) && (
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "1.2fr 1fr 1fr",
+              gridTemplateColumns: "1.2fr 1fr",
               gap: "12px",
               padding: "4px 0 6px",
               borderBottom: "1px solid #E5E7EB",
@@ -320,14 +343,6 @@ export const Template4 = ({
                   {getRxHeader("SYMPTOMS", "SYMPTOMS", language)}
                 </div>
                 <div style={{ color: "#000000", lineHeight: 1.25 }}>{symptomsText}</div>
-              </div>
-            )}
-            {diagnosisText && (
-              <div>
-                <div style={{ fontWeight: 700, color: "#000000", textTransform: "uppercase", marginBottom: "2px" }}>
-                  {getRxHeader("DIAGNOSIS", "DIAGNOSIS", language)}
-                </div>
-                <div style={{ color: "#000000", lineHeight: 1.25 }}>{diagnosisText}</div>
               </div>
             )}
             {summaryText && (
@@ -472,6 +487,11 @@ export const Template4 = ({
                             Note: {med.notes}
                           </div>
                         )}
+                        {med.route && (
+                          <div style={{ fontSize: fs(9), color: "#64748B" }}>
+                            Route: {med.route}
+                          </div>
+                        )}
                       </td>
 
                       {/* Duration */}
@@ -548,9 +568,10 @@ export const Template4 = ({
           instructionText={instructionText}
           diagnosticTestsText={diagnosticTestsText}
           testsText={testsText}
+          diagnosisText={diagnosisText}
           signature={signature}
           doctorNameUpper={doctorDisplayNameUpper}
-          doctorRegNo={doctor?.registration_no || "ABC123"}
+          doctorRegNo={doctor?.registration_no || doctor?.registration_number || doctor?.reg_no || doctor?.regNo || ""}
           qrValue={qrValue}
           fs={fs}
           getRxHeader={getRxHeader}
