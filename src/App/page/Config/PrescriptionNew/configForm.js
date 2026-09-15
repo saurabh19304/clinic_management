@@ -34,6 +34,18 @@ export const normalizeRxFormat = (fmt) => {
   return "template1";
 };
 
+export const formatToBackend = (fmt) => {
+  const norm = normalizeRxFormat(fmt);
+  if (norm === "template2") return "modern";
+  if (norm === "template3") return "clinical";
+  if (norm === "template4") return "premium";
+  return "classic";
+};
+
+export const backendToFormat = (fmt) => {
+  return normalizeRxFormat(fmt);
+};
+
 const templates = [
   { label: "Template 1 (Default)", value: "template1" },
   { label: "Template 2", value: "template2" },
