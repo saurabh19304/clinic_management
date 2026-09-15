@@ -6,6 +6,7 @@ import {
   Avatar,
   Button,
   Modal,
+  Drawer,
   Form,
   Input,
   Select,
@@ -30,6 +31,7 @@ import {
   PrinterOutlined,
   PlusCircleOutlined,
   UserOutlined,
+  CloseOutlined,
 } from "@ant-design/icons";
 import PrescriptionViewStep from "../../PrescriptionModel/PrescriptionViewStep";
 import { useData } from "../../../../context/data-context";
@@ -697,6 +699,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
   const [ageColumns, setAgeColumns] = useState(DEFAULT_AGE_MILESTONES);
   const [vaccineData, setVaccineData] = useState([]);
   const [manufacturersList, setManufacturersList] = useState([]);
+  const [masterDosesList, setMasterDosesList] = useState([]);
 
   const [chartLoading, setChartLoading] = useState(false);
   const [vitalLoading, setVitalLoading] = useState(false);
@@ -718,6 +721,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
   const [isUpdateOpen, setIsUpdateOpen] = useState(false);
   const [updateForm] = Form.useForm();
   const [activeDose, setActiveDose] = useState(null);
+  const [updateLoading, setUpdateLoading] = useState(false);
 
   // PDF Preview State
   const [downloading, setDownloading] = useState(false);
@@ -801,6 +805,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
       if (dosesRes.status === "fulfilled") {
         masterDoses = dosesRes.value?.data?.data || dosesRes.value?.data?.results || dosesRes.value?.data || [];
         if (!Array.isArray(masterDoses) && masterDoses.results) masterDoses = masterDoses.results;
+        setMasterDosesList(masterDoses);
       }
       if (vaccinesRes.status === "fulfilled") {
         masterVaccines = vaccinesRes.value?.data?.data || vaccinesRes.value?.data?.results || vaccinesRes.value?.data || [];
@@ -908,10 +913,23 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
             (d) => Number(d.sequence) === Number(sDose.sequence) || norm(d.dose_name) === norm(sDose.dose_name)
           );
           if (!alreadyHasDose) {
+            // Find corresponding master dose PK from backend masterDoses if available
+            const foundMasterDose = masterDoses.find((md) => {
+              const mdVacId = typeof md.vaccine === "object" && md.vaccine !== null ? md.vaccine.id : (md.vaccine ?? md.vaccine_id);
+              const vacMatch = matchedEntry.vaccineId && mdVacId && String(mdVacId) === String(matchedEntry.vaccineId);
+              const seqMatch = Number(md.sequence) === Number(sDose.sequence);
+              const nameMatch = norm(md.dose_name) === norm(sDose.dose_name);
+              return (vacMatch && (seqMatch || nameMatch)) || nameMatch;
+            });
+            const resolvedMasterDoseId = foundMasterDose?.id && !isNaN(Number(foundMasterDose.id)) && Number(foundMasterDose.id) < 1000000000
+              ? Number(foundMasterDose.id)
+              : null;
+
             matchedEntry.doses.push({
-              id: null,
-              doseId: null,
+              id: resolvedMasterDoseId,
+              doseId: resolvedMasterDoseId,
               patientVaccineId: null,
+              vaccineId: matchedEntry.vaccineId,
               dose_name: sDose.dose_name,
               sequence: Number(sDose.sequence) || matchedEntry.doses.length + 1,
               age_value: sDose.age_value,
@@ -1203,7 +1221,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
 
   /**
    * Fetch brands specifically for the active vaccine using GET /brands/?vaccine=<id>
-   * or fallback to autofill / master brandsList
+   * or fallback to autofill from the master schedule
    */
   const fetchBrandsForActiveVaccine = async (vInfo) => {
     setBrandsLoading(true);
@@ -1219,28 +1237,37 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
         }
       }
 
-      // If none found with ?vaccine, try autofill with vaccine name
-      const vacName = vInfo?.masterVaccine?.name || vInfo?.targetRow?.name || "";
-      if (apiBrands.length === 0 && vacName) {
+      // If none found with ?vaccine in DB, query autofill using clean vaccine name
+      const rawVacName = vInfo?.masterVaccine?.name || vInfo?.targetRow?.name || "";
+      const cleanVacName = rawVacName.replace(/\s+vaccine\b/gi, "").trim();
+
+      if (apiBrands.length === 0 && cleanVacName) {
         try {
-          const autoRes = await axios.get(`/apiV1/vaccination/vaccines/autofill/?search=${encodeURIComponent(vacName)}`);
-          if (autoRes.data?.data?.brands?.length > 0) {
-            apiBrands = autoRes.data.data.brands;
+          const autoRes = await axios.get(`/apiV1/vaccination/vaccines/autofill/?search=${encodeURIComponent(cleanVacName)}`);
+          const autoData = autoRes.data?.data || autoRes.data || {};
+          const brandsFromAuto = autoData.brands || [];
+          if (Array.isArray(brandsFromAuto) && brandsFromAuto.length > 0) {
+            apiBrands = brandsFromAuto.map((b) => {
+              if (typeof b === "string") {
+                return { id: b, name: b, brand_name: b };
+              }
+              return {
+                id: b.id || b.name,
+                name: b.name || b.brand_name || (typeof b === "string" ? b : ""),
+                manufacturer_id: b.manufacturer_id || b.manufacturer?.id || null,
+              };
+            });
           }
         } catch (e) {
-          // ignore autofill failure
+          console.warn("Autofill lookup error for brands:", e);
         }
       }
 
-      // If still empty, fall back to master brandsList
-      if (apiBrands.length === 0 && brandsList.length > 0) {
-        apiBrands = brandsList;
-      }
-
+      // Never fall back to global brandsList (which injects Hepatitis B brands into other vaccines)
       setActiveVaccineBrands(apiBrands);
     } catch (error) {
       console.warn("Could not fetch brands for active vaccine:", error);
-      setActiveVaccineBrands(brandsList);
+      setActiveVaccineBrands([]);
     } finally {
       setBrandsLoading(false);
     }
@@ -1254,14 +1281,15 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
     fetchVaccines();
   }, [effectivePatientId]);
 
-  // Filter brands list dynamically for the active vaccine dose.
+  // Filter brands list dynamically for the active vaccine dose. Strictly isolate to this vaccine.
   const availableBrandsForActiveDose = useMemo(() => {
     if (!activeDose?.dose) return [];
     const targetRow = vaccineData.find((v) => v.key === activeDose.vaccineKey);
     const vInfo = resolveActiveVaccine(targetRow, activeDose.dose);
 
     const filtered = brandsList.filter((b) => brandBelongsToVaccine(b, vInfo));
-    return filtered.length > 0 ? filtered : brandsList;
+    // Strictly return only brands that belong to this vaccine; never bleed other vaccines' brands
+    return filtered;
   }, [activeDose, brandsList, vaccineData, vaccinesList]);
 
   /** Apply Filter selection (client-side only - the full matrix is already loaded) */
@@ -1287,6 +1315,9 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
     const initialStatus = dose.status || "not_started";
 
     updateForm.setFieldsValue({
+      product_name: rowName || targetRow?.name || dose.vaccineName || dose.label || "",
+      dose_number: dose.label || dose.dose_name || (dose.sequence ? `Dose ${dose.sequence}` : "Dose 1"),
+      schedule: ageColumn || "",
       vaccineLabel: formattedLabel,
       status: initialStatus,
       doseDate: dose.date ? dayjs(dose.date, ["DD MMM YYYY", "YYYY-MM-DD", "At birth, DD MMM YYYY"]) : (dose.dueDate ? dayjs(dose.dueDate) : dayjs()),
@@ -1307,139 +1338,130 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
       .validateFields()
       .then(async (values) => {
         if (!activeDose) return;
-        const { dose, ageColumn, vaccineKey } = activeDose;
-        const { status, doseDate, brand, batch, manufacturer, route, site, notes } = values;
+        setUpdateLoading(true);
+        try {
+          const { dose, ageColumn, vaccineKey } = activeDose;
+          const { status, doseDate, brand, batch, manufacturer, route, site, notes } = values;
 
-        const administeredDay = doseDate ? dayjs(doseDate) : dayjs();
-        const pool = activeVaccineBrands.length > 0
-          ? activeVaccineBrands
-          : (availableBrandsForActiveDose.length > 0 ? availableBrandsForActiveDose : brandsList);
+          const administeredDay = doseDate ? dayjs(doseDate) : dayjs();
+          const pool = activeVaccineBrands.length > 0
+            ? activeVaccineBrands
+            : (availableBrandsForActiveDose.length > 0 ? availableBrandsForActiveDose : brandsList);
 
-        const patientVaccinePk = (dose?.patientVaccineId && !isNaN(Number(dose.patientVaccineId)) && Number(dose.patientVaccineId) < 1000000000)
-          ? Number(dose.patientVaccineId)
-          : null;
+          const patientVaccinePk = (dose?.patientVaccineId && !isNaN(Number(dose.patientVaccineId)) && Number(dose.patientVaccineId) < 1000000000)
+            ? Number(dose.patientVaccineId)
+            : null;
 
-        // Resolve a valid integer database PK for the master dose (< 1,000,000,000)
-        let resolvedDosePk = (dose?.doseId && !isNaN(Number(dose.doseId)) && Number(dose.doseId) < 1000000000)
-          ? Number(dose.doseId)
-          : (dose?.id && !isNaN(Number(dose.id)) && Number(dose.id) < 1000000000
-            ? Number(dose.id)
-            : null);
+          // Resolve a valid integer database PK for the master dose (< 1,000,000,000)
+          let resolvedDosePk = (dose?.doseId && !isNaN(Number(dose.doseId)) && Number(dose.doseId) < 1000000000)
+            ? Number(dose.doseId)
+            : (dose?.id && !isNaN(Number(dose.id)) && Number(dose.id) < 1000000000
+              ? Number(dose.id)
+              : null);
 
-        if (status === "vaccinated") {
-          // --- Client-side validation mirroring the backend rules ---
-          const validation = validateVaccinationInput({
-            administeredDay,
-            dueDate: dose?.dueDate,
-            batch: batch ? String(batch).trim() : "",
-            brand,
-            resolvedManufacturerId: manufacturer ? Number(manufacturer) : null,
-            resolvedBrandId: brand ? Number(brand) : null,
-            brandsList: pool,
-          });
-          if (!validation.valid) {
-            message.error(validation.message);
-            return;
+          if (!resolvedDosePk && masterDosesList.length > 0) {
+            const targetRow = vaccineData.find((v) => v.key === vaccineKey);
+            const vacId = dose?.vaccineId || targetRow?.vaccineId;
+            const seq = Number(dose?.sequence || 1);
+            const dLabel = String(dose?.label || dose?.dose_name || "").toLowerCase();
+            const matchedDose = masterDosesList.find((md) => {
+              const mdVacId = typeof md.vaccine === "object" && md.vaccine !== null ? md.vaccine.id : (md.vaccine ?? md.vaccine_id);
+              const vacMatch = vacId && mdVacId && String(mdVacId) === String(vacId);
+              const seqMatch = Number(md.sequence) === seq;
+              const nameMatch = md.dose_name && dLabel.includes(String(md.dose_name).toLowerCase());
+              return (vacMatch && (seqMatch || nameMatch)) || nameMatch;
+            });
+            if (matchedDose?.id && !isNaN(Number(matchedDose.id)) && Number(matchedDose.id) < 1000000000) {
+              resolvedDosePk = Number(matchedDose.id);
+            }
           }
 
-          const administeredDateStr = administeredDay.format("YYYY-MM-DD");
-          const batchStr = String(batch || "BAT-001").trim();
-          const routeStr = route || dose.route || "IM";
-          const siteStr = site || dose.site || "left_arm";
-          const notesStr = notes || dose.notes || "";
+          // Resolve brand (integer PK if from DB, or string name if from autofill)
+          let resolvedBrandPk = null;
+          let brandNameStr = "";
 
-          // Resolve brand ID (integer PK)
-          let resolvedBrandPk = (brand && !isNaN(Number(brand)))
-            ? Number(brand)
-            : (dose.brand_id && !isNaN(Number(dose.brand_id)) ? Number(dose.brand_id) : null);
+          if (brand !== undefined && brand !== null) {
+            if (!isNaN(Number(brand)) && Number(brand) > 0) {
+              resolvedBrandPk = Number(brand);
+            } else if (typeof brand === "string" && brand.trim().length > 0) {
+              brandNameStr = brand.trim();
+            }
+          } else if (dose.brand_id && !isNaN(Number(dose.brand_id))) {
+            resolvedBrandPk = Number(dose.brand_id);
+          }
 
+          // If brand has no DB PK, check pool for matching name/id
           if (!resolvedBrandPk && pool.length > 0) {
-            const firstNumeric = pool.find((b) => b.id && !isNaN(Number(b.id)));
-            if (firstNumeric) resolvedBrandPk = Number(firstNumeric.id);
+            const matched = pool.find((b) => b.name === brand || b.id === brand || (typeof b === "string" && b === brand));
+            if (matched) {
+              if (matched.id && !isNaN(Number(matched.id))) {
+                resolvedBrandPk = Number(matched.id);
+              }
+              if (matched.name) {
+                brandNameStr = matched.name;
+              } else if (typeof matched === "string") {
+                brandNameStr = matched;
+              }
+            }
           }
 
-          // Resolve manufacturer ID if known
+          // Resolve manufacturer ID (integer PK)
           let resolvedMfrPk = (manufacturer && !isNaN(Number(manufacturer)))
             ? Number(manufacturer)
             : (dose.manufacturer_id && !isNaN(Number(dose.manufacturer_id)) ? Number(dose.manufacturer_id) : null);
 
-          try {
-            let res;
-            const hasExistingRecord = dose.completed || dose.status === "vaccinated" || (dose.record && Object.keys(dose.record).length > 0);
+          if (!resolvedMfrPk && resolvedBrandPk) {
+            const matchedBrand = pool.find((b) => Number(b.id) === Number(resolvedBrandPk));
+            if (matchedBrand) {
+              const mId = matchedBrand.manufacturer_id || matchedBrand.manufacturer?.id || (typeof matchedBrand.manufacturer === "number" ? matchedBrand.manufacturer : null);
+              if (mId && !isNaN(Number(mId))) resolvedMfrPk = Number(mId);
+            }
+          }
 
-            if (patientVaccinePk && hasExistingRecord) {
-              // Edit existing administered record via PATCH /apiV1/vaccination/patient-vaccine/<id>/
-              const patchPayload = {
-                status: "vaccinated",
-                batch_number: batchStr,
-                route: routeStr,
-                site: siteStr,
-                administered_on: administeredDateStr,
-                notes: notesStr,
-              };
-              if (resolvedBrandPk) patchPayload.brand = resolvedBrandPk;
-              if (resolvedMfrPk) patchPayload.manufacturer = resolvedMfrPk;
+          if (status === "vaccinated") {
+            // --- Client-side validation mirroring the backend rules ---
+            const validation = validateVaccinationInput({
+              administeredDay,
+              dueDate: dose?.dueDate,
+              batch: batch ? String(batch).trim() : "",
+              brand,
+              resolvedManufacturerId: resolvedMfrPk,
+              resolvedBrandId: resolvedBrandPk,
+              brandsList: pool,
+            });
+            if (!validation.valid) {
+              message.error(validation.message);
+              return;
+            }
 
-              res = await axios.patch(`/apiV1/vaccination/patient-vaccine/${patientVaccinePk}/`, patchPayload);
-            } else if (patientVaccinePk) {
-              // Initial administration of a scheduled patient vaccine via POST /apiV1/vaccination/update/
-              const postPayload = {
-                patient_vaccine: patientVaccinePk,
-                batch_number: batchStr,
-                route: routeStr,
-                site: siteStr,
-                administered_on: administeredDateStr,
-                notes: notesStr,
-              };
-              if (resolvedBrandPk) postPayload.brand = resolvedBrandPk;
-              if (resolvedMfrPk) postPayload.manufacturer = resolvedMfrPk;
+            const administeredDateStr = administeredDay.format("YYYY-MM-DD");
+            const batchStr = String(batch || "BAT-001").trim();
+            const routeStr = route || dose.route || "IM";
+            const siteStr = site || dose.site || "left_arm";
+            const notesStr = notes || dose.notes || "";
 
-              res = await axios.post(`/apiV1/vaccination/update/`, postPayload);
-            } else if (resolvedDosePk) {
-              // Initial administration of a master dose not yet in patient schedule via POST /apiV1/vaccination/update/
-              const postPayload = {
-                patient: Number(effectivePatientId),
-                dose: resolvedDosePk,
-                batch_number: batchStr,
-                route: routeStr,
-                site: siteStr,
-                administered_on: administeredDateStr,
-                notes: notesStr,
-              };
-              if (resolvedBrandPk) postPayload.brand = resolvedBrandPk;
-              if (resolvedMfrPk) postPayload.manufacturer = resolvedMfrPk;
+            try {
+              let res;
+              const hasExistingRecord = dose.completed || dose.status === "vaccinated" || (dose.record && Object.keys(dose.record).length > 0);
 
-              res = await axios.post(`/apiV1/vaccination/update/`, postPayload);
-            } else {
-              // Standard catalog dose not yet in DB: Provision via setup API then record administration
-              const setupPayload = {
-                patient: Number(effectivePatientId),
-                vaccine: (dose?.vaccineId && Number(dose.vaccineId) < 1000000000) ? { id: Number(dose.vaccineId) } : {
-                  name: dose?.vaccineName || "Vaccine",
-                  short_name: (dose?.vaccineName || "Vac").substring(0, 8),
-                  description: "Standard vaccination",
-                  gender: "all",
-                  is_mandatory: true,
-                },
-                dose: {
-                  dose_name: dose?.label || `${dose?.vaccineName || 'Vaccine'} Dose ${dose?.sequence || 1}`,
-                  sequence: Number(dose?.sequence || 1),
-                  age_value: dose?.age_value ?? 0,
-                  age_type: dose?.age_type || "birth",
-                },
-                route: routeStr,
-                site: siteStr,
-                notes: notesStr,
-              };
-              if (resolvedBrandPk) setupPayload.brand = { id: resolvedBrandPk };
-              if (resolvedMfrPk) setupPayload.manufacturer = { id: resolvedMfrPk };
+              if (patientVaccinePk && hasExistingRecord) {
+                // Edit existing administered record via PATCH /apiV1/vaccination/patient-vaccine/<id>/
+                const patchPayload = {
+                  status: "vaccinated",
+                  batch_number: batchStr,
+                  route: routeStr,
+                  site: siteStr,
+                  administered_on: administeredDateStr,
+                  notes: notesStr,
+                };
+                if (resolvedBrandPk) patchPayload.brand = resolvedBrandPk;
+                if (resolvedMfrPk) patchPayload.manufacturer = resolvedMfrPk;
 
-              const setupRes = await axios.post(`/apiV1/vaccination/setup/`, setupPayload);
-              const newPvId = setupRes.data?.data?.patient_vaccine?.id || setupRes.data?.data?.id || setupRes.data?.id;
-
-              if (newPvId) {
+                res = await axios.patch(`/apiV1/vaccination/patient-vaccine/${patientVaccinePk}/`, patchPayload);
+              } else if (patientVaccinePk) {
+                // Scheduled patient vaccine (due or overdue) -> administer via POST /apiV1/vaccination/update/
                 const postPayload = {
-                  patient_vaccine: Number(newPvId),
+                  patient_vaccine: patientVaccinePk,
                   batch_number: batchStr,
                   route: routeStr,
                   site: siteStr,
@@ -1448,126 +1470,224 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
                 };
                 if (resolvedBrandPk) postPayload.brand = resolvedBrandPk;
                 if (resolvedMfrPk) postPayload.manufacturer = resolvedMfrPk;
-                res = await axios.post(`/apiV1/vaccination/update/`, postPayload);
+
+                try {
+                  res = await axios.post(`/apiV1/vaccination/update/`, postPayload);
+                } catch (updateErr) {
+                  // If update API returns that it's already administered or expects PATCH, fallback to PATCH
+                  console.warn("POST /update/ fallback to PATCH:", updateErr?.response?.data);
+                  const patchPayload = {
+                    status: "vaccinated",
+                    batch_number: batchStr,
+                    route: routeStr,
+                    site: siteStr,
+                    administered_on: administeredDateStr,
+                    notes: notesStr,
+                  };
+                  if (resolvedBrandPk) patchPayload.brand = resolvedBrandPk;
+                  if (resolvedMfrPk) patchPayload.manufacturer = resolvedMfrPk;
+                  res = await axios.patch(`/apiV1/vaccination/patient-vaccine/${patientVaccinePk}/`, patchPayload);
+                }
               } else {
-                res = setupRes;
-              }
-            }
+                // Not Started dose (not in PatientVaccine yet)
+                let updatedSuccessfully = false;
 
-            message.success(res.data?.message || "Vaccination recorded successfully!");
-            setIsUpdateOpen(false);
-            setActiveDose(null);
-            await fetchVaccinationData();
-          } catch (err) {
-            console.error("Backend update API error:", err);
-            const errData = err?.response?.data;
-            let errMsg = "Could not save the vaccination record. Please try again.";
-            if (typeof errData === "object" && errData !== null) {
-              if (errData.errors) {
-                const errKey = Object.keys(errData.errors)[0];
-                const errVal = errData.errors[errKey];
-                errMsg = `${errKey}: ${Array.isArray(errVal) ? errVal.join(", ") : errVal}`;
-              } else if (errData.brand) {
-                errMsg = `Brand error: ${Array.isArray(errData.brand) ? errData.brand.join(", ") : errData.brand}`;
-              } else if (errData.batch_number) {
-                errMsg = `Batch error: ${Array.isArray(errData.batch_number) ? errData.batch_number.join(", ") : errData.batch_number}`;
-              } else if (errData.dose) {
-                errMsg = `Dose error: ${Array.isArray(errData.dose) ? errData.dose.join(", ") : errData.dose}`;
-              } else if (errData.message) {
-                errMsg = errData.message;
-              } else if (errData.detail) {
-                errMsg = errData.detail;
-              }
-            }
-            message.error(errMsg);
-          }
-        } else {
-          // Status is NOT vaccinated: "missed", "due", "overdue", "not_started"
-          try {
-            if (patientVaccinePk) {
-              // Direct PATCH to update status on this specific PatientVaccine
-              const patchPayload = {
-                status: status,
-                remarks: notes || dose.notes || `Marked as ${status}`
-              };
-              const res = await axios.patch(`/apiV1/vaccination/patient-vaccine/${patientVaccinePk}/`, patchPayload);
-              message.success(res.data?.message || `Status updated to ${statusLabel(status)}.`);
-            } else if (resolvedDosePk) {
-              // Master schedule dose without PatientVaccine PK in DB yet.
-              let brandId = (brand && !isNaN(Number(brand))) ? Number(brand) : (pool[0]?.id && !isNaN(Number(pool[0].id)) ? Number(pool[0].id) : 1);
-              const postPayload = {
-                patient: Number(effectivePatientId),
-                dose: resolvedDosePk,
-                brand: brandId,
-                batch_number: "BAT-001",
-                route: dose.route || "IM",
-                site: dose.site || "left_arm",
-                administered_on: dayjs().format("YYYY-MM-DD"),
-                notes: notes || `Marked as ${status}`,
-              };
-              const createRes = await axios.post(`/apiV1/vaccination/update/`, postPayload);
-              const newPk = createRes.data?.data?.id || createRes.data?.id;
-              if (newPk) {
-                await axios.patch(`/apiV1/vaccination/patient-vaccine/${newPk}/`, {
-                  status: status,
-                  remarks: notes || `Marked as ${status}`,
-                });
-              }
-              message.success(`Status updated to ${statusLabel(status)}.`);
-            } else {
-              // Standard catalog dose without DB PK: provision via setup API then patch status
-              const setupPayload = {
-                patient: Number(effectivePatientId),
-                vaccine: (dose?.vaccineId && Number(dose.vaccineId) < 1000000000) ? { id: Number(dose.vaccineId) } : {
-                  name: dose?.vaccineName || "Vaccine",
-                  short_name: (dose?.vaccineName || "Vac").substring(0, 8),
-                  description: "Standard vaccination",
-                  gender: "all",
-                  is_mandatory: true,
-                },
-                dose: {
-                  dose_name: dose?.label || `${dose?.vaccineName || 'Vaccine'} Dose ${dose?.sequence || 1}`,
-                  sequence: Number(dose?.sequence || 1),
-                  age_value: dose?.age_value ?? 0,
-                  age_type: dose?.age_type || "birth",
-                },
-                route: dose.route || "IM",
-                site: dose.site || "left_arm",
-                notes: notes || `Marked as ${status}`,
-              };
-              const setupRes = await axios.post(`/apiV1/vaccination/setup/`, setupPayload);
-              const newPk = setupRes.data?.data?.patient_vaccine?.id || setupRes.data?.data?.id || setupRes.data?.id;
-              if (newPk) {
-                await axios.patch(`/apiV1/vaccination/patient-vaccine/${newPk}/`, {
-                  status: status,
-                  remarks: notes || `Marked as ${status}`,
-                });
-              }
-              message.success(`Status updated to ${statusLabel(status)}.`);
-            }
+                // Step 1: If master dose PK exists, attempt direct POST /update/
+                if (resolvedDosePk) {
+                  try {
+                    const postPayload = {
+                      patient: Number(effectivePatientId),
+                      dose: resolvedDosePk,
+                      batch_number: batchStr,
+                      route: routeStr,
+                      site: siteStr,
+                      administered_on: administeredDateStr,
+                      notes: notesStr,
+                    };
+                    if (resolvedBrandPk) postPayload.brand = resolvedBrandPk;
+                    if (resolvedMfrPk) postPayload.manufacturer = resolvedMfrPk;
 
-            setIsUpdateOpen(false);
-            setActiveDose(null);
-            await fetchVaccinationData();
-          } catch (err) {
-            console.error(`Backend status update error (${status}):`, err);
-            const errData = err?.response?.data;
-            let errMsg = `Could not update status to ${statusLabel(status)}.`;
-            if (typeof errData === "object" && errData !== null) {
-              if (errData.errors) {
-                const errKey = Object.keys(errData.errors)[0];
-                const errVal = errData.errors[errKey];
-                errMsg = `${errKey}: ${Array.isArray(errVal) ? errVal.join(", ") : errVal}`;
-              } else if (errData.dose) {
-                errMsg = `Dose error: ${Array.isArray(errData.dose) ? errData.dose.join(", ") : errData.dose}`;
-              } else if (errData.message) {
-                errMsg = errData.message;
-              } else if (errData.detail) {
-                errMsg = errData.detail;
+                    res = await axios.post(`/apiV1/vaccination/update/`, postPayload);
+                    updatedSuccessfully = true;
+                  } catch (directErr) {
+                    console.warn("Direct POST /update/ with dose failed, falling back to setup initialization:", directErr?.response?.data);
+                  }
+                }
+
+                // Step 2: If dose has no DB PK or direct update failed, initialize via POST /apiV1/vaccination/setup/
+                if (!updatedSuccessfully) {
+                  const targetRow = vaccineData.find((v) => v.key === vaccineKey);
+                  const vacId = dose?.vaccineId || targetRow?.vaccineId;
+                  const seq = Number(dose?.sequence || 1);
+
+                  const setupPayload = {
+                    patient: Number(effectivePatientId),
+                    vaccine: (vacId && !isNaN(Number(vacId)) && Number(vacId) < 1000000000)
+                      ? { id: Number(vacId) }
+                      : {
+                        name: targetRow?.name || dose?.label || "Vaccine",
+                        short_name: targetRow?.short_name || (targetRow?.name || "").substring(0, 8) || "VAC",
+                        description: "Standard vaccination",
+                        gender: "all",
+                        is_mandatory: true
+                      },
+                    dose: {
+                      dose_name: dose?.dose_name || dose?.label || `Dose ${seq}`,
+                      sequence: seq,
+                      age_value: dose?.age_value ?? 0,
+                      age_type: dose?.age_type || "week"
+                    },
+                    route: routeStr,
+                    site: siteStr,
+                    notes: notesStr
+                  };
+                  if (resolvedMfrPk) setupPayload.manufacturer = { id: resolvedMfrPk };
+                  if (resolvedBrandPk) setupPayload.brand = { id: resolvedBrandPk };
+                  else if (brandNameStr) setupPayload.brand = { name: brandNameStr };
+
+                  const setupRes = await axios.post(`/apiV1/vaccination/setup/`, setupPayload);
+                  const createdPvId = setupRes.data?.data?.patient_vaccine?.id || setupRes.data?.patient_vaccine?.id || setupRes.data?.data?.patient_vaccine;
+
+                  if (createdPvId && !isNaN(Number(createdPvId))) {
+                    // Administer the newly created PatientVaccine instance
+                    const postAdminPayload = {
+                      patient_vaccine: Number(createdPvId),
+                      batch_number: batchStr,
+                      route: routeStr,
+                      site: siteStr,
+                      administered_on: administeredDateStr,
+                      notes: notesStr,
+                    };
+                    if (resolvedBrandPk) postAdminPayload.brand = resolvedBrandPk;
+                    if (resolvedMfrPk) postAdminPayload.manufacturer = resolvedMfrPk;
+
+                    try {
+                      res = await axios.post(`/apiV1/vaccination/update/`, postAdminPayload);
+                    } catch (adminErr) {
+                      const patchAdminPayload = {
+                        status: "vaccinated",
+                        batch_number: batchStr,
+                        route: routeStr,
+                        site: siteStr,
+                        administered_on: administeredDateStr,
+                        notes: notesStr,
+                      };
+                      if (resolvedBrandPk) patchAdminPayload.brand = resolvedBrandPk;
+                      if (resolvedMfrPk) patchAdminPayload.manufacturer = resolvedMfrPk;
+                      res = await axios.patch(`/apiV1/vaccination/patient-vaccine/${Number(createdPvId)}/`, patchAdminPayload);
+                    }
+                  } else {
+                    res = setupRes;
+                  }
+                }
               }
+
+              message.success(res?.data?.message || "Vaccination recorded successfully!");
+              setIsUpdateOpen(false);
+              setActiveDose(null);
+              await fetchVaccinationData();
+            } catch (err) {
+              console.error("Backend update API error:", err);
+              const errData = err?.response?.data;
+              let errMsg = "Could not save the vaccination record. Please try again.";
+              if (typeof errData === "object" && errData !== null) {
+                if (errData.errors) {
+                  const errKey = Object.keys(errData.errors)[0];
+                  const errVal = errData.errors[errKey];
+                  errMsg = `${errKey}: ${Array.isArray(errVal) ? errVal.join(", ") : errVal}`;
+                } else if (errData.brand) {
+                  errMsg = `Brand error: ${Array.isArray(errData.brand) ? errData.brand.join(", ") : errData.brand}`;
+                } else if (errData.batch_number) {
+                  errMsg = `Batch error: ${Array.isArray(errData.batch_number) ? errData.batch_number.join(", ") : errData.batch_number}`;
+                } else if (errData.dose) {
+                  errMsg = `Dose error: ${Array.isArray(errData.dose) ? errData.dose.join(", ") : errData.dose}`;
+                } else if (errData.message) {
+                  errMsg = errData.message;
+                } else if (errData.detail) {
+                  errMsg = errData.detail;
+                }
+              }
+              message.error(errMsg);
             }
-            message.error(errMsg);
+          } else {
+            // Status is NOT vaccinated: "missed", "due", "overdue", "not_started"
+            try {
+              if (patientVaccinePk) {
+                // Direct PATCH to update status on this specific PatientVaccine
+                const patchPayload = {
+                  status: status,
+                  remarks: notes || dose.notes || `Marked as ${status}`
+                };
+                const res = await axios.patch(`/apiV1/vaccination/patient-vaccine/${patientVaccinePk}/`, patchPayload);
+                message.success(res.data?.message || `Status updated to ${statusLabel(status)}.`);
+              } else {
+                // Not Started dose without PatientVaccine PK in DB yet -> initialize via /setup/ then patch status
+                const targetRow = vaccineData.find((v) => v.key === vaccineKey);
+                const vacId = dose?.vaccineId || targetRow?.vaccineId;
+                const seq = Number(dose?.sequence || 1);
+
+                const setupPayload = {
+                  patient: Number(effectivePatientId),
+                  vaccine: (vacId && !isNaN(Number(vacId)) && Number(vacId) < 1000000000)
+                    ? { id: Number(vacId) }
+                    : {
+                      name: targetRow?.name || dose?.label || "Vaccine",
+                      short_name: targetRow?.short_name || (targetRow?.name || "").substring(0, 8) || "VAC",
+                      description: "Standard vaccination",
+                      gender: "all",
+                      is_mandatory: true
+                    },
+                  dose: {
+                    dose_name: dose?.dose_name || dose?.label || `Dose ${seq}`,
+                    sequence: seq,
+                    age_value: dose?.age_value ?? 0,
+                    age_type: dose?.age_type || "week"
+                  },
+                  route: dose.route || "IM",
+                  site: dose.site || "left_arm",
+                  notes: notes || `Marked as ${status}`
+                };
+                if (resolvedMfrPk) setupPayload.manufacturer = { id: resolvedMfrPk };
+                if (resolvedBrandPk) setupPayload.brand = { id: resolvedBrandPk };
+                else if (brandNameStr) setupPayload.brand = { name: brandNameStr };
+
+                const setupRes = await axios.post(`/apiV1/vaccination/setup/`, setupPayload);
+                const createdPvId = setupRes.data?.data?.patient_vaccine?.id || setupRes.data?.patient_vaccine?.id || setupRes.data?.data?.patient_vaccine;
+
+                if (createdPvId && !isNaN(Number(createdPvId))) {
+                  await axios.patch(`/apiV1/vaccination/patient-vaccine/${Number(createdPvId)}/`, {
+                    status: status,
+                    remarks: notes || `Marked as ${status}`,
+                  });
+                }
+                message.success(`Status updated to ${statusLabel(status)}.`);
+              }
+
+              setIsUpdateOpen(false);
+              setActiveDose(null);
+              await fetchVaccinationData();
+            } catch (err) {
+              console.error(`Backend status update error (${status}):`, err);
+              const errData = err?.response?.data;
+              let errMsg = `Could not update status to ${statusLabel(status)}.`;
+              if (typeof errData === "object" && errData !== null) {
+                if (errData.errors) {
+                  const errKey = Object.keys(errData.errors)[0];
+                  const errVal = errData.errors[errKey];
+                  errMsg = `${errKey}: ${Array.isArray(errVal) ? errVal.join(", ") : errVal}`;
+                } else if (errData.dose) {
+                  errMsg = `Dose error: ${Array.isArray(errData.dose) ? errData.dose.join(", ") : errData.dose}`;
+                } else if (errData.message) {
+                  errMsg = errData.message;
+                } else if (errData.detail) {
+                  errMsg = errData.detail;
+                }
+              }
+              message.error(errMsg);
+            }
           }
+        } finally {
+          setUpdateLoading(false);
         }
       })
       .catch((err) => {
@@ -2259,154 +2379,298 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
           background: linear-gradient(202.72deg, #005BB0 14.76%, #003F7A 103.57%, #005BB0 192.39%) !important;
           color: #ffffff !important;
         }
+
+        .custom-vaccine-input .ant-select-selector,
+        .custom-vaccine-input.ant-input {
+          border-radius: 8px !important;
+          border-color: #CBD5E1 !important;
+          height: 40px !important;
+          display: flex !important;
+          align-items: center !important;
+          font-size: 13.5px !important;
+        }
+        .custom-vaccine-input .ant-select-selector:hover,
+        .custom-vaccine-input.ant-input:hover {
+          border-color: #94A3B8 !important;
+        }
+        .custom-vaccine-input.ant-select-focused .ant-select-selector,
+        .custom-vaccine-input.ant-input:focus {
+          border-color: #3B82F6 !important;
+          box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15) !important;
+        }
+        .custom-vaccine-input .ant-select-selection-placeholder {
+          color: #94A3B8 !important;
+          font-size: 13px !important;
+        }
       `}</style>
 
       {/* ---- Add Vaccination Modal Drawer ---- */}
       <AddVaccinationform setOpen={setOpen} open={open} patientId={effectivePatientId} onSaveSuccess={handleAddVaccinationSuccess} />
 
 
-      <Modal
-        title={
-          <span style={{ color: "#003893", fontWeight: 700, fontSize: 18, fontFamily: "Roboto, sans-serif" }}>
-            Update Vaccines
-          </span>
-        }
+      {/* ---- Update Vaccination Drawer (Matching Add Vaccination Drawer Design) ---- */}
+      <Drawer
+        placement="right"
         open={isUpdateOpen}
-        onCancel={() => {
+        onClose={() => {
           setIsUpdateOpen(false);
           setActiveDose(null);
         }}
-        footer={
-          <div style={{ display: "flex", justifyContent: "flex-end", paddingTop: 16 }}>
-            <Button
-              type="primary"
-              onClick={handleUpdateVaccineSubmit}
+        width={460}
+        closable={false}
+        destroyOnClose
+        styles={{
+          body: {
+            padding: 0,
+            backgroundColor: "#FFFFFF",
+            display: "flex",
+            flexDirection: "column",
+            height: "100%",
+          },
+        }}
+      >
+        <div
+          style={{
+            padding: "24px 28px",
+            height: "100%",
+            display: "flex",
+            flexDirection: "column",
+            boxSizing: "border-box",
+            overflowY: "auto",
+          }}
+        >
+          {/* Header with Circular Close Icon and Title */}
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            <button
+              type="button"
+              onClick={() => {
+                setIsUpdateOpen(false);
+                setActiveDose(null);
+              }}
               style={{
-                background: "#0052CC",
-                borderRadius: 8,
-                height: 40,
-                padding: "0 36px",
-                fontWeight: 600,
-                fontSize: 14
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: 34,
+                height: 34,
+                borderRadius: "50%",
+                border: "1px solid #CBD5E1",
+                background: "#FFFFFF",
+                cursor: "pointer",
+                boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
+                padding: 0,
+                transition: "all 0.2s ease",
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.borderColor = "#94A3B8";
+                e.currentTarget.style.backgroundColor = "#F8FAFC";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.borderColor = "#CBD5E1";
+                e.currentTarget.style.backgroundColor = "#FFFFFF";
               }}
             >
-              Done
-            </Button>
-          </div>
-        }
-        width={880}
-        style={{ borderRadius: 16 }}
-      >
-        <Form form={updateForm} layout="vertical">
-          {/* Table-like Blue Header Bar */}
-          <div
-            style={{
-              background: "#D8E9FE",
-              borderRadius: "8px 8px 0 0",
-              padding: "12px 16px",
-              display: "grid",
-              gridTemplateColumns: "1.4fr 1.1fr 1fr 1fr 1fr 1fr",
-              gap: 12,
-              alignItems: "center",
-              marginTop: 12,
-              marginBottom: 12
-            }}
-          >
-            <span style={{ color: "#0052CC", fontWeight: 700, fontSize: 12, letterSpacing: "0.5px" }}>VACCINE</span>
-            <span style={{ color: "#0052CC", fontWeight: 700, fontSize: 12, letterSpacing: "0.5px" }}>STATUS</span>
-            <span style={{ color: "#0052CC", fontWeight: 700, fontSize: 12, letterSpacing: "0.5px" }}>DATE</span>
-            <span style={{ color: "#0052CC", fontWeight: 700, fontSize: 12, letterSpacing: "0.5px" }}>BRAND</span>
-            <span style={{ color: "#0052CC", fontWeight: 700, fontSize: 12, letterSpacing: "0.5px" }}>MANUFACTURER</span>
-            <span style={{ color: "#0052CC", fontWeight: 700, fontSize: 12, letterSpacing: "0.5px" }}>BATCH</span>
+              <CloseOutlined style={{ fontSize: 13, color: "#0F172A" }} />
+            </button>
+            <span
+              style={{
+                fontSize: 18,
+                fontWeight: 700,
+                color: "#0F172A",
+                fontFamily: "Inter, system-ui, -apple-system, sans-serif",
+                letterSpacing: "-0.2px",
+              }}
+            >
+              Update Vaccination
+            </span>
           </div>
 
-          {/* Form Controls Horizontal Row */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1.4fr 1.1fr 1fr 1fr 1fr 1fr",
-              gap: 12,
-              alignItems: "center",
-              marginBottom: 16
-            }}
+          {/* Subtle Horizontal Divider */}
+          <div style={{ height: 1, backgroundColor: "#E2E8F0", marginTop: 16, marginBottom: 16 }} />
+
+          {/* Form Fields matching Add Vaccination styling & backend update requirements */}
+          <Form
+            name="updateVaccinationDrawerForm"
+            form={updateForm}
+            onFinish={handleUpdateVaccineSubmit}
+            layout="vertical"
+            requiredMark={false}
+            style={{ width: "100%", flex: 1, display: "flex", flexDirection: "column" }}
           >
-            {/* VACCINE */}
-            <Form.Item name="vaccineLabel" style={{ marginBottom: 0 }}>
+            {/* 1. Vaccine Name */}
+            <Form.Item
+              name="product_name"
+              label={
+                <span style={{ fontSize: 13, fontWeight: 600, color: "#0F172A" }}>
+                  Vaccine Name <span style={{ color: "#EF4444" }}>*</span>
+                </span>
+              }
+              rules={[{ required: true, message: "Please enter vaccine name" }]}
+              style={{ marginBottom: 16 }}
+            >
               <Input
                 disabled
+                className="custom-vaccine-input"
                 style={{
                   height: 40,
-                  borderRadius: 6,
-                  background: "#F8FAFC",
+                  borderRadius: 8,
+                  backgroundColor: "#F8FAFC",
                   color: "#1E293B",
-                  fontWeight: 500,
-                  fontSize: 13
+                  fontWeight: 600,
+                  fontSize: 13.5,
+                  borderColor: "#CBD5E1",
                 }}
               />
             </Form.Item>
 
-            {/* STATUS */}
-            <Form.Item name="status" style={{ marginBottom: 0 }} rules={[{ required: true, message: "Required" }]}>
-              <Select
-                placeholder="Status"
-                style={{ height: 40, width: "100%" }}
-                options={[
-                  {
-                    value: "vaccinated",
-                    label: <span style={{ color: "#065F46", fontWeight: 600 }}>Vaccinated</span>,
-                  },
-                  {
-                    value: "missed",
-                    label: <span style={{ color: "#475569", fontWeight: 600 }}>Missed</span>,
-                  },
-                  {
-                    value: "due",
-                    label: <span style={{ color: "#C2650A", fontWeight: 600 }}>Due</span>,
-                  },
-                  {
-                    value: "overdue",
-                    label: <span style={{ color: "#C22B2B", fontWeight: 600 }}>Overdue</span>,
-                  },
-                  {
-                    value: "not_started",
-                    label: <span style={{ color: "#1D4ED8", fontWeight: 600 }}>Not started</span>,
-                  },
-                ]}
-              />
-            </Form.Item>
+            {/* 2. Dose Number & Schedule (2 Columns) */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
+              <Form.Item
+                name="dose_number"
+                label={
+                  <span style={{ fontSize: 13, fontWeight: 600, color: "#0F172A" }}>
+                    Dose Number
+                  </span>
+                }
+                style={{ marginBottom: 0 }}
+              >
+                <Input
+                  disabled
+                  className="custom-vaccine-input"
+                  style={{
+                    height: 40,
+                    borderRadius: 8,
+                    backgroundColor: "#F8FAFC",
+                    color: "#334155",
+                    fontSize: 13.5,
+                    borderColor: "#CBD5E1",
+                  }}
+                />
+              </Form.Item>
 
-            {/* DATE */}
-            <Form.Item name="doseDate" style={{ marginBottom: 0 }}>
-              <DatePicker
-                placeholder="Add Date"
-                format="DD MMM YYYY"
-                style={{ height: 40, width: "100%", borderRadius: 6 }}
-              />
-            </Form.Item>
+              <Form.Item
+                name="schedule"
+                label={
+                  <span style={{ fontSize: 13, fontWeight: 600, color: "#0F172A" }}>
+                    Schedule (Age)
+                  </span>
+                }
+                style={{ marginBottom: 0 }}
+              >
+                <Input
+                  disabled
+                  className="custom-vaccine-input"
+                  style={{
+                    height: 40,
+                    borderRadius: 8,
+                    backgroundColor: "#F8FAFC",
+                    color: "#334155",
+                    fontSize: 13.5,
+                    borderColor: "#CBD5E1",
+                  }}
+                />
+              </Form.Item>
+            </div>
 
-            {/* BRAND - Dropdown only (no free-text) */}
+            {/* 3. Status & Administration Date (2 Columns) */}
+            <div style={{ display: "grid", gridTemplateColumns: "1.1fr 1fr", gap: 12, marginBottom: 16 }}>
+              <Form.Item
+                name="status"
+                label={
+                  <span style={{ fontSize: 13, fontWeight: 600, color: "#0F172A" }}>
+                    Status <span style={{ color: "#EF4444" }}>*</span>
+                  </span>
+                }
+                rules={[{ required: true, message: "Please select status" }]}
+                style={{ marginBottom: 0 }}
+              >
+                <Select
+                  placeholder="Select status"
+                  style={{ height: 40, width: "100%" }}
+                  className="custom-vaccine-input"
+                  options={[
+                    {
+                      value: "vaccinated",
+                      label: <span style={{ color: "#065F46", fontWeight: 600 }}>Vaccinated</span>,
+                    },
+                    {
+                      value: "due",
+                      label: <span style={{ color: "#C2650A", fontWeight: 600 }}>Due</span>,
+                    },
+                    {
+                      value: "overdue",
+                      label: <span style={{ color: "#C22B2B", fontWeight: 600 }}>Overdue</span>,
+                    },
+                    {
+                      value: "missed",
+                      label: <span style={{ color: "#475569", fontWeight: 600 }}>Missed</span>,
+                    },
+                    {
+                      value: "not_started",
+                      label: <span style={{ color: "#1D4ED8", fontWeight: 600 }}>Not started</span>,
+                    },
+                  ]}
+                />
+              </Form.Item>
+
+              <Form.Item
+                name="doseDate"
+                label={
+                  <span style={{ fontSize: 13, fontWeight: 600, color: "#0F172A" }}>
+                    Date <span style={{ color: "#EF4444" }}>*</span>
+                  </span>
+                }
+                rules={[{ required: true, message: "Please pick date" }]}
+                style={{ marginBottom: 0 }}
+              >
+                <DatePicker
+                  placeholder="Select Date"
+                  format="DD MMM YYYY"
+                  style={{ height: 40, width: "100%", borderRadius: 8 }}
+                />
+              </Form.Item>
+            </div>
+
+            {/* 4. Vaccine Brand (Strictly Isolated to Active Vaccine) */}
             <Form.Item
               name="brand"
-              style={{ marginBottom: 0 }}
+              label={
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: "#0F172A" }}>
+                    Vaccine Brand
+                  </span>
+                  {brandsLoading && (
+                    <span style={{ fontSize: 11, color: "#0052CC", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                      <Spin size="small" /> Fetching brands...
+                    </span>
+                  )}
+                </div>
+              }
+              style={{ marginBottom: 16 }}
             >
               {(() => {
                 const brandOptions = activeVaccineBrands.length > 0
                   ? activeVaccineBrands
-                  : (availableBrandsForActiveDose.length > 0 ? availableBrandsForActiveDose : brandsList);
+                  : availableBrandsForActiveDose;
                 return (
                   <Select
-                    placeholder="Select brand"
+                    placeholder={brandOptions.length > 0 ? "Select brand..." : "No registered brand (optional)"}
                     style={{ height: 40, width: "100%" }}
                     allowClear
                     showSearch
                     optionFilterProp="label"
-                    options={brandOptions.map((b) => ({
-                      value: !isNaN(Number(b.id)) ? Number(b.id) : b.id,
-                      label: b.name || `Brand #${b.id}`,
-                    }))}
+                    className="custom-vaccine-input"
+                    options={brandOptions.map((b) => {
+                      const bVal = b.id !== undefined && b.id !== null ? (!isNaN(Number(b.id)) ? Number(b.id) : b.id) : (b.name || b);
+                      const bLabel = b.name || (typeof b === "string" ? b : (b.id ? `Brand #${b.id}` : "Brand"));
+                      return {
+                        value: bVal,
+                        label: bLabel,
+                      };
+                    })}
                     onChange={(value) => {
                       if (value) {
-                        const matched = brandOptions.find((b) => Number(b.id) === Number(value) || b.id === value);
+                        const matched = brandOptions.find((b) => Number(b.id) === Number(value) || b.id === value || b.name === value || b === value);
                         if (matched) {
                           const mfrVal = matched.manufacturer_id || matched.manufacturer?.id || (typeof matched.manufacturer === "number" ? matched.manufacturer : null);
                           if (mfrVal) {
@@ -2420,17 +2684,23 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
               })()}
             </Form.Item>
 
-            {/* MANUFACTURER - Dropdown only */}
+            {/* 5. Manufacturer */}
             <Form.Item
               name="manufacturer"
-              style={{ marginBottom: 0 }}
+              label={
+                <span style={{ fontSize: 13, fontWeight: 600, color: "#0F172A" }}>
+                  Manufacturer
+                </span>
+              }
+              style={{ marginBottom: 16 }}
             >
               <Select
-                placeholder="Select manufacturer"
+                placeholder="Select manufacturer..."
                 style={{ height: 40, width: "100%" }}
                 allowClear
                 showSearch
                 optionFilterProp="label"
+                className="custom-vaccine-input"
                 options={manufacturersList.map((m) => ({
                   value: !isNaN(Number(m.id)) ? Number(m.id) : m.id,
                   label: m.name || m.m_name || `Mfr #${m.id}`,
@@ -2438,19 +2708,24 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
               />
             </Form.Item>
 
-            {/* BATCH */}
+            {/* 6. Batch Number */}
             <Form.Item
               name="batch"
-              style={{ marginBottom: 0 }}
+              label={
+                <span style={{ fontSize: 13, fontWeight: 600, color: "#0F172A" }}>
+                  Batch Number
+                </span>
+              }
+              style={{ marginBottom: 16 }}
               rules={[
                 ({ getFieldValue }) => ({
                   validator(_, value) {
                     if (getFieldValue("status") === "vaccinated") {
                       if (!value || !String(value).trim()) {
-                        return Promise.reject(new Error("Batch is required"));
+                        return Promise.reject(new Error("Batch number is required for vaccinated status"));
                       }
                       if (String(value).trim().length < 4) {
-                        return Promise.reject(new Error("Min 4 characters"));
+                        return Promise.reject(new Error("Batch must be at least 4 characters"));
                       }
                     }
                     return Promise.resolve();
@@ -2459,13 +2734,120 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
               ]}
             >
               <Input
-                placeholder="Batch"
-                style={{ height: 40, borderRadius: 6 }}
+                placeholder="Enter batch number (e.g. BAT-2024-01)..."
+                style={{ height: 40, borderRadius: 8, fontSize: 13.5 }}
+                className="custom-vaccine-input"
               />
             </Form.Item>
-          </div>
-        </Form>
-      </Modal>
+
+            {/* 7. Route & Site (2 Columns) */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
+              <Form.Item
+                name="route"
+                label={
+                  <span style={{ fontSize: 13, fontWeight: 600, color: "#0F172A" }}>
+                    Route
+                  </span>
+                }
+                style={{ marginBottom: 0 }}
+              >
+                <Select
+                  placeholder="Select route..."
+                  style={{ height: 40, width: "100%" }}
+                  className="custom-vaccine-input"
+                  options={[
+                    { value: "IM", label: "IM (Intramuscular)" },
+                    { value: "ORAL", label: "Oral" },
+                    { value: "SC", label: "SC (Subcutaneous)" },
+                    { value: "ID", label: "ID (Intradermal)" },
+                    { value: "IV", label: "IV (Intravenous)" },
+                  ]}
+                />
+              </Form.Item>
+
+              <Form.Item
+                name="site"
+                label={
+                  <span style={{ fontSize: 13, fontWeight: 600, color: "#0F172A" }}>
+                    Site
+                  </span>
+                }
+                style={{ marginBottom: 0 }}
+              >
+                <Select
+                  placeholder="Select site..."
+                  style={{ height: 40, width: "100%" }}
+                  className="custom-vaccine-input"
+                  options={[
+                    { value: "left_arm", label: "Left Arm" },
+                    { value: "right_arm", label: "Right Arm" },
+                    { value: "left_thigh", label: "Left Thigh" },
+                    { value: "right_thigh", label: "Right Thigh" },
+                    { value: "mouth", label: "Mouth (Oral)" },
+                    { value: "anterolateral_thigh", label: "Anterolateral Thigh" },
+                  ]}
+                />
+              </Form.Item>
+            </div>
+
+            {/* 8. Notes / Remarks */}
+            <Form.Item
+              name="notes"
+              label={
+                <span style={{ fontSize: 13, fontWeight: 600, color: "#0F172A" }}>
+                  Notes / Remarks
+                </span>
+              }
+              style={{ marginBottom: 24 }}
+            >
+              <Input.TextArea
+                rows={2}
+                placeholder="Prescription details, adverse reaction observations, or remarks..."
+                style={{ borderRadius: 8, fontSize: 13 }}
+              />
+            </Form.Item>
+
+            {/* Action Footer Buttons Aligned at Bottom */}
+            <div style={{ marginTop: "auto", paddingTop: 20, borderTop: "1px solid #E2E8F0", display: "flex", gap: 12 }}>
+              <Button
+                onClick={() => {
+                  setIsUpdateOpen(false);
+                  setActiveDose(null);
+                }}
+                style={{
+                  flex: 1,
+                  borderRadius: 8,
+                  height: 40,
+                  fontWeight: 600,
+                  color: "#475569",
+                  borderColor: "#CBD5E1",
+                  fontSize: 13,
+                  backgroundColor: "#FFFFFF",
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="primary"
+                onClick={handleUpdateVaccineSubmit}
+                loading={updateLoading}
+                style={{
+                  flex: 1,
+                  backgroundColor: "#0052CC",
+                  borderRadius: 8,
+                  height: 40,
+                  fontWeight: 600,
+                  fontSize: 13,
+                  border: "none",
+                  boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
+                }}
+              >
+                Save
+              </Button>
+            </div>
+          </Form>
+        </div>
+      </Drawer>
     </ConfigProvider>
   );
 }

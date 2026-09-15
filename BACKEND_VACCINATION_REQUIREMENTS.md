@@ -1,234 +1,184 @@
-# Backend API Requirements: Vaccination Module (Updated)
+# Backend API Requirements: Vaccination Module (Permanent Architecture Fix)
 
 **Target Team:** Backend Engineering Team  
 **Module:** Pediatric Vaccination Chart & Administration  
-**Document Version:** 2.0 (Backend-Driven Architecture)  
+**Document Version:** 3.0 (Permanent Architecture Alignment)  
 **Date:** September 2026  
 
 ---
 
-## 1. Architecture Overview & Status Update
+## 1. Executive Summary & Critical Problem Statement
 
-The frontend has successfully migrated from hardcoded static schedules to a **100% Backend-Driven Architecture**:
-- All baseline schedules, doses, statuses, and due dates are now populated directly from `GET /apiV1/vaccination/patient/<patient_id>/records/`.
-- Every dose rendered in the UI matrix maps directly to its backend database record: `PatientVaccine.id`.
-- Administration and edits now utilize the real database primary keys for all vaccine doses.
+Currently, when clinicians try to update any **"Not Started"** vaccine dose in the Vaccination Chart (either to **Vaccinated**, **Missed**, or **Due**), the request fails with one of three fatal errors:
 
-To ensure end-to-end reliability across all patient flows (including new registrations and custom vaccinations), please implement and verify the following backend specifications.
+1. `{"errors": {"sequence": ["Dose sequence already exists."]}}`
+2. `{"errors": {"vaccine": ["Vaccine with id <id> does not exist."]}}`
+3. `{"errors": {"name": ["This vaccine already exists."]}}`
+
+### Why This is Happening:
+* **The Master Schedule is not auto-generated for the patient:** When opening a patient's chart via `GET /apiV1/vaccination/patient/<patient_id>/records/`, the backend only returns doses that already have an explicit `PatientVaccine` database instance. For all standard pediatric doses that haven't been started yet, **no `PatientVaccine` row exists in the database**.
+* **The frontend attempted an emergency workaround using `/setup/`:** Because no `PatientVaccine` primary key existed for unstarted doses, the frontend attempted to call `POST /apiV1/vaccination/setup/` to create a record.
+* **Why `/setup/` cannot work here:** `/setup/` is an **administrative catalog configuration endpoint** designed to create new master catalog blueprints (`Vaccine`, `VaccineDose`, `VaccineBrand`). When called for standard doses:
+  - If a vaccine `name` is sent: Django's `Vaccine.name` (`unique=True`) constraint rejects it with *"This vaccine already exists"*.
+  - If a dose `sequence` is sent: Django's `VaccineDose` (`unique_together = ('vaccine', 'sequence')`) constraint rejects it with *"Dose sequence already exists"*.
+  - If an unseeded `vaccine_id` is sent: Django rejects it with *"Vaccine with id does not exist"*.
+
+> [!IMPORTANT]
+> **We cannot use `/setup/` for patient administration.** `/setup/` must be restricted exclusively to creating new custom drugs in the catalog.  
+> We need a permanent backend-driven lifecycle where every dose in a child's chart has a valid `PatientVaccine.id` from day one.
 
 ---
 
-## 2. Core API Endpoints Specification
+## 2. Breakdown of Frontend & Backend Gaps
 
-### 2.1 Fetch & Auto-Generate Patient Schedule
+### A. The Frontend Gap (What the Frontend is Fixing)
+1. **Misuse of `/setup/` in the Chart:** The frontend is **completely removing all calls to `POST /setup/`** from the chart update handler ([`Vacinationchart.jsx`](file:///c:/Users/saura/OneDrive/Desktop/clinic-dashboard-2.1/src/App/page/PatientProfile/Vaccinationchart/Vacinationchart.jsx)).
+2. **No Fallback Hacks:** The frontend will not guess IDs, generate synthetic IDs, or attempt to recreate catalog vaccines on the fly during patient administration.
+3. **Pure API Alignment:** The frontend will exclusively use:
+   - `POST /apiV1/vaccination/update/` to administer a dose.
+   - `PATCH /apiV1/vaccination/patient-vaccine/<id>/` to reschedule or change dose status (`missed`, `due`, `overdue`).
+
+---
+
+### B. The Backend Gap (What the Backend Must Provide)
+
+#### Gap 1: Incomplete Database Master Data (Catalog Not Seeded)
+* **Current State:** The backend database on staging only contains master rows for **Hepatitis B** and **BCG**.
+* **Problem:** Standard Indian National Immunization Schedule (NIS) vaccines (e.g., **Pentavalent, Rotavirus, OPV, IPV, PCV, MR, JE, DPT, TD, HPV**) do not exist in the backend `Vaccine` and `VaccineDose` tables.
+* **Result:** Any query or foreign key reference to these standard vaccines fails with `"Object does not exist"`.
+
+#### Gap 2: Patient Schedule is Not Auto-Generated on `GET /records/`
+* **Current State:** Schedule auto-generation currently only triggers on `GET /chart/<appointment_id>/`. When a doctor visits the patient profile directly (calling `GET /patient/<patient_id>/records/`), **no schedule is generated**.
+* **Problem:** Unadministered doses have no `PatientVaccine` rows in the database. When the doctor clicks an unadministered dose, there is no database primary key (`patient_vaccine: <id>`) to submit to `/update/` or `/patient-vaccine/<id>/`.
+
+#### Gap 3: `POST /apiV1/vaccination/update/` Rejects Patients Without Appointments
+* **Current State:** According to `VACCINATION_API_DOCS.md` (§5.2), `POST /update/` can accept `{"patient": <id>, "dose": <id>}` if `patient_vaccine` is omitted.
+* **Problem:** On staging, if a patient does not have an active appointment scheduled, `POST /update/` rejects the call with:
+  `{"patient": "Patient has no appointment. An appointment is required to assign a dose."}`
+* **Result:** Doctors looking at a patient's chart cannot record standard walk-in vaccinations without first navigating away to create a formal appointment.
+
+---
+
+## 3. The Permanent Solution (Backend Specifications)
+
+To permanently resolve all sequence collisions and missing ID errors, the backend must implement the following 3 requirements:
+
+```mermaid
+flowchart TD
+    A[Patient Registered / Profile Loaded] --> B[GET /patient/patient_id/records/]
+    B -->|Backend Auto-Generates Missing Doses from DOB| C[Returns Complete Schedule with PatientVaccine.id for EVERY Dose]
+    C --> D{Doctor Action}
+    D -->|Mark Vaccinated| E[POST /apiV1/vaccination/update/ with patient_vaccine ID]
+    D -->|Mark Missed / Due / Reschedule| F[PATCH /apiV1/vaccination/patient-vaccine/id/]
+    E --> G[200 OK: Record Saved & Cell Turns Green]
+    F --> G
+```
+
+---
+
+### Requirement 1: Seed the 12 Standard NIS Vaccines in the Master Catalog
+
+Ensure the master database tables (`Vaccine`, `VaccineDose`, and standard `VaccineBrand`) contain all 12 baseline vaccines of the Indian National Immunization Schedule:
+
+| Vaccine Name | Short Name | Target Doses | Route | Site |
+| :--- | :--- | :--- | :--- | :--- |
+| **BCG** | BCG | Dose 1 (Birth) | ID | Left Arm |
+| **Hepatitis B Vaccine** | HepB | Birth Dose, Dose 1 (6w), Dose 2 (10w), Dose 3 (14w) | IM | Anterolateral Thigh |
+| **Oral Polio Vaccine** | OPV | OPV 0 (Birth), Dose 1 (6w), Dose 2 (10w), Dose 3 (14w), Booster (16-24m) | ORAL | Mouth |
+| **Pentavalent Vaccine** | Penta | Dose 1 (6w), Dose 2 (10w), Dose 3 (14w) | IM | Anterolateral Thigh |
+| **Rotavirus Vaccine** | RV | Dose 1 (6w), Dose 2 (10w), Dose 3 (14w) | ORAL | Mouth |
+| **Inactivated Polio Vaccine** | IPV | Dose 1 (6w), Dose 2 (14w) | ID | Right Arm |
+| **Pneumococcal Conjugate** | PCV | Dose 1 (6w), Dose 2 (14w), Booster (9-12m) | IM | Anterolateral Thigh |
+| **Measles & Rubella** | MR | Dose 1 (9-12m), Dose 2 (16-24m) | SC | Right Arm |
+| **Japanese Encephalitis** | JE | Dose 1 (9-12m), Dose 2 (16-24m) | SC | Left Arm |
+| **DPT Vaccine** | DPT | Booster 1 (16-24m), Booster 2 (5-6y) | IM | Left Arm |
+| **Tetanus & Adult Diphtheria** | Td | Dose 1 (10y), Dose 2 (16y), Carrying Mother | IM | Left Arm |
+| **HPV Vaccine** | HPV | Dose 1 (9-14y), Dose 2 (6 months later) | IM | Left Arm |
+
+---
+
+### Requirement 2: Auto-Generate Patient Schedule on `GET /records/`
+
 * **Endpoint:** `GET /apiV1/vaccination/patient/<patient_id>/records/`
-* **Method:** `GET`
-* **Query Parameters (Optional):** `?status=all|vaccinated|due|overdue|not_started|missed`
-* **Requirement:**
-  1. When called for a patient, if the patient does **not** yet have `PatientVaccine` records (or has missing doses compared to active master doses), the backend must **auto-generate** the missing `PatientVaccine` records using `patient.dob` + each dose's `age_value` and `age_type`.
-  2. Every dose object in `doses[]` **MUST** include its database primary key in the `"id"` field:
-     ```json
-     {
-       "id": 204, // <-- PatientVaccine PK (Required by frontend to update/administer)
-       "dose_name": "HepB Dose 1",
-       "sequence": 1,
-       "due_date": "2026-07-28",
-       "status": "not_started", // "not_started" | "due" | "overdue" | "vaccinated" | "missed"
-       "is_custom": false,
-       "remarks": "",
-       "record": null // Or VaccinationRecord object if vaccinated
-     }
-     ```
-  3. Status determination logic:
-     - `vaccinated`: Dose has an existing administered record.
-     - `due`: Dose is not administered and `due_date == today`.
-     - `overdue`: Dose is not administered and `due_date < today`.
-     - `not_started`: Dose is not administered and `due_date > today`.
-     - `missed`: Manually marked as missed.
+* **Behavior:** When this endpoint is called, if the patient does not yet have `PatientVaccine` records (or is missing any standard master doses):
+  1. The backend automatically creates `PatientVaccine` rows for all master doses.
+  2. `due_date` is automatically calculated using `patient.dob` + each dose's milestone rule (`age_value`, `age_type`).
+  3. Status is automatically set based on date:
+     - If `due_date > today` $\rightarrow$ `status: "not_started"`
+     - If `due_date == today` $\rightarrow$ `status: "due"`
+     - If `due_date < today` $\rightarrow$ `status: "overdue"`
+* **Output Guarantee:** Every dose object in `doses[]` **MUST contain its database integer primary key**:
+```json
+{
+  "id": 501, // <-- Real PatientVaccine.id (REQUIRED for frontend to update/administer)
+  "dose_name": "Pentavalent Dose 1",
+  "sequence": 1,
+  "due_date": "2026-10-27",
+  "status": "not_started",
+  "is_custom": false,
+  "remarks": "",
+  "record": null
+}
+```
 
 ---
 
-### 2.2 Record Vaccination (Initial Administration)
+### Requirement 3: Allow Administration Without Requiring an Appointment
+
 * **Endpoint:** `POST /apiV1/vaccination/update/`
-* **Method:** `POST`
-* **Request Payload:**
+* **Primary Payload (Using the auto-generated `PatientVaccine.id`):**
 ```json
 {
-  "patient_vaccine": 204,            // Integer (PatientVaccine.id from chart) - REQUIRED
-  "brand": 2,                       // Integer (VaccineBrand.id) - REQUIRED
-  "manufacturer": 3,                // Integer (Manufacturer.id) - REQUIRED
-  "batch_number": "BAT-9901A",       // String (min 4 characters) - REQUIRED
-  "administered_on": "2026-09-09",   // String (YYYY-MM-DD, cannot be in future) - REQUIRED
-  "route": "IM",                     // String ("IM", "SC", "ID", "ORAL", "NASAL") - REQUIRED
-  "site": "left_arm",                // String ("left_arm", "right_arm", "left_thigh", "right_thigh", etc.) - REQUIRED
-  "notes": "Administered without adverse reactions." // String - OPTIONAL
+  "patient_vaccine": 501,             // Integer (PatientVaccine.id) - REQUIRED
+  "brand": 4,                        // Integer (VaccineBrand.id) - REQUIRED
+  "manufacturer": 2,                 // Integer (Manufacturer.id) - REQUIRED
+  "batch_number": "BAT-2024-01A",    // String (min 4 chars) - REQUIRED
+  "administered_on": "2026-09-15",   // YYYY-MM-DD - REQUIRED
+  "route": "IM",                     // Choices: "IM", "SC", "ID", "ORAL", "IV" - REQUIRED
+  "site": "left_thigh",              // Choices: "left_arm", "right_arm", "left_thigh", etc. - REQUIRED
+  "notes": "Administered standard dose." // Optional
 }
 ```
-* **Success Response (200 OK / 201 Created):**
+* **Fallback On-Demand Payload (If `patient_vaccine` is omitted):**
 ```json
 {
-  "status": true,
-  "message": "Vaccination completed successfully.",
-  "data": {
-    "id": 204,
-    "status": "vaccinated"
-  },
-  "record": {
-    "id": 12,
-    "brand_id": 2,
-    "brand_name": "GeneVac-B",
-    "manufacturer_id": 3,
-    "manufacturer_name": "Serum Institute of India",
-    "batch_number": "BAT-9901A",
-    "route": "IM",
-    "site": "left_arm",
-    "administered_on": "2026-09-09",
-    "notes": "Administered without adverse reactions."
-  }
+  "patient": 27761,                  // Integer (Patient.id) - REQUIRED
+  "dose": 18,                        // Integer (VaccineDose.id) - REQUIRED
+  "brand": 4,
+  "manufacturer": 2,
+  "batch_number": "BAT-2024-01A",
+  "administered_on": "2026-09-15",
+  "route": "IM",
+  "site": "left_thigh",
+  "notes": "Administered standard dose."
 }
 ```
+* **Requirement:** The backend must **NOT** reject the payload if the patient has no appointment. If `patient` + `dose` is provided, automatically link it to the patient without requiring an active appointment.
 
 ---
 
-### 2.3 Edit Existing Record / Status Transitions
+### Requirement 4: Support Status Transitions via `PATCH`
+
 * **Endpoint:** `PATCH /apiV1/vaccination/patient-vaccine/<id>/`
-* **Method:** `PATCH`
 * **Path Parameter:** `<id>` = `PatientVaccine.id`
-
-#### Use Case A: Correcting an Administered Record (Vaccinated Dose)
+* **Supported Payload:**
 ```json
 {
-  "brand": 2,
-  "manufacturer": 3,
-  "batch_number": "BAT-9901B",
-  "route": "IM",
-  "site": "right_arm",
-  "administered_on": "2026-09-09",
-  "notes": "Updated batch number."
-}
-```
-
-#### Use Case B: Setting Status to Missed or Not Started
-```json
-{
-  "status": "missed", // or "not_started"
-  "remarks": "Patient had high fever; advised to reschedule in 2 weeks."
+  "status": "missed",                // "missed" | "due" | "overdue" | "not_started"
+  "due_date": "2026-10-30",          // Optional: Reschedule date
+  "remarks": "Child had fever; rescheduled." // Optional
 }
 ```
 
 ---
 
-## 3. Custom Vaccine Addition Requirements (Action Needed)
+## 4. What the Frontend Will Do (Final Clean Architecture)
 
-Clinicians can add non-standard / custom vaccines (e.g. special travel vaccines, non-NIS immunizations) using the **"Add Vaccination"** button.
+Once the backend implements the schedule auto-generation and seeds the master catalog:
 
-Currently, the frontend calls `POST /apiV1/vaccination/setup/` which creates master records:
-```json
-{
-  "vaccine": {
-    "name": "Typhoid Conjugate Vaccine",
-    "short_name": "TCV",
-    "description": "Protects against Salmonella Typhi",
-    "gender": "all",
-    "is_mandatory": false
-  },
-  "dose": {
-    "dose_name": "TCV Dose 1",
-    "sequence": 1,
-    "age_value": 9,
-    "age_type": "month"
-  },
-  "manufacturer": {
-    "name": "Bharat Biotech",
-    "country": "India"
-  },
-  "brand": {
-    "name": "Typbar TCV"
-  },
-  "route": "IM",
-  "notes": ""
-}
-```
-
-### Problem:
-While `/setup/` registers the vaccine in the master tables (`Vaccine`, `VaccineDose`), it does **not automatically link** this newly created dose to the current patient's schedule (`PatientVaccine`). Consequently, the patient's schedule chart does not receive a `PatientVaccine.id` for this dose until an appointment schedule auto-generates it.
-
-### Required Backend Enhancement (Please implement one of the two options):
-
-#### Option 1: Support `patient` parameter in `/setup/` (Recommended)
-Allow `POST /apiV1/vaccination/setup/` to accept an optional `patient` ID:
-```json
-{
-  "patient": 73, // Optional: Link this newly configured dose to this patient
-  "vaccine": { ... },
-  "dose": { ... },
-  "manufacturer": { ... },
-  "brand": { ... }
-}
-```
-**Expected Backend Behavior:**
-- Create the master records as usual.
-- If `patient` is supplied, automatically calculate `due_date` from `patient.dob` + `dose.age_value`/`age_type` and create a `PatientVaccine` row with `status = "not_started"` (or `status = "due"` if date is today).
-- Return the created `patient_vaccine` in the response:
-  ```json
-  {
-    "status": true,
-    "message": "Vaccine configured and assigned to patient successfully.",
-    "data": {
-      "vaccine": { "id": 15, "name": "..." },
-      "dose": { "id": 42, "dose_name": "..." },
-      "patient_vaccine": {
-        "id": 310,
-        "due_date": "2026-11-01",
-        "status": "not_started"
-      }
-    }
-  }
-  ```
-
-#### Option 2: Dedicated Assign Dose Endpoint
-If `/setup/` must remain pure master catalog configuration, provide:
-* **Endpoint:** `POST /apiV1/vaccination/patient-vaccines/`
-* **Request Payload:**
-```json
-{
-  "patient": 73,
-  "dose": 42,
-  "due_date": "2026-11-01", // Optional (auto-computed from DOB if omitted)
-  "status": "not_started"
-}
-```
-* **Response (201 Created):** Returns `{ "id": 310, "status": "not_started", ... }`.
-
----
-
-## 4. Master Database Seeding Checklist
-
-Please verify that the master database contains all 12 standard vaccines and their respective doses under the National Immunization Schedule (NIS):
-
-| Vaccine | Short Name | Standard Doses & Milestones |
-| :--- | :--- | :--- |
-| **BCG** | BCG | Dose 1 (Birth) |
-| **Hepatitis B** | HepB | Birth dose (Birth), Dose 1 (6 Weeks), Dose 2 (10 Weeks), Dose 3 (14 Weeks) |
-| **OPV** | OPV | Birth dose (Birth), Dose 1 (6 Weeks), Dose 2 (10 Weeks), Dose 3 (14 Weeks), Booster (16-24 Months) |
-| **Pentavalent** | Penta | Dose 1 (6 Weeks), Dose 2 (10 Weeks), Dose 3 (14 Weeks) |
-| **Rotavirus** | RV | Dose 1 (6 Weeks), Dose 2 (10 Weeks), Dose 3 (14 Weeks) |
-| **IPV** | IPV | Dose 1 (6 Weeks), Dose 2 (14 Weeks) |
-| **PCV** | PCV | Dose 1 (6 Weeks), Dose 2 (14 Weeks), Booster (9-12 Months) |
-| **MR (Measles & Rubella)** | MR | Dose 1 (9-12 Months), Dose 2 (16-24 Months) |
-| **JE (Japanese Encephalitis)** | JE | Dose 1 (9-12 Months), Dose 2 (16-24 Months) |
-| **DPT** | DPT | Booster 1 (16-24 Months), Booster 2 (5-6 Years) |
-| **HPV** | HPV | Dose 1 (9-14 Years), Dose 2 (9-14 Years) |
-| **Td** | Td | Dose 1 (10 Years), Dose 2 (16 Years), Carrying Mother (20 Years / Carrying Mother) |
-
----
-
-## 5. Summary of Frontend Readiness
-
-| Feature | Frontend Status | Backend Expectation |
-| :--- | :--- | :--- |
-| Dynamic Schedule Grid | **Complete** | Returns grouped doses via `GET /patient/<id>/records/` with `id` PKs |
-| Administering Due/Overdue Vaccines | **Complete** | Accepts `patient_vaccine` in `POST /update/` |
-| Updating Administered Records | **Complete** | Accepts updates via `PATCH /patient-vaccine/<id>/` |
-| Setting Missed / Rescheduling | **Complete** | Accepts status & remarks via `PATCH /patient-vaccine/<id>/` |
-| Custom Vaccines | **Implemented** | Needs Option 1 or Option 2 to link custom dose to patient schedule |
+1. **Zero Workarounds:** All code referencing `/setup/` inside [`Vacinationchart.jsx`](file:///c:/Users/saura/OneDrive/Desktop/clinic-dashboard-2.1/src/App/page/PatientProfile/Vaccinationchart/Vacinationchart.jsx) will be deleted.
+2. **100% Reliable Administration:**
+   - Every cell in the matrix table will have a guaranteed `PatientVaccine.id`.
+   - Clicking **Save** on a vaccinated dose will immediately send `POST /apiV1/vaccination/update/` with `patient_vaccine: <id>`.
+   - Changing status to Missed, Due, or Overdue will immediately send `PATCH /apiV1/vaccination/patient-vaccine/<id>/`.
+3. **No Duplicate Sequence Collisions:** Because the master doses are already configured in the database, the system will never attempt to recreate master dose sequence numbers during patient administration.

@@ -689,6 +689,22 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
                     >
                       {badge.label}
                     </span>
+                    {rec.ml_score !== undefined && rec.ml_score !== null ? (
+                      <span
+                        style={{
+                          fontSize: 10,
+                          padding: '1px 4px',
+                          borderRadius: 4,
+                          background: '#ECFDF5',
+                          color: '#047857',
+                          fontWeight: 700,
+                          lineHeight: '13px',
+                        }}
+                        title={`Model recommendation score: ${Math.round(rec.ml_score * 100)}%`}
+                      >
+                        {Math.round(rec.ml_score * 100)}%
+                      </span>
+                    ) : null}
                   </button>
                 );
               })}
