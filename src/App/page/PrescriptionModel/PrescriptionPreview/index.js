@@ -1402,10 +1402,18 @@ function PrescriptionPreview({
         }
       }
     }
-    const whrVal = vitalSigns?.waist_hip || (vitalSigns?.waist && vitalSigns?.hip ? calculateWaistHipRatio(vitalSigns.waist, vitalSigns.hip, vitalSigns.waist_unit, vitalSigns.hip_unit) : null);
-    if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
-      rows.push({ label: "WHR", value: String(whrVal) });
-    }
+    // const whrVal = vitalSigns?.waist_hip || (vitalSigns?.waist && vitalSigns?.hip ? calculateWaistHipRatio(vitalSigns.waist, vitalSigns.hip, vitalSigns.waist_unit, vitalSigns.hip_unit) : null);
+    // if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
+    //   rows.push({ label: "WHR", value: String(whrVal) });
+    // }
+    const whrVal = vitalSigns?.waist_hip || null;
+
+if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
+  rows.push({
+    label: "WHR",
+    value: String(whrVal),
+  });
+}
     // Custom added vitals from settings
     (effectiveVitalSettingRows || [])
       .filter(r => (r.isCustom || r.id?.startsWith('custom')) && r.visible !== false)
