@@ -1376,7 +1376,13 @@ function PrescriptionModel() {
   }, [patient?.id]);
 
   const [patientHistoryContext, setPatientHistoryContext] = useState(null);
-  const [prescriptionPageLoading, setPrescriptionPageLoading] = useState(true);
+  const [prescriptionPageLoading, setPrescriptionPageLoading] = useState(() => {
+    try {
+      const sp = safeJsonParse(sessionStorage.getItem("patientData"));
+      if (sp && (sp.id || sp.patient || sp.name)) return false;
+    } catch (_) {}
+    return false;
+  });
   const [symptomSeverityData, setSymptomSeverityData] = useState({});
   const [activeSection, setActiveSection] = useState('clinic-notes');
   const [openSubSections, setOpenSubSections] = useState(new Set());
@@ -9411,6 +9417,7 @@ function PrescriptionModel() {
     const storedPatient = safeJsonParse(sessionStorage.getItem("patientData")) || location?.state?.patient;
     if (storedPatient) {
       setPatient(storedPatient);
+      setPrescriptionPageLoading(false);
 
       const shouldLoadVitals = !isNewCaseSessionRef?.current || storedPatient?.isRecentPatient;
       if (shouldLoadVitals && (storedPatient?.weight || storedPatient?.height || storedPatient?.temperature ||

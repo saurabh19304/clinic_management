@@ -475,11 +475,13 @@ export const Template4 = ({
                         </div>
                         {med.composition && (
                           <div
+                            className="med-composition"
                             style={{
-                              fontSize: fs(9),
-                              color: "#64748B",
+                              fontSize: fs(10.5),
+                              fontWeight: 600,
+                              color: "#1E293B",
                               marginTop: "2px",
-                              lineHeight: 1.2,
+                              lineHeight: 1.25,
                             }}
                           >
                             {med.composition}

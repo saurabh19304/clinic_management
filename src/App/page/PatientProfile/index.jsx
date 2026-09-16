@@ -318,13 +318,39 @@ function PatientProfile() {
   const { selectedDoctor } = storedData;
 
   const [selectedDate] = useState(now());
-  const [selectedPatient, setSelectedPatient] = useState(null);
+  const [selectedPatient, setSelectedPatient] = useState(() => {
+    try {
+      const stored = sessionStorage.getItem("appointmentDetails");
+      if (stored) {
+        const storedAppt = JSON.parse(stored);
+        const searchParams = new URLSearchParams(window.location.search);
+        const urlPatientId = searchParams.get("patientId");
+        if (storedAppt && (String(storedAppt.patient) === String(urlPatientId) || String(storedAppt.id) === String(urlPatientId))) {
+          return storedAppt;
+        }
+      }
+    } catch (_) {}
+    return null;
+  });
   const [prescriptionHistory, setPrescriptionHistory] = useState([]);
   const [fileHistory, setFileHistory] = useState([]);
   const [vitalTrends, setVitalTrends] = useState([]);
   const [extraFileList, setExtraFileList] = useState([]);
   const [extraFileId, setExtraFileId] = useState();
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => {
+    try {
+      const stored = sessionStorage.getItem("appointmentDetails");
+      if (stored) {
+        const storedAppt = JSON.parse(stored);
+        const searchParams = new URLSearchParams(window.location.search);
+        const urlPatientId = searchParams.get("patientId");
+        if (storedAppt && (String(storedAppt.patient) === String(urlPatientId) || String(storedAppt.id) === String(urlPatientId))) {
+          return false;
+        }
+      }
+    } catch (_) {}
+    return true;
+  });
 
   const navigate = useNavigate();
 
@@ -342,7 +368,31 @@ function PatientProfile() {
   }, [location.search]);
 
   function fetchPatientFromQueue(patientId, tab) {
-    setLoading(true);
+    // Fast-path: check if patient details are already in sessionStorage
+    let fastFound = false;
+    try {
+      const stored = sessionStorage.getItem("appointmentDetails");
+      if (stored) {
+        const storedAppt = JSON.parse(stored);
+        if (storedAppt && (String(storedAppt.patient) === String(patientId) || String(storedAppt.id) === String(patientId))) {
+          setSelectedPatient(storedAppt);
+          setLoading(false);
+          fastFound = true;
+        }
+      }
+    } catch (err) {
+      console.error("Failed to load patient from sessionStorage:", err);
+    }
+
+    if (!fastFound && !selectedPatient) {
+      setLoading(true);
+    }
+
+    // Fire history, trends, and extra files in parallel immediately for patientId
+    fetchPrescriptionHistory({ patient: patientId });
+    fetchPatientTrends({ patient_id: patientId });
+    fetchExtraFiles({ patient: patientId });
+
     axios
       .get(`/apiV1/appointment-received/`, {
         params: {
@@ -363,32 +413,13 @@ function PatientProfile() {
 
         const allPatients = [...inQueue, ...recentList, ...delayList];
         const found = allPatients.find(
-          (p) => String(p.patient) === String(patientId)
+          (p) => String(p.patient) === String(patientId) || String(p.id) === String(patientId)
         );
 
         if (found) {
-          setSelectedPatient(found);
-          fetchPrescriptionHistory({ patient: found.patient });
-          fetchPatientTrends({ patient_id: found.patient });
-          fetchExtraFiles({ patient: found.patient });
-        } else {
-          // Patient not in today's queue — try sessionStorage (e.g. navigated from dashboard/clinic)
-          try {
-            const stored = sessionStorage.getItem("appointmentDetails");
-            if (stored) {
-              const storedAppt = JSON.parse(stored);
-              if (storedAppt && String(storedAppt.patient) === String(patientId)) {
-                setSelectedPatient(storedAppt);
-                fetchPrescriptionHistory({ patient: storedAppt.patient });
-                fetchPatientTrends({ patient_id: storedAppt.patient });
-                fetchExtraFiles({ patient: storedAppt.patient });
-                return;
-              }
-            }
-          } catch (err) {
-            console.error("Failed to load patient from sessionStorage:", err);
-          }
-
+          setSelectedPatient((prev) => ({ ...(prev || {}), ...found }));
+          setLoading(false);
+        } else if (!fastFound) {
           // Fallback: fetch patient details directly from API so direct URLs always work
           axios.get(`/apiV1/patient/${patientId}/`)
             .then((pRes) => {
@@ -399,22 +430,21 @@ function PatientProfile() {
                   id: pRes.data.id,
                 };
                 setSelectedPatient(patientObj);
-                fetchPrescriptionHistory({ patient: pRes.data.id });
-                fetchPatientTrends({ patient_id: pRes.data.id });
-                fetchExtraFiles({ patient: pRes.data.id });
-              } else {
-                setLoading(false);
               }
             })
-            .catch(() => {
-              fetchPrescriptionHistory({ patient: patientId });
+            .catch((err) => {
+              console.warn("Failed to fetch patient fallback:", err);
+            })
+            .finally(() => {
               setLoading(false);
             });
         }
       })
       .catch((err) => {
         console.log(err);
-        setLoading(false);
+        if (!fastFound) {
+          setLoading(false);
+        }
       });
   }
 
