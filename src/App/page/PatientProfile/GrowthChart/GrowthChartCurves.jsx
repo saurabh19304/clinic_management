@@ -21,8 +21,8 @@ const getCardStatusStyles = (status, zScoreVal) => {
     if (z > 2.0 || z < -2.0) {
       return {
         textColor: '#DC2626',
-        bg: '#FEF2F2',
-        border: '#FECACA',
+        bg: '#FFFFFF',
+        border: '#E2E8F0',
         pillBg: '#FEE2E2',
         pillText: '#991B1B',
         pillBorder: '#FCA5A5',
@@ -31,8 +31,8 @@ const getCardStatusStyles = (status, zScoreVal) => {
     if ((z > 1.0 && z <= 2.0) || (z >= -2.0 && z < -1.0)) {
       return {
         textColor: '#EA580C',
-        bg: '#FFF7ED',
-        border: '#FED7AA',
+        bg: '#FFFFFF',
+        border: '#E2E8F0',
         pillBg: '#FFEDD5',
         pillText: '#9A3412',
         pillBorder: '#FDBA74',
@@ -41,8 +41,8 @@ const getCardStatusStyles = (status, zScoreVal) => {
     if (z >= -1.0 && z <= 1.0) {
       return {
         textColor: '#059669',
-        bg: '#F0FDF4',
-        border: '#BBF7D0',
+        bg: '#FFFFFF',
+        border: '#E2E8F0',
         pillBg: '#DCFCE7',
         pillText: '#166534',
         pillBorder: '#86EFAC',
@@ -54,8 +54,8 @@ const getCardStatusStyles = (status, zScoreVal) => {
   if (s.includes('normal')) {
     return {
       textColor: '#059669',
-      bg: '#F0FDF4',
-      border: '#BBF7D0',
+      bg: '#FFFFFF',
+      border: '#E2E8F0',
       pillBg: '#DCFCE7',
       pillText: '#166534',
       pillBorder: '#86EFAC',
@@ -64,8 +64,8 @@ const getCardStatusStyles = (status, zScoreVal) => {
   if (s.includes('low') || s.includes('overweight') || s.includes('tall') || s.includes('risk') || s.includes('short')) {
     return {
       textColor: '#EA580C',
-      bg: '#FFF7ED',
-      border: '#FED7AA',
+      bg: '#FFFFFF',
+      border: '#E2E8F0',
       pillBg: '#FFEDD5',
       pillText: '#9A3412',
       pillBorder: '#FDBA74',
@@ -74,8 +74,8 @@ const getCardStatusStyles = (status, zScoreVal) => {
   if (s.includes('underweight') || s.includes('stunted') || s.includes('high') || s.includes('severe') || s.includes('below')) {
     return {
       textColor: '#DC2626',
-      bg: '#FEF2F2',
-      border: '#FECACA',
+      bg: '#FFFFFF',
+      border: '#E2E8F0',
       pillBg: '#FEE2E2',
       pillText: '#991B1B',
       pillBorder: '#FCA5A5',
@@ -83,7 +83,7 @@ const getCardStatusStyles = (status, zScoreVal) => {
   }
   return {
     textColor: '#64748B',
-    bg: '#F8FAFC',
+    bg: '#FFFFFF',
     border: '#E2E8F0',
     pillBg: '#F1F5F9',
     pillText: '#475569',
@@ -615,6 +615,7 @@ const SingleGrowthChartCard = ({
               backgroundColor: styles.bg,
               border: `1px solid ${styles.border}`,
               borderRadius: 8,
+              boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)',
               padding: '8px 18px',
               textAlign: 'center',
               minWidth: 95,
@@ -651,6 +652,7 @@ const SingleGrowthChartCard = ({
               backgroundColor: styles.bg,
               border: `1px solid ${styles.border}`,
               borderRadius: 8,
+              boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)',
               padding: '8px 18px',
               textAlign: 'center',
               minWidth: 85,
@@ -687,6 +689,7 @@ const SingleGrowthChartCard = ({
               backgroundColor: styles.bg,
               border: `1px solid ${styles.border}`,
               borderRadius: 8,
+              boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)',
               padding: '8px 18px',
               textAlign: 'center',
               minWidth: 85,
@@ -723,6 +726,7 @@ const SingleGrowthChartCard = ({
               backgroundColor: styles.bg,
               border: `1px solid ${styles.border}`,
               borderRadius: 8,
+              boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)',
               padding: '8px 18px',
               textAlign: 'center',
               minWidth: 95,
