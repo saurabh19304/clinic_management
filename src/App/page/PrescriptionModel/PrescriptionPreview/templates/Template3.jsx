@@ -34,6 +34,7 @@ export const Template3 = ({
   uhidDisplay,
   qrValue,
   vitalsSpacedLine,
+  vitalsLine,
   symptomsText,
   diagnosisText,
   summaryText,

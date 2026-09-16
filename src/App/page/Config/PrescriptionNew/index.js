@@ -284,6 +284,7 @@ function Prescription() {
     }
 
     let success = false;
+    let savedData = null;
 
     // Persist full settings locally immediately so no UI configurations are lost
     persistSettingsLocally(settings);
