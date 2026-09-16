@@ -2,8 +2,7 @@ import React, { useMemo } from 'react';
 import Highcharts from 'highcharts';
 import HighchartsReact from 'highcharts-react-official';
 import {
-  WHO_STANDARDS,
-  ADULT_STANDARDS,
+  LIFECYCLE_STANDARDS,
   GROWTH_METRICS,
   calculateGrowthStats,
 } from './whoGrowthStandards';
@@ -107,55 +106,46 @@ const SingleGrowthChartCard = ({
 }) => {
   const metricKey = metricConfig.key;
 
-  // Detect life stage: adult if age >= 19 years (228 months)
-  const isAdult = (resolvedAgeMonths || 0) >= 228;
   const ageYears = parseFloat(((resolvedAgeMonths || 12) / 12).toFixed(1));
 
-  // Dynamic window for adult patients (covers recorded visits up to current age + 2 years)
-  const adultWindow = useMemo(() => {
-    if (!isAdult) return null;
-
+  // Determine dynamic age window starting at 0 years up to patient age + buffer (minimum 20y, max 80y)
+  const ageWindow = useMemo(() => {
     const recAges = (records || [])
       .map((r) => (r.age_months !== undefined && r.age_months !== null ? r.age_months / 12 : null))
-      .filter((a) => a !== null && !isNaN(a) && a > 0);
+      .filter((a) => a !== null && !isNaN(a) && a >= 0);
 
-    const minRecAge = recAges.length > 0 ? Math.min(...recAges, ageYears) : ageYears;
-    const maxRecAge = recAges.length > 0 ? Math.max(...recAges, ageYears) : ageYears;
+    const allAges = [ageYears, ...recAges].filter((a) => typeof a === 'number' && !isNaN(a));
+    const maxRecAge = allAges.length > 0 ? Math.max(...allAges) : ageYears;
 
-    const startAge = minRecAge < 16 ? 0 : 18;
-    const minSpan = 8;
-    const rawEnd = Math.max(startAge + minSpan, Math.ceil(maxRecAge + 2));
-    const span = rawEnd - startAge;
-    const step = span <= 12 ? 2 : span <= 24 ? 2 : 5;
-    const endAge = startAge + Math.ceil((rawEnd - startAge) / step) * step;
+    const startAge = 0;
+    const rawEnd = Math.min(80, Math.max(20, Math.ceil(maxRecAge + 2)));
+    const step = rawEnd <= 20 ? 2 : rawEnd <= 40 ? 5 : 10;
+    const endAge = Math.min(80, Math.ceil(rawEnd / step) * step);
 
     const ticks = [];
     for (let t = startAge; t <= endAge; t += step) {
       ticks.push(t);
     }
+    if (ticks[ticks.length - 1] !== endAge) {
+      ticks.push(endAge);
+    }
 
     return { startAge, endAge, ticks };
-  }, [isAdult, records, ageYears]);
+  }, [records, ageYears]);
 
-  // Dynamic height window for weight_for_height (adapts to patient's actual height)
+  // Determine dynamic height window starting at 0 cm up to patient height + buffer (minimum 200 cm, max 220 cm)
   const heightWindow = useMemo(() => {
     const allHeights = [];
-    if (heightCm) allHeights.push(heightCm);
+    if (heightCm && !isNaN(heightCm)) allHeights.push(parseFloat(heightCm));
     (records || []).forEach((r) => {
       if (r.height && !isNaN(r.height)) allHeights.push(parseFloat(r.height));
     });
 
-    const minH = allHeights.length > 0 ? Math.min(...allHeights) : (isAdult ? 140 : 45);
-    const maxH = allHeights.length > 0 ? Math.max(...allHeights) : (isAdult ? 200 : 110);
+    const maxH = allHeights.length > 0 ? Math.max(...allHeights) : 100;
+    const startHeight = 0;
+    const endHeight = Math.min(220, Math.max(200, Math.ceil((maxH + 10) / 20) * 20));
 
-    const startHeight = isAdult
-      ? Math.max(50, Math.min(140, Math.floor((minH - 5) / 10) * 10))
-      : Math.max(40, Math.min(45, Math.floor(minH / 5) * 5));
-    const endHeight = isAdult
-      ? Math.min(230, Math.max(200, Math.ceil((maxH + 5) / 10) * 10))
-      : Math.min(130, Math.max(110, Math.ceil(maxH / 5) * 5));
-
-    const step = (endHeight - startHeight) > 80 ? 20 : 10;
+    const step = 20;
     const ticks = [];
     for (let h = startHeight; h <= endHeight; h += step) {
       ticks.push(h);
@@ -165,53 +155,44 @@ const SingleGrowthChartCard = ({
     }
 
     return { startHeight, endHeight, ticks };
-  }, [heightCm, records, isAdult]);
+  }, [heightCm, records]);
 
-  // Extract reference curve data for this metric
+  // Determine dynamic weight max for Y-axis (starts at 0 kg, minimum 120 kg or max weight + 10)
+  const weightMax = useMemo(() => {
+    const allWeights = [];
+    if (weightKg && !isNaN(weightKg)) allWeights.push(parseFloat(weightKg));
+    (records || []).forEach((r) => {
+      if (r.weight && !isNaN(r.weight)) allWeights.push(parseFloat(r.weight));
+    });
+    const maxW = allWeights.length > 0 ? Math.max(...allWeights) : 50;
+    return Math.max(120, Math.ceil((maxW + 10) / 20) * 20);
+  }, [weightKg, records]);
+
+  // Extract reference curve data for this metric from LIFECYCLE_STANDARDS starting at 0
   const referenceData = useMemo(() => {
-    if (!isAdult) {
-      const rawList = WHO_STANDARDS[genderKey]?.[metricKey] || WHO_STANDARDS.boys[metricKey] || WHO_STANDARDS.boys.weight_for_age;
-      return rawList.filter((d) => d.age <= 30);
-    }
+    const standardSet = LIFECYCLE_STANDARDS[genderKey] || LIFECYCLE_STANDARDS.boys;
+    const rawList = standardSet[metricKey] || standardSet.weight_for_age || [];
 
-    // Adult standards
     if (metricKey === 'weight_for_height') {
-      const rawList = ADULT_STANDARDS[genderKey]?.weight_for_height || ADULT_STANDARDS.boys.weight_for_height;
-      const sH = heightWindow.startHeight;
       const eH = heightWindow.endHeight;
-      const inRange = rawList.filter((d) => d.age >= sH && d.age <= eH);
+      const inRange = rawList.filter((d) => d.age <= eH);
       const points = [...inRange];
-
-      if (points.length === 0 || points[0].age > sH) {
-        const lower = rawList.filter((d) => d.age <= sH).pop() || rawList[0];
-        points.unshift({ ...lower, age: sH });
+      if (points.length > 0 && points[points.length - 1].age < eH) {
+        const last = points[points.length - 1];
+        points.push({ ...last, age: eH });
       }
-      if (points[points.length - 1].age < eH) {
-        const upper = rawList.filter((d) => d.age >= eH)[0] || rawList[rawList.length - 1];
-        points.push({ ...upper, age: eH });
-      }
-
       return points;
     }
 
-    const rawList = ADULT_STANDARDS[genderKey]?.[metricKey] || ADULT_STANDARDS.boys[metricKey] || ADULT_STANDARDS.boys.weight_for_age;
-    const sAge = adultWindow?.startAge ?? 18;
-    const eAge = adultWindow?.endAge ?? 30;
-
-    const inRange = rawList.filter((d) => d.age >= sAge && d.age <= eAge);
+    const eAge = ageWindow.endAge;
+    const inRange = rawList.filter((d) => d.age <= eAge);
     const points = [...inRange];
-
-    if (points.length === 0 || points[0].age > sAge) {
-      const lower = rawList.filter((d) => d.age <= sAge).pop() || rawList[0];
-      points.unshift({ ...lower, age: sAge });
+    if (points.length > 0 && points[points.length - 1].age < eAge) {
+      const last = points[points.length - 1];
+      points.push({ ...last, age: eAge });
     }
-    if (points[points.length - 1].age < eAge) {
-      const upper = rawList.filter((d) => d.age >= eAge)[0] || rawList[rawList.length - 1];
-      points.push({ ...upper, age: eAge });
-    }
-
     return points;
-  }, [isAdult, genderKey, metricKey, adultWindow, heightWindow]);
+  }, [genderKey, metricKey, ageWindow, heightWindow]);
 
   // Extract patient actual points from dynamic records or live vitals
   const patientPoints = useMemo(() => {
@@ -231,16 +212,17 @@ const SingleGrowthChartCard = ({
 
           let px = 0;
           if (metricKey === 'weight_for_height') {
-            px = r.height ? parseFloat(r.height) : (isAdult ? rAgeYears : rAgeMonths);
+            if (!r.height || isNaN(r.height)) return null;
+            px = parseFloat(r.height);
           } else {
-            px = isAdult ? rAgeYears : rAgeMonths;
+            px = rAgeYears;
           }
 
           return {
             x: px,
             y: parseFloat(val),
             visitDate: r.visit_date,
-            ageLabel: r.age_label || (isAdult ? `${rAgeYears} yrs` : `${Math.round(rAgeMonths)}m`),
+            ageLabel: metricKey === 'weight_for_height' ? `${px} cm` : `${rAgeYears} yrs`,
             backendPercentile: r.percentiles?.[metricKey] ?? r.percentiles?.weight ?? r.percentiles?.height ?? r.percentile,
             backendZScore: r.z_scores?.[metricKey] ?? r.z_scores?.weight ?? r.z_scores?.height ?? r.z_score ?? r.zScore ?? r.z_index,
           };
@@ -256,12 +238,12 @@ const SingleGrowthChartCard = ({
 
     if (metricKey === 'weight_for_age' && weightKg) {
       vVal = weightKg;
-      vx = isAdult ? ageYears : resolvedAgeMonths;
-      xLabel = isAdult ? `${ageYears} yrs` : `${Math.round(resolvedAgeMonths)}m`;
+      vx = ageYears;
+      xLabel = `${ageYears} yrs`;
     } else if (metricKey === 'height_for_age' && heightCm) {
       vVal = heightCm;
-      vx = isAdult ? ageYears : resolvedAgeMonths;
-      xLabel = isAdult ? `${ageYears} yrs` : `${Math.round(resolvedAgeMonths)}m`;
+      vx = ageYears;
+      xLabel = `${ageYears} yrs`;
     } else if (metricKey === 'weight_for_height' && weightKg && heightCm) {
       vVal = weightKg;
       vx = heightCm;
@@ -282,7 +264,7 @@ const SingleGrowthChartCard = ({
     }
 
     return pts;
-  }, [records, metricKey, weightKg, heightCm, resolvedAgeMonths, isAdult, ageYears]);
+  }, [records, metricKey, weightKg, heightCm, resolvedAgeMonths, ageYears]);
 
   // Calculate live stats for this specific metric
   const stats = useMemo(() => {
@@ -298,7 +280,7 @@ const SingleGrowthChartCard = ({
       };
     }
 
-    // 2. Compute from live measurements
+    // 2. Compute from live measurements using calculateGrowthStats
     let val = null;
     if (metricKey === 'weight_for_age') val = weightKg;
     else if (metricKey === 'height_for_age') val = heightCm;
@@ -309,8 +291,8 @@ const SingleGrowthChartCard = ({
     }
 
     if (val) {
-      const targetDim = (metricKey === 'weight_for_height') ? (heightCm || resolvedAgeMonths) : resolvedAgeMonths;
-      const res = calculateGrowthStats(patientGender, metricKey, targetDim, val, null, isAdult);
+      const targetDim = (metricKey === 'weight_for_height') ? (heightCm || ageYears) : ageYears;
+      const res = calculateGrowthStats(patientGender, metricKey, targetDim, val, null, false);
       const formattedP = res?.percentile !== null && res?.percentile !== undefined ? `${res.percentile}th` : '—';
       const formattedZ = res?.zScore !== null && res?.zScore !== undefined ? (res.zScore >= 0 ? `+${res.zScore}` : `${res.zScore}`) : '—';
       const status = res?.status || 'Normal';
@@ -333,7 +315,7 @@ const SingleGrowthChartCard = ({
       status: 'No data',
       styles: getCardStatusStyles('Pending', null),
     };
-  }, [indicator, metricKey, weightKg, heightCm, patientPoints, patientGender, resolvedAgeMonths, isAdult, metricConfig.unit]);
+  }, [indicator, metricKey, weightKg, heightCm, patientPoints, patientGender, ageYears, metricConfig.unit]);
 
   // Highcharts chart options for this metric
   const chartOptions = useMemo(() => {
@@ -418,13 +400,13 @@ const SingleGrowthChartCard = ({
           y: p.y,
           visitDate: p.visitDate,
         })),
-        color: '#059669',
+        color: '#006CC7',
         lineWidth: 2.4,
         zIndex: 5,
         marker: {
           enabled: true,
           radius: 6,
-          fillColor: '#059669',
+          fillColor: '#006CC7',
           lineColor: '#FFFFFF',
           lineWidth: 2,
           symbol: 'circle',
@@ -432,98 +414,74 @@ const SingleGrowthChartCard = ({
       },
     ];
 
-    // Configure X and Y axes depending on adult vs pediatric
+    // Configure X and Y axes starting strictly from 0
     let xAxisConfig = {};
     let yAxisConfig = {};
 
-    if (!isAdult) {
+    if (metricKey === 'weight_for_height') {
       xAxisConfig = {
         title: {
-          text: metricConfig.xTitle || 'Age (in months)',
+          text: 'Height (in cm)',
           style: { color: '#0F172A', fontWeight: '700', fontSize: '13px' },
           margin: 18,
         },
         min: 0,
-        max: 31,
-        tickPositions: [0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30],
+        max: heightWindow.endHeight,
+        tickPositions: heightWindow.ticks,
       };
       yAxisConfig = {
         title: {
-          text: metricConfig.yTitle || 'Weight (Kg)',
+          text: 'Weight (Kg)',
           style: { color: '#0F172A', fontWeight: '700', fontSize: '13px' },
           margin: 18,
         },
-        min: metricConfig.yMin !== undefined ? metricConfig.yMin : 0,
-        max: metricConfig.yMax !== undefined ? metricConfig.yMax : 16,
-        tickPositions: metricConfig.tickPositions || [0, 2, 4, 6, 8, 10, 12, 14, 16],
+        min: 0,
+        max: weightMax,
+        tickInterval: 20,
+      };
+    } else if (metricKey === 'weight_for_age') {
+      xAxisConfig = {
+        title: {
+          text: 'Age (in years)',
+          style: { color: '#0F172A', fontWeight: '700', fontSize: '13px' },
+          margin: 18,
+        },
+        min: 0,
+        max: ageWindow.endAge,
+        tickPositions: ageWindow.ticks,
+      };
+      yAxisConfig = {
+        title: {
+          text: 'Weight (Kg)',
+          style: { color: '#0F172A', fontWeight: '700', fontSize: '13px' },
+          margin: 18,
+        },
+        min: 0,
+        max: weightMax,
+        tickInterval: 20,
       };
     } else {
-      // Adult Configuration
-      if (metricKey === 'weight_for_height') {
-        xAxisConfig = {
-          title: {
-            text: 'Height (in cm)',
-            style: { color: '#0F172A', fontWeight: '700', fontSize: '13px' },
-            margin: 18,
-          },
-          min: heightWindow.startHeight,
-          max: heightWindow.endHeight,
-          tickPositions: heightWindow.ticks,
-        };
-        yAxisConfig = {
-          title: {
-            text: 'Weight (Kg)',
-            style: { color: '#0F172A', fontWeight: '700', fontSize: '13px' },
-            margin: 18,
-          },
-          min: 0,
-          max: 120,
-          tickPositions: [0, 20, 40, 60, 80, 100, 120],
-        };
-      } else if (metricKey === 'weight_for_age') {
-        xAxisConfig = {
-          title: {
-            text: 'Age (in years)',
-            style: { color: '#0F172A', fontWeight: '700', fontSize: '13px' },
-            margin: 18,
-          },
-          min: adultWindow?.startAge ?? 18,
-          max: adultWindow?.endAge ?? 30,
-          tickPositions: adultWindow?.ticks ?? [18, 20, 22, 24, 26],
-        };
-        yAxisConfig = {
-          title: {
-            text: 'Weight (Kg)',
-            style: { color: '#0F172A', fontWeight: '700', fontSize: '13px' },
-            margin: 18,
-          },
-          min: 0,
-          max: 120,
-          tickPositions: [0, 20, 40, 60, 80, 100, 120],
-        };
-      } else {
-        // height_for_age
-        xAxisConfig = {
-          title: {
-            text: 'Age (in years)',
-            style: { color: '#0F172A', fontWeight: '700', fontSize: '13px' },
-            margin: 18,
-          },
-          min: adultWindow?.startAge ?? 18,
-          max: adultWindow?.endAge ?? 30,
-          tickPositions: adultWindow?.ticks ?? [18, 20, 22, 24, 26],
-        };
-        yAxisConfig = {
-          title: {
-            text: 'Height (cm)',
-            style: { color: '#0F172A', fontWeight: '700', fontSize: '13px' },
-            margin: 18,
-          },
-          min: 80,
-          max: 200,
-          tickPositions: [80, 100, 120, 140, 160, 180, 200],
-        };
-      }
+      // height_for_age
+      xAxisConfig = {
+        title: {
+          text: 'Age (in years)',
+          style: { color: '#0F172A', fontWeight: '700', fontSize: '13px' },
+          margin: 18,
+        },
+        min: 0,
+        max: ageWindow.endAge,
+        tickPositions: ageWindow.ticks,
+      };
+      yAxisConfig = {
+        title: {
+          text: 'Height (cm)',
+          style: { color: '#0F172A', fontWeight: '700', fontSize: '13px' },
+          margin: 18,
+        },
+        min: 0,
+        max: 200,
+        tickPositions: [0, 25, 50, 75, 100, 125, 150, 175, 200],
+      };
     }
 
     return {
@@ -531,7 +489,7 @@ const SingleGrowthChartCard = ({
         type: 'spline',
         height: 350,
         backgroundColor: '#FFFFFF',
-        margin: [20, 55, 60, 55],
+        margin: [20, 60, 65, 80],
         style: { fontFamily: 'Inter, system-ui, sans-serif' },
       },
       title: { text: '' },
@@ -561,7 +519,7 @@ const SingleGrowthChartCard = ({
         borderWidth: 0,
         style: { color: '#FFFFFF', fontSize: '12px' },
         formatter: function () {
-          const xLabel = metricKey === 'weight_for_height' ? `${this.x} cm` : isAdult ? `${this.x} yrs` : `${this.x}m`;
+          const xLabel = metricKey === 'weight_for_height' ? `${this.x} cm` : `${this.x} yrs`;
           if (this.series.name === 'Patient Measurements') {
             return `<b>Patient Measurement</b><br/>${xAxisConfig.title.text}: <b>${xLabel}</b><br/>Value: <b>${this.y} ${metricConfig.unit}</b>`;
           }
@@ -576,7 +534,7 @@ const SingleGrowthChartCard = ({
       },
       series,
     };
-  }, [referenceData, patientPoints, metricConfig, isAdult, metricKey, adultWindow, heightWindow]);
+  }, [referenceData, patientPoints, metricConfig, metricKey, ageWindow, heightWindow, weightMax]);
 
   const { styles } = stats;
 
@@ -627,20 +585,19 @@ const SingleGrowthChartCard = ({
           >
             {metricConfig.label}
           </h3>
-          {isAdult && (
-            <span
-              style={{
-                fontSize: 11,
-                fontWeight: 600,
-                color: '#64748B',
-                backgroundColor: '#F1F5F9',
-                padding: '2px 8px',
-                borderRadius: 4,
-              }}
-            >
-              Adult Standard
-            </span>
-          )}
+          <span
+            style={{
+              fontSize: 11,
+              fontWeight: 600,
+              color: '#0369A1',
+              backgroundColor: '#F0F9FF',
+              padding: '2px 8px',
+              borderRadius: 4,
+              border: '1px solid #BAE6FD',
+            }}
+          >
+            WHO & Lifecycle (0–80y)
+          </span>
         </div>
 
         {/* Right: Dynamic Colored Stat Cards */}

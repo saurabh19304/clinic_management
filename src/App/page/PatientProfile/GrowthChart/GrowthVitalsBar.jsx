@@ -218,7 +218,7 @@ const GrowthVitalsBar = ({
         </div>
       </div>
 
-      {/* Action Button: Styled as "Submit" matching Figma */}
+      {/* Action Button: Styled as "Update" */}
       <div>
         <Button
           type="primary"
@@ -257,7 +257,7 @@ const GrowthVitalsBar = ({
             }
           }}
         >
-          {saving ? 'Submitting...' : 'Submit'}
+          {saving ? 'Updating...' : 'Update'}
         </Button>
       </div>
     </div>

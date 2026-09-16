@@ -1,11 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Button, Dropdown, Modal, Form, Input, message } from 'antd';
+import { Button, message } from 'antd';
 import {
   PrinterOutlined,
-  SaveOutlined,
-  GlobalOutlined,
-  DownOutlined,
-  CloseOutlined,
 } from '@ant-design/icons';
 import Highcharts from 'highcharts';
 import HighchartsReact from 'highcharts-react-official';
@@ -17,7 +13,6 @@ import DoctorReferral from '../../PrescriptionModel/DoctorReferral';
 import '../../PrescriptionModel/index.css';
 
 import {
-  WHO_STANDARDS,
   calculateGrowthStats,
   calculateAgeInMonths,
 } from './whoGrowthStandards';
@@ -65,11 +60,7 @@ const GrowthReportPreview = ({
   liveVitals = {},
 }) => {
   const [barcodeDataUrl, setBarcodeDataUrl] = useState('');
-  const [selectedLanguage, setSelectedLanguage] = useState('en');
-  const [templateModalOpen, setTemplateModalOpen] = useState(false);
-  const [templateLoading, setTemplateLoading] = useState(false);
   const [referredDoctor, setReferredDoctor] = useState(null);
-  const [form] = Form.useForm();
   const printSheetRef = useRef(null);
 
   const patientGender = String(patient?.gender || 'Male').toLowerCase().startsWith('f')
@@ -156,11 +147,8 @@ const GrowthReportPreview = ({
     }
   }, [rawBarcode]);
 
-  // Highcharts options builder with 5 WHO Standard curves (+2 SD, +1 SD, 0 Med, -1 SD, -2 SD)
+  // Highcharts options builder for Preview PDF: Only plots patient measurement points without standard lines, no hover effects
   const buildMiniChartOptions = (metricKey, maxAge = 12) => {
-    const rawRefList = WHO_STANDARDS[patientGender]?.[metricKey] || [];
-    const refData = rawRefList.filter((d) => d.age <= maxAge);
-
     // Extract patient actual trajectory points
     const patientData = records
       .map((r) => {
@@ -180,19 +168,39 @@ const GrowthReportPreview = ({
       if (metricKey === 'weight_for_age') currentVal = parseFloat(currentWeight);
       else if (metricKey === 'height_for_age') currentVal = parseFloat(currentHeight);
       else if (metricKey === 'head_circumference_for_age') currentVal = parseFloat(currentOfc);
-      if (currentVal) {
+      if (currentVal && !isNaN(currentVal)) {
         patientData.push([Math.min(maxAge, ageMonths), currentVal]);
       }
     }
 
-    const lastAge = refData.length > 0 ? refData[refData.length - 1].age : maxAge;
+    let defaultMin = 0;
+    let defaultMax = 15;
+    let tickInterval = 5;
+
+    if (metricKey === 'weight_for_age') {
+      defaultMin = 0;
+      defaultMax = 15;
+      tickInterval = 5;
+    } else if (metricKey === 'head_circumference_for_age') {
+      defaultMin = 30;
+      defaultMax = 50;
+      tickInterval = 10;
+    } else if (metricKey === 'height_for_age') {
+      defaultMin = 40;
+      defaultMax = 100;
+      tickInterval = 20;
+    }
+
+    const patientVals = patientData.map((p) => p[1]).filter((v) => typeof v === 'number' && !isNaN(v));
+    const yMin = patientVals.length > 0 ? Math.min(defaultMin, Math.floor(Math.min(...patientVals) / tickInterval) * tickInterval) : defaultMin;
+    const yMax = patientVals.length > 0 ? Math.max(defaultMax, Math.ceil(Math.max(...patientVals) / tickInterval) * tickInterval) : defaultMax;
 
     return {
       chart: {
         type: 'spline',
         height: 195,
         backgroundColor: 'transparent',
-        spacing: [6, 42, 14, 24],
+        spacing: [8, 16, 14, 24],
         style: { fontFamily: 'Inter, system-ui, sans-serif' },
       },
       title: { text: null },
@@ -218,6 +226,9 @@ const GrowthReportPreview = ({
       },
       yAxis: {
         title: { text: null },
+        min: yMin,
+        max: yMax,
+        tickInterval: tickInterval,
         labels: {
           style: { fontSize: '8.5px', color: '#64748B' },
           x: -3,
@@ -226,131 +237,48 @@ const GrowthReportPreview = ({
         gridLineColor: '#F8FAFC',
       },
       tooltip: {
-        shared: true,
+        enabled: false,
       },
       plotOptions: {
+        series: {
+          enableMouseTracking: false,
+          states: {
+            hover: {
+              enabled: false,
+            },
+          },
+        },
         spline: {
-          marker: { enabled: false },
+          enableMouseTracking: false,
+          states: {
+            hover: {
+              enabled: false,
+            },
+          },
         },
       },
       series: [
         {
-          name: '+2 SD',
-          data: refData.map((d) => [d.age, d.p97]),
-          color: '#10B981',
-          lineWidth: 1.2,
-          dataLabels: {
-            enabled: true,
-            formatter() {
-              if (this.point.x === lastAge) return '+2 SD';
-              return null;
-            },
-            align: 'left',
-            x: 3,
-            y: 3,
-            style: { fontSize: '7.5px', color: '#10B981', fontWeight: 700 },
-          },
-        },
-        {
-          name: '+1 SD',
-          data: refData.map((d) => [d.age, d.p85]),
-          color: '#F59E0B',
-          lineWidth: 1.2,
-          dataLabels: {
-            enabled: true,
-            formatter() {
-              if (this.point.x === lastAge) return '+1 SD';
-              return null;
-            },
-            align: 'left',
-            x: 3,
-            y: 3,
-            style: { fontSize: '7.5px', color: '#F59E0B', fontWeight: 700 },
-          },
-        },
-        {
-          name: '0 (Med)',
-          data: refData.map((d) => [d.age, d.p50]),
-          color: '#0284C7',
-          lineWidth: 1.5,
-          dataLabels: {
-            enabled: true,
-            formatter() {
-              if (this.point.x === lastAge) return '0 (Med)';
-              return null;
-            },
-            align: 'left',
-            x: 3,
-            y: 3,
-            style: { fontSize: '7.5px', color: '#0284C7', fontWeight: 700 },
-          },
-        },
-        {
-          name: '-1 SD',
-          data: refData.map((d) => [d.age, d.p15]),
-          color: '#F43F5E',
-          lineWidth: 1.2,
-          dataLabels: {
-            enabled: true,
-            formatter() {
-              if (this.point.x === lastAge) return '-1 SD';
-              return null;
-            },
-            align: 'left',
-            x: 3,
-            y: 3,
-            style: { fontSize: '7.5px', color: '#F43F5E', fontWeight: 700 },
-          },
-        },
-        {
-          name: '-2 SD',
-          data: refData.map((d) => [d.age, d.p3]),
-          color: '#DC2626',
-          lineWidth: 1.2,
-          dataLabels: {
-            enabled: true,
-            formatter() {
-              if (this.point.x === lastAge) return '-2 SD';
-              return null;
-            },
-            align: 'left',
-            x: 3,
-            y: 3,
-            style: { fontSize: '7.5px', color: '#DC2626', fontWeight: 700 },
-          },
-        },
-        {
-          name: 'Child',
+          name: 'Patient Measurement',
           data: patientData.map((p, idx) => {
             const isLatest = idx === patientData.length - 1;
-            if (isLatest) {
-              return {
-                x: p[0],
-                y: p[1],
-                marker: {
-                  enabled: true,
-                  radius: 5,
-                  fillColor: '#006CC7',
-                  lineWidth: 1.5,
-                  lineColor: '#FFFFFF',
-                },
-              };
-            }
             return {
               x: p[0],
               y: p[1],
+              marker: {
+                enabled: true,
+                radius: isLatest ? 5.5 : 4,
+                fillColor: '#006CC7',
+                lineWidth: 1.5,
+                lineColor: '#FFFFFF',
+                symbol: 'circle',
+              },
             };
           }),
-          color: '#0F172A',
+          color: '#006CC7',
           lineWidth: 2.2,
           zIndex: 10,
-          marker: {
-            enabled: true,
-            radius: 3.5,
-            fillColor: '#0F172A',
-            lineWidth: 1.5,
-            lineColor: '#FFFFFF',
-          },
+          enableMouseTracking: false,
         },
       ],
     };
@@ -376,16 +304,6 @@ const GrowthReportPreview = ({
     window.print();
   };
 
-  // Save as template handler
-  const handleSaveTemplate = (values) => {
-    setTemplateLoading(true);
-    setTimeout(() => {
-      setTemplateLoading(false);
-      setTemplateModalOpen(false);
-      message.success(`Template "${values.title}" saved successfully`);
-    }, 600);
-  };
-
   if (!open) return null;
 
   return (
@@ -408,36 +326,7 @@ const GrowthReportPreview = ({
                 Edit again
               </Button>
 
-              <Button
-                className="prescription-figma-toolbar-btn"
-                onClick={() => setTemplateModalOpen(true)}
-                icon={<SaveOutlined />}
-                style={{ height: 32, display: 'inline-flex', alignItems: 'center', gap: 6 }}
-              >
-                Save as template
-              </Button>
 
-              <Dropdown
-                menu={{
-                  items: [
-                    { key: 'en', label: 'English' },
-                    { key: 'hi', label: 'Hindi' },
-                    { key: 'mr', label: 'Marathi' },
-                  ],
-                  selectedKeys: [selectedLanguage],
-                  onClick: ({ key }) => setSelectedLanguage(key),
-                }}
-                trigger={['click']}
-              >
-                <Button
-                  className="prescription-figma-toolbar-btn"
-                  style={{ height: 32, display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                  icon={<GlobalOutlined />}
-                >
-                  {selectedLanguage === 'hi' ? 'Hindi' : selectedLanguage === 'mr' ? 'Marathi' : 'Select language'}
-                  <DownOutlined style={{ fontSize: 10, marginLeft: 4 }} />
-                </Button>
-              </Dropdown>
             </div>
 
             <div className="prescription-preview-page-toolbar__right">
@@ -1083,39 +972,7 @@ const GrowthReportPreview = ({
         </aside>
       </div>
 
-      {/* CREATE / SAVE TEMPLATE MODAL */}
-      <Modal
-        className="create-template-modal"
-        open={templateModalOpen}
-        onCancel={() => setTemplateModalOpen(false)}
-        closeIcon={
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '28px', height: '28px', borderRadius: '50%', border: '1px solid #BFDBFE' }}>
-            <CloseOutlined style={{ color: '#0066CC', fontSize: '12px' }} />
-          </div>
-        }
-        title={<div style={{ fontSize: '18px', fontWeight: 600, color: '#0F172A', marginBottom: '16px' }}>Save Growth Chart Template</div>}
-        footer={null}
-        width={480}
-      >
-        <Form layout="vertical" form={form} onFinish={handleSaveTemplate}>
-          <Form.Item
-            name="title"
-            rules={[{ required: true, message: 'Please enter template name' }]}
-            style={{ marginBottom: 20 }}
-          >
-            <Input
-              placeholder="e.g. Standard Infant Growth Evaluation"
-              style={{ borderRadius: '8px', height: '44px', borderColor: '#BFDBFE' }}
-            />
-          </Form.Item>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
-            <Button onClick={() => setTemplateModalOpen(false)}>Cancel</Button>
-            <Button type="primary" htmlType="submit" loading={templateLoading} style={{ backgroundColor: '#0066CC' }}>
-              Save Template
-            </Button>
-          </div>
-        </Form>
-      </Modal>
+
 
       {/* PRINT MEDIA STYLES */}
       <style>{`
