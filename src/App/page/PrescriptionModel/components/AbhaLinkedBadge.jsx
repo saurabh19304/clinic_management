@@ -12,7 +12,7 @@ const AbhaLinkedBadge = ({ patient }) => {
 
   useEffect(() => {
     if (patient?.id) {
-      axios.get('/apiV1/prescription/', { params: { patient: patient?.id } })
+      axios.get('/apiV1/prescription/', { params: { patient: patient?.id, limit: 1 } })
         .then(res => {
           if (Array.isArray(res.data)) {
             setPrescriptionCount(res.data.length);

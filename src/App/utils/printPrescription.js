@@ -216,6 +216,13 @@ function printPrescription({
           left: ${leftMargin}cm !important;
           right: ${rightMargin}cm !important;
         }
+        .med-composition {
+          font-size: 12.5px !important;
+          font-weight: 700 !important;
+          color: #000000 !important;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
       }
     </style>
     <!-- JsBarcode library for generating the barcode dynamically in the print window -->
@@ -246,6 +253,9 @@ function printPrescription({
         } else {
           window.print();
         }
+      };
+      window.onafterprint = function() {
+        try { window.close(); } catch(e) {}
       };
     </script>
   </head>
@@ -285,15 +295,11 @@ function printPrescription({
 
   newWindow.document.close();
   
-  // Print is triggered from the print window onload (after barcode render).
-  setTimeout(() => {
-    if (!newWindow.closed) {
-      newWindow.close();
-    }
-    if (callbackFunction) {
+  if (callbackFunction) {
+    setTimeout(() => {
       callbackFunction();
-    }
-  }, 1200);
+    }, 500);
+  }
 }
 
 export default printPrescription;

@@ -280,12 +280,18 @@ function PrescriptionViewStep({
       const transformedMed = { ...med };
 
       const isTapering = Boolean(med.isTapering || med.is_tapering);
-      const steps = isTapering ? (med.taperingSteps || med.taper_schedule || med.steps) : null;
+      const steps = isTapering ? (med.taperingSteps || med.taper_schedule || med.tapering_schedule || med.tapering_steps || med.steps) : null;
 
       if (isTapering && steps && steps.length > 0) {
         transformedMed.isTapering = true;
+        transformedMed.is_tapering = true;
         transformedMed.showBaseAndTapering = true;
         transformedMed.taperingSteps = steps;
+        transformedMed.tapering_schedule = steps;
+        transformedMed.taper_schedule = steps;
+      } else {
+        transformedMed.isTapering = false;
+        transformedMed.is_tapering = false;
       }
 
       return transformedMed;
@@ -494,7 +500,7 @@ function PrescriptionViewStep({
               <Button
                 className="prescription-figma-toolbar-btn"
                 loading={submitLoading}
-                onClick={() => onSubmit(false, false, previewLanguage)}
+                onClick={() => onSubmit(false, false, previewLanguage, translatedData)}
                 style={{ height: 32, display: 'inline-flex', alignItems: 'center', padding: '0 16px' }}
               >
                 Submit
@@ -504,7 +510,7 @@ function PrescriptionViewStep({
                 icon={<PrinterOutlined />}
                 type="primary"
                 loading={submitLoading}
-                onClick={() => handlePrintAndSave(previewLanguage)}
+                onClick={() => handlePrintAndSave(previewLanguage, translatedData)}
               >
                 Submit &amp; Print
               </Button>

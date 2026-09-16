@@ -16,9 +16,16 @@ export function createEMRAxiosInstance(): AxiosInstance {
   const instance = axios.create({
     baseURL: API_BASE_URL,
     headers: { 'Content-Type': 'application/json' },
+    timeout: 12000,
   });
 
   instance.interceptors.request.use((config) => {
+    // If the final prescription is currently being submitted, abort draft section saves to free HTTP connections
+    if (typeof window !== 'undefined' && (window as any).__isPrescriptionSubmitting) {
+      const controller = new AbortController();
+      config.signal = controller.signal;
+      controller.abort();
+    }
     let token = '';
     if (typeof document !== 'undefined' && document.cookie) {
       token = document.cookie.replace(

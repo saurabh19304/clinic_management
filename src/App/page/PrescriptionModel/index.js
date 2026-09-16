@@ -935,50 +935,104 @@ function sanitizeMedicineRowForSubmit(med) {
     };
   }
 
-  if (Array.isArray(sanitizedMed.taperingSteps)) {
-    sanitizedMed.taperingSteps = sanitizedMed.taperingSteps.map((step) => {
+  // ── Robust Tapering Schedule Normalization ──
+  const rawTaperSteps =
+    sanitizedMed.taperingSteps ||
+    sanitizedMed.tapering_steps ||
+    sanitizedMed.taper_schedule ||
+    sanitizedMed.tapering_schedule ||
+    sanitizedMed.steps ||
+    [];
+
+  const validTaperSteps = Array.isArray(rawTaperSteps)
+    ? rawTaperSteps.filter((step) => step && (
+        step.frequency ||
+        step.dosage_frequency ||
+        step.frequency_obj?.title ||
+        step.Intake ||
+        step.instructions ||
+        step.intake ||
+        (step.durationNumber !== undefined && step.durationNumber !== null && String(step.durationNumber).trim() !== '') ||
+        (step.duration_number !== undefined && step.duration_number !== null && String(step.duration_number).trim() !== '')
+      ))
+    : [];
+
+  if (validTaperSteps.length > 0) {
+    const sanitizedSteps = validTaperSteps.map((step) => {
       const sanitizedStep = { ...step };
 
-      if (!sanitizedStep.frequency && sanitizedStep.frequency_obj?.title) {
-        sanitizedStep.frequency = sanitizedStep.frequency_obj.title;
-      }
-      if (!sanitizedStep.Intake && sanitizedStep.Intake_obj?.title) {
-        sanitizedStep.Intake = sanitizedStep.Intake_obj.title;
-      }
+      const sFreq = String(
+        sanitizedStep.frequency ||
+        sanitizedStep.dosage_frequency ||
+        sanitizedStep.frequency_obj?.title ||
+        ""
+      ).trim();
 
-      if (sanitizedStep.frequency && (!sanitizedStep.frequency_obj || !sanitizedStep.frequency_obj.title)) {
+      const sIntake = String(
+        sanitizedStep.Intake ||
+        sanitizedStep.instructions ||
+        sanitizedStep.intake ||
+        sanitizedStep.Intake_obj?.title ||
+        ""
+      ).trim();
+
+      const sDurNum = sanitizedStep.durationNumber ?? sanitizedStep.duration_number ?? "";
+      const sDur = sanitizedStep.duration || sanitizedStep.duration_display || "Days";
+      const sDurType = sanitizedStep.durationType || sanitizedStep.duration_type || "days";
+      const sDosage = sanitizedStep.new_dosage || sanitizedStep.dosage || sanitizedMed.new_dosage || sanitizedMed.dosage || "";
+
+      sanitizedStep.dosage_frequency = sFreq;
+      sanitizedStep.frequency = sFreq;
+      sanitizedStep.instructions = sIntake;
+      sanitizedStep.intake = sIntake;
+      sanitizedStep.Intake = sIntake;
+      sanitizedStep.duration_number = sDurNum;
+      sanitizedStep.durationNumber = sDurNum;
+      sanitizedStep.duration = sDur;
+      sanitizedStep.duration_display = sDur;
+      sanitizedStep.durationType = sDurType;
+      sanitizedStep.duration_type = sDurType;
+      sanitizedStep.dosage = sDosage;
+      sanitizedStep.new_dosage = sDosage;
+
+      if (!sanitizedStep.frequency_obj || !sanitizedStep.frequency_obj.title) {
         sanitizedStep.frequency_obj = {
           id: sanitizedStep.frequency_obj?.id || null,
-          title: sanitizedStep.frequency,
-          hindi_title: sanitizedStep.frequency_obj?.hindi_title || sanitizedStep.frequency,
-          gujarati_title: sanitizedStep.frequency_obj?.gujarati_title || sanitizedStep.frequency,
-          marathi_title: sanitizedStep.frequency_obj?.marathi_title || sanitizedStep.frequency,
+          title: sFreq,
+          hindi_title: sanitizedStep.frequency_obj?.hindi_title || sFreq,
+          gujarati_title: sanitizedStep.frequency_obj?.gujarati_title || sFreq,
+          marathi_title: sanitizedStep.frequency_obj?.marathi_title || sFreq,
         };
       }
 
-      if (sanitizedStep.Intake && (!sanitizedStep.Intake_obj || !sanitizedStep.Intake_obj.title)) {
+      if (!sanitizedStep.Intake_obj || !sanitizedStep.Intake_obj.title) {
         sanitizedStep.Intake_obj = {
           id: sanitizedStep.Intake_obj?.id || null,
-          title: sanitizedStep.Intake,
-          hindi_title: sanitizedStep.Intake_obj?.hindi_title || sanitizedStep.Intake,
-          gujarati_title: sanitizedStep.Intake_obj?.gujarati_title || sanitizedStep.Intake,
-          marathi_title: sanitizedStep.Intake_obj?.marathi_title || sanitizedStep.Intake,
+          title: sIntake,
+          hindi_title: sanitizedStep.Intake_obj?.hindi_title || sIntake,
+          gujarati_title: sanitizedStep.Intake_obj?.gujarati_title || sIntake,
+          marathi_title: sanitizedStep.Intake_obj?.marathi_title || sIntake,
         };
       }
-
-      sanitizedStep.dosage_frequency = sanitizedStep.frequency === undefined ? '' : sanitizedStep.frequency;
-      sanitizedStep.instructions = sanitizedStep.Intake === undefined ? '' : sanitizedStep.Intake;
-      sanitizedStep.intake = sanitizedStep.Intake === undefined ? '' : sanitizedStep.Intake;
-      sanitizedStep.duration_number = sanitizedStep.durationNumber === undefined ? '' : sanitizedStep.durationNumber;
-      sanitizedStep.duration_display = sanitizedStep.duration === undefined ? 'Days' : sanitizedStep.duration;
-      sanitizedStep.frequency = sanitizedStep.frequency === undefined ? '' : sanitizedStep.frequency;
-      sanitizedStep.Intake = sanitizedStep.Intake === undefined ? '' : sanitizedStep.Intake;
-      sanitizedStep.durationNumber = sanitizedStep.durationNumber === undefined ? '' : sanitizedStep.durationNumber;
-      sanitizedStep.duration = sanitizedStep.duration === undefined ? 'Days' : sanitizedStep.duration;
-      sanitizedStep.durationType = sanitizedStep.durationType === undefined ? 'days' : sanitizedStep.durationType;
 
       return sanitizedStep;
     });
+
+    sanitizedMed.is_tapering = true;
+    sanitizedMed.isTapering = true;
+    sanitizedMed.tapering_schedule = sanitizedSteps;
+    sanitizedMed.taper_schedule = sanitizedSteps;
+    sanitizedMed.tapering_steps = sanitizedSteps;
+    sanitizedMed.taperingSteps = sanitizedSteps;
+    sanitizedMed.steps = sanitizedSteps;
+  } else {
+    // If no valid steps exist, medicine is NOT tapering — prevent backend "tapering schedule is missing" error
+    sanitizedMed.is_tapering = false;
+    sanitizedMed.isTapering = false;
+    delete sanitizedMed.tapering_schedule;
+    delete sanitizedMed.taper_schedule;
+    delete sanitizedMed.tapering_steps;
+    sanitizedMed.taperingSteps = [];
   }
   // ── FIX: ensure dosage is never empty before validation ──
   const hasDosage = Boolean(
@@ -7994,6 +8048,9 @@ function PrescriptionModel() {
   ]);
 
   const persistAllEmrSectionStates = useCallback(async (options = {}) => {
+    if (typeof window !== 'undefined' && window.__isPrescriptionSubmitting) {
+      return { ok: true, skipped: true };
+    }
     const appointmentId = patient?.appointment_id || patient?.appointment || storedPatientData?.appointment_id || storedPatientData?.appointment || location?.state?.appointmentDetails?.id || appointmentIdForDraft || "";
     const currentPatientId = patient?.id || storedPatientData?.id || patientId;
     if (!selectedDoctor || !currentPatientId) {
@@ -11917,7 +11974,7 @@ function PrescriptionModel() {
         }
       );
 
-      await loadAllInvestigationTemplates();
+      loadAllInvestigationTemplates().catch(() => {});
       return response.data;
     } catch (error) {
       console.error('Failed to save investigations:', {
@@ -11998,7 +12055,7 @@ function PrescriptionModel() {
     setPreviewModal(true);
   }, [prescription, investigations, getVitalSignsZeroError]);
 
-  const onSubmit = useCallback(async (print = false, addTranslation = false, lang = 'en') => {
+  const onSubmit = useCallback(async (print = false, addTranslation = false, lang = 'en', precomputedTranslations = null) => {
     const invErrors = getInvestigationValidationErrors(investigations);
     if (investigations && investigations.length > 0 && invErrors.length > 0) {
       message.error({
@@ -12013,17 +12070,28 @@ function PrescriptionModel() {
     investigationsStateRef.current = investigations;
 
     try {
-      await saveDraft({ force: true, silent: true });
-      await persistAllEmrSectionStates();
+      // Fast synchronous backup to localStorage so nothing is lost if browser disconnects
+      if (draftStorageKey && buildDraftPayloadRef.current) {
+        try {
+          const payload = buildDraftPayloadRef.current();
+          if (payload) {
+            localStorage.setItem(draftStorageKey, JSON.stringify({ ...payload, savedAt: Date.now() }));
+          }
+        } catch (_) {}
+      }
+      // Non-blocking background vitals flush (vitals are also already included in formValue)
       if (typeof _savePatientVitals === 'function') {
-        await _savePatientVitals();
+        _savePatientVitals().catch(() => {});
       }
     } catch (flushErr) {
       console.warn('Pre-submit flush failed:', flushErr);
     }
 
+    // Save investigations to catalog in background without blocking submission
     try {
-      await saveNewInvestigationsToCatalog();
+      saveNewInvestigationsToCatalog().catch((error) => {
+        console.error('Failed to save investigations to catalog:', error);
+      });
     } catch (error) {
       console.error('Failed to save investigations to catalog:', error);
     }
@@ -12046,7 +12114,11 @@ function PrescriptionModel() {
       return;
     }
 
+    if (typeof window !== 'undefined') {
+      window.__isPrescriptionSubmitting = true;
+    }
     setSubmitLoading(true);
+
     let translatedPrescription = prescriptionDetails.prescription;
     let translatedAdvice = prescriptionDetails.advice;
     let translatedInstruction = prescriptionDetails.instruction;
@@ -12057,7 +12129,32 @@ function PrescriptionModel() {
     let translatedSummary = prescriptionDetails.summary;
     const hasSubmittableMedicineData = medicineHasSubmittableData;
 
-    if (addTranslation || (lang && lang !== 'en')) {
+    if (precomputedTranslations && typeof precomputedTranslations === 'object') {
+      if (precomputedTranslations.prescription !== undefined && precomputedTranslations.prescription !== null) {
+        translatedPrescription = precomputedTranslations.prescription;
+      }
+      if (precomputedTranslations.advice !== undefined && precomputedTranslations.advice !== null) {
+        translatedAdvice = precomputedTranslations.advice;
+      }
+      if (precomputedTranslations.instruction !== undefined && precomputedTranslations.instruction !== null) {
+        translatedInstruction = precomputedTranslations.instruction;
+      }
+      if (precomputedTranslations.symptoms !== undefined && precomputedTranslations.symptoms !== null) {
+        translatedSymptoms = precomputedTranslations.symptoms;
+      }
+      if (precomputedTranslations.diagnosis !== undefined && precomputedTranslations.diagnosis !== null) {
+        translatedDiagnosis = precomputedTranslations.diagnosis;
+      }
+      if (precomputedTranslations.findings !== undefined && precomputedTranslations.findings !== null) {
+        translatedFindings = precomputedTranslations.findings;
+      }
+      if (precomputedTranslations.medicalHistory !== undefined && precomputedTranslations.medicalHistory !== null) {
+        translatedMedicalHistory = precomputedTranslations.medicalHistory;
+      }
+      if (precomputedTranslations.summary !== undefined && precomputedTranslations.summary !== null) {
+        translatedSummary = precomputedTranslations.summary;
+      }
+    } else if (addTranslation || (lang && lang !== 'en')) {
       try {
         const translated = await getAllTranslated(
           prescriptionDetails.prescription,
@@ -12123,6 +12220,24 @@ function PrescriptionModel() {
 
     if (Array.isArray(translatedPrescription)) {
       translatedPrescription = translatedPrescription.filter(hasSubmittableMedicineData);
+    }
+
+    // Trigger print window IMMEDIATELY within the user's click interaction
+    // so it opens in 1-2s and avoids browser popup blocking
+    if (print) {
+      const translationsToPrint = {
+        translatedPrescription,
+        translatedAdvice,
+        translatedInstruction,
+        translatedSymptoms,
+        translatedDiagnosis,
+        translatedFindings,
+        translatedMedicalHistory,
+        translatedSummary,
+      };
+      setTimeout(() => {
+        handlePrint(prescriptionDetails, translationsToPrint, lang);
+      }, 50);
     }
 
     // Always generate saved prescription HTML (source code) in English so backend & last 5 visits remain in English
@@ -12265,6 +12380,8 @@ function PrescriptionModel() {
       summary_text: summaryText || prescriptionDetails?.summary || "",
       ml_summary: lastGeneratedMlSummary || summaryText || prescriptionDetails?.summary || "",
       prescription: prescriptionDetails.prescription,
+      medicines: prescriptionDetails.prescription,
+      medicine_details: prescriptionDetails.prescription,
       files: files,
       advice: prescriptionDetails.advice,
       advice_file: adviceFile,
@@ -12317,38 +12434,16 @@ function PrescriptionModel() {
 
       clearLocalDraft();
 
-      // Safely update appointment status if linked, without failing the prescription submission
+      // Safely update appointment status in background without delaying prescription completion
       if (effectiveAppointmentId) {
-        try {
-          await axios.put(`/apiV1/appointment/${effectiveAppointmentId}/`, {
-            is_prescription_generated: true,
-            is_accepted: true,
-          });
-        } catch (apptErr) {
+        axios.put(`/apiV1/appointment/${effectiveAppointmentId}/`, {
+          is_prescription_generated: true,
+          is_accepted: true,
+        }).catch((apptErr) => {
           console.warn("Could not update appointment status:", apptErr);
-        }
+        });
       }
 
-      if (print) {
-        if (lang && lang !== 'en') {
-          handlePrint(prescriptionDetails, {
-            translatedPrescription,
-            translatedAdvice,
-            translatedInstruction,
-            translatedSymptoms,
-            translatedDiagnosis,
-            translatedFindings,
-            translatedMedicalHistory,
-            translatedSummary,
-          }, lang);
-        } else {
-          handlePrint(prescriptionDetails, {
-            translatedPrescription: prescriptionDetails.prescription,
-            translatedAdvice: prescriptionDetails.advice,
-            translatedInstruction: translatedInstruction,
-          }, 'en');
-        }
-      }
       if (referredDoctor) {
         referDoctor();
       }
@@ -12361,14 +12456,11 @@ function PrescriptionModel() {
 
       message.success("Prescription Created Successfully!");
 
-      // Persist medical history to patient record
+      // Update medical history in local state (medical_history is already saved in the prescription payload)
       if (currentPid) {
         const medHistoryText = Array.isArray(prescriptionDetails.medical_history)
           ? prescriptionDetails.medical_history.map(m => typeof m === 'string' ? m : (m.label || m.name || '')).filter(Boolean).join(', ')
           : (prescriptionDetails.medical_history || '');
-
-        axios.put(`/apiV1/patient/${currentPid}/`, { ...patient, medical_history: medHistoryText })
-          .catch(() => axios.patch(`/apiV1/patient/${currentPid}/`, { medical_history: medHistoryText }).catch(() => { }));
 
         setPatient(prev => ({
           ...prev,
@@ -12550,6 +12642,9 @@ function PrescriptionModel() {
         );
       }
     } finally {
+      if (typeof window !== 'undefined') {
+        window.__isPrescriptionSubmitting = false;
+      }
       setSubmitLoading(false);
     }
   }, [
@@ -14853,8 +14948,8 @@ function PrescriptionModel() {
     };
   }
 
-  function handlePrintAndSave(lang = 'en') {
-    onSubmit(true, false, lang);
+  function handlePrintAndSave(lang = 'en', precomputedTranslations = null) {
+    onSubmit(true, false, lang, precomputedTranslations);
   }
 
   async function handlePrint(prescriptionDetails, translations, lang = 'en') {
