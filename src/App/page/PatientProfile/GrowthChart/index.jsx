@@ -506,14 +506,16 @@ const GrowthChartModule = () => {
         <>
           {/* 3. Infant Growth Chart Curves (Matching Figma) */}
           <GrowthChartCurves
-            activeMetric={activeMetric}
-            setActiveMetric={setActiveMetric}
             records={records}
             patientGender={patient?.gender || 'male'}
-            currentPercentile={activeMetricLiveStats.percentile}
-            currentZScore={activeMetricLiveStats.zScore}
+            resolvedAgeMonths={resolvedAgeMonths}
+            weight={weight}
+            weightUnit={weightUnit}
+            height={height}
+            heightUnit={heightUnit}
             liveMappedPoint={liveMappedPoint}
             savedVitalPoint={savedVitalPoint}
+            indicators={indicators}
           />
 
           {/* 4. Bottom Section: Left Z-Score Guide + Right Dynamic Indicators Summary Table */}

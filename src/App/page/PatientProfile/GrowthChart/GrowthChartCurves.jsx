@@ -7,29 +7,112 @@ import {
   calculateGrowthStats,
 } from './whoGrowthStandards';
 
-const GrowthChartCurves = ({
-  activeMetric = 'weight_for_age',
-  setActiveMetric,
+/**
+ * Determine dynamic styling for the stat cards based on Z-score and clinical status
+ * - Normal (-1 to +1 SD): Green
+ * - Overweight / Tall / At Risk / Mildly Short: Orange
+ * - Very high / Underweight / Stunted (> +2 SD, < -2 SD): Red
+ */
+const getCardStatusStyles = (status, zScoreVal) => {
+  const s = String(status || '').toLowerCase();
+  const z = typeof zScoreVal === 'number' ? zScoreVal : parseFloat(zScoreVal);
+
+  if (!isNaN(z)) {
+    if (z > 2.0 || z < -2.0) {
+      return {
+        textColor: '#DC2626',
+        bg: '#FEF2F2',
+        border: '#FECACA',
+        pillBg: '#FEE2E2',
+        pillText: '#991B1B',
+        pillBorder: '#FCA5A5',
+      };
+    }
+    if ((z > 1.0 && z <= 2.0) || (z >= -2.0 && z < -1.0)) {
+      return {
+        textColor: '#EA580C',
+        bg: '#FFF7ED',
+        border: '#FED7AA',
+        pillBg: '#FFEDD5',
+        pillText: '#9A3412',
+        pillBorder: '#FDBA74',
+      };
+    }
+    if (z >= -1.0 && z <= 1.0) {
+      return {
+        textColor: '#059669',
+        bg: '#F0FDF4',
+        border: '#BBF7D0',
+        pillBg: '#DCFCE7',
+        pillText: '#166534',
+        pillBorder: '#86EFAC',
+      };
+    }
+  }
+
+  // Fallback if z-score is string or pending
+  if (s.includes('normal')) {
+    return {
+      textColor: '#059669',
+      bg: '#F0FDF4',
+      border: '#BBF7D0',
+      pillBg: '#DCFCE7',
+      pillText: '#166534',
+      pillBorder: '#86EFAC',
+    };
+  }
+  if (s.includes('low') || s.includes('overweight') || s.includes('tall') || s.includes('risk') || s.includes('short')) {
+    return {
+      textColor: '#EA580C',
+      bg: '#FFF7ED',
+      border: '#FED7AA',
+      pillBg: '#FFEDD5',
+      pillText: '#9A3412',
+      pillBorder: '#FDBA74',
+    };
+  }
+  if (s.includes('underweight') || s.includes('stunted') || s.includes('high') || s.includes('severe')) {
+    return {
+      textColor: '#DC2626',
+      bg: '#FEF2F2',
+      border: '#FECACA',
+      pillBg: '#FEE2E2',
+      pillText: '#991B1B',
+      pillBorder: '#FCA5A5',
+    };
+  }
+  return {
+    textColor: '#64748B',
+    bg: '#F8FAFC',
+    border: '#E2E8F0',
+    pillBg: '#F1F5F9',
+    pillText: '#475569',
+    pillBorder: '#CBD5E1',
+  };
+};
+
+/**
+ * Single Growth Chart Card Component
+ */
+const SingleGrowthChartCard = ({
+  metricConfig,
+  genderKey,
+  patientGender,
   records = [],
-  patientGender = 'male',
-  currentPercentile = '—',
-  currentZScore = '—',
+  resolvedAgeMonths = 12,
+  weightKg = null,
+  heightCm = null,
   liveMappedPoint = null,
   savedVitalPoint = null,
+  indicator = null,
 }) => {
-  const genderKey = String(patientGender).toLowerCase().startsWith('f') ? 'girls' : 'boys';
+  const metricKey = metricConfig.key;
 
-  const currentMetricConfig = useMemo(() => {
-    return (
-      GROWTH_METRICS.find((m) => m.key === activeMetric) || GROWTH_METRICS[0]
-    );
-  }, [activeMetric]);
-
-  // Extract reference curve data for active metric (0 to 30 months)
+  // Extract reference curve data for this metric (0 to 30 months)
   const referenceData = useMemo(() => {
-    const rawList = WHO_STANDARDS[genderKey]?.[activeMetric] || WHO_STANDARDS.boys.weight_for_age;
+    const rawList = WHO_STANDARDS[genderKey]?.[metricKey] || WHO_STANDARDS.boys[metricKey] || WHO_STANDARDS.boys.weight_for_age;
     return rawList.filter((d) => d.age <= 30);
-  }, [genderKey, activeMetric]);
+  }, [genderKey, metricKey]);
 
   // Extract patient actual points from dynamic records or live mapped vital
   const patientPoints = useMemo(() => {
@@ -38,45 +121,55 @@ const GrowthChartCurves = ({
       pts = records
         .map((r) => {
           let val = null;
-          if (activeMetric === 'weight_for_age') val = r.weight;
-          else if (activeMetric === 'height_for_age') val = r.height;
-          else if (activeMetric === 'weight_for_height') val = r.weight;
+          if (metricKey === 'weight_for_age') val = r.weight;
+          else if (metricKey === 'height_for_age') val = r.height;
+          else if (metricKey === 'weight_for_height') val = r.weight;
 
           if (val === null || val === undefined || isNaN(val)) return null;
 
           return {
-            x: activeMetric === 'weight_for_height' ? (r.height || r.age_months || 0) : (r.age_months !== undefined ? r.age_months : 0),
+            x: metricKey === 'weight_for_height' ? (r.height || r.age_months || 0) : (r.age_months !== undefined ? r.age_months : 0),
             y: parseFloat(val),
             visitDate: r.visit_date,
             ageLabel: r.age_label,
-            backendPercentile: r.percentiles?.[activeMetric] ?? r.percentiles?.weight ?? r.percentiles?.height ?? r.percentile,
-            backendZScore: r.z_scores?.[activeMetric] ?? r.z_scores?.weight ?? r.z_scores?.height ?? r.z_score ?? r.zScore ?? r.z_index,
+            backendPercentile: r.percentiles?.[metricKey] ?? r.percentiles?.weight ?? r.percentiles?.height ?? r.percentile,
+            backendZScore: r.z_scores?.[metricKey] ?? r.z_scores?.weight ?? r.z_scores?.height ?? r.z_score ?? r.zScore ?? r.z_index,
           };
         })
         .filter(Boolean)
         .sort((a, b) => a.x - b.x);
     }
 
-    // Include saved/live vital point if available
-    const activeVital = savedVitalPoint || liveMappedPoint;
-    if (activeVital && activeVital.y) {
-      const vx = activeVital.x !== undefined ? activeVital.x : (activeMetric === 'weight_for_height' ? (activeVital.height || 0) : 0);
-      const alreadyHas = pts.some((p) => Math.abs(p.x - vx) < 0.1 && Math.abs(p.y - activeVital.y) < 0.1);
-      if (!alreadyHas) {
-        pts.push({
-          x: vx,
-          y: parseFloat(activeVital.y),
-          visitDate: 'Current',
-          backendPercentile: activeVital.percentile,
-          backendZScore: activeVital.zScore,
-        });
-        pts.sort((a, b) => a.x - b.x);
+    // Include saved/live vital point if applicable to this metric
+    let activeVital = savedVitalPoint || liveMappedPoint;
+    if (activeVital) {
+      let vVal = null;
+      let vx = resolvedAgeMonths;
+      if (metricKey === 'weight_for_age' && weightKg) {
+        vVal = weightKg;
+      } else if (metricKey === 'height_for_age' && heightCm) {
+        vVal = heightCm;
+      } else if (metricKey === 'weight_for_height' && weightKg) {
+        vVal = weightKg;
+        vx = heightCm || resolvedAgeMonths;
+      }
+
+      if (vVal) {
+        const alreadyHas = pts.some((p) => Math.abs(p.x - vx) < 0.1 && Math.abs(p.y - vVal) < 0.1);
+        if (!alreadyHas) {
+          pts.push({
+            x: vx,
+            y: parseFloat(vVal.toFixed(2)),
+            visitDate: 'Current',
+          });
+          pts.sort((a, b) => a.x - b.x);
+        }
       }
     }
 
-    // Default sample curve progression matching Figma if no records yet
+    // Default sample curve progression if no records yet
     if (pts.length === 0) {
-      if (activeMetric === 'weight_for_age') {
+      if (metricKey === 'weight_for_age') {
         pts = [
           { x: 1, y: 3.6 },
           { x: 3, y: 5.2 },
@@ -84,7 +177,7 @@ const GrowthChartCurves = ({
           { x: 9, y: 8.4 },
           { x: 12, y: 9.6 },
         ];
-      } else if (activeMetric === 'height_for_age') {
+      } else if (metricKey === 'height_for_age') {
         pts = [
           { x: 1, y: 53.5 },
           { x: 3, y: 60.2 },
@@ -103,45 +196,55 @@ const GrowthChartCurves = ({
     }
 
     return pts;
-  }, [records, activeMetric, liveMappedPoint, savedVitalPoint]);
+  }, [records, metricKey, liveMappedPoint, savedVitalPoint, weightKg, heightCm, resolvedAgeMonths]);
 
-  // Calculate live latest stats for the top cards dynamically
+  // Calculate live stats for this specific metric
   const stats = useMemo(() => {
-    // 1. If live stats are provided from current vitals input bar, show them
-    if (currentPercentile && currentPercentile !== '—') {
-      const pStr = String(currentPercentile).trim();
-      const formattedP =
-        pStr.endsWith('th') || pStr.endsWith('st') || pStr.endsWith('nd') || pStr.endsWith('rd')
-          ? pStr
-          : `${pStr}th`;
+    // 1. If indicator is provided from parent
+    if (indicator) {
       return {
-        percentile: formattedP,
-        zScore: currentZScore !== undefined && currentZScore !== null ? String(currentZScore) : '—',
+        value: indicator.latestValue || '—',
+        percentile: indicator.percentile || '—',
+        zScore: indicator.zScore || '—',
+        status: indicator.status || 'Normal',
+        styles: getCardStatusStyles(indicator.status, indicator.zScore),
       };
     }
 
-    // 2. Otherwise calculate dynamically from the latest measurement point
-    if (patientPoints.length > 0) {
-      const latest = patientPoints[patientPoints.length - 1];
-      const res = calculateGrowthStats(patientGender, activeMetric, latest.x, latest.y, {
-        percentile: latest.backendPercentile,
-        z_score: latest.backendZScore,
-      });
-      if (res?.percentile !== null && res?.percentile !== undefined) {
-        return {
-          percentile: `${res.percentile}th`,
-          zScore: res.zScore >= 0 ? `+${res.zScore}` : `${res.zScore}`,
-        };
-      }
+    // 2. Compute from live measurements
+    let val = null;
+    if (metricKey === 'weight_for_age') val = weightKg;
+    else if (metricKey === 'height_for_age') val = heightCm;
+    else if (metricKey === 'weight_for_height') val = weightKg;
+
+    if (!val && patientPoints.length > 0) {
+      val = patientPoints[patientPoints.length - 1].y;
+    }
+
+    if (val) {
+      const res = calculateGrowthStats(patientGender, metricKey, resolvedAgeMonths, val);
+      const formattedP = res?.percentile !== null && res?.percentile !== undefined ? `${res.percentile}th` : '—';
+      const formattedZ = res?.zScore !== null && res?.zScore !== undefined ? (res.zScore >= 0 ? `+${res.zScore}` : `${res.zScore}`) : '—';
+      const status = res?.status || 'Normal';
+      return {
+        value: `${parseFloat(val).toFixed(1)} ${metricConfig.unit}`,
+        percentile: formattedP,
+        zScore: formattedZ,
+        status: status,
+        styles: getCardStatusStyles(status, res?.zScore),
+      };
     }
 
     return {
-      percentile: '48th',
-      zScore: '-0.05',
+      value: '—',
+      percentile: '—',
+      zScore: '—',
+      status: 'Pending',
+      styles: getCardStatusStyles('Pending', null),
     };
-  }, [currentPercentile, currentZScore, patientPoints, patientGender, activeMetric]);
+  }, [indicator, metricKey, weightKg, heightCm, patientPoints, patientGender, resolvedAgeMonths, metricConfig.unit]);
 
-  // Highcharts options matching Figma
+  // Highcharts chart options for this metric
   const chartOptions = useMemo(() => {
     const p3Data = referenceData.map((d) => [d.age, d.p3]);
     const p15Data = referenceData.map((d) => [d.age, d.p15]);
@@ -149,7 +252,6 @@ const GrowthChartCurves = ({
     const p85Data = referenceData.map((d) => [d.age, d.p85]);
     const p97Data = referenceData.map((d) => [d.age, d.p97]);
 
-    // Data label config that displays curve rank ("97th", "85th", etc.) at the right end of the line
     const createEndDataLabel = (name) => ({
       enabled: true,
       formatter: function () {
@@ -242,7 +344,7 @@ const GrowthChartCurves = ({
     return {
       chart: {
         type: 'spline',
-        height: 360,
+        height: 350,
         backgroundColor: '#FFFFFF',
         margin: [20, 55, 60, 55],
         style: { fontFamily: 'Inter, system-ui, sans-serif' },
@@ -252,7 +354,7 @@ const GrowthChartCurves = ({
       legend: { enabled: false },
       xAxis: {
         title: {
-          text: currentMetricConfig.xTitle || 'Age (in months)',
+          text: metricConfig.xTitle || 'Age (in months)',
           style: { color: '#0F172A', fontWeight: '700', fontSize: '13px' },
           margin: 18,
         },
@@ -269,13 +371,13 @@ const GrowthChartCurves = ({
       },
       yAxis: {
         title: {
-          text: currentMetricConfig.yTitle || 'Weight (Kg)',
+          text: metricConfig.yTitle || 'Weight (Kg)',
           style: { color: '#0F172A', fontWeight: '700', fontSize: '13px' },
           margin: 18,
         },
-        min: currentMetricConfig.yMin !== undefined ? currentMetricConfig.yMin : 0,
-        max: currentMetricConfig.yMax !== undefined ? currentMetricConfig.yMax : 16,
-        tickPositions: currentMetricConfig.tickPositions || [0, 2, 4, 6, 8, 10, 12, 14, 16],
+        min: metricConfig.yMin !== undefined ? metricConfig.yMin : 0,
+        max: metricConfig.yMax !== undefined ? metricConfig.yMax : 16,
+        tickPositions: metricConfig.tickPositions || [0, 2, 4, 6, 8, 10, 12, 14, 16],
         gridLineColor: '#F1F5F9',
         gridLineWidth: 1,
         labels: {
@@ -289,9 +391,9 @@ const GrowthChartCurves = ({
         style: { color: '#FFFFFF', fontSize: '12px' },
         formatter: function () {
           if (this.series.name === 'Patient Measurements') {
-            return `<b>Patient Measurement</b><br/>${currentMetricConfig.xTitle}: <b>${this.x}</b><br/>Value: <b>${this.y} ${currentMetricConfig.unit}</b>`;
+            return `<b>Patient Measurement</b><br/>${metricConfig.xTitle}: <b>${this.x}</b><br/>Value: <b>${this.y} ${metricConfig.unit}</b>`;
           }
-          return `<b>${this.series.name} Percentile</b><br/>${currentMetricConfig.xTitle}: <b>${this.x}</b><br/>Value: <b>${this.y} ${currentMetricConfig.unit}</b>`;
+          return `<b>${this.series.name} Percentile</b><br/>${metricConfig.xTitle}: <b>${this.x}</b><br/>Value: <b>${this.y} ${metricConfig.unit}</b>`;
         },
       },
       plotOptions: {
@@ -302,7 +404,9 @@ const GrowthChartCurves = ({
       },
       series,
     };
-  }, [referenceData, patientPoints, currentMetricConfig]);
+  }, [referenceData, patientPoints, metricConfig]);
+
+  const { styles } = stats;
 
   return (
     <div
@@ -312,23 +416,10 @@ const GrowthChartCurves = ({
         padding: '20px 24px',
         boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)',
         border: '1px solid #E2E8F0',
-        marginBottom: 16,
+        marginBottom: 20,
       }}
     >
-      {/* Title */}
-      <div
-        style={{
-          fontSize: 15,
-          fontWeight: 700,
-          color: '#0F172A',
-          fontFamily: 'Inter, system-ui, sans-serif',
-          marginBottom: 16,
-        }}
-      >
-        Infant Growth chart
-      </div>
-
-      {/* Top Header Row: Tabs on Left + Percentile & Z-score on Right */}
+      {/* Chart Header: Title on Left + Vitals Stat Cards on Right */}
       <div
         style={{
           display: 'flex',
@@ -336,58 +427,109 @@ const GrowthChartCurves = ({
           justifyContent: 'space-between',
           flexWrap: 'wrap',
           gap: 16,
-          marginBottom: 12,
+          marginBottom: 16,
+          paddingBottom: 16,
+          borderBottom: '1px solid #F1F5F9',
         }}
       >
-        {/* Metric Selector Pill Tabs (Matching Image) */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          {GROWTH_METRICS.map((metric) => {
-            const isActive = activeMetric === metric.key;
-            return (
-              <button
-                key={metric.key}
-                type="button"
-                onClick={() => setActiveMetric(metric.key)}
-                style={{
-                  height: 38,
-                  padding: '0 20px',
-                  borderRadius: 20,
-                  fontSize: 13,
-                  fontWeight: isActive ? 600 : 500,
-                  cursor: 'pointer',
-                  border: isActive ? 'none' : '1px solid #E2E8F0',
-                  backgroundColor: isActive ? '#0A4D92' : '#FFFFFF',
-                  color: isActive ? '#FFFFFF' : '#475569',
-                  transition: 'all 0.15s ease',
-                  outline: 'none',
-                }}
-              >
-                {metric.tabLabel}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* 2 Stat Display Boxes (Matching Image) */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-          {/* Percentile Box */}
-          <div
+        {/* Left: Metric Title with Status Color Indicator Dot */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span
             style={{
-              backgroundColor: '#F8FAFC',
-              borderRadius: 8,
-              padding: '8px 24px',
-              textAlign: 'center',
-              minWidth: 100,
+              width: 10,
+              height: 10,
+              borderRadius: '50%',
+              backgroundColor: styles.textColor,
+              display: 'inline-block',
+              flexShrink: 0,
+            }}
+          />
+          <h3
+            style={{
+              margin: 0,
+              fontSize: 17,
+              fontWeight: 700,
+              color: '#0F172A',
+              fontFamily: 'Inter, system-ui, sans-serif',
             }}
           >
-            <div style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>
+            {metricConfig.label}
+          </h3>
+        </div>
+
+        {/* Right: Dynamic Colored Stat Cards */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            flexWrap: 'wrap',
+          }}
+        >
+          {/* 1. Current Value Card */}
+          <div
+            style={{
+              backgroundColor: styles.bg,
+              border: `1px solid ${styles.border}`,
+              borderRadius: 8,
+              padding: '8px 18px',
+              textAlign: 'center',
+              minWidth: 95,
+              transition: 'all 0.2s ease',
+            }}
+          >
+            <div
+              style={{
+                fontSize: 11,
+                color: '#64748B',
+                fontWeight: 600,
+                textTransform: 'uppercase',
+                letterSpacing: '0.02em',
+              }}
+            >
+              Current Value
+            </div>
+            <div
+              style={{
+                fontSize: 17,
+                fontWeight: 700,
+                color: styles.textColor,
+                marginTop: 2,
+                fontFamily: 'Inter, system-ui, sans-serif',
+              }}
+            >
+              {stats.value}
+            </div>
+          </div>
+
+          {/* 2. Percentile Card */}
+          <div
+            style={{
+              backgroundColor: styles.bg,
+              border: `1px solid ${styles.border}`,
+              borderRadius: 8,
+              padding: '8px 18px',
+              textAlign: 'center',
+              minWidth: 85,
+              transition: 'all 0.2s ease',
+            }}
+          >
+            <div
+              style={{
+                fontSize: 11,
+                color: '#64748B',
+                fontWeight: 600,
+                textTransform: 'uppercase',
+                letterSpacing: '0.02em',
+              }}
+            >
               Percentile
             </div>
             <div
               style={{
-                fontSize: 22,
+                fontSize: 17,
                 fontWeight: 700,
-                color: '#059669',
+                color: styles.textColor,
                 marginTop: 2,
                 fontFamily: 'Inter, system-ui, sans-serif',
               }}
@@ -396,24 +538,34 @@ const GrowthChartCurves = ({
             </div>
           </div>
 
-          {/* Z score Box */}
+          {/* 3. Z-Score Card */}
           <div
             style={{
-              backgroundColor: '#F8FAFC',
+              backgroundColor: styles.bg,
+              border: `1px solid ${styles.border}`,
               borderRadius: 8,
-              padding: '8px 24px',
+              padding: '8px 18px',
               textAlign: 'center',
-              minWidth: 100,
+              minWidth: 85,
+              transition: 'all 0.2s ease',
             }}
           >
-            <div style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>
-              Z score
+            <div
+              style={{
+                fontSize: 11,
+                color: '#64748B',
+                fontWeight: 600,
+                textTransform: 'uppercase',
+                letterSpacing: '0.02em',
+              }}
+            >
+              Z-Score
             </div>
             <div
               style={{
-                fontSize: 22,
+                fontSize: 17,
                 fontWeight: 700,
-                color: '#059669',
+                color: styles.textColor,
                 marginTop: 2,
                 fontFamily: 'Inter, system-ui, sans-serif',
               }}
@@ -421,14 +573,121 @@ const GrowthChartCurves = ({
               {stats.zScore}
             </div>
           </div>
+
+          {/* 4. Status Badge Card */}
+          <div
+            style={{
+              backgroundColor: styles.bg,
+              border: `1px solid ${styles.border}`,
+              borderRadius: 8,
+              padding: '8px 18px',
+              textAlign: 'center',
+              minWidth: 95,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              transition: 'all 0.2s ease',
+            }}
+          >
+            <div
+              style={{
+                fontSize: 11,
+                color: '#64748B',
+                fontWeight: 600,
+                textTransform: 'uppercase',
+                letterSpacing: '0.02em',
+                marginBottom: 2,
+              }}
+            >
+              Status
+            </div>
+            <div>
+              <span
+                style={{
+                  display: 'inline-block',
+                  padding: '2px 10px',
+                  borderRadius: 12,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: styles.pillText,
+                  backgroundColor: styles.pillBg,
+                  border: `1px solid ${styles.pillBorder}`,
+                  fontFamily: 'Inter, system-ui, sans-serif',
+                }}
+              >
+                {stats.status}
+              </span>
+            </div>
+          </div>
         </div>
       </div>
 
-
       {/* Highcharts Graph */}
-      <div style={{ width: '100%', minHeight: 360 }}>
+      <div style={{ width: '100%', minHeight: 350 }}>
         <HighchartsReact highcharts={Highcharts} options={chartOptions} />
       </div>
+    </div>
+  );
+};
+
+/**
+ * Main GrowthChartCurves: Renders all 3 WHO standard curves vertically
+ */
+const GrowthChartCurves = ({
+  records = [],
+  patientGender = 'male',
+  resolvedAgeMonths = 12,
+  weight = '',
+  weightUnit = 'Kg',
+  height = '',
+  heightUnit = 'cm',
+  liveMappedPoint = null,
+  savedVitalPoint = null,
+  indicators = [],
+}) => {
+  const genderKey = String(patientGender).toLowerCase().startsWith('f') ? 'girls' : 'boys';
+
+  const currentWeight = parseFloat(weight);
+  const currentHeight = parseFloat(height);
+  const weightKg = currentWeight > 0 ? (weightUnit === 'lbs' ? currentWeight * 0.453592 : currentWeight) : null;
+  const heightCm = currentHeight > 0 ? (heightUnit === 'Feet' ? currentHeight * 30.48 : heightUnit === 'inch' ? currentHeight * 2.54 : currentHeight) : null;
+
+  // Map indicators by key
+  const indicatorMap = useMemo(() => {
+    const map = {};
+    if (indicators && Array.isArray(indicators)) {
+      indicators.forEach((ind) => {
+        const nameLower = String(ind.name || '').toLowerCase();
+        if (nameLower.includes('weight for age')) {
+          map.weight_for_age = ind;
+        } else if (nameLower.includes('height for age')) {
+          map.height_for_age = ind;
+        } else if (nameLower.includes('weight for height')) {
+          map.weight_for_height = ind;
+        }
+      });
+    }
+    return map;
+  }, [indicators]);
+
+  return (
+    <div style={{ width: '100%' }}>
+      {GROWTH_METRICS.map((metricConfig) => (
+        <SingleGrowthChartCard
+          key={metricConfig.key}
+          metricConfig={metricConfig}
+          genderKey={genderKey}
+          patientGender={patientGender}
+          records={records}
+          resolvedAgeMonths={resolvedAgeMonths}
+          weightKg={weightKg}
+          heightCm={heightCm}
+          liveMappedPoint={liveMappedPoint}
+          savedVitalPoint={savedVitalPoint}
+          indicator={indicatorMap[metricConfig.key]}
+        />
+      ))}
     </div>
   );
 };

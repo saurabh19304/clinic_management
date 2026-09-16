@@ -179,9 +179,9 @@ export const GROWTH_METRICS = [
     xTitle: "Age (in months)",
     maxAge: 30,
     yMax: 110,
-    yMin: 0,
+    yMin: 40,
     tickInterval: 10,
-    tickPositions: [0, 2, 4, 6, 8, 10, 12, 14, 16],
+    tickPositions: [40, 50, 60, 70, 80, 90, 100, 110],
   },
   {
     key: "weight_for_height",
