@@ -1,6 +1,5 @@
 import {
   PhoneOutlined,
-  RightCircleFilled,
   RightOutlined,
   LeftOutlined,
   SearchOutlined,
@@ -9,6 +8,9 @@ import {
   CalendarOutlined,
   CalculatorOutlined,
   IdcardOutlined,
+  WarningFilled,
+  CheckCircleFilled,
+  MoreOutlined,
 } from '@ant-design/icons';
 import {
   Avatar,
@@ -16,6 +18,7 @@ import {
   Button,
   Col,
   DatePicker,
+  Dropdown,
   Empty,
   Form,
   Input,
@@ -32,7 +35,8 @@ import {
   Divider,
 } from 'antd';
 import TextArea from 'antd/es/input/TextArea';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
+import PatientMergePanel from '../PatientMergePanel';
 import { useData } from '../../../../context/data-context';
 import { useAuth } from '../../../../context/auth-context';
 import axios from 'axios';
@@ -52,6 +56,8 @@ export default function PatientForm({
   setPatientList = () => { },
   patientLoading = false,
   setPatientLoading = () => { },
+  patientFormMode = 'search',
+  setPatientFormMode = () => { },
 }) {
   const [formRef] = Form.useForm();
   const [avatar, setAvatar] = useState();
@@ -88,6 +94,90 @@ export default function PatientForm({
       setUnifiedSearch('');
     }
   }, [searchContact, searchName, searchUhid]);
+
+  // Duplicate Merge Modal State
+  const [duplicatePair, setDuplicatePair] = useState([]);
+  const [justMergedName, setJustMergedName] = useState(null);
+  const [selectedIds, setSelectedIds] = useState(new Set());
+
+  const toggleSelectId = (id) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  // Detect duplicates from the current patient search list
+  const duplicateDetected = useMemo(() => {
+    if (!patientList || patientList.length === 0) return null;
+    const dupItem = patientList.find(
+      (p) => p.duplicate_status === 'possible_duplicate' && p.duplicate_match_ids?.length > 0
+    );
+    if (dupItem) {
+      const matchId = dupItem.duplicate_match_ids[0];
+      return {
+        primaryCandidate: dupItem,
+        pair: [dupItem.id, matchId],
+        count: patientList.filter((p) => p.duplicate_status === 'possible_duplicate').length,
+      };
+    }
+    return null;
+  }, [patientList]);
+
+  const handleMergeSuccess = (survivingPatient, secondaryPatient) => {
+    const survivingId = survivingPatient?.id;
+    const retiredId = secondaryPatient?.id || (duplicatePair ? duplicatePair.find((id) => id !== survivingId) : null);
+
+    // Optimistically update patientList client-side to remove retired patient and update surviving patient
+    if (survivingId) {
+      setPatientList((prevList) => {
+        if (!Array.isArray(prevList)) return prevList;
+        return prevList
+          .filter((p) => p?.id !== retiredId)
+          .map((p) => {
+            if (p?.id === survivingId) {
+              return {
+                ...p,
+                ...survivingPatient,
+                duplicate_status: null,
+                duplicate_match_ids: [],
+              };
+            }
+            return p;
+          });
+      });
+    }
+
+    // Re-fetch search list to get accurate data from server without auto-advancing
+    if (searchContact?.length > 0 || searchName?.length > 0 || searchUhid?.length > 0) {
+      handleSearchPatient({ skipAutoSelect: true });
+    } else if (survivingPatient?.contact) {
+      handleSearchPatient({ contact: survivingPatient.contact, skipAutoSelect: true });
+    } else if (survivingPatient?.first_name) {
+      handleSearchPatient({ search: survivingPatient.first_name, skipAutoSelect: true });
+    }
+
+    const mergedName = [survivingPatient?.first_name, survivingPatient?.middle_name, survivingPatient?.last_name]
+      .filter(Boolean)
+      .join(' ')
+      .toUpperCase();
+    setJustMergedName(mergedName);
+    if (survivingId) {
+      setSelectedIds(new Set([survivingId]));
+    } else {
+      setSelectedIds(new Set());
+    }
+    setPatientFormMode('search');
+  };
+
+  const handleDismissSuccess = () => {
+    // Re-fetch search list to clear duplicate signals
+    handleSearchPatient();
+    setSelectedIds(new Set());
+    setPatientFormMode('search');
+  };
 
   const isABHAVerified = (patient) => {
     const flagCandidates = [
@@ -292,6 +382,7 @@ export default function PatientForm({
   };
 
   const handleUnifiedSearchChange = (value) => {
+    setJustMergedName(null);
     let cleaned = value;
 
     // 1. If it contains letters (i.e. name search): numbers are invalid (strip them)
@@ -351,11 +442,15 @@ export default function PatientForm({
   };
 
   const handleSearchPatient = (params = {}) => {
+    const { skipAutoSelect, ...queryParams } = params;
     // Check if we have at least one search parameter
     if (
       searchContact?.length > 0 ||
       searchName?.length > 0 ||
-      searchUhid?.length > 0
+      searchUhid?.length > 0 ||
+      queryParams.contact ||
+      queryParams.search ||
+      queryParams.uhid
     ) {
       setPatientLoading(true);
 
@@ -375,7 +470,7 @@ export default function PatientForm({
       }
 
       // Include any additional params passed to the function
-      Object.assign(searchParams, params);
+      Object.assign(searchParams, queryParams);
 
       axios
         .get(`/apiV1/patient-basic-info/`, { params: searchParams })
@@ -390,7 +485,7 @@ export default function PatientForm({
                 const resultsUhid = resUhid?.data?.result || [];
                 setPatientList(resultsUhid);
 
-                if (resultsUhid.length === 1) {
+                if (!skipAutoSelect && resultsUhid.length === 1) {
                   const singlePatient = resultsUhid[0];
                   setPatientDetails({
                     id: singlePatient.id,
@@ -408,7 +503,7 @@ export default function PatientForm({
             setPatientList(results);
 
             // Auto-select patient if we queried by UHID (from a barcode scan) and got exactly one match!
-            if (searchParams.uhid && results.length === 1) {
+            if (!skipAutoSelect && searchParams.uhid && results.length === 1) {
               const singlePatient = results[0];
               setPatientDetails({
                 id: singlePatient.id,
@@ -517,7 +612,51 @@ export default function PatientForm({
 
   return (
     <React.Fragment>
-      {newPatientForm ? (
+      {patientFormMode === 'merge' ? (
+        <Card
+          title={
+            <div className='find-patient-title' style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <Button
+                type='text'
+                icon={<LeftOutlined style={{ fontSize: 16, color: '#4B5563' }} />}
+                onClick={() => setPatientFormMode('search')}
+                style={{
+                  width: 32,
+                  height: 32,
+                  padding: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderRadius: '50%',
+                  background: '#F3F4F6',
+                  cursor: 'pointer',
+                  border: 'none',
+                }}
+                title='Exit'
+              />
+              <UserOutlined />
+              <span className='mobile-card-title'>Merge Duplicate Patients</span>
+            </div>
+          }
+          className='patient-search-card'
+        >
+          <div
+            className='th-hidden-scrollbar'
+            style={{
+              maxHeight: '480px',
+              overflowY: 'auto',
+              padding: '0 2px',
+            }}
+          >
+            <PatientMergePanel
+              duplicatePair={duplicatePair}
+              onBack={() => setPatientFormMode('search')}
+              onMergeSuccess={handleMergeSuccess}
+              onDismissSuccess={handleDismissSuccess}
+            />
+          </div>
+        </Card>
+      ) : newPatientForm ? (
         <Card
           title={
             <div className='d-flex align-items-center'>
@@ -1144,6 +1283,29 @@ export default function PatientForm({
           </Row>
 
           <div className='patient-list-container mt-2'>
+            {/* Green Merge Success Banner */}
+            {justMergedName && (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  background: '#E7F7EE',
+                  border: '1px solid #B9E6CB',
+                  borderRadius: 10,
+                  padding: '11px 16px',
+                  marginBottom: 14,
+                  fontSize: 13,
+                  color: '#155C36',
+                }}
+              >
+                <CheckCircleFilled style={{ color: '#1E8E52', fontSize: 16, flexShrink: 0 }} />
+                <span>
+                  <b>{justMergedName}</b> was merged successfully. Appointment history from both records is now combined.
+                </span>
+              </div>
+            )}
+
             {patientLoading ? (
               <div className='text-center my-3'>
                 <Spin size='default' />
@@ -1151,11 +1313,85 @@ export default function PatientForm({
               </div>
             ) : patientList?.length > 0 ? (
               <>
+
+                {/* Amber Duplicate Detection Banner (Matching Demo HTML) */}
+                {duplicateDetected && (
+                  <div
+                    style={{
+                      marginBottom: 14,
+                      background: '#FFF4E1',
+                      border: '1px solid #F3DBA6',
+                      borderRadius: 8,
+                      padding: '12px 14px',
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      justifyContent: 'space-between',
+                      gap: 11,
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 11, flex: 1 }}>
+                      <WarningFilled
+                        style={{
+                          color: '#B5730B',
+                          fontSize: 18,
+                          marginTop: 2,
+                          flexShrink: 0,
+                        }}
+                      />
+                      <div>
+                        <div
+                          style={{
+                            fontWeight: 700,
+                            fontSize: 13.5,
+                            color: '#7A5209',
+                            lineHeight: 1.3,
+                            marginBottom: 2,
+                          }}
+                        >
+                          We found {duplicateDetected.count >= 2 ? `${duplicateDetected.count} records` : '2 records'} that appear to be the same patient
+                        </div>
+                        <div style={{ fontSize: 12.5, color: '#7A5209' }}>
+                          Same mobile number and date of birth, listed under different UHIDs.
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDuplicatePair(duplicateDetected.pair);
+                        setPatientFormMode('merge');
+                      }}
+                      style={{
+                        background: '#B5730B',
+                        border: 'none',
+                        color: '#FFFFFF',
+                        fontWeight: 700,
+                        borderRadius: 7,
+                        padding: '7px 13px',
+                        flexShrink: 0,
+                        fontSize: 12.5,
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      Review &amp; Merge
+                    </button>
+                  </div>
+                )}
+
                 <div className='patient-list'>
                   {patientList?.map((each) => (
                     <div
                       key={each?.id}
                       className='patient-item'
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        padding: '12px 14px',
+                        borderBottom: '1px solid #EEF1F4',
+                      }}
                       onClick={() => {
                         setPatientDetails({
                           id: each?.id,
@@ -1163,58 +1399,272 @@ export default function PatientForm({
                         });
                       }}
                     >
-                      <div className='patient-info'>
-                        <Avatar src={each?.avatar} size={40} />
-                        <div className='patient-details'>
-                          <div className='patient-name'>
-                            {each?.first_name ?? ''} {each?.middle_name ?? ''}{' '}
-                            {each?.last_name ?? ''}
-                            <span className='patient-gender'>
-                              ({each?.gender?.substring(0, 1)?.toUpperCase()})
-                            </span>
-                            {isABHAVerified(each) && (
-                              <Tag color='blue' className='ms-2'>
-                                ABHA
-                              </Tag>
-                            )}
-                          </div>
+                      <div style={{ display: 'flex', alignItems: 'center', flex: 1, minWidth: 0 }}>
+                        {/* Checkbox for manual comparison matching demo */}
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.has(each?.id)}
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={() => toggleSelectId(each?.id)}
+                          style={{
+                            width: 18,
+                            height: 18,
+                            borderRadius: 5,
+                            accentColor: '#1E7FE0',
+                            cursor: 'pointer',
+                            marginRight: 12,
+                            flexShrink: 0,
+                          }}
+                        />
 
-                          {/* Display UHID if available */}
-                          {each?.uhid && (
-                            <div className='patient-uhid'>
-                              <IdcardOutlined className='me-1' />
-                              UHID: {formatUhidForDisplay(each?.uhid)}
-                            </div>
-                          )}
-
-                          {/* ALWAYS DISPLAY MAIN CONTACT */}
-                          <div className='patient-contact'>
-                            <PhoneOutlined className='me-1' />
-                            Mobile: {each?.contact}
-                          </div>
-
-                          {/* ALWAYS DISPLAY ADDITIONAL CONTACT IF IT EXISTS */}
-                          {each?.additional_contact && (
-                            <div className='patient-additional-contact'>
-                              <PhoneOutlined className='me-1' />
-                              Additional: {each?.additional_contact}
-                            </div>
-                          )}
-
-                          {each?.last_appointment && (
-                            <div className='patient-last-visit'>
-                              Last visit:{' '}
-                              {dayjs(each.last_appointment).format(
-                                'DD MMM YYYY',
+                        <div className='patient-info' style={{ flex: 1, minWidth: 0 }}>
+                          <Avatar src={each?.avatar} size={42} style={{ flexShrink: 0 }} />
+                          <div className='patient-details' style={{ marginLeft: 12 }}>
+                            <div className='patient-name' style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                              <span style={{ fontWeight: 700, fontSize: 14.5 }}>
+                                {each?.first_name ?? ''} {each?.middle_name ?? ''} {each?.last_name ?? ''}
+                              </span>
+                              <span className='patient-gender' style={{ fontWeight: 600, color: '#1F2328' }}>
+                                ({each?.gender?.substring(0, 1)?.toUpperCase()})
+                              </span>
+                              {isABHAVerified(each) && (
+                                <Tag color='blue' className='ms-1'>
+                                  ABHA
+                                </Tag>
+                              )}
+                              {each?.duplicate_status === 'possible_duplicate' && (
+                                <span
+                                  onClick={(e) => {
+                                    if (each?.duplicate_match_ids?.[0]) {
+                                      e.stopPropagation();
+                                      setDuplicatePair([each.id, each.duplicate_match_ids[0]]);
+                                      setPatientFormMode('merge');
+                                    }
+                                  }}
+                                  style={{
+                                    background: '#FFF4E1',
+                                    color: '#B5730B',
+                                    border: '1px solid #F3DBA6',
+                                    borderRadius: 99,
+                                    padding: '2px 8px',
+                                    fontSize: 11,
+                                    fontWeight: 700,
+                                    cursor: 'pointer',
+                                    whiteSpace: 'nowrap',
+                                  }}
+                                  title="Click to review & merge duplicate"
+                                >
+                                  ⚠ Likely duplicate
+                                </span>
+                              )}
+                              {each?.duplicate_status === 'needs_review' && (
+                                <span
+                                  onClick={(e) => {
+                                    if (each?.duplicate_match_ids?.[0]) {
+                                      e.stopPropagation();
+                                      setDuplicatePair([each.id, each.duplicate_match_ids[0]]);
+                                      setPatientFormMode('merge');
+                                    }
+                                  }}
+                                  style={{
+                                    background: '#EEF1F4',
+                                    color: '#5A6572',
+                                    border: '1px solid #E3E7EB',
+                                    borderRadius: 99,
+                                    padding: '2px 8px',
+                                    fontSize: 11,
+                                    fontWeight: 700,
+                                    cursor: 'pointer',
+                                    whiteSpace: 'nowrap',
+                                  }}
+                                  title="Click to review"
+                                >
+                                  Needs review
+                                </span>
                               )}
                             </div>
-                          )}
+
+                            {/* Display UHID & Contact meta matching demo */}
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontSize: 12.5, color: '#5A6572', marginTop: 3, flexWrap: 'wrap' }}>
+                              {each?.uhid && (
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                                  <IdcardOutlined style={{ color: '#8D97A1' }} />
+                                  <span>UHID: {formatUhidForDisplay(each?.uhid)}</span>
+                                </span>
+                              )}
+                              {each?.contact && (
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                                  <PhoneOutlined style={{ color: '#8D97A1' }} />
+                                  <span>Mobile: {each?.contact}</span>
+                                </span>
+                              )}
+                            </div>
+
+                            {each?.last_appointment && (
+                              <div style={{ fontSize: 11.5, color: '#8D97A1', marginTop: 2 }}>
+                                Last visit: {dayjs(each.last_appointment).format('DD MMM YYYY')}
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
-                      <RightCircleFilled className='patient-arrow' />
+
+                      {/* Right Action Area: 3-dots Menu & Chevron Button matching demo */}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                        <Dropdown
+                          trigger={['click']}
+                          placement="bottomRight"
+                          menu={{
+                            items: [
+                              {
+                                key: 'compare',
+                                label: 'Compare with selected',
+                                onClick: ({ domEvent }) => {
+                                  domEvent.stopPropagation();
+                                  toggleSelectId(each?.id);
+                                  if (selectedIds.size >= 1) {
+                                    message.info('Selected — pick one more, or hit Compare & Merge below.');
+                                  }
+                                },
+                              },
+                              {
+                                key: 'dismiss',
+                                label: 'Not a duplicate — dismiss',
+                                onClick: async ({ domEvent }) => {
+                                  domEvent.stopPropagation();
+                                  if (each?.duplicate_match_ids?.[0]) {
+                                    try {
+                                      await axios.post('/apiV1/patient-duplicate-dismiss/', {
+                                        patient_ids: [each.id, each.duplicate_match_ids[0]],
+                                      });
+                                      message.success('Marked as not a duplicate.');
+                                      handleSearchPatient();
+                                    } catch {
+                                      message.error('Failed to dismiss duplicate.');
+                                    }
+                                  } else {
+                                    message.info('This record will no longer be suggested as duplicate.');
+                                  }
+                                },
+                              },
+                            ],
+                          }}
+                        >
+                          <button
+                            type="button"
+                            onClick={(e) => e.stopPropagation()}
+                            style={{
+                              width: 28,
+                              height: 28,
+                              borderRadius: '50%',
+                              border: 'none',
+                              background: 'transparent',
+                              color: '#8D97A1',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              cursor: 'pointer',
+                            }}
+                            title="More options"
+                          >
+                            <MoreOutlined style={{ fontSize: 18 }} />
+                          </button>
+                        </Dropdown>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPatientDetails({
+                              id: each?.id,
+                              last_appointment: each?.last_appointment,
+                            });
+                          }}
+                          style={{
+                            width: 34,
+                            height: 34,
+                            borderRadius: '50%',
+                            background: '#1E7FE0',
+                            border: 'none',
+                            color: '#FFFFFF',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            cursor: 'pointer',
+                            flexShrink: 0,
+                          }}
+                          title="Select patient"
+                        >
+                          <RightOutlined style={{ fontSize: 13 }} />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
+
+                {/* Sticky Compare Bar when 2 or more patients selected */}
+                {selectedIds.size >= 2 && (
+                  <div
+                    style={{
+                      position: 'sticky',
+                      bottom: 0,
+                      left: 0,
+                      right: 0,
+                      background: '#1F2328',
+                      color: '#FFFFFF',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '12px 16px',
+                      borderRadius: 8,
+                      marginTop: 10,
+                      boxShadow: '0 -6px 18px rgba(0,0,0,.12)',
+                      zIndex: 20,
+                    }}
+                  >
+                    <div style={{ fontSize: 13, fontWeight: 600 }}>{selectedIds.size} patients selected</div>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedIds(new Set())}
+                        style={{
+                          background: 'transparent',
+                          border: 'none',
+                          color: '#C7CDD3',
+                          cursor: 'pointer',
+                          padding: '8px 12px',
+                          fontSize: 12.5,
+                          fontWeight: 700,
+                        }}
+                      >
+                        Clear
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (selectedIds.size > 2) {
+                            message.info('You can merge two records at a time. Merge these first, then merge the result with the next duplicate.');
+                            return;
+                          }
+                          const ids = Array.from(selectedIds).slice(0, 2);
+                          setDuplicatePair(ids);
+                          setPatientFormMode('merge');
+                        }}
+                        style={{
+                          background: '#1E7FE0',
+                          border: 'none',
+                          color: '#FFFFFF',
+                          cursor: 'pointer',
+                          padding: '8px 14px',
+                          borderRadius: 7,
+                          fontSize: 12.5,
+                          fontWeight: 700,
+                        }}
+                      >
+                        Compare &amp; Merge →
+                      </button>
+                    </div>
+                  </div>
+                )}
               </>
             ) : (
               <div className='text-center mt-3'>
