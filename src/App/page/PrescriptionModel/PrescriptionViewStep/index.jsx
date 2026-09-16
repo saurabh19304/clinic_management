@@ -166,12 +166,19 @@ function PrescriptionViewStep({
         .catch((err) => console.log(err, "err of master setting"));
     }
   }, [config?.id, effectiveDoctorId, dataValue]);
-  const [previewLanguage, setPreviewLanguage] = useState(effectiveSettings?.language ?? 'en');
+
+  // Always default preview language to English ('en') on open
+  const [previewLanguage, setPreviewLanguage] = useState('en');
   const [isTranslating, setIsTranslating] = useState(false);
   const [rateLimitError, setRateLimitError] = useState(false);
 
-  const currentLanguage = effectiveSettings?.language ?? 'en';
   const isEn = !previewLanguage || previewLanguage === 'en';
+
+  // Ensure preview resets to English every time
+  useEffect(() => {
+    setPreviewLanguage('en');
+    setRateLimitError(false);
+  }, [patient?.id, appointment_number]);
 
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' && window.innerWidth < 768
@@ -410,64 +417,7 @@ function PrescriptionViewStep({
   const handleLanguageChange = useCallback((lang) => {
     setPreviewLanguage(lang);
     if (lang === 'en') setRateLimitError(false);
-    const updatedSettings = { ...(config ?? {}), language: lang };
-    dataValue?.dispatch({
-      type: 'SET_STATE',
-      payload: { key: 'settings', value: updatedSettings },
-    });
-
-    // Persist preferred language preference
-    const patientId = patient?.id;
-    const docId = doctorId || doctor?.id;
-    if (patientId) {
-      axios.put(`/apiV1/patient/${patientId}/preferred-language/`, {
-        language: lang,
-        preferred_language: lang,
-      }).catch(() => {});
-    }
-    if (docId) {
-      axios.put(`/apiV1/doctor/${docId}/preferred-language/`, {
-        language: lang,
-        preferred_language: lang,
-      }).catch(() => {});
-    }
-  }, [config, dataValue, patient?.id, doctorId, doctor?.id]);
-
-  // Pre-select preferred language for patient or doctor on mount (ONCE only)
-  useEffect(() => {
-    let isMounted = true;
-    const patientId = patient?.id;
-    const docId = doctorId || doctor?.id;
-    if (!patientId && !docId) return;
-
-    const loadPreferredLanguage = async () => {
-      try {
-        if (patientId) {
-          const patRes = await axios.get(`/apiV1/patient/${patientId}/preferred-language/`);
-          const lang = patRes.data?.preferred_language || patRes.data?.language;
-          if (isMounted && lang && lang !== 'en') {
-            setPreviewLanguage(lang);
-            return;
-          }
-        }
-        if (docId) {
-          const docRes = await axios.get(`/apiV1/doctor/${docId}/preferred-language/`);
-          const lang = docRes.data?.preferred_language || docRes.data?.language;
-          if (isMounted && lang && lang !== 'en') {
-            setPreviewLanguage(lang);
-            return;
-          }
-        }
-      } catch (err) {
-        // Silently ignore if preference endpoint is unavailable
-      }
-    };
-
-    loadPreferredLanguage();
-    return () => {
-      isMounted = false;
-    };
-  }, [patient?.id, doctorId, doctor?.id]);
+  }, []);
 
 
   const memoizedAdvice = React.useMemo(() => translatedData.advice?.filter((each) => each?.length > 0), [translatedData.advice]);
