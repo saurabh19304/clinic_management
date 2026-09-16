@@ -46,12 +46,12 @@ const GrowthChartCard = ({ patientId, patientDetails }) => {
     };
   }, [targetPatientId, patientDob, patientGender, patientAge]);
 
+  // 1. Extract valid patient measurement records
+  const validRecords = useMemo(() => records.filter((r) => r.height || r.weight), [records]);
+  const hasPatientData = validRecords.length > 0;
+
   // Build dynamic mini-chart options matching Figma Image 4
   const chartOptions = useMemo(() => {
-    // 1. Extract valid patient measurement points
-    const validRecords = records.filter((r) => r.height || r.weight);
-    const hasPatientData = validRecords.length > 0;
-
     let points = [];
     let yTicks = [160, 166, 170, 175, 180, 185];
     let shadedArea = [
@@ -91,33 +91,11 @@ const GrowthChartCard = ({ patientId, patientDetails }) => {
           ];
         }
 
-        // If only 1 record exists, create a continuous growth progression through that point
-        if (validRecords.length === 1) {
-          const singleVal = values[0];
-          const baseOffset = singleVal * 0.04;
-          points = [
-            { x: 0, y: parseFloat((singleVal - baseOffset * 2.5).toFixed(1)) },
-            { x: 1, y: parseFloat((singleVal - baseOffset).toFixed(1)) },
-            { x: 2, y: parseFloat(singleVal.toFixed(1)) },
-            { x: 3, y: parseFloat((singleVal + baseOffset * 0.8).toFixed(1)) },
-          ];
-        } else {
-          points = validRecords.slice(0, 4).map((r, i) => ({
-            x: i,
-            y: parseFloat((hasHeight ? r.height : r.weight).toFixed(1)),
-          }));
-        }
+        points = validRecords.slice(0, 6).map((r, i) => ({
+          x: i,
+          y: parseFloat((hasHeight ? r.height : r.weight).toFixed(1)),
+        }));
       }
-    }
-
-    // Default generalized curve matching Figma Image 4 if no measurements yet
-    if (points.length === 0) {
-      points = [
-        { x: 0, y: 160 },
-        { x: 1, y: 166 },
-        { x: 2, y: 172 },
-        { x: 3, y: 178 },
-      ];
     }
 
     return {
@@ -208,7 +186,7 @@ const GrowthChartCard = ({ patientId, patientDetails }) => {
         },
       ],
     };
-  }, [records]);
+  }, [validRecords, hasPatientData]);
 
   return (
     <div
@@ -284,9 +262,24 @@ const GrowthChartCard = ({ patientId, patientDetails }) => {
         </div>
       </div>
 
-      {/* Mini Highcharts Preview (Matching Image 1) */}
-      <div style={{ flex: 1, minHeight: 185, marginTop: 4, marginBottom: 8 }}>
-        <HighchartsReact highcharts={Highcharts} options={chartOptions} />
+      {/* Mini Highcharts Preview or Blank State */}
+      <div style={{ flex: 1, minHeight: 185, marginTop: 4, marginBottom: 8, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        {loading ? (
+          <div style={{ textAlign: 'center', padding: '28px 16px', color: '#94A3B8', fontSize: 13 }}>
+            Loading growth chart...
+          </div>
+        ) : hasPatientData ? (
+          <HighchartsReact highcharts={Highcharts} options={chartOptions} />
+        ) : (
+          <div style={{ textAlign: 'center', padding: '28px 16px', color: '#94A3B8' }}>
+            <div style={{ fontSize: 14, fontWeight: 600, color: '#64748B', marginBottom: 4 }}>
+              No growth measurements recorded
+            </div>
+            <div style={{ fontSize: 12, color: '#94A3B8' }}>
+              Measurements added during visits will appear here
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Full-Width Action Button (Matching Image 1) */}

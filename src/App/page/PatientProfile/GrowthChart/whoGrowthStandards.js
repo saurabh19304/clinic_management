@@ -199,6 +199,125 @@ export const GROWTH_METRICS = [
 ];
 
 /**
+ * Clinical Anthropometric Reference Standards for Adults (18+ Years)
+ * Based on WHO / CDC adult weight, stature, and body composition percentiles
+ */
+export const ADULT_STANDARDS = {
+  boys: {
+    weight_for_age: [
+      { age: 18, p3: 50.0, p15: 56.5, p50: 65.5, p85: 78.0, p97: 92.0 },
+      { age: 19, p3: 51.0, p15: 57.5, p50: 66.8, p85: 79.5, p97: 94.0 },
+      { age: 20, p3: 52.0, p15: 58.5, p50: 68.0, p85: 81.0, p97: 96.0 },
+      { age: 22, p3: 53.5, p15: 60.0, p50: 70.0, p85: 83.5, p97: 99.0 },
+      { age: 24, p3: 54.5, p15: 61.0, p50: 71.5, p85: 85.0, p97: 101.0 },
+      { age: 26, p3: 55.5, p15: 62.0, p50: 73.0, p85: 87.0, p97: 103.0 },
+      { age: 28, p3: 56.0, p15: 62.5, p50: 74.0, p85: 88.0, p97: 104.0 },
+      { age: 30, p3: 56.5, p15: 63.0, p50: 75.0, p85: 89.0, p97: 105.0 },
+      { age: 35, p3: 57.0, p15: 64.0, p50: 76.2, p85: 90.5, p97: 106.8 },
+      { age: 40, p3: 57.5, p15: 64.5, p50: 77.0, p85: 91.5, p97: 108.0 },
+      { age: 50, p3: 57.0, p15: 64.0, p50: 77.5, p85: 92.0, p97: 108.5 },
+      { age: 60, p3: 56.0, p15: 63.0, p50: 76.5, p85: 91.0, p97: 107.0 },
+      { age: 70, p3: 54.0, p15: 61.0, p50: 74.0, p85: 88.5, p97: 104.0 },
+      { age: 80, p3: 51.0, p15: 58.0, p50: 71.0, p85: 85.0, p97: 100.0 },
+    ],
+    height_for_age: [
+      { age: 18, p3: 163.0, p15: 168.5, p50: 175.5, p85: 182.5, p97: 188.0 },
+      { age: 19, p3: 163.2, p15: 168.8, p50: 175.8, p85: 182.8, p97: 188.2 },
+      { age: 20, p3: 163.5, p15: 169.0, p50: 176.0, p85: 183.0, p97: 188.5 },
+      { age: 22, p3: 163.5, p15: 169.0, p50: 176.0, p85: 183.0, p97: 188.5 },
+      { age: 24, p3: 163.5, p15: 169.0, p50: 176.0, p85: 183.0, p97: 188.5 },
+      { age: 26, p3: 163.5, p15: 169.0, p50: 176.0, p85: 183.0, p97: 188.5 },
+      { age: 30, p3: 163.5, p15: 169.0, p50: 176.0, p85: 183.0, p97: 188.5 },
+      { age: 40, p3: 163.0, p15: 168.5, p50: 175.5, p85: 182.5, p97: 188.0 },
+      { age: 50, p3: 162.0, p15: 167.5, p50: 174.5, p85: 181.5, p97: 187.0 },
+      { age: 60, p3: 160.5, p15: 166.0, p50: 173.0, p85: 180.0, p97: 185.5 },
+      { age: 70, p3: 159.0, p15: 164.5, p50: 171.5, p85: 178.5, p97: 184.0 },
+      { age: 80, p3: 157.0, p15: 162.5, p50: 169.5, p85: 176.5, p97: 182.0 },
+    ],
+    weight_for_height: [
+      { age: 50, p3: 4.0, p15: 4.6, p50: 5.5, p85: 6.3, p97: 7.5 },
+      { age: 60, p3: 5.8, p15: 6.7, p50: 7.9, p85: 9.0, p97: 10.8 },
+      { age: 70, p3: 7.8, p15: 9.1, p50: 10.8, p85: 12.3, p97: 14.7 },
+      { age: 80, p3: 10.2, p15: 11.8, p50: 14.1, p85: 16.0, p97: 19.2 },
+      { age: 90, p3: 13.0, p15: 15.0, p50: 17.8, p85: 20.3, p97: 24.3 },
+      { age: 100, p3: 16.0, p15: 18.5, p50: 22.0, p85: 25.0, p97: 30.0 },
+      { age: 110, p3: 19.4, p15: 22.4, p50: 26.6, p85: 30.3, p97: 36.3 },
+      { age: 120, p3: 23.0, p15: 26.6, p50: 31.7, p85: 36.0, p97: 43.2 },
+      { age: 130, p3: 27.0, p15: 31.3, p50: 37.2, p85: 42.3, p97: 50.7 },
+      { age: 140, p3: 36.3, p15: 41.0, p50: 47.0, p85: 55.0, p97: 64.0 },
+      { age: 150, p3: 41.6, p15: 47.0, p50: 54.0, p85: 63.0, p97: 73.0 },
+      { age: 160, p3: 47.4, p15: 53.5, p50: 61.4, p85: 71.7, p97: 83.2 },
+      { age: 170, p3: 53.5, p15: 60.4, p50: 69.4, p85: 80.9, p97: 93.9 },
+      { age: 180, p3: 60.0, p15: 67.7, p50: 77.8, p85: 90.7, p97: 105.3 },
+      { age: 190, p3: 66.8, p15: 75.5, p50: 86.6, p85: 101.1, p97: 117.3 },
+      { age: 200, p3: 74.0, p15: 83.6, p50: 96.0, p85: 112.0, p97: 130.0 },
+      { age: 210, p3: 81.6, p15: 92.2, p50: 105.8, p85: 123.5, p97: 143.3 },
+      { age: 220, p3: 89.5, p15: 101.2, p50: 116.2, p85: 135.5, p97: 157.3 },
+    ],
+  },
+  girls: {
+    weight_for_age: [
+      { age: 18, p3: 42.5, p15: 48.0, p50: 56.5, p85: 68.0, p97: 82.0 },
+      { age: 19, p3: 43.2, p15: 48.8, p50: 57.5, p85: 69.2, p97: 83.5 },
+      { age: 20, p3: 44.0, p15: 49.5, p50: 58.5, p85: 70.5, p97: 85.0 },
+      { age: 22, p3: 45.0, p15: 50.5, p50: 60.0, p85: 72.5, p97: 87.5 },
+      { age: 24, p3: 45.5, p15: 51.2, p50: 61.0, p85: 73.8, p97: 89.0 },
+      { age: 26, p3: 46.2, p15: 52.0, p50: 62.2, p85: 75.2, p97: 90.8 },
+      { age: 28, p3: 46.8, p15: 53.0, p50: 63.5, p85: 77.0, p97: 92.5 },
+      { age: 30, p3: 47.5, p15: 54.0, p50: 64.5, p85: 78.5, p97: 94.0 },
+      { age: 35, p3: 48.2, p15: 55.0, p50: 65.8, p85: 80.0, p97: 96.0 },
+      { age: 40, p3: 49.0, p15: 56.0, p50: 67.0, p85: 81.5, p97: 97.5 },
+      { age: 50, p3: 49.5, p15: 57.0, p50: 68.5, p85: 83.0, p97: 99.0 },
+      { age: 60, p3: 49.0, p15: 56.5, p50: 68.0, p85: 82.5, p97: 98.0 },
+      { age: 70, p3: 47.5, p15: 55.0, p50: 66.0, p85: 80.0, p97: 95.0 },
+      { age: 80, p3: 45.0, p15: 52.0, p50: 63.0, p85: 76.5, p97: 91.0 },
+    ],
+    height_for_age: [
+      { age: 18, p3: 150.0, p15: 155.0, p50: 162.0, p85: 168.5, p97: 174.0 },
+      { age: 19, p3: 150.2, p15: 155.2, p50: 162.2, p85: 168.8, p97: 174.2 },
+      { age: 20, p3: 150.5, p15: 155.5, p50: 162.5, p85: 169.0, p97: 174.5 },
+      { age: 22, p3: 150.5, p15: 155.5, p50: 162.5, p85: 169.0, p97: 174.5 },
+      { age: 24, p3: 150.5, p15: 155.5, p50: 162.5, p85: 169.0, p97: 174.5 },
+      { age: 26, p3: 150.5, p15: 155.5, p50: 162.5, p85: 169.0, p97: 174.5 },
+      { age: 30, p3: 150.5, p15: 155.5, p50: 162.5, p85: 169.0, p97: 174.5 },
+      { age: 40, p3: 150.0, p15: 155.0, p50: 162.0, p85: 168.5, p97: 174.0 },
+      { age: 50, p3: 149.0, p15: 154.0, p50: 161.0, p85: 167.5, p97: 173.0 },
+      { age: 60, p3: 147.5, p15: 152.5, p50: 159.5, p85: 166.0, p97: 171.5 },
+      { age: 70, p3: 146.0, p15: 151.0, p50: 158.0, p85: 164.5, p97: 170.0 },
+      { age: 80, p3: 144.0, p15: 149.0, p50: 156.0, p85: 162.5, p97: 168.0 },
+    ],
+    weight_for_height: [
+      { age: 50, p3: 3.8, p15: 4.4, p50: 5.2, p85: 6.0, p97: 7.2 },
+      { age: 60, p3: 5.5, p15: 6.3, p50: 7.5, p85: 8.6, p97: 10.4 },
+      { age: 70, p3: 7.4, p15: 8.6, p50: 10.2, p85: 11.8, p97: 14.1 },
+      { age: 80, p3: 9.7, p15: 11.2, p50: 13.4, p85: 15.4, p97: 18.4 },
+      { age: 90, p3: 12.3, p15: 14.2, p50: 17.0, p85: 19.5, p97: 23.3 },
+      { age: 100, p3: 15.2, p15: 17.5, p50: 21.0, p85: 24.0, p97: 28.8 },
+      { age: 110, p3: 18.4, p15: 21.2, p50: 25.4, p85: 29.0, p97: 34.8 },
+      { age: 120, p3: 21.9, p15: 25.2, p50: 30.2, p85: 34.6, p97: 41.5 },
+      { age: 130, p3: 25.7, p15: 29.6, p50: 35.5, p85: 40.6, p97: 48.7 },
+      { age: 140, p3: 34.0, p15: 38.5, p50: 44.5, p85: 52.5, p97: 61.0 },
+      { age: 150, p3: 39.0, p15: 44.0, p50: 51.0, p85: 60.0, p97: 70.0 },
+      { age: 160, p3: 44.5, p15: 50.0, p50: 58.0, p85: 68.5, p97: 79.5 },
+      { age: 170, p3: 50.0, p15: 56.5, p50: 65.5, p85: 77.0, p97: 90.0 },
+      { age: 180, p3: 56.0, p15: 63.5, p50: 73.5, p85: 86.5, p97: 101.0 },
+      { age: 190, p3: 62.5, p15: 71.0, p50: 82.0, p85: 96.5, p97: 112.5 },
+      { age: 200, p3: 69.0, p15: 78.5, p50: 91.0, p85: 107.0, p97: 125.0 },
+      { age: 210, p3: 76.1, p15: 86.5, p50: 100.3, p85: 118.0, p97: 137.8 },
+      { age: 220, p3: 83.5, p15: 95.0, p50: 110.1, p85: 129.5, p97: 151.3 },
+    ],
+  },
+};
+
+/**
+ * Checks if a patient is an adult (>= 19 years / 228 months)
+ */
+export const isAdultPatient = (dob, age) => {
+  const m = calculateAgeInMonths(dob, age);
+  return m !== null && m >= 228;
+};
+
+/**
  * Accurately parses birth date or age string into months
  */
 export const calculateAgeInMonths = (dob, age) => {
@@ -221,7 +340,7 @@ export const calculateAgeInMonths = (dob, age) => {
       } else if (ageStr.includes('day')) {
         return parseFloat((num / 30.4375).toFixed(1));
       } else {
-        return Math.min(240, parseFloat((num * 12).toFixed(1)));
+        return parseFloat((num * 12).toFixed(1));
       }
     }
   }
@@ -232,13 +351,13 @@ export const calculateAgeInMonths = (dob, age) => {
  * Mathematically continuous interpolation of WHO reference standards
  * Returns precise dynamic percentile and z-score for each patient measurement
  */
-export const calculateGrowthStats = (gender = "male", metric = "weight_for_age", ageMonths = 12, value = 10, backendOverride = null) => {
+export const calculateGrowthStats = (gender = "male", metric = "weight_for_age", ageMonths = 12, value = 10, backendOverride = null, isAdultParam = null) => {
   // If backend provided pre-computed percentile and z-score / z-index, prioritize them
-  if (backendOverride && (backendOverride.percentile !== undefined || backendOverride.percentiles) && 
-      (backendOverride.z_score !== undefined || backendOverride.zScore !== undefined || backendOverride.z_index !== undefined || backendOverride.z_scores)) {
+  if (backendOverride && (backendOverride.percentile !== undefined || backendOverride.percentiles) &&
+    (backendOverride.z_score !== undefined || backendOverride.zScore !== undefined || backendOverride.z_index !== undefined || backendOverride.z_scores)) {
     const rawP = backendOverride.percentile ?? backendOverride.percentiles?.[metric] ?? backendOverride.percentiles?.weight ?? backendOverride.percentiles?.height;
     const rawZ = backendOverride.z_score ?? backendOverride.zScore ?? backendOverride.z_index ?? backendOverride.z_scores?.[metric] ?? backendOverride.z_scores?.weight ?? backendOverride.z_scores?.height;
-    
+
     if (rawP !== undefined && rawZ !== undefined) {
       const p = Math.round(parseFloat(rawP));
       const z = parseFloat(parseFloat(rawZ).toFixed(2));
@@ -264,8 +383,10 @@ export const calculateGrowthStats = (gender = "male", metric = "weight_for_age",
     }
   }
 
+  const isAdult = isAdultParam !== null ? isAdultParam : (typeof ageMonths === 'number' && (ageMonths >= 228 || (metric === 'weight_for_height' && ageMonths >= 120)));
   const genderKey = String(gender).toLowerCase().startsWith("f") ? "girls" : "boys";
-  const refList = WHO_STANDARDS[genderKey]?.[metric] || WHO_STANDARDS.boys.weight_for_age;
+  const standardsSource = isAdult ? ADULT_STANDARDS : WHO_STANDARDS;
+  const refList = standardsSource[genderKey]?.[metric] || standardsSource.boys[metric] || standardsSource.boys.weight_for_age;
 
   if (value === null || value === undefined || isNaN(value) || value <= 0) {
     return { percentile: null, zScore: null, status: "Pending", badgeColor: "#64748B" };
@@ -274,7 +395,13 @@ export const calculateGrowthStats = (gender = "male", metric = "weight_for_age",
   const numVal = parseFloat(value);
   const minAge = refList[0].age;
   const maxAge = refList[refList.length - 1].age;
-  const targetAge = Math.max(minAge, Math.min(maxAge, parseFloat(ageMonths !== undefined && ageMonths !== null ? ageMonths : 12)));
+
+  let lookupX = parseFloat(ageMonths !== undefined && ageMonths !== null ? ageMonths : 12);
+  if (isAdult && metric !== 'weight_for_height') {
+    lookupX = lookupX > 100 ? lookupX / 12 : lookupX; // convert months to years if > 100
+  }
+
+  const targetAge = Math.max(minAge, Math.min(maxAge, lookupX));
 
   // Find nearest age slice or interpolate between adjacent slices
   let lower = refList[0];

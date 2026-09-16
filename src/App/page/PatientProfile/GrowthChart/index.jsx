@@ -6,7 +6,6 @@ import dayjs from 'dayjs';
 import GrowthChartHeader from './GrowthChartHeader';
 import GrowthVitalsBar from './GrowthVitalsBar';
 import GrowthChartCurves from './GrowthChartCurves';
-import GrowthIndicatorsSection from './GrowthIndicatorsSection';
 import GrowthReportPreview from './GrowthReportPreview';
 import {
   getGrowthChartRecords,
@@ -35,9 +34,8 @@ const GrowthChartModule = () => {
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(false);
   const [savingVitals, setSavingVitals] = useState(false);
-  const [activeMetric, setActiveMetric] = useState('weight_for_age');
+  const [activeMetric] = useState('weight_for_age');
   const [printPreviewOpen, setPrintPreviewOpen] = useState(false);
-  const [savedVitalPoint, setSavedVitalPoint] = useState(null);
 
   // Vitals Bar Inputs (Only Height & Weight are input by user; others calculated/from backend)
   const [height, setHeight] = useState('');
@@ -255,35 +253,19 @@ const GrowthChartModule = () => {
         age_months: resolvedAgeMonths,
         age_label: `${resolvedAgeMonths} Months`,
         percentiles: {
-          weight_for_age: activeMetricLiveStats.percentile,
-          height_for_age: activeMetricLiveStats.percentile,
+          weight_for_age: null,
+          height_for_age: null,
+          weight_for_height: null,
         },
         z_scores: {
-          weight_for_age: activeMetricLiveStats.zScore,
-          height_for_age: activeMetricLiveStats.zScore,
+          weight_for_age: null,
+          height_for_age: null,
+          weight_for_height: null,
         },
         is_newly_mapped: true,
       };
 
       setRecords((prev) => [...prev, newRecord]);
-
-      // Set prominent glowing mapped point callout
-      let savedVal = null;
-      if (activeMetric === 'weight_for_age') savedVal = weightKg;
-      else if (activeMetric === 'height_for_age') savedVal = heightCm;
-      else if (activeMetric === 'weight_for_height') savedVal = weightKg;
-
-      if (savedVal) {
-        setSavedVitalPoint({
-          x: activeMetric === 'weight_for_height' ? (heightCm || resolvedAgeMonths) : resolvedAgeMonths,
-          y: parseFloat(savedVal.toFixed(2)),
-          value: savedVal,
-          percentile: activeMetricLiveStats.percentile,
-          zScore: activeMetricLiveStats.zScore,
-          metric: activeMetric,
-          timestamp: Date.now(),
-        });
-      }
 
       await saveGrowthMeasurement(patientId, {
         height,
@@ -326,58 +308,6 @@ const GrowthChartModule = () => {
     return 12;
   }, [patient?.dob, patient?.age, records]);
 
-  // Current active metric stats from live entered vitals
-  const activeMetricLiveStats = useMemo(() => {
-    const gender = patient?.gender || 'male';
-    const ageMonths = resolvedAgeMonths;
-
-    const currentWeight = parseFloat(weight);
-    const currentHeight = parseFloat(height);
-    const weightKg = currentWeight > 0 ? (weightUnit === 'lbs' ? currentWeight * 0.453592 : currentWeight) : null;
-    const heightCm = currentHeight > 0 ? (heightUnit === 'Feet' ? currentHeight * 30.48 : heightUnit === 'inch' ? currentHeight * 2.54 : currentHeight) : null;
-
-    let val = null;
-    if (activeMetric === 'weight_for_age') val = weightKg;
-    else if (activeMetric === 'height_for_age') val = heightCm;
-    else if (activeMetric === 'weight_for_height') val = weightKg;
-
-    if (val) {
-      const res = calculateGrowthStats(gender, activeMetric, ageMonths, val);
-      return {
-        percentile: res?.percentile !== null && res?.percentile !== undefined ? `${res.percentile}th` : '—',
-        zScore: res?.zScore !== null && res?.zScore !== undefined ? (res.zScore >= 0 ? `+${res.zScore}` : `${res.zScore}`) : '—',
-      };
-    }
-    return { percentile: '—', zScore: '—' };
-  }, [patient?.gender, resolvedAgeMonths, weight, weightUnit, height, heightUnit, activeMetric]);
-
-  // Live mapped point from current input bar (for real-time visual mapping on WHO curve)
-  const liveMappedPoint = useMemo(() => {
-    let val = null;
-    const currentWeight = parseFloat(weight);
-    const currentHeight = parseFloat(height);
-    const weightKg = currentWeight > 0 ? (weightUnit === 'lbs' ? currentWeight * 0.453592 : currentWeight) : null;
-    const heightCm = currentHeight > 0 ? (heightUnit === 'Feet' ? currentHeight * 30.48 : heightUnit === 'inch' ? currentHeight * 2.54 : currentHeight) : null;
-
-    if (activeMetric === 'weight_for_age' && weightKg) {
-      val = weightKg;
-    } else if (activeMetric === 'height_for_age' && heightCm) {
-      val = heightCm;
-    } else if (activeMetric === 'weight_for_height' && weightKg) {
-      val = weightKg;
-    }
-
-    if (val !== null && !isNaN(val) && val > 0) {
-      return {
-        x: activeMetric === 'weight_for_height' ? (heightCm || resolvedAgeMonths) : resolvedAgeMonths,
-        y: parseFloat(val.toFixed(2)),
-        percentile: activeMetricLiveStats.percentile,
-        zScore: activeMetricLiveStats.zScore,
-      };
-    }
-    return null;
-  }, [activeMetric, weight, weightUnit, height, heightUnit, resolvedAgeMonths, activeMetricLiveStats]);
-
   // Indicators table data: 100% dynamically calculated from actual patient measurements & WHO standards
   const indicators = useMemo(() => {
     const gender = patient?.gender || 'male';
@@ -404,9 +334,10 @@ const GrowthChartModule = () => {
       return { color: '#64748B', bg: '#F1F5F9', border: '#E2E8F0' };
     };
 
-    const wfaStats = weightKg ? calculateGrowthStats(gender, 'weight_for_age', ageMonths, weightKg) : null;
-    const hfaStats = heightCm ? calculateGrowthStats(gender, 'height_for_age', ageMonths, heightCm) : null;
-    const wfhStats = weightKg ? calculateGrowthStats(gender, 'weight_for_height', ageMonths, weightKg) : null;
+    const isAdult = (ageMonths || 0) >= 228;
+    const wfaStats = weightKg ? calculateGrowthStats(gender, 'weight_for_age', ageMonths, weightKg, null, isAdult) : null;
+    const hfaStats = heightCm ? calculateGrowthStats(gender, 'height_for_age', ageMonths, heightCm, null, isAdult) : null;
+    const wfhStats = (weightKg && heightCm) ? calculateGrowthStats(gender, 'weight_for_height', heightCm, weightKg, null, isAdult) : null;
 
     return [
       {
@@ -445,7 +376,7 @@ const GrowthChartModule = () => {
         statusBorder: getStatusStyles(wfhStats?.status).border,
       },
     ];
-  }, [patient?.gender, patient?.dob, patient?.age, weight, weightUnit, height, heightUnit]);
+  }, [patient?.gender, resolvedAgeMonths, weight, weightUnit, height, heightUnit]);
 
   if (printPreviewOpen) {
     return (
@@ -503,24 +434,16 @@ const GrowthChartModule = () => {
           <Spin size="large" />
         </div>
       ) : (
-        <>
-          {/* 3. Infant Growth Chart Curves (Matching Figma) */}
-          <GrowthChartCurves
-            records={records}
-            patientGender={patient?.gender || 'male'}
-            resolvedAgeMonths={resolvedAgeMonths}
-            weight={weight}
-            weightUnit={weightUnit}
-            height={height}
-            heightUnit={heightUnit}
-            liveMappedPoint={liveMappedPoint}
-            savedVitalPoint={savedVitalPoint}
-            indicators={indicators}
-          />
-
-          {/* 4. Bottom Section: Left Z-Score Guide + Right Dynamic Indicators Summary Table */}
-          <GrowthIndicatorsSection indicators={indicators} />
-        </>
+        <GrowthChartCurves
+          records={records}
+          patientGender={patient?.gender || 'male'}
+          resolvedAgeMonths={resolvedAgeMonths}
+          weight={weight}
+          weightUnit={weightUnit}
+          height={height}
+          heightUnit={heightUnit}
+          indicators={indicators}
+        />
       )}
 
       {/* Printable Report Preview */}
