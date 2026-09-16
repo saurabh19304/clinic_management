@@ -102,7 +102,7 @@ function PrescriptionViewStep({
           if (list.length > 0) {
             const data = list[0];
             const boundedFontSize = Math.min(
-              18,
+              25,
               Math.max(8, Number(data?.font_size) || 14)
             );
             const rawFormat = String(data?.prescription_format || data?.prescription_formate || data?.presciption_formate || "template1").toLowerCase();

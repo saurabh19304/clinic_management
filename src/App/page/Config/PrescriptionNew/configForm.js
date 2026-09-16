@@ -178,7 +178,7 @@ function ConfigForm({ settings, handleChangeSettings }) {
             <Slider
               style={{ flex: 1 }}
               min={8}
-              max={18}
+              max={25}
               value={fontSize}
               onChange={(e) => handleChangeSettings("fontSize", e)}
             />
