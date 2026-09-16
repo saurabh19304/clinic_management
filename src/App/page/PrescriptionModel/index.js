@@ -5050,7 +5050,7 @@ function PrescriptionModel() {
         patch.edo = edoValue;
         changed = true;
       }
-    } else if (vitalSign?.edo && !isEdoEnabled) {
+    } else if (vitalSign?.edo && (!isEdoEnabled || !vitalSign?.lmp)) {
       patch.edo = null;
       changed = true;
     }
@@ -12306,7 +12306,7 @@ function PrescriptionModel() {
       symptoms_ids: selectedSymptoms?.map((each) => each?.id),
       lab_test_ids: labTest?.map((each) => each?.id),
       prescription_source_code: body,
-      language: 'en',
+      language: lang || 'en',
       summary: summaryText || prescriptionDetails?.summary || "",
       summary_text: summaryText || prescriptionDetails?.summary || "",
       vital_sign: submittedVitals,
@@ -12394,6 +12394,7 @@ function PrescriptionModel() {
       followup_note: followupNote,
       medicinalNote: prescriptionDetails.medicinalNote,
       medical_history: prescriptionDetails.medical_history || [],
+      language: lang || 'en',
     };
 
     if (!selectedFollowUp) {
@@ -12551,10 +12552,11 @@ function PrescriptionModel() {
         followup_note: followupNote || "",
         medicinal_note: medicinalNote?.note || "",
         notes: "",
+        language: lang || 'en',
         patient_name: patient?.first_name ? `${patient.first_name} ${patient.last_name || ''}`.trim() : '',
         patient_age: patient?.age,
         patient_gender: patient?.gender,
-        raw: _res?.data || null,
+        raw: { ...(_res?.data || {}), language: lang || 'en' },
         prescription: {
           created_at: _res?.data?.created_at || _res?.data?.data?.created_at || submittedTimestamp,
           submitted_at: _res?.data?.created_at || _res?.data?.data?.created_at || submittedTimestamp,
@@ -12573,6 +12575,7 @@ function PrescriptionModel() {
             ? prescriptionDetails.medical_history.map(m => typeof m === 'string' ? m : (m.label || m.name || '')).filter(Boolean)
             : [],
           investigations: (investigationsStateRef.current || []).filter(inv => inv?.parameter),
+          language: lang || 'en',
         }
       };
 
@@ -12600,6 +12603,15 @@ function PrescriptionModel() {
           const existingRx = safeJsonParse(localStorage.getItem(cachedRxKey)) || [];
           const updatedRx = [newVisitObj, ...filterOutDuplicates(existingRx, newVisitObj)].slice(0, 20);
           localStorage.setItem(cachedRxKey, JSON.stringify(updatedRx));
+
+          localStorage.setItem(`last_submitted_rx_language_${currentPid}`, lang || 'en');
+          localStorage.setItem('last_submitted_rx_language', lang || 'en');
+          if (submittedVisitId) {
+            localStorage.setItem(`rx_lang_${submittedVisitId}`, lang || 'en');
+          }
+          if (_res?.data?.id) {
+            localStorage.setItem(`rx_lang_${_res.data.id}`, lang || 'en');
+          }
         } catch (_cacheErr) { }
       }
 
@@ -15006,19 +15018,11 @@ function PrescriptionModel() {
     const storedTab = sessionStorage.getItem("selectedTab") || location?.state?.selectedTab || 'Recent';
     if (next) {
       setPrescriptionGeneratedModal(false);
-      if (pid) {
-        navigate(`/patient-profile/details?patientId=${pid}&selectedTab=${storedTab}`, {
-          state: {
-            filter_date: storedDate,
-          },
-        });
-      } else {
-        navigate(`/patient-profile/details?selectedTab=${storedTab}`, {
-          state: {
-            filter_date: storedDate,
-          },
-        });
-      }
+      navigate(`/patient-profile`, {
+        state: {
+          filter_date: storedDate,
+        },
+      });
     } else {
       setPrescriptionGeneratedModal(false);
       if (pid) {

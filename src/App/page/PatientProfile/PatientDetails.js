@@ -276,6 +276,13 @@ function PatientDetails({
         if (!matchingApiP.prescription && loc.prescription) {
           matchingApiP.prescription = loc.prescription;
         }
+        if (loc.language) {
+          matchingApiP.language = loc.language;
+        }
+        if (loc.prescription?.language) {
+          if (!matchingApiP.prescription) matchingApiP.prescription = {};
+          matchingApiP.prescription.language = loc.prescription.language;
+        }
         if (loc.submitted_at) {
           matchingApiP.submitted_at = loc.submitted_at;
         }

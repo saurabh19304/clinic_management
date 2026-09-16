@@ -401,11 +401,7 @@ export const Template1 = ({
                           {formatDosageWithParentheses(med.dosagePart)}
                           {med.instruction && med.instruction !== "—" ? ` ${med.instruction}` : ""}
                         </div>
-                        {med.timing && med.timing !== "—" && (
-                          <div style={{ fontSize: fs(9), color: "#64748B", marginTop: "1px", lineHeight: 1.2 }}>
-                            Timing - {med.timing}
-                          </div>
-                        )}
+
                         {med.notes && (
                           <div style={{ color: "#64748B", fontSize: fs(9) }}>
                             Note: {med.notes}
@@ -454,11 +450,7 @@ export const Template1 = ({
                               {formatDosageWithParentheses(step.dosagePart || step.dosage || step.frequency || "")}
                               {step.instruction && step.instruction !== "—" ? ` ${step.instruction}` : ""}
                             </div>
-                            {step.timing && step.timing !== "—" && (
-                              <div style={{ fontSize: fs(9), color: "#64748B", marginTop: "1px" }}>
-                                Timing - {step.timing}
-                              </div>
-                            )}
+
                             {step.notes && (
                               <div style={{ color: "#64748B", fontSize: fs(9) }}>
                                 Note: {step.notes}

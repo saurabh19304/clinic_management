@@ -1071,6 +1071,8 @@ function PrescriptionPreview({
     }
     if (key === "edo") {
       if (!isCalcVisible("edo")) return null;
+      const lmpVal = typeof vitalSigns?.lmp === 'object' && vitalSigns?.lmp?.value ? vitalSigns.lmp.value : vitalSigns?.lmp;
+      if (!lmpVal || lmpVal === 'Invalid Date' || !dayjs(lmpVal).isValid()) return null;
       const edoVal = typeof vitalSigns.edo === 'object' && vitalSigns.edo?.value ? vitalSigns.edo.value : vitalSigns.edo;
       const formatted = edoVal && dayjs(edoVal).isValid() ? dayjs(edoVal).format('DD/MM/YYYY') : edoVal;
       return `EDO : ${formatted}`;
@@ -1355,7 +1357,8 @@ function PrescriptionPreview({
         }
       }
     }
-    if (vitalSigns?.edo) {
+    const lmpCheckVal = typeof vitalSigns?.lmp === 'object' && vitalSigns?.lmp?.value ? vitalSigns.lmp.value : vitalSigns?.lmp;
+    if (vitalSigns?.edo && lmpCheckVal && lmpCheckVal !== 'Invalid Date' && dayjs(lmpCheckVal).isValid()) {
       const edoVal = typeof vitalSigns.edo === 'object' && vitalSigns.edo?.value ? vitalSigns.edo.value : vitalSigns.edo;
       if (edoVal && edoVal !== 'Invalid Date' && dayjs(edoVal).isValid()) {
         rows.push({ label: "EDO", value: dayjs(edoVal).format('DD/MM/YYYY') });
