@@ -1255,17 +1255,17 @@ function PrescriptionPreview({
 
   const vitalsBar = (() => {
     const rows = [];
-    const hasVal = (v) => v !== undefined && v !== null && String(v).trim() !== "" && String(v).trim() !== "0";
+    const hasVal = (v) => v !== undefined && v !== null && String(v).trim() !== "";
 
     const w = vitalSigns?.weight ?? patient?.weight;
-    if (w != null && String(w).trim() !== "" && String(w).trim() !== "0") {
+    if (hasVal(w)) {
       rows.push({
         label: "Weight",
         value: `${w} ${vitalSigns?.weight_unit || "kg"}`,
       });
     }
     const h = vitalSigns?.height;
-    if (h != null && String(h).trim() !== "" && String(h).trim() !== "0") {
+    if (hasVal(h)) {
       rows.push({
         label: "Height",
         value: `${h} ${vitalSigns?.height_unit || "cm"}`,
@@ -1309,13 +1309,15 @@ function PrescriptionPreview({
     if (hasVal(vitalSigns?.spo2)) {
       rows.push({ label: "SpO2", value: `${vitalSigns.spo2}%` });
     }
-    if (hasVal(vitalSigns?.high_bp) && hasVal(vitalSigns?.low_bp)) {
+    if (hasVal(vitalSigns?.high_bp) || hasVal(vitalSigns?.low_bp)) {
       const bpPos = vitalSigns?.bp_position
         ? ` (${vitalSigns.bp_position.charAt(0).toUpperCase() + vitalSigns.bp_position.slice(1)})`
         : "";
+      const highStr = hasVal(vitalSigns?.high_bp) ? vitalSigns.high_bp : "-";
+      const lowStr = hasVal(vitalSigns?.low_bp) ? vitalSigns.low_bp : "-";
       rows.push({
         label: "BP",
-        value: `${vitalSigns.high_bp}/${vitalSigns.low_bp} mmHg${bpPos}`,
+        value: `${highStr}/${lowStr} mmHg${bpPos}`,
       });
     }
     if (hasVal(vitalSigns?.glucose_level)) {

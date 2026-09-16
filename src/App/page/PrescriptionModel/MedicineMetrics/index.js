@@ -785,11 +785,7 @@ function MedicineMetrics({
             : actualValue;
 
       if (property === "frequency" && typeof valueToStore === "string") {
-        valueToStore = valueToStore.replace(/[-—]/g, "–").replace(/–{2,}/g, "–");
-        if (/–{2,}/.test(valueToStore)) {
-          message.error("Multiple dashes are not allowed in dosage frequency");
-          return;
-        }
+        valueToStore = valueToStore.replace(/[-—]/g, "–");
       }
 
       setPrescription((prevPrescription) => {
@@ -1447,11 +1443,7 @@ function MedicineMetrics({
     let val = searchValue?.trim();
     if (!val) return;
     if (field === "frequency" && typeof val === "string") {
-      val = val.replace(/[-—]/g, "–").replace(/–{2,}/g, "–");
-      if (/–{2,}/.test(val)) {
-        message.error("Multiple dashes are not allowed in dosage frequency");
-        return;
-      }
+      val = val.replace(/[-—]/g, "–");
     }
     if (field === "durationType" && (/^\d+$/.test(val) || /^\d/.test(val))) {
       message.error("Numbers are not valid duration types. Please select Daily, Weekly, or Monthly.");

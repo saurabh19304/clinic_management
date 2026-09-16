@@ -1039,8 +1039,6 @@ function getMedicineSubmitValidationErrors(medicines) {
     ).trim();
     if (!frequency || frequency === '-' || frequency === '–' || frequency === '—') {
       errors.push(`${name}: dosage frequency is required`);
-    } else if (/[-–—]{2,}/.test(frequency)) {
-      errors.push(`${name}: multiple dashes are not allowed in dosage frequency`);
     }
 
     const instruction = String(
@@ -1075,8 +1073,6 @@ function getMedicineSubmitValidationErrors(medicines) {
         const sFreq = String(step?.frequency || step?.dosage_frequency || "").trim();
         if (!sFreq || sFreq === '-' || sFreq === '–' || sFreq === '—') {
           errors.push(`${stepName}: dosage frequency is required`);
-        } else if (/[-–—]{2,}/.test(sFreq)) {
-          errors.push(`${stepName}: multiple dashes are not allowed in dosage frequency`);
         }
         const sIntake = String(step?.Intake || step?.instructions || step?.intake || "").trim();
         if (!sIntake || sIntake === '-') {
@@ -5102,38 +5098,8 @@ function PrescriptionModel() {
   ]);
 
   const getVitalSignsZeroError = useCallback(() => {
-    const currentVitals = vitalSignRef.current || vitalSign;
-    const currentRows = vitalSettingRowsRef.current || vitalSettingRows;
-    const isFieldVisible = (id) => (currentRows || []).every(r => r.id !== id || r.visible !== false);
-
-    const numericVitalFields = [
-      { id: 'weight', label: 'Weight' },
-      { id: 'height', label: 'Height' },
-      { id: 'pulse', label: 'Pulse' },
-      { id: 'respiratory_rate', label: 'Respiratory Rate' },
-      { id: 'spo2', label: 'SpO2' },
-      { id: 'high_bp', label: 'Systolic BP' },
-      { id: 'low_bp', label: 'Diastolic BP' },
-      { id: 'temperature', label: 'Temperature' },
-      { id: 'glucose_level', label: 'Glucose Level' },
-      { id: 'blood_glucose', label: 'Blood Glucose' },
-      { id: 'menstrual', label: 'Menstrual Cycle' },
-      { id: 'head_circumference', label: 'Head Circumference' },
-      { id: 'waist', label: 'Waist' },
-      { id: 'hip', label: 'Hip' },
-    ];
-    for (const f of numericVitalFields) {
-      if (!isFieldVisible(f.id)) continue;
-      const val = currentVitals?.[f.id];
-      if (val !== "" && val !== null && val !== undefined) {
-        const num = parseFloat(val);
-        if (!isNaN(num) && num <= 0) {
-          return `${f.label} cannot be 0. Please enter a valid number.`;
-        }
-      }
-    }
     return null;
-  }, [vitalSign, vitalSettingRows]);
+  }, []);
 
   // Medicine column settings
   const [medicineSettingsModalOpen, setMedicineSettingsModalOpen] = useState(false);
@@ -9292,28 +9258,6 @@ function PrescriptionModel() {
 
   const toggleSubSection = useCallback((sectionName) => {
     const currentOpen = openSubSectionsRef.current || openSubSections;
-    if (currentOpen.has('vital-signs') && sectionName === 'vital-signs') {
-      const vitalZeroError = getVitalSignsZeroError();
-      if (vitalZeroError) {
-        message.error({
-          content: `${vitalZeroError}. Please correct it before minimizing Vital Signs.`,
-          key: 'vital-validation-err',
-          duration: 4,
-        });
-        return;
-      }
-    }
-    if (currentOpen.has('vital-signs') && sectionName !== 'vital-signs') {
-      const vitalZeroError = getVitalSignsZeroError();
-      if (vitalZeroError) {
-        message.error({
-          content: `${vitalZeroError}. Please correct it before navigating away from Vital Signs.`,
-          key: 'vital-validation-err',
-          duration: 4,
-        });
-        return;
-      }
-    }
 
     if (openSubSections.has('medicine-list') && sectionName !== 'medicine-list') {
       const medErrors = getMedicineSubmitValidationErrors(prescription);
@@ -9686,15 +9630,6 @@ function PrescriptionModel() {
 
 
     if (sectionName === 'vital-signs') {
-      const vitalZeroError = getVitalSignsZeroError();
-      if (vitalZeroError) {
-        message.error({
-          content: `${vitalZeroError}. Please correct it before minimizing Vital Signs.`,
-          key: 'vital-validation-err',
-          duration: 4,
-        });
-        return;
-      }
 
       // Force immediate save on section close (bypass debounce)
       if (vitalSaveDebounceRef.current) {
@@ -12034,16 +11969,6 @@ function PrescriptionModel() {
   }, [patient?.id]);
 
   const handleSubmit = useCallback(() => {
-    const vitalZeroError = getVitalSignsZeroError();
-    if (vitalZeroError) {
-      message.error({
-        content: `Cannot preview: ${vitalZeroError}`,
-        key: 'vital-validation-err',
-        duration: 4,
-      });
-      setOpenSubSections((prev) => new Set([...prev, 'vital-signs']));
-      return;
-    }
     const medErrors = getMedicineSubmitValidationErrors(prescription);
     if (prescription && prescription.length > 0 && medErrors.length > 0) {
       message.error({
@@ -12067,16 +11992,6 @@ function PrescriptionModel() {
   }, [prescription, investigations, getVitalSignsZeroError]);
 
   const onSubmit = useCallback(async (print = false, addTranslation = false, lang = 'en') => {
-    const vitalZeroError = getVitalSignsZeroError();
-    if (vitalZeroError) {
-      message.error({
-        content: `Cannot submit: ${vitalZeroError}`,
-        key: 'vital-validation-err',
-        duration: 5,
-      });
-      setOpenSubSections((prev) => new Set([...prev, 'vital-signs']));
-      return;
-    }
     const invErrors = getInvestigationValidationErrors(investigations);
     if (investigations && investigations.length > 0 && invErrors.length > 0) {
       message.error({
@@ -14847,18 +14762,6 @@ function PrescriptionModel() {
 
   function getMinimisedPrescription() {
     const sanitizedVitals = { ...vitalSign };
-    const VITAL_MINS = { weight: 0.5, height: 10, pulse: 30, respiratory_rate: 5, spo2: 50, low_bp: 20, high_bp: 40, head_circumference: 10, waist: 20, hip: 20, glucose_level: 20 };
-    Object.entries(VITAL_MINS).forEach(([k, minV]) => {
-      if (sanitizedVitals[k] !== undefined && sanitizedVitals[k] !== null && sanitizedVitals[k] !== '') {
-        const num = parseFloat(sanitizedVitals[k]);
-        if (isNaN(num) || num < minV) delete sanitizedVitals[k];
-      }
-    });
-    if (sanitizedVitals.temperature !== undefined && sanitizedVitals.temperature !== null && sanitizedVitals.temperature !== '') {
-      const tempNum = parseFloat(sanitizedVitals.temperature);
-      const isC = sanitizedVitals.temperature_unit === '°C' || sanitizedVitals.temperature_unit === 'c';
-      if (isNaN(tempNum) || tempNum < (isC ? 30 : 85)) delete sanitizedVitals.temperature;
-    }
 
     return {
       vital_sign: {
@@ -15980,19 +15883,8 @@ function PrescriptionModel() {
                           (() => {
                             const isRowVisible = (id) => (vitalSettingRows || []).every(r => r.id !== id || r.visible !== false);
 
-                            const isValidVital = (field, val, unit) => {
-                              if (val === "" || val === null || val === undefined) return false;
-                              const num = parseFloat(val);
-                              if (isNaN(num)) return false;
-                              const VITAL_MIN_RANGES = { weight: 0.5, height: 10, pulse: 30, respiratory_rate: 5, spo2: 50, low_bp: 40, high_bp: 40, head_circumference: 10, waist: 20, hip: 20, glucose_level: 20 };
-                              if (VITAL_MIN_RANGES[field] !== undefined && num < VITAL_MIN_RANGES[field]) return false;
-                              if (field === 'temperature') {
-                                const isC = unit === '°C' || unit === 'c';
-                                const minT = isC ? 30 : 85;
-                                const maxT = isC ? 43 : 110;
-                                if (num < minT || num > maxT) return false;
-                              }
-                              return true;
+                            const isValidVital = (field, val) => {
+                              return val !== "" && val !== null && val !== undefined && String(val).trim() !== "";
                             };
 
                             const chips = [];
@@ -16005,7 +15897,7 @@ function PrescriptionModel() {
                               const unit = vitalSign.height_unit ? ` ${vitalSign.height_unit}` : "";
                               chips.push({ label: 'Height', value: `${vitalSign.height}${unit}` });
                             }
-                            if (isRowVisible('temperature') && isValidVital('temperature', vitalSign.temperature, vitalSign.temperature_unit)) {
+                            if (isRowVisible('temperature') && isValidVital('temperature', vitalSign.temperature)) {
                               const unit = vitalSign.temperature_unit ? ` ${vitalSign.temperature_unit}` : "";
                               chips.push({ label: 'Temperature', value: `${vitalSign.temperature}${unit}` });
                             }
@@ -16018,14 +15910,12 @@ function PrescriptionModel() {
                             if (isRowVisible('spo2') && isValidVital('spo2', vitalSign.spo2)) {
                               chips.push({ label: 'SpO2', value: `${vitalSign.spo2}%` });
                             }
-                            if (isRowVisible('bp') && isValidVital('low_bp', vitalSign.low_bp) && isValidVital('high_bp', vitalSign.high_bp)) {
-                              const high = parseFloat(vitalSign.high_bp);
-                              const low = parseFloat(vitalSign.low_bp);
-                              if (high >= 40 && high <= 300 && low >= 40 && low <= 200 && high > low) {
-                                const unit = vitalSign.bp_unit ? ` ${vitalSign.bp_unit}` : "";
-                                const bpPosStr = vitalSign.bp_position ? ` (${vitalSign.bp_position.charAt(0).toUpperCase() + vitalSign.bp_position.slice(1)})` : "";
-                                chips.push({ label: 'BP', value: `${vitalSign.high_bp}/${vitalSign.low_bp}${unit}${bpPosStr}` });
-                              }
+                            if (isRowVisible('bp') && (isValidVital('low_bp', vitalSign.low_bp) || isValidVital('high_bp', vitalSign.high_bp))) {
+                              const unit = vitalSign.bp_unit ? ` ${vitalSign.bp_unit}` : "";
+                              const bpPosStr = vitalSign.bp_position ? ` (${vitalSign.bp_position.charAt(0).toUpperCase() + vitalSign.bp_position.slice(1)})` : "";
+                              const highStr = isValidVital('high_bp', vitalSign.high_bp) ? vitalSign.high_bp : "-";
+                              const lowStr = isValidVital('low_bp', vitalSign.low_bp) ? vitalSign.low_bp : "-";
+                              chips.push({ label: 'BP', value: `${highStr}/${lowStr}${unit}${bpPosStr}` });
                             }
 
                             if ((isRowVisible('lmp') || isVitalCalculatorEnabled(calculatorConfigs, 'lmp')) && vitalSign.lmp) {
