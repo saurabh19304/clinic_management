@@ -597,7 +597,7 @@ function App() {
         if (res?.data?.length > 0) {
           const data = res?.data[0];
           const boundedFontSize = Math.min(
-            18,
+            25,
             Math.max(8, Number(data?.font_size) || 14)
           );
           const settingsObj = {

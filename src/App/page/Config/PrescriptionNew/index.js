@@ -197,7 +197,7 @@ function Prescription() {
       const fd = new FormData();
       const docId = activeDoctorId || getDoctorId();
       if (docId) fd.append("doctor", docId);
-      fd.append("font_size", Math.min(18, Math.max(8, Number(fontSize) || 14)));
+      fd.append("font_size", Math.min(25, Math.max(8, Number(fontSize) || 14)));
       fd.append("custom_layout", customLayout ? "true" : "false");
       fd.append("page_size_type", pageSize || "A4");
       fd.append("top_margin", Number(topMargin) || 0);
@@ -342,7 +342,7 @@ function Prescription() {
           const data = res?.data[0];
           const cached = getCachedSettings();
           const boundedFontSize = Math.min(
-            18,
+            25,
             Math.max(8, Number(data?.font_size) || cached?.fontSize || 14)
           );
           const backendFormat = data?.prescription_format || data?.prescription_formate || data?.presciption_formate;
@@ -396,7 +396,7 @@ function Prescription() {
     if (name === "communicationLanguage") {
       translate(value, settings?.communicationLanguage);
     } else if (name === "fontSize") {
-      const boundedFontSize = Math.min(18, Math.max(8, Number(value) || 14));
+      const boundedFontSize = Math.min(25, Math.max(8, Number(value) || 14));
       setSettings((prev) => ({
         ...prev,
         [name]: boundedFontSize,

@@ -184,10 +184,17 @@ function printPrescription({
           width: 100%;
           font-family: 'Inter', sans-serif;
         }
-        p {
+        p:not(.rx-container p):not(.rx-content p) {
           margin-top: 0.5rem !important;
           margin: 0px;
           font-size: 14px !important;
+        }
+        .rx-container,
+        .rx-container * {
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+          -webkit-font-smoothing: antialiased;
+          text-rendering: optimizeLegibility;
         }
         .p-1 {
           padding: 0.3rem !important;

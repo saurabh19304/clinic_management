@@ -1447,7 +1447,7 @@ if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
   const parsedBaseFontSize = Number(fontSize);
   const normalizedBaseFontSize =
     Number.isFinite(parsedBaseFontSize) && parsedBaseFontSize > 0
-      ? Math.min(18, Math.max(8, parsedBaseFontSize))
+      ? Math.min(25, Math.max(8, parsedBaseFontSize))
       : 14;
   const fontScale = normalizedBaseFontSize / 14;
   const isA5 = !isPrint && String(pageSize).toUpperCase() === "A5";

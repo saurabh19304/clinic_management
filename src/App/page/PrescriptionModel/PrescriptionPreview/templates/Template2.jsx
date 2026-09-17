@@ -1,5 +1,5 @@
 import React from "react";
-import { RxHeader, RxFooter, RxWatermark, RxBottomSection, formatDosageWithParentheses, renderMedicalHistory } from "./common";
+import { RxHeader, RxFooter, RxWatermark, RxBottomSection, formatDosageWithParentheses, renderMedicalHistory, isTimingDuplicate } from "./common";
 
 export const Template2 = ({
   isPrint,
@@ -326,7 +326,7 @@ export const Template2 = ({
                     display: "grid",
                     gridTemplateColumns: "28px 1.8fr 1.6fr 70px",
                     gap: "10px",
-                    padding: "6px 0",
+                    padding: "8px 0",
                     borderBottom: "1px solid #F3F4F6",
                     alignItems: "flex-start",
                   }}
@@ -353,12 +353,12 @@ export const Template2 = ({
 
                   {/* Drug Name & Composition */}
                   <div>
-                    <div style={{ fontWeight: 700, fontSize: fs(11), color: "#000000", lineHeight: 1.25 }}>
+                    <div style={{ fontWeight: 700, fontSize: fs(12.5), color: "#000000", lineHeight: 1.25 }}>
                       {med.type}
                       {med.name}
                     </div>
                     {med.composition && (
-                      <div style={{ fontSize: fs(9), color: "#64748B", marginTop: "2px", lineHeight: 1.2 }}>
+                      <div style={{ fontSize: fs(10.5), fontWeight: 600, color: "#1E293B", marginTop: "3px", lineHeight: 1.3 }}>
                         {med.composition}
                       </div>
                     )}
@@ -366,22 +366,22 @@ export const Template2 = ({
 
                   {/* Dosage & Instructions */}
                   <div>
-                    <div style={{ fontSize: fs(10.5), fontWeight: 500, color: "#000000" }}>
+                    <div style={{ fontSize: fs(11.5), fontWeight: 600, color: "#000000", lineHeight: 1.3 }}>
                       {formatDosageWithParentheses(med.dosagePart)}
                       {med.instruction && med.instruction !== "—" ? med.instruction : ""}
                     </div>
-                    {med.timing && med.timing !== "—" && (
-                      <div style={{ fontSize: fs(9), color: "#64748B", marginTop: "1px", lineHeight: 1.2 }}>
+                    {med.timing && med.timing !== "—" && !isTimingDuplicate(med.instruction, med.dosagePart, med.timing) && (
+                      <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "3px", lineHeight: 1.2 }}>
                         Timing - {med.timing}
                       </div>
                     )}
                     {med.notes && (
-                      <div style={{ fontSize: fs(9), color: "#64748B" }}>
+                      <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
                         Note: {med.notes}
                       </div>
                     )}
                     {med.route && (
-                      <div style={{ fontSize: fs(9), color: "#64748B" }}>
+                      <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
                         Route: {med.route}
                       </div>
                     )}
@@ -391,8 +391,8 @@ export const Template2 = ({
                   <div
                     style={{
                       textAlign: "right",
-                      fontSize: fs(10.5),
-                      fontWeight: 600,
+                      fontSize: fs(11.5),
+                      fontWeight: 700,
                       color: "#000000",
                     }}
                   >
@@ -428,22 +428,22 @@ export const Template2 = ({
 
                       {/* Dosage & Instructions */}
                       <div>
-                        <div style={{ fontWeight: 600, color: "#1E293B", fontSize: fs(10.5) }}>
+                        <div style={{ fontWeight: 600, color: "#1E293B", fontSize: fs(11) }}>
                           {formatDosageWithParentheses(step.dosagePart)}
                           {step.instruction && step.instruction !== "—" ? step.instruction : ""}
                         </div>
-                        {step.timing && step.timing !== "—" && (
-                          <div style={{ fontSize: fs(9.5), color: "#64748B", marginTop: "2px" }}>
+                        {step.timing && step.timing !== "—" && !isTimingDuplicate(step.instruction, step.dosagePart, step.timing) && (
+                          <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
                             Timing - {step.timing}
                           </div>
                         )}
                         {step.notes && (
-                          <div style={{ fontSize: fs(9), color: "#64748B" }}>
+                          <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
                             Note: {step.notes}
                           </div>
                         )}
                         {step.route && (
-                          <div style={{ fontSize: fs(9), color: "#64748B" }}>
+                          <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
                             Route: {step.route}
                           </div>
                         )}

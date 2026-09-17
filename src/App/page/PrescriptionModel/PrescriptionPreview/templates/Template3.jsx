@@ -1,5 +1,5 @@
 import React from "react";
-import { RxHeader, RxFooter, RxWatermark, RxBarcode, RxBottomSection, formatDosageWithParentheses, renderMedicalHistory } from "./common";
+import { RxHeader, RxFooter, RxWatermark, RxBarcode, RxBottomSection, formatDosageWithParentheses, renderMedicalHistory, isTimingDuplicate } from "./common";
 
 export const Template3 = ({
   isPrint,
@@ -280,9 +280,9 @@ export const Template3 = ({
                 >
                   <th
                     style={{
-                      padding: "6px 8px",
+                      padding: "8px 8px",
                       textAlign: "left",
-                      fontSize: fs(10),
+                      fontSize: fs(11),
                       fontWeight: 700,
                       color: "#000000",
                       width: "36px",
@@ -292,9 +292,9 @@ export const Template3 = ({
                   </th>
                   <th
                     style={{
-                      padding: "6px 8px",
+                      padding: "8px 8px",
                       textAlign: "left",
-                      fontSize: fs(10),
+                      fontSize: fs(11),
                       fontWeight: 700,
                       color: "#000000",
                       width: "42%",
@@ -304,9 +304,9 @@ export const Template3 = ({
                   </th>
                   <th
                     style={{
-                      padding: "6px 8px",
+                      padding: "8px 8px",
                       textAlign: "left",
-                      fontSize: fs(10),
+                      fontSize: fs(11),
                       fontWeight: 700,
                       color: "#000000",
                       width: "38%",
@@ -316,9 +316,9 @@ export const Template3 = ({
                   </th>
                   <th
                     style={{
-                      padding: "6px 8px",
+                      padding: "8px 8px",
                       textAlign: "right",
-                      fontSize: fs(10),
+                      fontSize: fs(11),
                       fontWeight: 700,
                       color: "#000000",
                       width: "16%",
@@ -338,16 +338,16 @@ export const Template3 = ({
                       }}
                     >
                       {/* No. */}
-                      <td style={{ padding: "4px 8px", fontSize: fs(10), fontWeight: 600, color: "#000000" }}>
+                      <td style={{ padding: "8px 8px", fontSize: fs(11), fontWeight: 600, color: "#000000" }}>
                         {idx + 1}
                       </td>
 
                       {/* Drug Name */}
-                      <td style={{ padding: "6px 8px" }}>
+                      <td style={{ padding: "8px 8px" }}>
                         <div
                           style={{
                             fontWeight: 700,
-                            fontSize: fs(11),
+                            fontSize: fs(12.5),
                             color: "#000000",
                             lineHeight: 1.25,
                           }}
@@ -358,10 +358,11 @@ export const Template3 = ({
                         {med.composition && (
                           <div
                             style={{
-                              fontSize: fs(9),
-                              color: "#64748B",
-                              marginTop: "2px",
-                              lineHeight: 1.2,
+                              fontSize: fs(10.5),
+                              fontWeight: 600,
+                              color: "#1E293B",
+                              marginTop: "3px",
+                              lineHeight: 1.3,
                             }}
                           >
                             {med.composition}
@@ -370,23 +371,23 @@ export const Template3 = ({
                       </td>
 
                       {/* Dosage & Timing */}
-                      <td style={{ padding: "6px 8px" }}>
-                        <div style={{ fontSize: fs(10.5), fontWeight: 500, color: "#000000" }}>
+                      <td style={{ padding: "8px 8px" }}>
+                        <div style={{ fontSize: fs(11.5), fontWeight: 600, color: "#000000", lineHeight: 1.3 }}>
                           {formatDosageWithParentheses(med.dosagePart)}
                           {med.instruction && med.instruction !== "—" ? med.instruction : ""}
                         </div>
-                        {med.timing && med.timing !== "—" && (
-                          <div style={{ fontSize: fs(9.5), color: "#64748B", marginTop: "2px" }}>
+                        {med.timing && med.timing !== "—" && !isTimingDuplicate(med.instruction, med.dosagePart, med.timing) && (
+                          <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "3px" }}>
                             Timing - {med.timing}
                           </div>
                         )}
                         {med.notes && (
-                          <div style={{ fontSize: fs(9), color: "#64748B" }}>
+                          <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
                             Note: {med.notes}
                           </div>
                         )}
                         {med.route && (
-                          <div style={{ fontSize: fs(9), color: "#64748B" }}>
+                          <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
                             Route: {med.route}
                           </div>
                         )}
@@ -395,9 +396,9 @@ export const Template3 = ({
                       {/* Freq - Duration */}
                       <td
                         style={{
-                          padding: "6px 8px",
+                          padding: "8px 8px",
                           textAlign: "right",
-                          fontSize: fs(10.5),
+                          fontSize: fs(11.5),
                           fontWeight: 700,
                           color: "#000000",
                         }}
@@ -414,37 +415,37 @@ export const Template3 = ({
                           style={{
                             backgroundColor: "#F8FAFC",
                             borderBottom: "1px solid #F1F5F9",
-                            fontSize: fs(9.5),
+                            fontSize: fs(10.5),
                           }}
                         >
-                          <td style={{ padding: "3px 8px", textAlign: "center", color: "#006CC7", fontWeight: 700 }}>
+                          <td style={{ padding: "4px 8px", textAlign: "center", color: "#006CC7", fontWeight: 700 }}>
                             ↳
                           </td>
-                          <td style={{ padding: "3px 8px", fontWeight: 600, color: "#0369A1" }}>
+                          <td style={{ padding: "4px 8px", fontWeight: 600, color: "#0369A1" }}>
                             {step.doseLabel || `Dose ${sIdx + 2}`}
                           </td>
                           <td style={{ padding: "6px 8px" }}>
-                            <div style={{ fontSize: fs(10.5), fontWeight: 600, color: "#1E293B" }}>
+                            <div style={{ fontSize: fs(11), fontWeight: 600, color: "#1E293B" }}>
                               {formatDosageWithParentheses(step.dosagePart)}
                               {step.instruction && step.instruction !== "—" ? step.instruction : ""}
                             </div>
-                            {step.timing && step.timing !== "—" && (
-                              <div style={{ fontSize: fs(9.5), color: "#64748B", marginTop: "2px" }}>
+                            {step.timing && step.timing !== "—" && !isTimingDuplicate(step.instruction, step.dosagePart, step.timing) && (
+                              <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
                                 Timing - {step.timing}
                               </div>
                             )}
                             {step.notes && (
-                              <div style={{ fontSize: fs(9), color: "#64748B" }}>
+                              <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
                                 Note: {step.notes}
                               </div>
                             )}
                             {step.route && (
-                              <div style={{ fontSize: fs(9), color: "#64748B" }}>
+                              <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
                                 Route: {step.route}
                               </div>
                             )}
                           </td>
-                          <td style={{ padding: "3px 8px", textAlign: "right", fontWeight: 700, color: "#0F2547" }}>
+                          <td style={{ padding: "4px 8px", textAlign: "right", fontWeight: 700, color: "#0F2547" }}>
                             {step.duration || "—"}
                           </td>
                         </tr>

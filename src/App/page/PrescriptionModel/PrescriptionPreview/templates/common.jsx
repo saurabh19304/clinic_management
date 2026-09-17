@@ -25,6 +25,15 @@ export const formatDosageWithParentheses = (dosagePart) => {
   return `(${str}) `;
 };
 
+export const isTimingDuplicate = (instruction, dosagePart, timing) => {
+  if (!timing || timing === "—" || timing === "-") return true;
+  const t = String(timing).trim().toLowerCase();
+  if (!t) return true;
+  const inst = String(instruction || "").toLowerCase();
+  const dose = String(dosagePart || "").toLowerCase();
+  return (inst.length > 0 && inst.includes(t)) || (dose.length > 0 && dose.includes(t));
+};
+
 export const RxWatermark = ({ showBackground, watermarkSrc, watermarkOpacity, isA5 }) => {
   if (!showBackground || !watermarkSrc) return null;
   return (
@@ -362,8 +371,8 @@ export const RxBarcode = ({ barcodeDataUrl, uhidDisplay, fs }) => {
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            fontSize: fs(9),
-            color: "#64748b",
+            fontSize: fs(9.5),
+            color: "#334155",
           }}
         >
           ||||||||||||||||||||||
@@ -371,9 +380,9 @@ export const RxBarcode = ({ barcodeDataUrl, uhidDisplay, fs }) => {
       )}
       <div
         style={{
-          fontSize: fs(9.5),
+          fontSize: fs(10.5),
           fontWeight: 600,
-          color: "#334155",
+          color: "#1E293B",
           marginTop: "2px",
           letterSpacing: "0.5px",
           fontFamily: "monospace",
@@ -631,7 +640,7 @@ export const RxBottomSection = ({
             </div>
           ) : null}
           {doctorRegNo && (
-            <div style={{ fontSize: fs(9), color: "#64748b", marginTop: "1px", lineHeight: 1.2 }}>
+            <div style={{ fontSize: fs(10.5), fontWeight: 600, color: "#1E293B", marginTop: "2px", lineHeight: 1.2 }}>
               (Reg No : {doctorRegNo})
             </div>
           )}
