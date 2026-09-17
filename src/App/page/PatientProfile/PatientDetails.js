@@ -78,6 +78,7 @@ import Spotlight_view from "./adjust_view_icons/Responsive_view_ports/Spotlight"
 import SidebarView from "./adjust_view_icons/Responsive_view_ports/Sidebar_view";
 import Tiled_view from "./adjust_view_icons/Responsive_view_ports/Tiled";
 import Vaccinationchart from "./Vaccinationchart/Vacinationchart";
+import GrowthChartCard from "./GrowthChartCard";
 import { useNavigate } from "react-router-dom";
 import Sidebar from "../../component/Layout/DashboardLayout/Sidebar";
 
@@ -2369,6 +2370,28 @@ if (viewLayout === 'sidebar') {
 
           
           </div>
+        </div>
+
+        {/* Growth Chart Card */}
+        <div
+          style={{
+            gridColumn:
+              viewLayout === "auto" ? "1/span 2"
+              : viewLayout === "tiled" ? "3"
+              : viewLayout === "spotlight" ? "1 / span 2"
+              : viewLayout === "sidebar" ? "2"
+              : undefined,
+            gridRow:
+              viewLayout === "auto" ? "4"
+              : viewLayout === "tiled" ? "3"
+              : viewLayout === "spotlight" ? "5"
+              : viewLayout === "sidebar" ? "4"
+              : undefined,
+            width: "100%",
+            alignSelf: "stretch",
+          }}
+        >
+          <GrowthChartCard patientId={patientId || details?.patient} patientDetails={{ ...details, ...vitals }} />
         </div>
 
       </div>

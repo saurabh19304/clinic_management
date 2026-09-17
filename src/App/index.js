@@ -182,12 +182,16 @@ const routes = [
     roles: [1, 4, 7, 8],
   },
   {
+    path: "/patient-profile/details/growth-chart",
+    exact: true,
+    Component: lazy(() => import("./page/PatientProfile/GrowthChart")),
+    roles: [1, 4, 7, 8],
+  },
+  {
     path:"/patient-profile/createvaccines",
     exact:true,
     Component: lazy(() => import("./page/PatientProfile/CreateVaccines")),
     roles: [1, 4, 7, 8],
-
-
   },
   {
     path: "/prescription",

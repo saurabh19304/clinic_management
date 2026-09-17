@@ -2117,6 +2117,7 @@ function PrescriptionPreview({
         }
       `}</style>
       {renderActiveTemplate()}
+
     </>
   );
 }
