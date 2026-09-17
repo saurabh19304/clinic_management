@@ -3,8 +3,8 @@ import axios from "axios";
 const cache = {};
 const pendingRequests = {};
 
-export const fetchMedicineSettingCached = (selectedDoctor, settingType, searchText = '') => {
-  const key = `${selectedDoctor}_${settingType}_${searchText}`;
+export const fetchMedicineSettingCached = (selectedDoctor, settingType, searchText = '', page = 1, pageSize = 30) => {
+  const key = `${selectedDoctor}_${settingType}_${searchText}_p${page}`;
 
   // Return cached result if available
   if (cache[key]) {
@@ -21,12 +21,18 @@ export const fetchMedicineSettingCached = (selectedDoctor, settingType, searchTe
   if (searchText) {
     url += `&search=${encodeURIComponent(searchText)}`;
   }
+  if (page) {
+    url += `&page=${page}&page_size=${pageSize}`;
+  }
 
   const promise = axios.get(url)
     .catch((err) => {
       let fallbackUrl = `/apiV1/doctor-medicine-setting/?doctor=${selectedDoctor}&setting_type=${settingType}&ordering=-id`;
       if (searchText) {
         fallbackUrl += `&search=${encodeURIComponent(searchText)}`;
+      }
+      if (page) {
+        fallbackUrl += `&page=${page}&page_size=${pageSize}`;
       }
       return axios.get(fallbackUrl);
     })

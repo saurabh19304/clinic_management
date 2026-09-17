@@ -64,8 +64,30 @@ export function isVitalCalculatorEnabled(calculatorConfigs = [], calculatorId) {
   return config.visible !== false;
 }
 
+const DEFAULT_VITAL_VISIBILITY = {
+  weight: true,
+  height: true,
+  temperature: true,
+  pulse: true,
+  spo2: true,
+  bp: true,
+  respiratory_rate: true,
+  rr: true,
+  head_circumference: false,
+  blood_glucose: false,
+  glucose_level: false,
+  waist: false,
+  hip: false,
+  temperature_method: false,
+  menstrual: true,
+  lmp: true,
+  blood_group: false,
+};
+
 export function isVitalFieldVisible(vitalSettingRows = [], fieldId) {
   if (!fieldId) return true;
+
+  const targetCanonical = getCanonicalId(fieldId);
 
   const rowsList = Array.isArray(vitalSettingRows)
     ? vitalSettingRows
@@ -73,14 +95,21 @@ export function isVitalFieldVisible(vitalSettingRows = [], fieldId) {
         ? Object.values(vitalSettingRows).filter(item => item && typeof item === 'object')
         : []);
 
-  if (rowsList.length === 0) return true;
+  if (rowsList.length === 0) {
+    if (DEFAULT_VITAL_VISIBILITY[fieldId] !== undefined) return DEFAULT_VITAL_VISIBILITY[fieldId];
+    if (DEFAULT_VITAL_VISIBILITY[targetCanonical] !== undefined) return DEFAULT_VITAL_VISIBILITY[targetCanonical];
+    return true;
+  }
 
-  const targetCanonical = getCanonicalId(fieldId);
   const row = rowsList.find((item) => {
     return getCanonicalId(item?.id) === targetCanonical;
   });
 
-  if (!row) return true;
+  if (!row) {
+    if (DEFAULT_VITAL_VISIBILITY[fieldId] !== undefined) return DEFAULT_VITAL_VISIBILITY[fieldId];
+    if (DEFAULT_VITAL_VISIBILITY[targetCanonical] !== undefined) return DEFAULT_VITAL_VISIBILITY[targetCanonical];
+    return true;
+  }
 
   return row.visible !== false;
 }

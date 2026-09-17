@@ -65,7 +65,10 @@ export const Template3 = ({
         maxWidth: "100%",
         backgroundColor: "#fff",
         margin: isPrint ? "0" : "0 auto",
-        padding: 0,
+        paddingTop: `${topMargin ?? 0}cm`,
+        paddingBottom: `${bottomMargin ?? 0}cm`,
+        paddingLeft: 0,
+        paddingRight: 0,
         fontFamily: "'Roboto', 'Arial', sans-serif",
         color: "#000",
         position: "relative",
@@ -100,8 +103,6 @@ export const Template3 = ({
           flex: 1,
           display: "flex",
           flexDirection: "column",
-          paddingTop: `${topMargin ?? 0}cm`,
-          paddingBottom: `${bottomMargin ?? 0}cm`,
           paddingLeft: `${leftMargin ?? 1.0}cm`,
           paddingRight: `${rightMargin ?? 1.0}cm`,
           boxSizing: "border-box",
@@ -364,13 +365,13 @@ export const Template3 = ({
                           {med.type}
                           {med.name}
                         </div>
-                        {med.composition && (
+                        {med.composition && med.composition.trim().length <= 120 && (
                           <div
                             className="med-composition"
                             style={{
-                              fontSize: fs(11.5),
-                              fontWeight: 700,
-                              color: "#000000",
+                              fontSize: fs(11),
+                              fontWeight: 500,
+                              color: "#475569",
                               marginTop: "2px",
                               lineHeight: 1.25,
                             }}

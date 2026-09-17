@@ -334,6 +334,8 @@ export const RxHeader = ({
 export const RxBarcode = ({ barcodeDataUrl, uhidDisplay, fs }) => {
   return (
     <div
+      className="barcode-container"
+      data-barcode-val={uhidDisplay}
       style={{
         display: "flex",
         flexDirection: "column",
@@ -344,16 +346,21 @@ export const RxBarcode = ({ barcodeDataUrl, uhidDisplay, fs }) => {
       {barcodeDataUrl ? (
         <img
           src={barcodeDataUrl}
+          className="barcode-img"
           alt="Barcode"
           style={{
             height: "28px",
             maxWidth: "180px",
             objectFit: "contain",
             display: "block",
+            imageRendering: "pixelated",
+            WebkitPrintColorAdjust: "exact",
+            printColorAdjust: "exact",
           }}
         />
       ) : (
         <div
+          className="barcode-fallback"
           style={{
             height: "28px",
             width: "140px",

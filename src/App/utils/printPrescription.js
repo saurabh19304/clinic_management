@@ -1,6 +1,7 @@
 import ReactDOMServer from "react-dom/server";
 import PrescriptionPreview from "../page/PrescriptionModel/PrescriptionPreview";
 import { resolvePatientBarcodeRaw } from "./prescriptionBarcode";
+import JsBarcode from "jsbarcode";
 
 function printPrescription({
   appointment_number,
@@ -21,6 +22,27 @@ function printPrescription({
   }
   
   const barcodeValue = resolvePatientBarcodeRaw(patient);
+  let generatedBarcodeUrl = "";
+  if (barcodeValue && typeof document !== "undefined") {
+    try {
+      const barcodeFn = typeof JsBarcode === "function" ? JsBarcode : (JsBarcode?.default || window?.JsBarcode);
+      if (barcodeFn) {
+        const canvas = document.createElement("canvas");
+        barcodeFn(canvas, String(barcodeValue), {
+          format: "CODE128",
+          displayValue: false,
+          width: 2.0,
+          height: 60,
+          margin: 0,
+          lineColor: "#000000",
+        });
+        generatedBarcodeUrl = canvas.toDataURL("image/png");
+      }
+    } catch (e) {
+      console.error("Barcode generation error in printPrescription", e);
+    }
+  }
+
   const pageSize = "A4";
   const isA5 = false;
   const paperWidth = '210mm';
@@ -217,23 +239,37 @@ function printPrescription({
           right: ${rightMargin}cm !important;
         }
         .med-composition {
-          font-size: 12.5px !important;
-          font-weight: 700 !important;
-          color: #000000 !important;
+          font-size: 9.5px !important;
+          font-weight: 500 !important;
+          color: #475569 !important;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+        .barcode-img {
+          image-rendering: -webkit-optimize-contrast !important;
+          image-rendering: crisp-edges !important;
+          image-rendering: pixelated !important;
           -webkit-print-color-adjust: exact !important;
           print-color-adjust: exact !important;
         }
       }
     </style>
-    <!-- JsBarcode library for generating the barcode dynamically in the print window -->
+    <!-- JsBarcode library for generating the barcode dynamically in the print window if needed -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
     <script>
       window.onload = function() {
         const barcodeVal = "${barcodeValue}";
-        if (barcodeVal && barcodeVal !== "undefined" && barcodeVal !== "null" && barcodeVal.trim() !== "") {
-          const imgs = document.querySelectorAll(".barcode-img");
-          const canvas = document.createElement("canvas");
+        const pregeneratedUrl = "${generatedBarcodeUrl}";
+        const imgs = document.querySelectorAll(".barcode-img");
+        if (pregeneratedUrl) {
+          imgs.forEach(function(img) {
+            if (!img.src || img.src === window.location.href || img.src.indexOf("data:") !== 0) {
+              img.src = pregeneratedUrl;
+            }
+          });
+        } else if (barcodeVal && barcodeVal !== "undefined" && barcodeVal !== "null" && barcodeVal.trim() !== "") {
           try {
+            const canvas = document.createElement("canvas");
             JsBarcode(canvas, barcodeVal, {
               format: "CODE128",
               displayValue: false,
@@ -249,10 +285,10 @@ function printPrescription({
           } catch (e) {
             console.error("Barcode generation failed in print window:", e);
           }
-          window.print();
-        } else {
-          window.print();
         }
+        setTimeout(function() {
+          window.print();
+        }, 100);
       };
       window.onafterprint = function() {
         try { window.close(); } catch(e) {}
@@ -283,6 +319,7 @@ function printPrescription({
         medicinalNote={prescriptionDetails?.medicinalNote || prescriptionDetails?.medicinal_note}
         date={date}
         format={settings?.format || settings?.selectedFormat || settings?.prescriptionFormat || "classic"}
+        barcodeDataUrl={generatedBarcodeUrl}
         {...sanitizedSettings}
         pageSize="A4"
         isPrint={true}

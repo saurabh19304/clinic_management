@@ -4504,6 +4504,23 @@ function PrescriptionModel() {
   const [prescription, setPrescription] = useState([]);
   const [prescriptionIds, setPrescriptionIds] = useState([]);
   const [options, setOptions] = useState([]);
+  const [medicineSearchDisplayCount, setMedicineSearchDisplayCount] = useState(25);
+  const [medicineSearchLoadingMore, setMedicineSearchLoadingMore] = useState(false);
+
+  const handleMedicineSearchPopupScroll = useCallback((e) => {
+    const target = e?.target;
+    if (!target) return;
+    if (target.scrollTop + target.clientHeight >= target.scrollHeight - 35) {
+      if (medicineSearchLoadingMore) return;
+      if (medicineSearchDisplayCount < (options || []).length) {
+        setMedicineSearchLoadingMore(true);
+        setTimeout(() => {
+          setMedicineSearchDisplayCount((prev) => prev + 25);
+          setMedicineSearchLoadingMore(false);
+        }, 220);
+      }
+    }
+  }, [medicineSearchLoadingMore, medicineSearchDisplayCount, options]);
   const [_preLoadedPresMedicineList, setPreLoadedPresMedicineList] = useState(
     []
   );
@@ -7867,19 +7884,19 @@ function PrescriptionModel() {
           spo2: storedPatientObj.spo2 || "",
           bp_unit: storedPatientObj.bp_unit || "mmHg",
           bp_position: storedPatientObj.bp_position || "",
-          head_circumference: storedPatientObj.head_circumference || "",
-          waist: storedPatientObj.waist || "",
-          hip: storedPatientObj.hip || "",
+          head_circumference: isVitalFieldVisible(vitalSettingRows, 'head_circumference') ? (storedPatientObj.head_circumference || "") : "",
+          waist: isVitalFieldVisible(vitalSettingRows, 'waist') ? (storedPatientObj.waist || "") : "",
+          hip: isVitalFieldVisible(vitalSettingRows, 'hip') ? (storedPatientObj.hip || "") : "",
           head_circumference_unit: storedPatientObj.head_circumference_unit || "cm",
           waist_unit: storedPatientObj.waist_unit || "cm",
           hip_unit: storedPatientObj.hip_unit || "cm",
-          bmi: storedPatientObj.bmi || "",
-          bsa: storedPatientObj.bsa || "",
-          waist_hip: storedPatientObj.waist_hip || "",
-          quicki: storedPatientObj.quicki || "",
-          child: storedPatientObj.child || "",
-          meld: storedPatientObj.meld || "",
-          egfr: storedPatientObj.egfr || "",
+          bmi: isVitalCalculatorEnabled(calculatorConfigs, 'bmi') ? (storedPatientObj.bmi || "") : "",
+          bsa: isVitalCalculatorEnabled(calculatorConfigs, 'bsa') ? (storedPatientObj.bsa || "") : "",
+          waist_hip: (isVitalCalculatorEnabled(calculatorConfigs, 'waist_hip') && isVitalFieldVisible(vitalSettingRows, 'waist') && isVitalFieldVisible(vitalSettingRows, 'hip')) ? (storedPatientObj.waist_hip || "") : "",
+          quicki: isVitalCalculatorEnabled(calculatorConfigs, 'quicki') ? (storedPatientObj.quicki || "") : "",
+          child: isVitalCalculatorEnabled(calculatorConfigs, 'child') ? (storedPatientObj.child || "") : "",
+          meld: isVitalCalculatorEnabled(calculatorConfigs, 'meld') ? (storedPatientObj.meld || "") : "",
+          egfr: isVitalCalculatorEnabled(calculatorConfigs, 'egfr') ? (storedPatientObj.egfr || "") : "",
           lmp: storedPatientObj.lmp || null,
           edo: storedPatientObj.edo || null,
           medical_history_hindi: "",
@@ -10337,6 +10354,7 @@ function PrescriptionModel() {
     }
 
     currentSearchQueryRef.current = cleanSearch;
+    setMedicineSearchDisplayCount(25);
     const { doctorId, patient, crossRecommendations } = searchContextRef.current;
 
     try {
@@ -14117,7 +14135,7 @@ function PrescriptionModel() {
           };
         })
         .filter((r) => r.medicines.length > 0);
-      setPastMedsHistory(records);
+      setPastMedsHistory(records.slice(0, 5));
     } catch (err) {
       message.error('Could not load past medicines');
     } finally {
@@ -14144,7 +14162,7 @@ function PrescriptionModel() {
         prescriptionId: record?.id,
         prescriptionData: record,
       }));
-      setPastMedsHistory(records);
+      setPastMedsHistory(records.slice(0, 5));
     } catch (err) {
       console.error('Error fetching medical records:', err);
       message.error('Could not load medical records');
@@ -15890,7 +15908,7 @@ function PrescriptionModel() {
                                   doctor: r.doctor?.name || null,
                                   items,
                                 };
-                              }).filter(r => r.items.length > 0);
+                              }).filter(r => r.items.length > 0).slice(0, 5);
                               setPastSectionModal(s => ({ ...s, data, loading: false }));
                             })
                             .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
@@ -16378,7 +16396,7 @@ function PrescriptionModel() {
                                 date: moment(r.created_at).format('D MMMM YYYY'),
                                 doctor: r.doctor?.name || null,
                                 items: Array.isArray(r.complaints) ? r.complaints : [],
-                              })).filter(r => r.items.length > 0);
+                              })).filter(r => r.items.length > 0).slice(0, 5);
                               setPastSectionModal(s => ({ ...s, data, loading: false }));
                             })
                             .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
@@ -16535,7 +16553,7 @@ function PrescriptionModel() {
                                         : Array.isArray(r.prescription?.finding) ? r.prescription.finding
                                           : Array.isArray(r.prescription?.observation) ? r.prescription.observation
                                             : [],
-                              })).filter(r => r.items.length > 0);
+                              })).filter(r => r.items.length > 0).slice(0, 5);
                               setPastSectionModal(s => ({ ...s, data, loading: false }));
                             })
                             .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
@@ -16734,7 +16752,7 @@ function PrescriptionModel() {
                                 date: moment(r.created_at).format('D MMMM YYYY'),
                                 doctor: r.doctor?.name || null,
                                 items: Array.isArray(r.diagnosis) ? r.diagnosis : [],
-                              })).filter(r => r.items.length > 0);
+                              })).filter(r => r.items.length > 0).slice(0, 5);
                               setPastSectionModal(s => ({ ...s, data, loading: false }));
                             })
                             .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
@@ -17138,15 +17156,25 @@ function PrescriptionModel() {
                                                       {med.type} <CaretDownOutlined style={{ fontSize: 10, color: '#6B7280' }} />
                                                     </span>
                                                   );
-                                                } else if (col.id === "drug" && med.drug_name) {
-                                                  renderCellContent = (
-                                                    <Tooltip title={med.drug_name} placement="topLeft">
-                                                      <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%', textAlign: 'left', display: 'inline-block' }}>
-                                                        {med.drug_name}
-                                                      </span>
-                                                    </Tooltip>
-                                                  );
-                                                }
+                                                 } else if (col.id === "drug" && med.drug_name) {
+                                                   const compName = med.composition || med.composition_name || med?.data?.composition_name || "";
+                                                   renderCellContent = (
+                                                     <div style={{ display: "flex", flexDirection: "column", minWidth: 0, overflow: "hidden", textAlign: "left", width: "100%", justifyContent: "center" }}>
+                                                       <Tooltip title={med.drug_name} placement="topLeft">
+                                                         <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%", textAlign: "left", display: "inline-block", fontWeight: 500, fontSize: "13.5px", color: "#111827", lineHeight: "18px" }}>
+                                                           {med.drug_name}
+                                                         </span>
+                                                       </Tooltip>
+                                                       {compName ? (
+                                                         <Tooltip title={compName} placement="topLeft">
+                                                           <span style={{ fontSize: "12.5px", fontWeight: 500, color: "#64748B", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%", textAlign: "left", marginTop: "2px", display: "inline-block", lineHeight: "16px" }}>
+                                                             {compName}
+                                                           </span>
+                                                         </Tooltip>
+                                                       ) : null}
+                                                     </div>
+                                                   );
+                                                 }
 
                                                 return (
                                                   <div
@@ -17315,7 +17343,8 @@ function PrescriptionModel() {
                                     open={dropdownOpen}
                                     onOpenChange={setDropdownOpen}
                                     style={{ width: '100%', height: 40, textTransform: 'uppercase' }}
-                                    options={options}
+                                    options={(options || []).slice(0, medicineSearchDisplayCount)}
+                                    onPopupScroll={handleMedicineSearchPopupScroll}
                                     filterOption={false}
                                     placement="bottomLeft"
                                     onSelect={(selectedValue, option) => {
@@ -17339,6 +17368,25 @@ function PrescriptionModel() {
                                     dropdownRender={(menu) => (
                                       <div>
                                         {menu}
+                                        {medicineSearchLoadingMore && (
+                                          <div
+                                            style={{
+                                              display: 'flex',
+                                              alignItems: 'center',
+                                              justifyContent: 'center',
+                                              gap: 8,
+                                              padding: '8px 12px',
+                                              color: '#0284c7',
+                                              fontSize: 12,
+                                              fontWeight: 500,
+                                              background: '#F0F9FF',
+                                              borderTop: '1px solid #BAE6FD',
+                                            }}
+                                          >
+                                            <Spin size="small" />
+                                            <span>Loading more medicines...</span>
+                                          </div>
+                                        )}
                                         {options && options.length > 0 && value && value.trim().length > 0 && (
                                           <div
                                             className="medicine-search-add-new"
@@ -17780,7 +17828,7 @@ function PrescriptionModel() {
                                 items: Array.isArray(r.investigations)
                                   ? r.investigations.map(inv => typeof inv === 'string' ? inv : (inv?.parameter || inv?.name || ''))
                                   : [],
-                              })).filter(r => r.items.length > 0);
+                              })).filter(r => r.items.length > 0).slice(0, 5);
                               setPastSectionModal(s => ({ ...s, data, loading: false }));
                             })
                             .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
@@ -18228,7 +18276,7 @@ function PrescriptionModel() {
                                     date: moment(r.created_at).format('D MMMM YYYY'),
                                     doctor: r.doctor?.name || null,
                                     items: Array.isArray(r.advice) ? r.advice : [],
-                                  })).filter(r => r.items.length > 0);
+                                  })).filter(r => r.items.length > 0).slice(0, 5);
                                   setPastSectionModal(s => ({ ...s, data, loading: false }));
                                 })
                                 .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
@@ -18345,7 +18393,7 @@ function PrescriptionModel() {
                                         : Array.isArray(r.prescription?.instruction) ? r.prescription.instruction
                                           : Array.isArray(r.prescription?.instructions) ? r.prescription.instructions
                                             : [],
-                                  })).filter(r => r.items.length > 0);
+                                  })).filter(r => r.items.length > 0).slice(0, 5);
                                   setPastSectionModal(s => ({ ...s, data, loading: false }));
                                 })
                                 .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
@@ -18528,7 +18576,7 @@ function PrescriptionModel() {
                                   doctor: r.doctor?.name || null,
                                   items,
                                 };
-                              }).filter(r => r.items.length > 0);
+                              }).filter(r => r.items.length > 0).slice(0, 5);
                               setPastSectionModal(s => ({ ...s, data, loading: false }));
                             })
                             .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
@@ -19645,7 +19693,7 @@ function PrescriptionModel() {
           ) : pastMedsHistory.length === 0 ? (
             <Empty description="No past prescription records found" />
           ) : (
-            pastMedsHistory.map((record, rIdx) => (
+            pastMedsHistory.slice(0, 5).map((record, rIdx) => (
               <div key={rIdx} className="past-meds-modal__record">
                 <div className="past-meds-modal__date-row">
                   <span className="past-meds-modal__date">Date : {record.date}</span>
@@ -19759,7 +19807,7 @@ function PrescriptionModel() {
           ) : pastSectionModal.data.length === 0 ? (
             <Empty description={`No past ${pastSectionModal.title?.toLowerCase()} records found`} />
           ) : (
-            pastSectionModal.data.map((record, rIdx) => (
+            pastSectionModal.data.slice(0, 5).map((record, rIdx) => (
               <div key={rIdx} className="past-meds-modal__record">
                 <div className="past-meds-modal__date-row">
                   <span className="past-meds-modal__date">Date : {record.date}</span>
