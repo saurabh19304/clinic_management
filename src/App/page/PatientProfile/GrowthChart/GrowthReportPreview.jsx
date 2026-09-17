@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Button, message } from 'antd';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { Button } from 'antd';
 import {
   PrinterOutlined,
 } from '@ant-design/icons';
@@ -17,6 +17,7 @@ import {
   calculateAgeInMonths,
 } from './whoGrowthStandards';
 import { resolvePatientBarcodeRaw } from '../../../utils/prescriptionBarcode';
+import defaultWatermark from '../../../assest/images/default_watermark.svg';
 
 // Helper to calculate exact age in Months and Days
 const calculateDetailedAge = (dob, targetDate = dayjs()) => {
@@ -63,11 +64,70 @@ const GrowthReportPreview = ({
   const [referredDoctor, setReferredDoctor] = useState(null);
   const printSheetRef = useRef(null);
 
+  // --------------------------------------------------------------------------
+  // Universal Rx Settings Resolution
+  // --------------------------------------------------------------------------
+  const isA5 = String(settings?.pageSize).toUpperCase() === 'A5';
+  const paperWidth = isA5 ? '148mm' : '210mm';
+  const paperMinHeight = isA5 ? '210mm' : '297mm';
+
+  const parsedBaseFontSize = Number(settings?.fontSize);
+  const normalizedBaseFontSize =
+    Number.isFinite(parsedBaseFontSize) && parsedBaseFontSize > 0
+      ? Math.min(18, Math.max(8, parsedBaseFontSize))
+      : 14;
+  const fontScale = (normalizedBaseFontSize / 14) * (isA5 ? 0.85 : 1.0);
+  const fs = (basePx) => `${Math.round(basePx * fontScale * 10) / 10}px`;
+
+  // Margins in cm (applied to middle content wrapper)
+  const topMargin =
+    settings?.topMargin !== undefined && settings?.topMargin !== null
+      ? Number(settings.topMargin)
+      : 0.5;
+  const bottomMargin =
+    settings?.bottomMargin !== undefined && settings?.bottomMargin !== null
+      ? Number(settings.bottomMargin)
+      : 0.5;
+  const leftMargin =
+    settings?.leftMargin !== undefined && settings?.leftMargin !== null
+      ? Number(settings.leftMargin)
+      : 1.5;
+  const rightMargin =
+    settings?.rightMargin !== undefined && settings?.rightMargin !== null
+      ? Number(settings.rightMargin)
+      : 1.5;
+
+  // Header & Footer settings
+  const hasUploadedHeader = Boolean(settings?.headerImage);
+  const headerHeightCm = Math.max(0, Number(settings?.headerHeight) || 0);
+  const useHeaderHeight = Boolean(settings?.useHeaderHeight);
+
+  const hasUploadedFooter = Boolean(settings?.footerImage);
+  const footerHeightCm = Math.max(0, Number(settings?.footerHeight) || 0);
+  const useFooterHeight = Boolean(settings?.useFooterHeight);
+
+  // Watermark settings
+  const showBackground = Boolean(settings?.showBackground);
+  const watermarkIntensity = settings?.watermarkIntensity ?? 50;
+  const watermarkOpacity = watermarkIntensity / 100;
+  const useCustomWatermark = settings?.useCustomWatermark ?? true;
+  const watermarkSrc =
+    settings?.backgroundGraphics && useCustomWatermark
+      ? typeof settings.backgroundGraphics === 'object'
+        ? URL.createObjectURL(settings.backgroundGraphics)
+        : settings.backgroundGraphics
+      : defaultWatermark;
+
+  // Doctor Signature
+  const doctorSignature = settings?.signature || doctor?.signature || null;
+
+  // --------------------------------------------------------------------------
+  // Patient & Measurements Resolution
+  // --------------------------------------------------------------------------
   const patientGender = String(patient?.gender || 'Male').toLowerCase().startsWith('f')
     ? 'girls'
     : 'boys';
 
-  // Resolve demographic displays
   const patientName =
     patient?.name ||
     [patient?.first_name, patient?.middle_name, patient?.last_name]
@@ -175,8 +235,7 @@ const GrowthReportPreview = ({
   }, [rawBarcode]);
 
   // Highcharts options builder for Preview PDF: Plots patient measurement points prominently with clear blue markers
-  const buildMiniChartOptions = (metricKey) => {
-    // Extract patient actual trajectory points
+  const buildMiniChartOptions = useCallback((metricKey) => {
     const patientData = records
       .map((r) => {
         let val = null;
@@ -190,7 +249,7 @@ const GrowthReportPreview = ({
       .filter(Boolean)
       .sort((a, b) => a[0] - b[0]);
 
-    // Ensure current measurement is included so the chart mandatory displays visible blue points
+    // Ensure current measurement is included so the chart displays visible blue points
     let currentVal = null;
     if (metricKey === 'weight_for_age') currentVal = parseFloat(currentWeight);
     else if (metricKey === 'height_for_age') currentVal = parseFloat(currentHeight);
@@ -208,7 +267,6 @@ const GrowthReportPreview = ({
 
     const allAges = patientData.map((p) => p[0]);
     const maxPatientAge = allAges.length > 0 ? Math.max(...allAges, ageMonths || 0) : (ageMonths || 12);
-    // Determine dynamic maxAge (at least 12, or dynamically scaled)
     const effectiveMaxAge = Math.max(12, Math.ceil((maxPatientAge + 2) / 6) * 6);
     const tickIntervalX = effectiveMaxAge <= 12 ? 2 : effectiveMaxAge <= 24 ? 3 : effectiveMaxAge <= 60 ? 6 : 12;
 
@@ -240,9 +298,9 @@ const GrowthReportPreview = ({
     return {
       chart: {
         type: 'spline',
-        height: 195,
+        height: isA5 ? 165 : 195,
         backgroundColor: 'transparent',
-        spacing: [10, 16, 14, 24],
+        spacing: isA5 ? [6, 12, 10, 16] : [10, 16, 14, 24],
         style: { fontFamily: 'Inter, system-ui, sans-serif' },
         animation: false,
       },
@@ -252,14 +310,14 @@ const GrowthReportPreview = ({
       xAxis: {
         title: {
           text: 'Age (Months)',
-          style: { fontSize: '9px', color: '#64748B', fontWeight: 600 },
+          style: { fontSize: isA5 ? '8px' : '9px', color: '#64748B', fontWeight: 600 },
           margin: 6,
         },
         min: 0,
         max: effectiveMaxAge,
         tickInterval: tickIntervalX,
         labels: {
-          style: { fontSize: '8.5px', color: '#64748B', fontWeight: 500 },
+          style: { fontSize: isA5 ? '7.5px' : '8.5px', color: '#64748B', fontWeight: 500 },
           y: 12,
         },
         gridLineWidth: 1,
@@ -273,7 +331,7 @@ const GrowthReportPreview = ({
         max: yMax,
         tickInterval: tickInterval,
         labels: {
-          style: { fontSize: '8.5px', color: '#64748B', fontWeight: 500 },
+          style: { fontSize: isA5 ? '7.5px' : '8.5px', color: '#64748B', fontWeight: 500 },
           x: -4,
         },
         gridLineWidth: 1,
@@ -308,7 +366,7 @@ const GrowthReportPreview = ({
               y: p[1],
               marker: {
                 enabled: true,
-                radius: isLatest ? 7 : 5.5,
+                radius: isLatest ? (isA5 ? 6 : 7) : (isA5 ? 4.5 : 5.5),
                 fillColor: '#006CC7',
                 lineWidth: 2,
                 lineColor: '#FFFFFF',
@@ -318,7 +376,7 @@ const GrowthReportPreview = ({
                 enabled: true,
                 format: '{y}',
                 style: {
-                  fontSize: '9px',
+                  fontSize: isA5 ? '8px' : '9px',
                   fontWeight: '700',
                   color: '#006CC7',
                   textOutline: '1px #FFFFFF',
@@ -334,21 +392,21 @@ const GrowthReportPreview = ({
         },
       ],
     };
-  };
+  }, [records, ageMonths, isA5, currentWeight, currentHeight, currentOfc]);
 
   const weightChartOptions = useMemo(
     () => buildMiniChartOptions('weight_for_age'),
-    [patientGender, records, currentWeight, ageMonths]
+    [buildMiniChartOptions]
   );
 
   const ofcChartOptions = useMemo(
     () => buildMiniChartOptions('head_circumference_for_age'),
-    [patientGender, records, currentOfc, ageMonths]
+    [buildMiniChartOptions]
   );
 
   const lengthChartOptions = useMemo(
     () => buildMiniChartOptions('height_for_age'),
-    [patientGender, records, currentHeight, ageMonths]
+    [buildMiniChartOptions]
   );
 
   // Trigger Print (applies print styling to print sheet only)
@@ -377,8 +435,6 @@ const GrowthReportPreview = ({
               >
                 Edit again
               </Button>
-
-
             </div>
 
             <div className="prescription-preview-page-toolbar__right">
@@ -447,38 +503,84 @@ const GrowthReportPreview = ({
                 ref={printSheetRef}
                 style={{
                   backgroundColor: '#FFFFFF',
-                  borderRadius: 8,
+                  borderRadius: 4,
                   border: '1px solid #E2E8F0',
-                  padding: '28px 24px',
+                  padding: 0,
                   fontFamily: 'Inter, system-ui, sans-serif',
                   color: '#0F172A',
-                  maxWidth: '860px',
+                  width: paperWidth,
+                  maxWidth: '100%',
+                  minHeight: paperMinHeight,
                   margin: '0 auto',
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
+                  position: 'relative',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  boxSizing: 'border-box',
                 }}
               >
-                {/* CLINIC / DOCTOR LETTERHEAD */}
-                {settings?.headerImage ? (
+                {/* UNIVERSAL RX WATERMARK */}
+                {showBackground && (
+                  <div
+                    className="growth-report-watermark"
+                    style={{
+                      position: 'absolute',
+                      top: '50%',
+                      left: '50%',
+                      transform: 'translate(-50%, -50%)',
+                      width: isA5 ? '320px' : '550px',
+                      zIndex: 1,
+                      pointerEvents: 'none',
+                      opacity: watermarkOpacity,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <img
+                      src={watermarkSrc}
+                      alt="Watermark"
+                      style={{ width: '100%', height: 'auto', display: 'block' }}
+                    />
+                  </div>
+                )}
+
+                {/* UNIVERSAL RX HEADER (Flush to edges) */}
+                {hasUploadedHeader ? (
                   <img
                     src={settings.headerImage}
                     alt="Clinic Header"
-                    style={{ width: '100%', height: 'auto', display: 'block', marginBottom: 16 }}
+                    style={{
+                      width: '100%',
+                      height: useHeaderHeight && headerHeightCm > 0 ? `${headerHeightCm}cm` : '86px',
+                      objectFit: 'fill',
+                      display: 'block',
+                      position: 'relative',
+                      zIndex: 2,
+                    }}
                   />
                 ) : (
-                  <div style={{ borderBottom: '2.5px solid #DC2626', paddingBottom: 12, marginBottom: 16 }}>
+                  <div
+                    style={{
+                      borderBottom: '2.5px solid #DC2626',
+                      padding: isA5 ? '12px 18px' : '16px 24px',
+                      position: 'relative',
+                      zIndex: 2,
+                    }}
+                  >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       {/* Left Doctor Info */}
                       <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: 16, fontWeight: 700, color: '#991B1B', lineHeight: 1.2 }}>
+                        <div style={{ fontSize: fs(16), fontWeight: 700, color: '#991B1B', lineHeight: 1.2 }}>
                           {doctorFullName}
                         </div>
                         {doctorQualification && (
-                          <div style={{ fontSize: 11, color: '#475569', marginTop: 3, lineHeight: 1.3 }}>
+                          <div style={{ fontSize: fs(11), color: '#475569', marginTop: 3, lineHeight: 1.3 }}>
                             {doctorQualification}
                           </div>
                         )}
                         {doctorStampReg && (
-                          <div style={{ fontSize: 11, color: '#64748B', marginTop: 1 }}>
+                          <div style={{ fontSize: fs(11), color: '#64748B', marginTop: 1 }}>
                             Reg. No. {doctorStampReg}
                           </div>
                         )}
@@ -489,7 +591,7 @@ const GrowthReportPreview = ({
                               display: 'inline-block',
                               backgroundColor: '#DC2626',
                               color: '#FFFFFF',
-                              fontSize: 9.5,
+                              fontSize: fs(9.5),
                               fontWeight: 700,
                               padding: '3px 9px',
                               borderRadius: 4,
@@ -505,12 +607,12 @@ const GrowthReportPreview = ({
                       {/* Center Emblem / Clinic Logo */}
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 16px' }}>
                         {clinicDetails?.logo ? (
-                          <img src={clinicDetails.logo} alt="Clinic Logo" style={{ width: 66, height: 66, objectFit: 'contain' }} />
+                          <img src={clinicDetails.logo} alt="Clinic Logo" style={{ width: isA5 ? 52 : 66, height: isA5 ? 52 : 66, objectFit: 'contain' }} />
                         ) : (
-                          <svg width="68" height="68" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+                          <svg width={isA5 ? 52 : 66} height={isA5 ? 52 : 66} viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <circle cx="40" cy="40" r="34" stroke="#0284C7" strokeWidth="3.5" fill="#FFFFFF" />
                             <circle cx="40" cy="40" r="20" stroke="#DC2626" strokeWidth="3" fill="#FFF8F8" />
-                            <circle cx="40" cy="40" r="7" fill="#0284C7" />
+                            <circle cx="40" cy="7" fill="#0284C7" />
                           </svg>
                         )}
                       </div>
@@ -519,32 +621,32 @@ const GrowthReportPreview = ({
                       <div style={{ flex: 1, textAlign: 'right' }}>
                         {hasSecondaryDoctor ? (
                           <>
-                            <div style={{ fontSize: 16, fontWeight: 700, color: '#991B1B', lineHeight: 1.2 }}>
+                            <div style={{ fontSize: fs(16), fontWeight: 700, color: '#991B1B', lineHeight: 1.2 }}>
                               {secDoctorName}
                             </div>
                             {secDoctorQual && (
-                              <div style={{ fontSize: 11, color: '#475569', marginTop: 3, lineHeight: 1.3 }}>
+                              <div style={{ fontSize: fs(11), color: '#475569', marginTop: 3, lineHeight: 1.3 }}>
                                 {secDoctorQual}
                               </div>
                             )}
                             {secDoctorReg && (
-                              <div style={{ fontSize: 11, color: '#64748B', marginTop: 1 }}>
+                              <div style={{ fontSize: fs(11), color: '#64748B', marginTop: 1 }}>
                                 Reg. No. {secDoctorReg}
                               </div>
                             )}
                           </>
                         ) : clinicName ? (
                           <>
-                            <div style={{ fontSize: 15, fontWeight: 700, color: '#0F172A', lineHeight: 1.2 }}>
+                            <div style={{ fontSize: fs(15), fontWeight: 700, color: '#0F172A', lineHeight: 1.2 }}>
                               {clinicName}
                             </div>
                             {clinicAddress && (
-                              <div style={{ fontSize: 11, color: '#475569', marginTop: 3, lineHeight: 1.3, maxWidth: 260, marginLeft: 'auto' }}>
+                              <div style={{ fontSize: fs(11), color: '#475569', marginTop: 3, lineHeight: 1.3, maxWidth: 260, marginLeft: 'auto' }}>
                                 {clinicAddress}
                               </div>
                             )}
                             {clinicPhone && (
-                              <div style={{ fontSize: 11, color: '#64748B', marginTop: 1 }}>
+                              <div style={{ fontSize: fs(11), color: '#64748B', marginTop: 1 }}>
                                 Tel: {clinicPhone}
                               </div>
                             )}
@@ -555,494 +657,559 @@ const GrowthReportPreview = ({
                   </div>
                 )}
 
-                {/* PATIENT DEMOGRAPHICS & BARCODE SECTION */}
-                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', padding: '10px 0 16px', borderBottom: '1px solid #E2E8F0', marginBottom: 16 }}>
-                  {/* Left: Patient Name & Barcode */}
-                  <div>
-                    <div style={{ fontSize: 17, fontWeight: 700, color: '#0F172A', letterSpacing: '-0.2px' }}>
-                      {patientName}
-                    </div>
-                    <div style={{ marginTop: 6 }}>
-                      {barcodeDataUrl ? (
-                        <img src={barcodeDataUrl} alt="Barcode" style={{ height: 34, display: 'block' }} />
-                      ) : (
-                        <div style={{ height: 34, width: 180, backgroundColor: '#F1F5F9', borderRadius: 4 }} />
-                      )}
-                      <div style={{ fontSize: 11, fontWeight: 600, color: '#475569', marginTop: 3, letterSpacing: '0.6px' }}>
-                        ABHA/UHID - {displayBarcode}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Right: Age, Gender, DOB, Date/Time */}
-                  <div style={{ display: 'flex', gap: 32, textAlign: 'left', marginTop: 4 }}>
-                    <div>
-                      <div style={{ fontSize: 10.5, fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
-                        Age
-                      </div>
-                      <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0F172A', marginTop: 2 }}>
-                        {detailedAge}
-                      </div>
-                    </div>
-
-                    <div>
-                      <div style={{ fontSize: 10.5, fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
-                        Gender
-                      </div>
-                      <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0F172A', marginTop: 2 }}>
-                        {patient?.gender || 'Male'}
-                      </div>
-                    </div>
-
-                    <div>
-                      <div style={{ fontSize: 10.5, fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
-                        Date of Birth
-                      </div>
-                      <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0F172A', marginTop: 2 }}>
-                        {dobDisplay}
-                      </div>
-                    </div>
-
-                    <div>
-                      <div style={{ fontSize: 10.5, fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
-                        Date / Time
-                      </div>
-                      <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0F172A', marginTop: 2, whiteSpace: 'pre-line' }}>
-                        {currentDateTime}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 4 HORIZONTAL VITALS CARDS */}
+                {/* MIDDLE CONTENT CONTAINER — Applies Universal Rx margins (top, bottom, left, right) */}
                 <div
+                  className="growth-report-content"
                   style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(4, 1fr)',
-                    gap: 12,
-                    border: '1px solid #E2E8F0',
-                    borderRadius: 12,
-                    padding: '12px 14px',
-                    backgroundColor: '#FFFFFF',
-                    marginBottom: 20,
+                    flex: 1,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    paddingTop: `${topMargin}cm`,
+                    paddingBottom: `${bottomMargin}cm`,
+                    paddingLeft: `${leftMargin}cm`,
+                    paddingRight: `${rightMargin}cm`,
+                    boxSizing: 'border-box',
+                    position: 'relative',
+                    zIndex: 2,
                   }}
                 >
-                  {/* Card 1: WEIGHT */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingRight: 8, borderRight: '1px solid #F1F5F9' }}>
-                    <div
-                      style={{
-                        width: 42,
-                        height: 42,
-                        borderRadius: 10,
-                        backgroundColor: '#EFF6FF',
-                        border: '1px solid #BFDBFE',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0,
-                      }}
-                    >
-                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0284C7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <rect x="3" y="4" width="18" height="16" rx="3" />
-                        <circle cx="12" cy="10" r="3" />
-                        <path d="M12 10L13.5 8.5" />
-                      </svg>
-                    </div>
+                  {/* PATIENT DEMOGRAPHICS & BARCODE SECTION */}
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', padding: '10px 0 16px', borderBottom: '1px solid #E2E8F0', marginBottom: 16 }}>
+                    {/* Left: Patient Name & Barcode */}
                     <div>
-                      <div style={{ fontSize: 10.5, fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Weight</div>
-                      <div style={{ fontSize: 16, fontWeight: 800, color: '#0F172A', lineHeight: 1.2 }}>
-                        {currentWeight} kg
+                      <div style={{ fontSize: fs(17), fontWeight: 700, color: '#0F172A', letterSpacing: '-0.2px' }}>
+                        {patientName}
                       </div>
-                      <div style={{ fontSize: 11, fontWeight: 600, color: '#0284C7', marginTop: 1 }}>
-                        ({weightStats.percentile ? `${Math.round(weightStats.percentile)}th` : '50th'} Percentile)
+                      <div style={{ marginTop: 6 }}>
+                        {barcodeDataUrl ? (
+                          <img src={barcodeDataUrl} alt="Barcode" style={{ height: isA5 ? 28 : 34, display: 'block' }} />
+                        ) : (
+                          <div style={{ height: isA5 ? 28 : 34, width: 160, backgroundColor: '#F1F5F9', borderRadius: 4 }} />
+                        )}
+                        <div style={{ fontSize: fs(11), fontWeight: 600, color: '#475569', marginTop: 3, letterSpacing: '0.6px' }}>
+                          ABHA/UHID - {displayBarcode}
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Card 2: LENGTH */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingRight: 8, borderRight: '1px solid #F1F5F9' }}>
-                    <div
-                      style={{
-                        width: 42,
-                        height: 42,
-                        borderRadius: 10,
-                        backgroundColor: '#FEF2F2',
-                        border: '1px solid #FECDD3',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0,
-                      }}
-                    >
-                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E11D48" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <rect x="6" y="2" width="12" height="20" rx="2" />
-                        <line x1="6" y1="6" x2="10" y2="6" />
-                        <line x1="6" y1="10" x2="12" y2="10" />
-                        <line x1="6" y1="14" x2="10" y2="14" />
-                        <line x1="6" y1="18" x2="12" y2="18" />
-                      </svg>
-                    </div>
-                    <div>
-                      <div style={{ fontSize: 10.5, fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Length</div>
-                      <div style={{ fontSize: 16, fontWeight: 800, color: '#0F172A', lineHeight: 1.2 }}>
-                        {currentHeight} cm
+                    {/* Right: Age, Gender, DOB, Date/Time */}
+                    <div style={{ display: 'flex', gap: isA5 ? 18 : 32, textAlign: 'left', marginTop: 4 }}>
+                      <div>
+                        <div style={{ fontSize: fs(10.5), fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
+                          Age
+                        </div>
+                        <div style={{ fontSize: fs(13.5), fontWeight: 700, color: '#0F172A', marginTop: 2 }}>
+                          {detailedAge}
+                        </div>
                       </div>
-                      <div style={{ fontSize: 11, fontWeight: 600, color: '#E11D48', marginTop: 1 }}>
-                        ({heightStats.percentile ? `${Math.round(heightStats.percentile)}th` : '60th'} Percentile)
-                      </div>
-                    </div>
-                  </div>
 
-                  {/* Card 3: HEAD CIRC. */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingRight: 8, borderRight: '1px solid #F1F5F9' }}>
-                    <div
-                      style={{
-                        width: 42,
-                        height: 42,
-                        borderRadius: 10,
-                        backgroundColor: '#F0FDF4',
-                        border: '1px solid #BBF7D0',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0,
-                      }}
-                    >
-                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16A34A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M12 2a8 8 0 0 0-8 8c0 3.5 2 6 4 7.5V20a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-2.5c2-1.5 4-4 4-7.5a8 8 0 0 0-8-8z" />
-                      </svg>
-                    </div>
-                    <div>
-                      <div style={{ fontSize: 10.5, fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Head Circ.</div>
-                      <div style={{ fontSize: 16, fontWeight: 800, color: '#0F172A', lineHeight: 1.2 }}>
-                        {currentOfc} cm
+                      <div>
+                        <div style={{ fontSize: fs(10.5), fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
+                          Gender
+                        </div>
+                        <div style={{ fontSize: fs(13.5), fontWeight: 700, color: '#0F172A', marginTop: 2 }}>
+                          {patient?.gender || 'Male'}
+                        </div>
                       </div>
-                      <div style={{ fontSize: 11, fontWeight: 600, color: '#16A34A', marginTop: 1 }}>
-                        ({ofcStats.percentile ? `${Math.round(ofcStats.percentile)}th` : '55th'} Percentile)
+
+                      <div>
+                        <div style={{ fontSize: fs(10.5), fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
+                          Date of Birth
+                        </div>
+                        <div style={{ fontSize: fs(13.5), fontWeight: 700, color: '#0F172A', marginTop: 2 }}>
+                          {dobDisplay}
+                        </div>
+                      </div>
+
+                      <div>
+                        <div style={{ fontSize: fs(10.5), fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
+                          Date / Time
+                        </div>
+                        <div style={{ fontSize: fs(13.5), fontWeight: 700, color: '#0F172A', marginTop: 2, whiteSpace: 'pre-line' }}>
+                          {currentDateTime}
+                        </div>
                       </div>
                     </div>
                   </div>
 
-                  {/* Card 4: BMI */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <div
-                      style={{
-                        width: 42,
-                        height: 42,
-                        borderRadius: 10,
-                        backgroundColor: '#FAF5FF',
-                        border: '1px solid #E9D5FF',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0,
-                      }}
-                    >
-                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9333EA" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <circle cx="12" cy="7" r="4" />
-                        <path d="M5.5 21a8.5 8.5 0 0 1 13 0" />
-                      </svg>
-                    </div>
-                    <div>
-                      <div style={{ fontSize: 10.5, fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>BMI</div>
-                      <div style={{ fontSize: 16, fontWeight: 800, color: '#0F172A', lineHeight: 1.2 }}>
-                        {currentBmi} kg/m²
-                      </div>
-                      <div style={{ fontSize: 11, fontWeight: 600, color: '#9333EA', marginTop: 1 }}>
-                        ({bmiStats.percentile ? `${Math.round(bmiStats.percentile)}th` : '45th'} Percentile)
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* SECTION HEADING: GROWTH CHARTS (WHO GROWTH STANDARDS) */}
-                <div
-                  style={{
-                    fontSize: 13,
-                    fontWeight: 800,
-                    color: '#0A2540',
-                    letterSpacing: '0.4px',
-                    textTransform: 'uppercase',
-                    marginBottom: 12,
-                  }}
-                >
-                  Growth Charts (WHO Growth Standards)
-                </div>
-
-                {/* 3 SIDE-BY-SIDE WHO GROWTH CHARTS (Order matching PDF: Weight -> Head Circ -> Length) */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 24 }}>
-                  {/* Chart 1: WEIGHT FOR AGE */}
-                  <div style={{ border: '1px solid #E2E8F0', borderRadius: 10, overflow: 'hidden', backgroundColor: '#FFFFFF' }}>
-                    <div
-                      style={{
-                        backgroundColor: '#EFF6FF',
-                        padding: '6px 12px',
-                        textAlign: 'center',
-                        fontSize: 11.5,
-                        fontWeight: 800,
-                        color: '#1D4ED8',
-                        letterSpacing: '0.3px',
-                        borderBottom: '1px solid #DBEAFE',
-                      }}
-                    >
-                      WEIGHT FOR AGE
-                    </div>
-                    <div style={{ padding: '2px 0' }}>
-                      <HighchartsReact highcharts={Highcharts} options={weightChartOptions} />
-                    </div>
-                  </div>
-
-                  {/* Chart 2: HEAD CIRCUMFERENCE FOR AGE */}
-                  <div style={{ border: '1px solid #E2E8F0', borderRadius: 10, overflow: 'hidden', backgroundColor: '#FFFFFF' }}>
-                    <div
-                      style={{
-                        backgroundColor: '#F0FDF4',
-                        padding: '6px 12px',
-                        textAlign: 'center',
-                        fontSize: 11.5,
-                        fontWeight: 800,
-                        color: '#15803D',
-                        letterSpacing: '0.3px',
-                        borderBottom: '1px solid #DCFCE7',
-                      }}
-                    >
-                      HEAD CIRCUMFERENCE FOR AGE
-                    </div>
-                    <div style={{ padding: '2px 0' }}>
-                      <HighchartsReact highcharts={Highcharts} options={ofcChartOptions} />
-                    </div>
-                  </div>
-
-                  {/* Chart 3: LENGTH FOR AGE */}
-                  <div style={{ border: '1px solid #E2E8F0', borderRadius: 10, overflow: 'hidden', backgroundColor: '#FFFFFF' }}>
-                    <div
-                      style={{
-                        backgroundColor: '#FEF2F2',
-                        padding: '6px 12px',
-                        textAlign: 'center',
-                        fontSize: 11.5,
-                        fontWeight: 800,
-                        color: '#DC2626',
-                        letterSpacing: '0.3px',
-                        borderBottom: '1px solid #FEE2E2',
-                      }}
-                    >
-                      LENGTH FOR AGE
-                    </div>
-                    <div style={{ padding: '2px 0' }}>
-                      <HighchartsReact highcharts={Highcharts} options={lengthChartOptions} />
-                    </div>
-                  </div>
-                </div>
-
-                {/* 5. GROWTH SUMMARY TABLE */}
-                <div style={{ marginTop: 20, marginBottom: 24 }}>
+                  {/* 4 HORIZONTAL VITALS CARDS */}
                   <div
                     style={{
-                      fontSize: 13,
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(4, 1fr)',
+                      gap: isA5 ? 8 : 12,
+                      border: '1px solid #E2E8F0',
+                      borderRadius: 12,
+                      padding: isA5 ? '8px 10px' : '12px 14px',
+                      backgroundColor: '#FFFFFF',
+                      marginBottom: 20,
+                    }}
+                  >
+                    {/* Card 1: WEIGHT */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: isA5 ? 8 : 12, paddingRight: 6, borderRight: '1px solid #F1F5F9' }}>
+                      <div
+                        style={{
+                          width: isA5 ? 32 : 42,
+                          height: isA5 ? 32 : 42,
+                          borderRadius: 8,
+                          backgroundColor: '#EFF6FF',
+                          border: '1px solid #BFDBFE',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <svg width={isA5 ? 16 : 22} height={isA5 ? 16 : 22} viewBox="0 0 24 24" fill="none" stroke="#0284C7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <rect x="3" y="4" width="18" height="16" rx="3" />
+                          <circle cx="12" cy="10" r="3" />
+                          <path d="M12 10L13.5 8.5" />
+                        </svg>
+                      </div>
+                      <div>
+                        <div style={{ fontSize: fs(10.5), fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Weight</div>
+                        <div style={{ fontSize: fs(16), fontWeight: 800, color: '#0F172A', lineHeight: 1.2 }}>
+                          {currentWeight} kg
+                        </div>
+                        <div style={{ fontSize: fs(11), fontWeight: 600, color: '#0284C7', marginTop: 1 }}>
+                          ({weightStats.percentile ? `${Math.round(weightStats.percentile)}th` : '50th'} Percentile)
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Card 2: LENGTH */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: isA5 ? 8 : 12, paddingRight: 6, borderRight: '1px solid #F1F5F9' }}>
+                      <div
+                        style={{
+                          width: isA5 ? 32 : 42,
+                          height: isA5 ? 32 : 42,
+                          borderRadius: 8,
+                          backgroundColor: '#FEF2F2',
+                          border: '1px solid #FECDD3',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <svg width={isA5 ? 16 : 22} height={isA5 ? 16 : 22} viewBox="0 0 24 24" fill="none" stroke="#E11D48" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <rect x="6" y="2" width="12" height="20" rx="2" />
+                          <line x1="6" y1="6" x2="10" y2="6" />
+                          <line x1="6" y1="10" x2="12" y2="10" />
+                          <line x1="6" y1="14" x2="10" y2="14" />
+                          <line x1="6" y1="18" x2="12" y2="18" />
+                        </svg>
+                      </div>
+                      <div>
+                        <div style={{ fontSize: fs(10.5), fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Length</div>
+                        <div style={{ fontSize: fs(16), fontWeight: 800, color: '#0F172A', lineHeight: 1.2 }}>
+                          {currentHeight} cm
+                        </div>
+                        <div style={{ fontSize: fs(11), fontWeight: 600, color: '#E11D48', marginTop: 1 }}>
+                          ({heightStats.percentile ? `${Math.round(heightStats.percentile)}th` : '60th'} Percentile)
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Card 3: HEAD CIRC. */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: isA5 ? 8 : 12, paddingRight: 6, borderRight: '1px solid #F1F5F9' }}>
+                      <div
+                        style={{
+                          width: isA5 ? 32 : 42,
+                          height: isA5 ? 32 : 42,
+                          borderRadius: 8,
+                          backgroundColor: '#F0FDF4',
+                          border: '1px solid #BBF7D0',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <svg width={isA5 ? 16 : 22} height={isA5 ? 16 : 22} viewBox="0 0 24 24" fill="none" stroke="#16A34A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M12 2a8 8 0 0 0-8 8c0 3.5 2 6 4 7.5V20a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-2.5c2-1.5 4-4 4-7.5a8 8 0 0 0-8-8z" />
+                        </svg>
+                      </div>
+                      <div>
+                        <div style={{ fontSize: fs(10.5), fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Head Circ.</div>
+                        <div style={{ fontSize: fs(16), fontWeight: 800, color: '#0F172A', lineHeight: 1.2 }}>
+                          {currentOfc} cm
+                        </div>
+                        <div style={{ fontSize: fs(11), fontWeight: 600, color: '#16A34A', marginTop: 1 }}>
+                          ({ofcStats.percentile ? `${Math.round(ofcStats.percentile)}th` : '55th'} Percentile)
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Card 4: BMI */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: isA5 ? 8 : 12 }}>
+                      <div
+                        style={{
+                          width: isA5 ? 32 : 42,
+                          height: isA5 ? 32 : 42,
+                          borderRadius: 8,
+                          backgroundColor: '#FAF5FF',
+                          border: '1px solid #E9D5FF',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <svg width={isA5 ? 16 : 22} height={isA5 ? 16 : 22} viewBox="0 0 24 24" fill="none" stroke="#9333EA" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <circle cx="12" cy="7" r="4" />
+                          <path d="M5.5 21a8.5 8.5 0 0 1 13 0" />
+                        </svg>
+                      </div>
+                      <div>
+                        <div style={{ fontSize: fs(10.5), fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>BMI</div>
+                        <div style={{ fontSize: fs(16), fontWeight: 800, color: '#0F172A', lineHeight: 1.2 }}>
+                          {currentBmi} kg/m²
+                        </div>
+                        <div style={{ fontSize: fs(11), fontWeight: 600, color: '#9333EA', marginTop: 1 }}>
+                          ({bmiStats.percentile ? `${Math.round(bmiStats.percentile)}th` : '45th'} Percentile)
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* SECTION HEADING: GROWTH CHARTS (WHO GROWTH STANDARDS) */}
+                  <div
+                    style={{
+                      fontSize: fs(13),
                       fontWeight: 800,
                       color: '#0A2540',
                       letterSpacing: '0.4px',
                       textTransform: 'uppercase',
-                      marginBottom: 10,
+                      marginBottom: 12,
                     }}
                   >
-                    Growth Summary
+                    Growth Charts (WHO Growth Standards)
                   </div>
 
-                  <div style={{ border: '1px solid #E2E8F0', borderRadius: 8, overflow: 'hidden' }}>
-                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5, backgroundColor: '#FFFFFF' }}>
-                      <thead>
-                        <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', textAlign: 'left' }}>
-                          <th style={{ padding: '10px 16px', fontWeight: 600, color: '#475569' }}>Parameter</th>
-                          <th style={{ padding: '10px 16px', fontWeight: 600, color: '#475569' }}>Today</th>
-                          <th style={{ padding: '10px 16px', fontWeight: 600, color: '#475569' }}>Percentile</th>
-                          <th style={{ padding: '10px 16px', fontWeight: 600, color: '#475569' }}>Z-Score</th>
-                          <th style={{ padding: '10px 16px', fontWeight: 600, color: '#475569', textAlign: 'right' }}>Status</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {/* Row 1: Weight */}
-                        <tr style={{ borderBottom: '1px solid #F1F5F9' }}>
-                          <td style={{ padding: '10px 16px', fontWeight: 600, color: '#0F172A' }}>Weight</td>
-                          <td style={{ padding: '10px 16px', color: '#334155' }}>{currentWeight} kg</td>
-                          <td style={{ padding: '10px 16px', color: '#334155' }}>
-                            {weightStats.percentile ? `${Math.round(weightStats.percentile)}th` : '50th'}
-                          </td>
-                          <td style={{ padding: '10px 16px', color: '#334155' }}>
-                            {weightStats.zScore !== undefined && weightStats.zScore !== null
-                              ? `${weightStats.zScore >= 0 && weightStats.zScore !== 0 ? '+' : ''}${Number(weightStats.zScore).toFixed(2)}`
-                              : '0.00'}
-                          </td>
-                          <td style={{ padding: '10px 16px', textAlign: 'right' }}>
-                            <span
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 5,
-                                padding: '2px 10px',
-                                borderRadius: 12,
-                                backgroundColor: '#ECFDF5',
-                                color: '#059669',
-                                fontSize: 11,
-                                fontWeight: 600,
-                                border: '1px solid #A7F3D0',
-                              }}
-                            >
-                              <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#10B981' }} />
-                              Completed
-                            </span>
-                          </td>
-                        </tr>
-
-                        {/* Row 2: Length */}
-                        <tr style={{ borderBottom: '1px solid #F1F5F9' }}>
-                          <td style={{ padding: '10px 16px', fontWeight: 600, color: '#0F172A' }}>Length</td>
-                          <td style={{ padding: '10px 16px', color: '#334155' }}>{currentHeight} cm</td>
-                          <td style={{ padding: '10px 16px', color: '#334155' }}>
-                            {heightStats.percentile ? `${Math.round(heightStats.percentile)}th` : '60th'}
-                          </td>
-                          <td style={{ padding: '10px 16px', color: '#334155' }}>
-                            {heightStats.zScore !== undefined && heightStats.zScore !== null
-                              ? `${heightStats.zScore >= 0 && heightStats.zScore !== 0 ? '+' : ''}${Number(heightStats.zScore).toFixed(2)}`
-                              : '0.25'}
-                          </td>
-                          <td style={{ padding: '10px 16px', textAlign: 'right' }}>
-                            <span
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 5,
-                                padding: '2px 10px',
-                                borderRadius: 12,
-                                backgroundColor: '#ECFDF5',
-                                color: '#059669',
-                                fontSize: 11,
-                                fontWeight: 600,
-                                border: '1px solid #A7F3D0',
-                              }}
-                            >
-                              <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#10B981' }} />
-                              Completed
-                            </span>
-                          </td>
-                        </tr>
-
-                        {/* Row 3: Head Circumference */}
-                        <tr style={{ borderBottom: '1px solid #F1F5F9' }}>
-                          <td style={{ padding: '10px 16px', fontWeight: 600, color: '#0F172A' }}>Head Circumference</td>
-                          <td style={{ padding: '10px 16px', color: '#334155' }}>{currentOfc} cm</td>
-                          <td style={{ padding: '10px 16px', color: '#334155' }}>
-                            {ofcStats.percentile ? `${Math.round(ofcStats.percentile)}th` : '55th'}
-                          </td>
-                          <td style={{ padding: '10px 16px', color: '#334155' }}>
-                            {ofcStats.zScore !== undefined && ofcStats.zScore !== null
-                              ? `${ofcStats.zScore >= 0 && ofcStats.zScore !== 0 ? '+' : ''}${Number(ofcStats.zScore).toFixed(2)}`
-                              : '0.12'}
-                          </td>
-                          <td style={{ padding: '10px 16px', textAlign: 'right' }}>
-                            <span
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 5,
-                                padding: '2px 10px',
-                                borderRadius: 12,
-                                backgroundColor: '#ECFDF5',
-                                color: '#059669',
-                                fontSize: 11,
-                                fontWeight: 600,
-                                border: '1px solid #A7F3D0',
-                              }}
-                            >
-                              <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#10B981' }} />
-                              Completed
-                            </span>
-                          </td>
-                        </tr>
-
-                        {/* Row 4: BMI */}
-                        <tr>
-                          <td style={{ padding: '10px 16px', fontWeight: 600, color: '#0F172A' }}>BMI</td>
-                          <td style={{ padding: '10px 16px', color: '#334155' }}>{currentBmi} kg/m²</td>
-                          <td style={{ padding: '10px 16px', color: '#334155' }}>
-                            {bmiStats.percentile ? `${Math.round(bmiStats.percentile)}th` : '45th'}
-                          </td>
-                          <td style={{ padding: '10px 16px', color: '#334155' }}>
-                            {bmiStats.zScore !== undefined && bmiStats.zScore !== null
-                              ? `${bmiStats.zScore >= 0 && bmiStats.zScore !== 0 ? '+' : ''}${Number(bmiStats.zScore).toFixed(2)}`
-                              : '-0.12'}
-                          </td>
-                          <td style={{ padding: '10px 16px', textAlign: 'right' }}>
-                            <span
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 5,
-                                padding: '2px 10px',
-                                borderRadius: 12,
-                                backgroundColor: '#ECFDF5',
-                                color: '#059669',
-                                fontSize: 11,
-                                fontWeight: 600,
-                                border: '1px solid #A7F3D0',
-                              }}
-                            >
-                              <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#10B981' }} />
-                              Completed
-                            </span>
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-
-                {/* 6. DOCTOR STAMP & QR CODE SECTION */}
-                <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 16, marginTop: 24, marginBottom: 14 }}>
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: 13.5, fontWeight: 800, color: '#0F172A', letterSpacing: '0.2px' }}>
-                      {doctorStampName}
+                  {/* 3 SIDE-BY-SIDE WHO GROWTH CHARTS */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: isA5 ? 8 : 12, marginBottom: 24 }}>
+                    {/* Chart 1: WEIGHT FOR AGE */}
+                    <div style={{ border: '1px solid #E2E8F0', borderRadius: 10, overflow: 'hidden', backgroundColor: '#FFFFFF' }}>
+                      <div
+                        style={{
+                          backgroundColor: '#EFF6FF',
+                          padding: isA5 ? '5px 8px' : '6px 12px',
+                          textAlign: 'center',
+                          fontSize: fs(11.5),
+                          fontWeight: 800,
+                          color: '#1D4ED8',
+                          letterSpacing: '0.3px',
+                          borderBottom: '1px solid #DBEAFE',
+                        }}
+                      >
+                        WEIGHT FOR AGE
+                      </div>
+                      <div style={{ padding: '2px 0' }}>
+                        <HighchartsReact highcharts={Highcharts} options={weightChartOptions} />
+                      </div>
                     </div>
-                    {doctorStampReg && (
-                      <div style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
-                        (Reg No : {doctorStampReg})
+
+                    {/* Chart 2: HEAD CIRCUMFERENCE FOR AGE */}
+                    <div style={{ border: '1px solid #E2E8F0', borderRadius: 10, overflow: 'hidden', backgroundColor: '#FFFFFF' }}>
+                      <div
+                        style={{
+                          backgroundColor: '#F0FDF4',
+                          padding: isA5 ? '5px 8px' : '6px 12px',
+                          textAlign: 'center',
+                          fontSize: fs(11.5),
+                          fontWeight: 800,
+                          color: '#15803D',
+                          letterSpacing: '0.3px',
+                          borderBottom: '1px solid #DCFCE7',
+                        }}
+                      >
+                        HEAD CIRCUMFERENCE FOR AGE
                       </div>
-                    )}
+                      <div style={{ padding: '2px 0' }}>
+                        <HighchartsReact highcharts={Highcharts} options={ofcChartOptions} />
+                      </div>
+                    </div>
+
+                    {/* Chart 3: LENGTH FOR AGE */}
+                    <div style={{ border: '1px solid #E2E8F0', borderRadius: 10, overflow: 'hidden', backgroundColor: '#FFFFFF' }}>
+                      <div
+                        style={{
+                          backgroundColor: '#FEF2F2',
+                          padding: isA5 ? '5px 8px' : '6px 12px',
+                          textAlign: 'center',
+                          fontSize: fs(11.5),
+                          fontWeight: 800,
+                          color: '#DC2626',
+                          letterSpacing: '0.3px',
+                          borderBottom: '1px solid #FEE2E2',
+                        }}
+                      >
+                        LENGTH FOR AGE
+                      </div>
+                      <div style={{ padding: '2px 0' }}>
+                        <HighchartsReact highcharts={Highcharts} options={lengthChartOptions} />
+                      </div>
+                    </div>
                   </div>
-                  <div style={{ padding: 4, backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <QRCodeSVG value={patientQrUrl} size={64} level="M" />
+
+                  {/* 5. GROWTH SUMMARY TABLE */}
+                  <div style={{ marginTop: 8, marginBottom: 20 }}>
+                    <div
+                      style={{
+                        fontSize: fs(13),
+                        fontWeight: 800,
+                        color: '#0A2540',
+                        letterSpacing: '0.4px',
+                        textTransform: 'uppercase',
+                        marginBottom: 10,
+                      }}
+                    >
+                      Growth Summary
+                    </div>
+
+                    <div style={{ border: '1px solid #E2E8F0', borderRadius: 8, overflow: 'hidden' }}>
+                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: fs(12.5), backgroundColor: '#FFFFFF' }}>
+                        <thead>
+                          <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', textAlign: 'left' }}>
+                            <th style={{ padding: isA5 ? '8px 12px' : '10px 16px', fontWeight: 600, color: '#475569' }}>Parameter</th>
+                            <th style={{ padding: isA5 ? '8px 12px' : '10px 16px', fontWeight: 600, color: '#475569' }}>Today</th>
+                            <th style={{ padding: isA5 ? '8px 12px' : '10px 16px', fontWeight: 600, color: '#475569' }}>Percentile</th>
+                            <th style={{ padding: isA5 ? '8px 12px' : '10px 16px', fontWeight: 600, color: '#475569' }}>Z-Score</th>
+                            <th style={{ padding: isA5 ? '8px 12px' : '10px 16px', fontWeight: 600, color: '#475569', textAlign: 'right' }}>Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {/* Row 1: Weight */}
+                          <tr style={{ borderBottom: '1px solid #F1F5F9' }}>
+                            <td style={{ padding: isA5 ? '8px 12px' : '10px 16px', fontWeight: 600, color: '#0F172A' }}>Weight</td>
+                            <td style={{ padding: isA5 ? '8px 12px' : '10px 16px', color: '#334155' }}>{currentWeight} kg</td>
+                            <td style={{ padding: isA5 ? '8px 12px' : '10px 16px', color: '#334155' }}>
+                              {weightStats.percentile ? `${Math.round(weightStats.percentile)}th` : '50th'}
+                            </td>
+                            <td style={{ padding: isA5 ? '8px 12px' : '10px 16px', color: '#334155' }}>
+                              {weightStats.zScore !== undefined && weightStats.zScore !== null
+                                ? `${weightStats.zScore >= 0 && weightStats.zScore !== 0 ? '+' : ''}${Number(weightStats.zScore).toFixed(2)}`
+                                : '0.00'}
+                            </td>
+                            <td style={{ padding: isA5 ? '8px 12px' : '10px 16px', textAlign: 'right' }}>
+                              <span
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 5,
+                                  padding: '2px 10px',
+                                  borderRadius: 12,
+                                  backgroundColor: '#ECFDF5',
+                                  color: '#059669',
+                                  fontSize: fs(11),
+                                  fontWeight: 600,
+                                  border: '1px solid #A7F3D0',
+                                }}
+                              >
+                                <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#10B981' }} />
+                                Completed
+                              </span>
+                            </td>
+                          </tr>
+
+                          {/* Row 2: Length */}
+                          <tr style={{ borderBottom: '1px solid #F1F5F9' }}>
+                            <td style={{ padding: isA5 ? '8px 12px' : '10px 16px', fontWeight: 600, color: '#0F172A' }}>Length</td>
+                            <td style={{ padding: isA5 ? '8px 12px' : '10px 16px', color: '#334155' }}>{currentHeight} cm</td>
+                            <td style={{ padding: isA5 ? '8px 12px' : '10px 16px', color: '#334155' }}>
+                              {heightStats.percentile ? `${Math.round(heightStats.percentile)}th` : '60th'}
+                            </td>
+                            <td style={{ padding: isA5 ? '8px 12px' : '10px 16px', color: '#334155' }}>
+                              {heightStats.zScore !== undefined && heightStats.zScore !== null
+                                ? `${heightStats.zScore >= 0 && heightStats.zScore !== 0 ? '+' : ''}${Number(heightStats.zScore).toFixed(2)}`
+                                : '0.25'}
+                            </td>
+                            <td style={{ padding: isA5 ? '8px 12px' : '10px 16px', textAlign: 'right' }}>
+                              <span
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 5,
+                                  padding: '2px 10px',
+                                  borderRadius: 12,
+                                  backgroundColor: '#ECFDF5',
+                                  color: '#059669',
+                                  fontSize: fs(11),
+                                  fontWeight: 600,
+                                  border: '1px solid #A7F3D0',
+                                }}
+                              >
+                                <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#10B981' }} />
+                                Completed
+                              </span>
+                            </td>
+                          </tr>
+
+                          {/* Row 3: Head Circumference */}
+                          <tr style={{ borderBottom: '1px solid #F1F5F9' }}>
+                            <td style={{ padding: isA5 ? '8px 12px' : '10px 16px', fontWeight: 600, color: '#0F172A' }}>Head Circumference</td>
+                            <td style={{ padding: isA5 ? '8px 12px' : '10px 16px', color: '#334155' }}>{currentOfc} cm</td>
+                            <td style={{ padding: isA5 ? '8px 12px' : '10px 16px', color: '#334155' }}>
+                              {ofcStats.percentile ? `${Math.round(ofcStats.percentile)}th` : '55th'}
+                            </td>
+                            <td style={{ padding: isA5 ? '8px 12px' : '10px 16px', color: '#334155' }}>
+                              {ofcStats.zScore !== undefined && ofcStats.zScore !== null
+                                ? `${ofcStats.zScore >= 0 && ofcStats.zScore !== 0 ? '+' : ''}${Number(ofcStats.zScore).toFixed(2)}`
+                                : '0.12'}
+                            </td>
+                            <td style={{ padding: isA5 ? '8px 12px' : '10px 16px', textAlign: 'right' }}>
+                              <span
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 5,
+                                  padding: '2px 10px',
+                                  borderRadius: 12,
+                                  backgroundColor: '#ECFDF5',
+                                  color: '#059669',
+                                  fontSize: fs(11),
+                                  fontWeight: 600,
+                                  border: '1px solid #A7F3D0',
+                                }}
+                              >
+                                <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#10B981' }} />
+                                Completed
+                              </span>
+                            </td>
+                          </tr>
+
+                          {/* Row 4: BMI */}
+                          <tr>
+                            <td style={{ padding: isA5 ? '8px 12px' : '10px 16px', fontWeight: 600, color: '#0F172A' }}>BMI</td>
+                            <td style={{ padding: isA5 ? '8px 12px' : '10px 16px', color: '#334155' }}>{currentBmi} kg/m²</td>
+                            <td style={{ padding: isA5 ? '8px 12px' : '10px 16px', color: '#334155' }}>
+                              {bmiStats.percentile ? `${Math.round(bmiStats.percentile)}th` : '45th'}
+                            </td>
+                            <td style={{ padding: isA5 ? '8px 12px' : '10px 16px', color: '#334155' }}>
+                              {bmiStats.zScore !== undefined && bmiStats.zScore !== null
+                                ? `${bmiStats.zScore >= 0 && bmiStats.zScore !== 0 ? '+' : ''}${Number(bmiStats.zScore).toFixed(2)}`
+                                : '-0.12'}
+                            </td>
+                            <td style={{ padding: isA5 ? '8px 12px' : '10px 16px', textAlign: 'right' }}>
+                              <span
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 5,
+                                  padding: '2px 10px',
+                                  borderRadius: 12,
+                                  backgroundColor: '#ECFDF5',
+                                  color: '#059669',
+                                  fontSize: fs(11),
+                                  fontWeight: 600,
+                                  border: '1px solid #A7F3D0',
+                                }}
+                              >
+                                <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#10B981' }} />
+                                Completed
+                              </span>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* 6. DOCTOR SIGNATURE, DOCTOR STAMP & QR CODE SECTION */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', width: '100%', marginTop: 'auto', paddingTop: 16, marginBottom: 14 }}>
+                    {/* Left: Patient QR */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <div style={{ padding: 3, backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <QRCodeSVG value={patientQrUrl} size={isA5 ? 50 : 62} level="M" />
+                      </div>
+                      <div style={{ fontSize: fs(10), color: '#64748B', lineHeight: 1.3 }}>
+                        <div style={{ fontWeight: 600, color: '#475569' }}>Scan QR to view</div>
+                        <div style={{ fontWeight: 600, color: '#475569' }}>growth record</div>
+                        <div style={{ fontWeight: 700, marginTop: 2, color: '#0284C7' }}>welldonehealth.in</div>
+                      </div>
+                    </div>
+
+                    {/* Right: Signature & Doctor Stamp */}
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 3 }}>
+                      {doctorSignature && (
+                        <img
+                          src={doctorSignature}
+                          alt="Doctor Signature"
+                          style={{
+                            width: isA5 ? 65 : 85,
+                            height: isA5 ? 36 : 44,
+                            objectFit: 'contain',
+                            marginBottom: 2,
+                          }}
+                        />
+                      )}
+                      <div style={{ fontSize: fs(13.5), fontWeight: 800, color: '#0F172A', letterSpacing: '0.2px' }}>
+                        {doctorStampName}
+                      </div>
+                      {doctorStampReg && (
+                        <div style={{ fontSize: fs(11), color: '#64748B' }}>
+                          (Reg No : {doctorStampReg})
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
 
-                {/* 7. FOOTER SECTION */}
-                <div style={{ textAlign: 'center', marginTop: 12, marginBottom: 8 }}>
-                  <span style={{ fontSize: 11.5, fontWeight: 700, color: '#0F172A' }}>
-                    ★ परत येताना हा कागद सोबत आणावा. ★
-                  </span>
+                {/* UNIVERSAL RX FOOTER (Flush to bottom edge) */}
+                <div
+                  className="growth-report-footer"
+                  style={{ position: 'relative', zIndex: 2, marginTop: 'auto' }}
+                >
+                  {hasUploadedFooter ? (
+                    <img
+                      src={settings.footerImage}
+                      alt="Clinic Footer"
+                      style={{
+                        width: '100%',
+                        height: useFooterHeight && footerHeightCm > 0 ? `${footerHeightCm}cm` : '80px',
+                        objectFit: 'fill',
+                        display: 'block',
+                      }}
+                    />
+                  ) : (
+                    <div
+                      style={{
+                        borderTop: '1px solid #E2E8F0',
+                        padding: isA5 ? '8px 12px' : '10px 16px',
+                        textAlign: 'center',
+                        backgroundColor: '#FFFFFF',
+                      }}
+                    >
+                      <div style={{ marginBottom: 6 }}>
+                        <span style={{ fontSize: fs(11.5), fontWeight: 700, color: '#0F172A' }}>
+                          ★ परत येताना हा कागद सोबत आणावा. ★
+                        </span>
+                      </div>
+                      {(clinicAddress || clinicPhone) && (
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 18, fontSize: fs(11), color: '#475569' }}>
+                          {clinicAddress && (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#0066CC" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                                <circle cx="12" cy="10" r="3" />
+                              </svg>
+                              <span>{clinicAddress}</span>
+                            </div>
+                          )}
+                          {clinicPhone && (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#0066CC" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                              </svg>
+                              <span>: {clinicPhone}</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
-
-                {(clinicAddress || clinicPhone) && (
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20, fontSize: 11, color: '#475569', borderTop: '1px solid #F1F5F9', paddingTop: 8 }}>
-                    {clinicAddress && (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0066CC" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                          <circle cx="12" cy="10" r="3" />
-                        </svg>
-                        <span>{clinicAddress}</span>
-                      </div>
-                    )}
-                    {clinicPhone && (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0066CC" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-                        </svg>
-                        <span>: {clinicPhone}</span>
-                      </div>
-                    )}
-                  </div>
-                )}
               </div>
             </div>
           </div>
@@ -1059,14 +1226,23 @@ const GrowthReportPreview = ({
         </aside>
       </div>
 
-
-
       {/* PRINT MEDIA STYLES */}
       <style>{`
         @media print {
           * {
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
+          }
+          @page {
+            size: ${isA5 ? 'A5' : 'A4'} portrait;
+            margin: 0 !important;
+          }
+          html, body {
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #FFFFFF !important;
+            width: 100% !important;
+            height: 100% !important;
           }
           body * {
             visibility: hidden !important;
@@ -1079,12 +1255,18 @@ const GrowthReportPreview = ({
             position: absolute !important;
             left: 0 !important;
             top: 0 !important;
-            width: 100% !important;
-            max-width: 100% !important;
+            width: ${paperWidth} !important;
+            min-height: ${paperMinHeight} !important;
+            max-width: none !important;
             margin: 0 !important;
-            padding: 8mm !important;
+            padding: 0 !important;
             border: none !important;
             box-shadow: none !important;
+            background: #FFFFFF !important;
+          }
+          .growth-report-watermark {
+            display: flex !important;
+            visibility: visible !important;
           }
           .prescription-preview-step__toolbar,
           .prescription-preview-step__referral-column,

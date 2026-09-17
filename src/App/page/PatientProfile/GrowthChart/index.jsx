@@ -378,6 +378,8 @@ const GrowthChartModule = () => {
     ];
   }, [patient?.gender, resolvedAgeMonths, weight, weightUnit, height, heightUnit]);
 
+  const [localSettings, setLocalSettings] = useState(null);
+
   // Dynamic doctor and branch resolution
   const resolvedDoctor = useMemo(() => {
     if (storedData?.selectedDoctorDetails) return storedData.selectedDoctorDetails;
@@ -404,6 +406,66 @@ const GrowthChartModule = () => {
     return null;
   }, [storedData?.selectedBranchDetails]);
 
+  // Automatically fetch fresh universal Rx settings from master-settings
+  useEffect(() => {
+    const docId = storedData?.selectedDoctor || resolvedDoctor?.id;
+    if (docId) {
+      axios
+        .get('/apiV1/master-settings/', { params: { doctor: docId } })
+        .then((res) => {
+          if (res?.data?.length > 0) {
+            const data = res?.data[0];
+            const boundedFontSize = Math.min(
+              18,
+              Math.max(8, Number(data?.font_size) || 14)
+            );
+            const settingsObj = {
+              id: data?.id,
+              fontSize: boundedFontSize,
+              customLayout: data?.custom_layout,
+              pageSize: data?.page_size_type,
+              topMargin: data?.top_margin,
+              bottomMargin: data?.bottom_margin,
+              leftMargin: data?.left_margin,
+              rightMargin: data?.right_margin,
+              format: data?.prescription_format || data?.prescription_formate || 'classic',
+              language: data?.communication_language,
+              showBackground: data?.show_background,
+              headerImage: data?.header_image,
+              footerImage: data?.footer_image,
+              backgroundGraphics: data?.background_graphics,
+              signature: data?.signature,
+              communicationLanguage: data?.communication_language,
+              prescription_type: data?.prescription_type,
+              analogImage: data?.analog_image,
+              analogDetails: data?.analog_details,
+              headerHeight: data?.header_height,
+              useHeaderHeight: data?.use_header_height ?? false,
+              footerHeight: data?.footer_height,
+              useFooterHeight: data?.use_footer_height ?? false,
+              watermarkIntensity: data?.watermark_intensity ?? 50,
+              useCustomWatermark: data?.use_custom_watermark ?? true,
+            };
+            setLocalSettings(settingsObj);
+            if (dataValue?.dispatch) {
+              dataValue.dispatch({
+                type: 'SET_STATE',
+                payload: {
+                  key: 'settings',
+                  value: settingsObj,
+                },
+              });
+            }
+          }
+        })
+        .catch((err) => console.info('Growth chart master settings load:', err?.message));
+    }
+  }, [storedData?.selectedDoctor, resolvedDoctor?.id]);
+
+  const resolvedSettings = useMemo(() => {
+    return localSettings || storedData?.settings || null;
+  }, [localSettings, storedData?.settings]);
+
   if (printPreviewOpen) {
     return (
       <GrowthReportPreview
@@ -414,7 +476,7 @@ const GrowthChartModule = () => {
         activeMetric={activeMetric}
         doctor={resolvedDoctor}
         clinicDetails={resolvedBranch}
-        settings={storedData?.settings}
+        settings={resolvedSettings}
         liveVitals={{ weight, height, ofc, bmi }}
       />
     );
