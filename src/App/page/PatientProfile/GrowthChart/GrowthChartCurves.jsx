@@ -231,40 +231,8 @@ const SingleGrowthChartCard = ({
         .sort((a, b) => a.x - b.x);
     }
 
-    // Always include current vital point if entered or loaded in top vitals bar
-    let vVal = null;
-    let vx = null;
-    let xLabel = '';
-
-    if (metricKey === 'weight_for_age' && weightKg) {
-      vVal = weightKg;
-      vx = ageYears;
-      xLabel = `${ageYears} yrs`;
-    } else if (metricKey === 'height_for_age' && heightCm) {
-      vVal = heightCm;
-      vx = ageYears;
-      xLabel = `${ageYears} yrs`;
-    } else if (metricKey === 'weight_for_height' && weightKg && heightCm) {
-      vVal = weightKg;
-      vx = heightCm;
-      xLabel = `${heightCm} cm`;
-    }
-
-    if (vVal !== null && vx !== null) {
-      const alreadyHas = pts.some((p) => Math.abs(p.x - vx) < 0.1 && Math.abs(p.y - vVal) < 0.1);
-      if (!alreadyHas) {
-        pts.push({
-          x: vx,
-          y: parseFloat(vVal.toFixed(2)),
-          visitDate: 'Current',
-          ageLabel: xLabel,
-        });
-        pts.sort((a, b) => a.x - b.x);
-      }
-    }
-
     return pts;
-  }, [records, metricKey, weightKg, heightCm, resolvedAgeMonths, ageYears]);
+  }, [records, metricKey, resolvedAgeMonths]);
 
   // Calculate live stats for this specific metric
   const stats = useMemo(() => {

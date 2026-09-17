@@ -378,6 +378,32 @@ const GrowthChartModule = () => {
     ];
   }, [patient?.gender, resolvedAgeMonths, weight, weightUnit, height, heightUnit]);
 
+  // Dynamic doctor and branch resolution
+  const resolvedDoctor = useMemo(() => {
+    if (storedData?.selectedDoctorDetails) return storedData.selectedDoctorDetails;
+    if (storedData?.doctorDetails) return storedData.doctorDetails;
+    try {
+      const savedDoc = localStorage.getItem('selectedDoctorDetails');
+      if (savedDoc) return JSON.parse(savedDoc);
+      const savedUser = localStorage.getItem('user');
+      if (savedUser) {
+        const u = JSON.parse(savedUser);
+        if (u?.master_data) return u.master_data;
+        return u;
+      }
+    } catch (e) {}
+    return null;
+  }, [storedData?.selectedDoctorDetails, storedData?.doctorDetails]);
+
+  const resolvedBranch = useMemo(() => {
+    if (storedData?.selectedBranchDetails) return storedData.selectedBranchDetails;
+    try {
+      const savedBranch = localStorage.getItem('selectedBranchDetails');
+      if (savedBranch) return JSON.parse(savedBranch);
+    } catch (e) {}
+    return null;
+  }, [storedData?.selectedBranchDetails]);
+
   if (printPreviewOpen) {
     return (
       <GrowthReportPreview
@@ -386,8 +412,8 @@ const GrowthChartModule = () => {
         patient={patient}
         records={records}
         activeMetric={activeMetric}
-        doctor={storedData?.selectedDoctorDetails || storedData?.doctorDetails}
-        clinicDetails={storedData?.selectedBranchDetails}
+        doctor={resolvedDoctor}
+        clinicDetails={resolvedBranch}
         settings={storedData?.settings}
         liveVitals={{ weight, height, ofc, bmi }}
       />
@@ -446,14 +472,6 @@ const GrowthChartModule = () => {
         />
       )}
 
-      {/* Printable Report Preview */}
-      <GrowthReportPreview
-        open={printPreviewOpen}
-        onClose={() => setPrintPreviewOpen(false)}
-        patient={patient}
-        records={records}
-        activeMetric={activeMetric}
-      />
     </div>
   );
 };

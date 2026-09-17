@@ -5925,12 +5925,14 @@ function PrescriptionPreview({
                   style={{ fontSize: 18, fontWeight: 700, color: "#111827" }}
                 >
                   {doctor
-                    ? `DR. ${[doctor?.first_name, doctor?.middle_name, doctor?.last_name].filter(Boolean).join(" ").toUpperCase()}`
-                    : "DR. ABC Nandre"}
+                    ? (doctor?.name ? (doctor.name.toUpperCase().startsWith("DR.") ? doctor.name.toUpperCase() : `DR. ${doctor.name.toUpperCase()}`) : `DR. ${[doctor?.first_name, doctor?.middle_name, doctor?.last_name].filter(Boolean).join(" ").toUpperCase()}`)
+                    : ""}
                 </div>
-                <div style={{ color: "#6B7280", fontSize: 14 }}>
-                  (Reg No : {doctor?.registration_no || "ABC123"})
-                </div>
+                {doctor?.registration_no && (
+                  <div style={{ color: "#6B7280", fontSize: 14 }}>
+                    (Reg No : {doctor.registration_no})
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -6618,8 +6620,8 @@ function PrescriptionPreview({
                   style={{ fontSize: 16, fontWeight: 700, color: "#111827" }}
                 >
                   {doctor
-                    ? `DR. ${[doctor?.first_name, doctor?.middle_name, doctor?.last_name].filter(Boolean).join(" ").toUpperCase()}`
-                    : "DR. ABC Nandre"}
+                    ? (doctor?.name ? (doctor.name.toUpperCase().startsWith("DR.") ? doctor.name.toUpperCase() : `DR. ${doctor.name.toUpperCase()}`) : `DR. ${[doctor?.first_name, doctor?.middle_name, doctor?.last_name].filter(Boolean).join(" ").toUpperCase()}`)
+                    : ""}
                 </div>
                 {doctor?.registration_no && (
                   <div style={{ color: "#6B7280", fontSize: 12 }}>

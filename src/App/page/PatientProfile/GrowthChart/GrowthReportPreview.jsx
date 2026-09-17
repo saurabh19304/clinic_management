@@ -116,13 +116,40 @@ const GrowthReportPreview = ({
     return calculateGrowthStats(patientGender, 'bmi_for_age', ageMonths, parseFloat(currentBmi));
   }, [patientGender, ageMonths, currentBmi]);
 
-  // Doctor & Clinic display data
-  const doctorFullName = doctor?.name || (doctor?.first_name ? `Dr. ${[doctor.first_name, doctor.last_name].filter(Boolean).join(' ')}` : 'Dr. S. I. Lilhal Abhinay Darvade');
-  const doctorStampName = doctor?.name ? (doctor.name.toUpperCase().startsWith('DR.') ? doctor.name.toUpperCase() : `DR. ${doctor.name.toUpperCase()}`) : (doctor?.first_name ? `DR. ${[doctor.first_name, doctor.last_name].filter(Boolean).join(' ').toUpperCase()}` : 'DR. ABC Nandre');
-  const doctorStampReg = doctor?.registration_no || 'ABC123';
+  // Dynamically resolve real doctor details
+  const realDoctorObj = doctor || {};
+  let resolvedDoctorName = '';
+  if (realDoctorObj?.name) {
+    resolvedDoctorName = realDoctorObj.name.startsWith('Dr.') ? realDoctorObj.name : `Dr. ${realDoctorObj.name}`;
+  } else if (realDoctorObj?.first_name || realDoctorObj?.user?.first_name) {
+    const fn = realDoctorObj.first_name || realDoctorObj.user?.first_name || '';
+    const mn = realDoctorObj.middle_name || realDoctorObj.user?.middle_name || '';
+    const ln = realDoctorObj.last_name || realDoctorObj.user?.last_name || '';
+    resolvedDoctorName = `Dr. ${[fn, mn, ln].filter(Boolean).join(' ')}`.trim();
+  }
 
-  const clinicAddress = clinicDetails?.address || clinicDetails?.owner_details_address?.address || 'अशोक नगर, पाण्याच्या टाकीसमोर, फाशीपूल, धुळे - 424001';
-  const clinicPhone = clinicDetails?.contact || clinicDetails?.phone || '(02562) 235007';
+  const doctorFullName = resolvedDoctorName || 'Doctor';
+  const doctorStampName = resolvedDoctorName ? resolvedDoctorName.toUpperCase() : '';
+  const doctorStampReg = realDoctorObj?.registration_no || realDoctorObj?.reg_no || '';
+  const doctorQualification = realDoctorObj?.qualification || realDoctorObj?.degree || '';
+  const doctorSpecialty = realDoctorObj?.specialty || realDoctorObj?.designation || realDoctorObj?.department || '';
+
+  // Secondary doctor: ONLY display if a real secondary doctor is configured on clinicDetails
+  const secDoctor = clinicDetails?.secondary_doctor || clinicDetails?.prescription_secondary_doctor || clinicDetails?.co_doctor || null;
+  const hasSecondaryDoctor = Boolean(secDoctor && (secDoctor.name || secDoctor.first_name));
+  let secDoctorName = '';
+  if (hasSecondaryDoctor) {
+    secDoctorName = secDoctor.name
+      ? (secDoctor.name.startsWith('Dr.') ? secDoctor.name : `Dr. ${secDoctor.name}`)
+      : `Dr. ${[secDoctor.first_name, secDoctor.middle_name, secDoctor.last_name].filter(Boolean).join(' ')}`.trim();
+  }
+  const secDoctorQual = secDoctor?.qualification || secDoctor?.degree || '';
+  const secDoctorReg = secDoctor?.registration_no || secDoctor?.reg_no || '';
+
+  // Clinic details without fake fallbacks
+  const clinicName = clinicDetails?.name || clinicDetails?.branch_name || clinicDetails?.establishment_name || '';
+  const clinicAddress = clinicDetails?.address || clinicDetails?.owner_details_address?.address || clinicDetails?.branch_address || '';
+  const clinicPhone = clinicDetails?.contact || clinicDetails?.phone || clinicDetails?.mobile || '';
 
   const patientQrUrl = patient?.public_url || (patient?.id ? `https://welldonehealth.in/patient/${patient.id}` : 'https://welldonehealth.in');
 
@@ -147,8 +174,8 @@ const GrowthReportPreview = ({
     }
   }, [rawBarcode]);
 
-  // Highcharts options builder for Preview PDF: Only plots patient measurement points without standard lines, no hover effects
-  const buildMiniChartOptions = (metricKey, maxAge = 12) => {
+  // Highcharts options builder for Preview PDF: Plots patient measurement points prominently with clear blue markers
+  const buildMiniChartOptions = (metricKey) => {
     // Extract patient actual trajectory points
     const patientData = records
       .map((r) => {
@@ -156,23 +183,36 @@ const GrowthReportPreview = ({
         if (metricKey === 'weight_for_age') val = r.weight;
         else if (metricKey === 'height_for_age') val = r.height;
         else if (metricKey === 'head_circumference_for_age') val = r.head_circumference;
-        if (!val || isNaN(val)) return null;
-        return [r.age_months !== undefined ? r.age_months : 0, parseFloat(val)];
+        if (val === null || val === undefined || isNaN(val)) return null;
+        const rAge = r.age_months !== undefined && r.age_months !== null ? r.age_months : ageMonths;
+        return [parseFloat(rAge), parseFloat(val)];
       })
       .filter(Boolean)
       .sort((a, b) => a[0] - b[0]);
 
-    // If no records yet, plot current point
-    if (patientData.length === 0) {
-      let currentVal = null;
-      if (metricKey === 'weight_for_age') currentVal = parseFloat(currentWeight);
-      else if (metricKey === 'height_for_age') currentVal = parseFloat(currentHeight);
-      else if (metricKey === 'head_circumference_for_age') currentVal = parseFloat(currentOfc);
-      if (currentVal && !isNaN(currentVal)) {
-        patientData.push([Math.min(maxAge, ageMonths), currentVal]);
+    // Ensure current measurement is included so the chart mandatory displays visible blue points
+    let currentVal = null;
+    if (metricKey === 'weight_for_age') currentVal = parseFloat(currentWeight);
+    else if (metricKey === 'height_for_age') currentVal = parseFloat(currentHeight);
+    else if (metricKey === 'head_circumference_for_age') currentVal = parseFloat(currentOfc);
+
+    if (currentVal && !isNaN(currentVal)) {
+      const alreadyHas = patientData.some(
+        (p) => Math.abs(p[0] - ageMonths) < 0.5 && Math.abs(p[1] - currentVal) < 0.1
+      );
+      if (!alreadyHas) {
+        patientData.push([parseFloat(ageMonths || 0), currentVal]);
+        patientData.sort((a, b) => a[0] - b[0]);
       }
     }
 
+    const allAges = patientData.map((p) => p[0]);
+    const maxPatientAge = allAges.length > 0 ? Math.max(...allAges, ageMonths || 0) : (ageMonths || 12);
+    // Determine dynamic maxAge (at least 12, or dynamically scaled)
+    const effectiveMaxAge = Math.max(12, Math.ceil((maxPatientAge + 2) / 6) * 6);
+    const tickIntervalX = effectiveMaxAge <= 12 ? 2 : effectiveMaxAge <= 24 ? 3 : effectiveMaxAge <= 60 ? 6 : 12;
+
+    const patientVals = patientData.map((p) => p[1]).filter((v) => typeof v === 'number' && !isNaN(v));
     let defaultMin = 0;
     let defaultMax = 15;
     let tickInterval = 5;
@@ -184,24 +224,27 @@ const GrowthReportPreview = ({
     } else if (metricKey === 'head_circumference_for_age') {
       defaultMin = 30;
       defaultMax = 50;
-      tickInterval = 10;
+      tickInterval = 5;
     } else if (metricKey === 'height_for_age') {
       defaultMin = 40;
       defaultMax = 100;
-      tickInterval = 20;
+      tickInterval = 10;
     }
 
-    const patientVals = patientData.map((p) => p[1]).filter((v) => typeof v === 'number' && !isNaN(v));
-    const yMin = patientVals.length > 0 ? Math.min(defaultMin, Math.floor(Math.min(...patientVals) / tickInterval) * tickInterval) : defaultMin;
-    const yMax = patientVals.length > 0 ? Math.max(defaultMax, Math.ceil(Math.max(...patientVals) / tickInterval) * tickInterval) : defaultMax;
+    const minPatientVal = patientVals.length > 0 ? Math.min(...patientVals) : defaultMin;
+    const maxPatientVal = patientVals.length > 0 ? Math.max(...patientVals) : defaultMax;
+
+    const yMin = Math.max(0, Math.min(defaultMin, Math.floor((minPatientVal - 2) / tickInterval) * tickInterval));
+    const yMax = Math.max(defaultMax, Math.ceil((maxPatientVal + (tickInterval * 0.8)) / tickInterval) * tickInterval);
 
     return {
       chart: {
         type: 'spline',
         height: 195,
         backgroundColor: 'transparent',
-        spacing: [8, 16, 14, 24],
+        spacing: [10, 16, 14, 24],
         style: { fontFamily: 'Inter, system-ui, sans-serif' },
+        animation: false,
       },
       title: { text: null },
       credits: { enabled: false },
@@ -209,20 +252,20 @@ const GrowthReportPreview = ({
       xAxis: {
         title: {
           text: 'Age (Months)',
-          style: { fontSize: '9px', color: '#64748B', fontWeight: 500 },
+          style: { fontSize: '9px', color: '#64748B', fontWeight: 600 },
           margin: 6,
         },
         min: 0,
-        max: maxAge,
-        tickInterval: 2,
+        max: effectiveMaxAge,
+        tickInterval: tickIntervalX,
         labels: {
-          style: { fontSize: '8.5px', color: '#64748B' },
+          style: { fontSize: '8.5px', color: '#64748B', fontWeight: 500 },
           y: 12,
         },
         gridLineWidth: 1,
-        gridLineColor: '#F8FAFC',
+        gridLineColor: '#F1F5F9',
         lineWidth: 1,
-        lineColor: '#E2E8F0',
+        lineColor: '#CBD5E1',
       },
       yAxis: {
         title: { text: null },
@@ -230,36 +273,34 @@ const GrowthReportPreview = ({
         max: yMax,
         tickInterval: tickInterval,
         labels: {
-          style: { fontSize: '8.5px', color: '#64748B' },
-          x: -3,
+          style: { fontSize: '8.5px', color: '#64748B', fontWeight: 500 },
+          x: -4,
         },
         gridLineWidth: 1,
-        gridLineColor: '#F8FAFC',
+        gridLineColor: '#F1F5F9',
       },
       tooltip: {
         enabled: false,
       },
       plotOptions: {
         series: {
+          animation: false,
           enableMouseTracking: false,
           states: {
-            hover: {
-              enabled: false,
-            },
+            hover: { enabled: false },
           },
         },
         spline: {
-          enableMouseTracking: false,
+          animation: false,
           states: {
-            hover: {
-              enabled: false,
-            },
+            hover: { enabled: false },
           },
         },
       },
       series: [
         {
           name: 'Patient Measurement',
+          type: 'spline',
           data: patientData.map((p, idx) => {
             const isLatest = idx === patientData.length - 1;
             return {
@@ -267,16 +308,27 @@ const GrowthReportPreview = ({
               y: p[1],
               marker: {
                 enabled: true,
-                radius: isLatest ? 5.5 : 4,
+                radius: isLatest ? 7 : 5.5,
                 fillColor: '#006CC7',
-                lineWidth: 1.5,
+                lineWidth: 2,
                 lineColor: '#FFFFFF',
                 symbol: 'circle',
+              },
+              dataLabels: {
+                enabled: true,
+                format: '{y}',
+                style: {
+                  fontSize: '9px',
+                  fontWeight: '700',
+                  color: '#006CC7',
+                  textOutline: '1px #FFFFFF',
+                },
+                y: -8,
               },
             };
           }),
           color: '#006CC7',
-          lineWidth: 2.2,
+          lineWidth: 2.5,
           zIndex: 10,
           enableMouseTracking: false,
         },
@@ -285,17 +337,17 @@ const GrowthReportPreview = ({
   };
 
   const weightChartOptions = useMemo(
-    () => buildMiniChartOptions('weight_for_age', 12),
+    () => buildMiniChartOptions('weight_for_age'),
     [patientGender, records, currentWeight, ageMonths]
   );
 
   const ofcChartOptions = useMemo(
-    () => buildMiniChartOptions('head_circumference_for_age', 12),
+    () => buildMiniChartOptions('head_circumference_for_age'),
     [patientGender, records, currentOfc, ageMonths]
   );
 
   const lengthChartOptions = useMemo(
-    () => buildMiniChartOptions('height_for_age', 12),
+    () => buildMiniChartOptions('height_for_age'),
     [patientGender, records, currentHeight, ageMonths]
   );
 
@@ -420,28 +472,34 @@ const GrowthReportPreview = ({
                         <div style={{ fontSize: 16, fontWeight: 700, color: '#991B1B', lineHeight: 1.2 }}>
                           {doctorFullName}
                         </div>
-                        <div style={{ fontSize: 11, color: '#475569', marginTop: 3, lineHeight: 1.3 }}>
-                          {doctor?.qualification || 'F.G. Dip. in Counseling Psychology • CCICN - CCH, BAMS'}
-                        </div>
-                        <div style={{ fontSize: 11, color: '#64748B', marginTop: 1 }}>
-                          {doctor?.registration_no ? `Reg. No. ${doctor.registration_no}` : 'Reg. No. I-62985-A'}
-                        </div>
-                        <div
-                          style={{
-                            marginTop: 6,
-                            display: 'inline-block',
-                            backgroundColor: '#DC2626',
-                            color: '#FFFFFF',
-                            fontSize: 9.5,
-                            fontWeight: 700,
-                            padding: '3px 9px',
-                            borderRadius: 4,
-                            textTransform: 'uppercase',
-                            letterSpacing: '0.4px',
-                          }}
-                        >
-                          Neonatal &amp; Pediatric Specialist
-                        </div>
+                        {doctorQualification && (
+                          <div style={{ fontSize: 11, color: '#475569', marginTop: 3, lineHeight: 1.3 }}>
+                            {doctorQualification}
+                          </div>
+                        )}
+                        {doctorStampReg && (
+                          <div style={{ fontSize: 11, color: '#64748B', marginTop: 1 }}>
+                            Reg. No. {doctorStampReg}
+                          </div>
+                        )}
+                        {doctorSpecialty && (
+                          <div
+                            style={{
+                              marginTop: 6,
+                              display: 'inline-block',
+                              backgroundColor: '#DC2626',
+                              color: '#FFFFFF',
+                              fontSize: 9.5,
+                              fontWeight: 700,
+                              padding: '3px 9px',
+                              borderRadius: 4,
+                              textTransform: 'uppercase',
+                              letterSpacing: '0.4px',
+                            }}
+                          >
+                            {doctorSpecialty}
+                          </div>
+                        )}
                       </div>
 
                       {/* Center Emblem / Clinic Logo */}
@@ -457,20 +515,41 @@ const GrowthReportPreview = ({
                         )}
                       </div>
 
-                      {/* Right Doctor Info */}
+                      {/* Right Doctor Info or Clinic Information */}
                       <div style={{ flex: 1, textAlign: 'right' }}>
-                        <div style={{ fontSize: 16, fontWeight: 700, color: '#991B1B', lineHeight: 1.2 }}>
-                          {clinicDetails?.secondary_doctor?.name || 'Dr. Abhinay Bhaskar Darvade'}
-                        </div>
-                        <div style={{ fontSize: 11, color: '#475569', marginTop: 3, lineHeight: 1.3 }}>
-                          {clinicDetails?.secondary_doctor?.qualification || 'MB, DNB - MNAMS (Delhi) • DCH (Mumbai)'}
-                        </div>
-                        <div style={{ fontSize: 11, color: '#475569', marginTop: 1 }}>
-                          PG Dip. Counseling Psychology
-                        </div>
-                        <div style={{ fontSize: 11, color: '#64748B', marginTop: 1 }}>
-                          {clinicDetails?.secondary_doctor?.registration_no ? `Reg. No. ${clinicDetails.secondary_doctor.registration_no}` : 'Reg. No. 2006/02/050'}
-                        </div>
+                        {hasSecondaryDoctor ? (
+                          <>
+                            <div style={{ fontSize: 16, fontWeight: 700, color: '#991B1B', lineHeight: 1.2 }}>
+                              {secDoctorName}
+                            </div>
+                            {secDoctorQual && (
+                              <div style={{ fontSize: 11, color: '#475569', marginTop: 3, lineHeight: 1.3 }}>
+                                {secDoctorQual}
+                              </div>
+                            )}
+                            {secDoctorReg && (
+                              <div style={{ fontSize: 11, color: '#64748B', marginTop: 1 }}>
+                                Reg. No. {secDoctorReg}
+                              </div>
+                            )}
+                          </>
+                        ) : clinicName ? (
+                          <>
+                            <div style={{ fontSize: 15, fontWeight: 700, color: '#0F172A', lineHeight: 1.2 }}>
+                              {clinicName}
+                            </div>
+                            {clinicAddress && (
+                              <div style={{ fontSize: 11, color: '#475569', marginTop: 3, lineHeight: 1.3, maxWidth: 260, marginLeft: 'auto' }}>
+                                {clinicAddress}
+                              </div>
+                            )}
+                            {clinicPhone && (
+                              <div style={{ fontSize: 11, color: '#64748B', marginTop: 1 }}>
+                                Tel: {clinicPhone}
+                              </div>
+                            )}
+                          </>
+                        ) : null}
                       </div>
                     </div>
                   </div>
@@ -925,9 +1004,11 @@ const GrowthReportPreview = ({
                     <div style={{ fontSize: 13.5, fontWeight: 800, color: '#0F172A', letterSpacing: '0.2px' }}>
                       {doctorStampName}
                     </div>
-                    <div style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
-                      (Reg No : {doctorStampReg})
-                    </div>
+                    {doctorStampReg && (
+                      <div style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
+                        (Reg No : {doctorStampReg})
+                      </div>
+                    )}
                   </div>
                   <div style={{ padding: 4, backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <QRCodeSVG value={patientQrUrl} size={64} level="M" />
@@ -941,21 +1022,27 @@ const GrowthReportPreview = ({
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20, fontSize: 11, color: '#475569', borderTop: '1px solid #F1F5F9', paddingTop: 8 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0066CC" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                      <circle cx="12" cy="10" r="3" />
-                    </svg>
-                    <span>{clinicAddress}</span>
+                {(clinicAddress || clinicPhone) && (
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20, fontSize: 11, color: '#475569', borderTop: '1px solid #F1F5F9', paddingTop: 8 }}>
+                    {clinicAddress && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0066CC" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                          <circle cx="12" cy="10" r="3" />
+                        </svg>
+                        <span>{clinicAddress}</span>
+                      </div>
+                    )}
+                    {clinicPhone && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0066CC" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                        </svg>
+                        <span>: {clinicPhone}</span>
+                      </div>
+                    )}
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0066CC" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-                    </svg>
-                    <span>: {clinicPhone}</span>
-                  </div>
-                </div>
+                )}
               </div>
             </div>
           </div>
@@ -977,6 +1064,10 @@ const GrowthReportPreview = ({
       {/* PRINT MEDIA STYLES */}
       <style>{`
         @media print {
+          * {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
           body * {
             visibility: hidden !important;
           }
