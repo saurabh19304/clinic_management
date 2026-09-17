@@ -2,6 +2,7 @@ import ReactDOMServer from "react-dom/server";
 import PrescriptionPreview from "../page/PrescriptionModel/PrescriptionPreview";
 import { resolvePatientBarcodeRaw } from "./prescriptionBarcode";
 import JsBarcode from "jsbarcode";
+import { loadRxSettingsLocally } from "./rxSettingsStorage";
 
 function printPrescription({
   appointment_number,
@@ -43,12 +44,17 @@ function printPrescription({
     }
   }
 
-  const pageSize = "A4";
-  const isA5 = false;
-  const paperWidth = '210mm';
+  const effectiveSettings = {
+    ...loadRxSettingsLocally(selectedDoctorDetails?.id),
+    ...(settings || {}),
+  };
 
-  const topMargin = settings?.topMargin ?? 0;
-  const bottomMargin = settings?.bottomMargin ?? 0;
+  const pageSize = effectiveSettings?.pageSize || "A4";
+  const isA5 = pageSize === "A5";
+  const paperWidth = isA5 ? '148mm' : '210mm';
+
+  const topMargin = effectiveSettings?.topMargin ?? 0;
+  const bottomMargin = effectiveSettings?.bottomMargin ?? 0;
   const rightMargin = 0;
   const leftMargin = 0;
   // Extract all stylesheets and links from the parent head dynamically
@@ -57,7 +63,7 @@ function printPrescription({
     .join("\n");
 
   const sanitizedSettings = {
-    ...settings,
+    ...effectiveSettings,
     signature: settings?.signature
       ? typeof settings?.signature === "object" && typeof window !== "undefined" && window.URL
         ? window.URL.createObjectURL(settings?.signature)

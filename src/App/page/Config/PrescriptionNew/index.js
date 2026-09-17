@@ -4,86 +4,49 @@ import PrescriptionPreview from "../../PrescriptionModel/PrescriptionPreview";
 import { useData } from "../../../../context/data-context";
 import logo from "../../../assest/images/welldone.png";
 import axios from "axios";
-import ConfigForm, { normalizeRxFormat, formatToBackend } from "./configForm";
+import ConfigForm from "./configForm";
 import { dummyData } from "./dummyPrescriptionData";
 import { LoadingOutlined } from "@ant-design/icons";
 import printPrescription from "../../../utils/printPrescription";
 import { translateHandler } from "../../../utils/getTranslations";
 
 import { initialSetting, pageSizeMarginPresets } from "./constants";
+import {
+  cleanDoctorId,
+  normalizeRxFormat,
+  formatToBackend,
+  extractMasterSettingsData,
+  buildNormalizedSettingsObj,
+  saveRxSettingsLocally,
+  loadRxSettingsLocally,
+} from "../../../utils/rxSettingsStorage";
 
 function Prescription() {
   const dataValue = useData();
   const [dummyPrescriptionData, setDummyPrescriptionData] = useState(dummyData);
   const { selectedDoctorDetails, selectedBranchDetails, selectedDoctor } =
     dataValue?.dataState || {};
-  const doctorId =
-    (typeof selectedDoctor === "object" ? selectedDoctor?.id : selectedDoctor) ||
-    selectedDoctorDetails?.id ||
-    localStorage.getItem("selectedDoctor");
   const printRef = useRef();
   const [loading, setLoading] = useState(true);
   const [submitLoading, setSubmitLoading] = useState(false);
 
   const getDoctorId = () => {
-    return (
+    return cleanDoctorId(
       selectedDoctorDetails?.id ||
       (typeof selectedDoctor === "object" ? selectedDoctor?.id : selectedDoctor) ||
-      JSON.parse(localStorage.getItem("selectedDoctor") || "null") ||
+      localStorage.getItem("selectedDoctor") ||
       ""
     );
   };
 
   const activeDoctorId = getDoctorId();
 
-  const getStorageKey = (docId) => {
-    const id = docId || activeDoctorId;
-    return id ? `doctor_rx_settings_${id}` : "settings";
-  };
-
   const getCachedSettings = () => {
-    try {
-      const key = getStorageKey();
-      const saved = localStorage.getItem(key) || localStorage.getItem("settings");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed && typeof parsed === "object") {
-          return {
-            ...initialSetting,
-            ...parsed,
-            format: normalizeRxFormat(parsed?.format || "template1"),
-          };
-        }
-      }
-      if (dataValue?.dataState?.settings) {
-        return {
-          ...initialSetting,
-          ...dataValue.dataState.settings,
-          format: normalizeRxFormat(dataValue.dataState.settings?.format || "template1"),
-        };
-      }
-    } catch (e) {
-      console.warn("Failed to load cached Rx settings:", e);
-    }
-    return initialSetting;
+    return loadRxSettingsLocally(activeDoctorId, dataValue?.dataState?.settings || initialSetting);
   };
 
   const persistSettingsLocally = (settingsToSave) => {
-    try {
-      const key = getStorageKey();
-      const json = JSON.stringify(settingsToSave);
-      localStorage.setItem(key, json);
-      localStorage.setItem("settings", json);
-      dataValue?.dispatch?.({
-        type: "SET_STATE",
-        payload: {
-          key: "settings",
-          value: settingsToSave,
-        },
-      });
-    } catch (e) {
-      console.warn("Failed to cache Rx settings locally:", e);
-    }
+    saveRxSettingsLocally(settingsToSave, activeDoctorId, dataValue?.dispatch);
   };
 
   const [settings, setSettings] = useState(getCachedSettings);
@@ -204,10 +167,7 @@ function Prescription() {
       const docId = activeDoctorId || getDoctorId();
       if (docId) fd.append("doctor", docId);
       fd.append("font_size", Math.min(25, Math.max(8, Number(fontSize) || 14)));
-<<<<<<< HEAD
-=======
       // Support both new & legacy backend model keys
->>>>>>> a4053361d87ce6678f73694b01f4c7534a19335f
       fd.append("custom_layout", customLayout ? "true" : "false");
       fd.append("hide_header_footer", customLayout ? "true" : "false");
       fd.append("page_size_type", pageSize || "A4");
@@ -269,17 +229,16 @@ function Prescription() {
     };
 
     // Determine target ID: check settings.id or query backend for doctor
+    const docId = activeDoctorId || getDoctorId();
     let activeId = settings?.id;
-    if (!activeId && doctorId) {
+    if (!activeId && docId) {
       try {
         const checkRes = await axios.get("/apiV1/master-settings/", {
-          params: { doctor: doctorId },
+          params: { doctor: docId },
         });
-        const list = Array.isArray(checkRes?.data)
-          ? checkRes.data
-          : checkRes?.data?.results || [];
-        if (list.length > 0 && list[0]?.id) {
-          activeId = list[0].id;
+        const found = extractMasterSettingsData(checkRes?.data);
+        if (found?.id) {
+          activeId = found.id;
         }
       } catch (checkErr) {
         console.warn("Could not check existing master-settings ID:", checkErr);
@@ -323,16 +282,14 @@ function Prescription() {
       console.warn("Primary master-settings save failed, trying fallback:", firstErr);
 
       // If POST failed because record already exists, query existing ID
-      if (!activeId && doctorId) {
+      if (!activeId && docId) {
         try {
           const checkRes = await axios.get("/apiV1/master-settings/", {
-            params: { doctor: doctorId },
+            params: { doctor: docId },
           });
-          const list = Array.isArray(checkRes?.data)
-            ? checkRes.data
-            : checkRes?.data?.results || [];
-          if (list.length > 0 && list[0]?.id) {
-            activeId = list[0].id;
+          const found = extractMasterSettingsData(checkRes?.data);
+          if (found?.id) {
+            activeId = found.id;
           }
         } catch (e) {}
       }
@@ -357,28 +314,22 @@ function Prescription() {
 
     // Always persist to localStorage and Context
     const effectiveId = savedData?.id || activeId || settings?.id;
-    const settingsObjToSave = {
-      ...settings,
-      id: effectiveId,
-      format: normalizedFmt,
-      topMargin: Number(topMargin) || 0,
-      bottomMargin: Number(bottomMargin) || 0,
-      leftMargin: Number(leftMargin) || 0,
-      rightMargin: Number(rightMargin) || 0,
-    };
-
-    if (doctorId) {
-      localStorage.setItem(`rx_settings_${doctorId}`, JSON.stringify(settingsObjToSave));
-    }
-    localStorage.setItem("rx_settings_default", JSON.stringify(settingsObjToSave));
-
-    dataValue.dispatch({
-      type: "SET_STATE",
-      payload: {
-        key: "settings",
-        value: settingsObjToSave,
+    const settingsObjToSave = buildNormalizedSettingsObj(
+      savedData || {
+        ...settings,
+        id: effectiveId,
+        format: normalizedFmt,
+        topMargin: Number(topMargin) || 0,
+        bottomMargin: Number(bottomMargin) || 0,
+        leftMargin: Number(leftMargin) || 0,
+        rightMargin: Number(rightMargin) || 0,
       },
-    });
+      settings
+    );
+
+    saveRxSettingsLocally(settingsObjToSave, docId, dataValue?.dispatch);
+    setSettings(settingsObjToSave);
+    setOriginalSetting(settingsObjToSave);
 
     if (success) {
       message.success("Settings updated successfully!");
@@ -393,75 +344,33 @@ function Prescription() {
 
   const fetchMasterSetting = (params = {}) => {
     setLoading(true);
-    const doctorParam = params?.doctor || activeDoctorId;
+    const doctorParam = cleanDoctorId(params?.doctor || activeDoctorId);
     const queryParams = doctorParam ? { ...params, doctor: doctorParam } : { ...params };
 
     axios
       .get("/apiV1/master-settings/", { params: queryParams })
       .then((res) => {
-        const raw = res?.data;
-        const list = Array.isArray(raw) ? raw : raw?.results ? raw.results : (raw ? [raw] : []);
-        if (list.length > 0) {
-          const data = list[0];
+        const data = extractMasterSettingsData(res?.data);
+        if (data) {
           const cached = getCachedSettings();
-          const boundedFontSize = Math.min(
-            25,
-            Math.max(8, Number(data?.font_size) || cached?.fontSize || 14)
-          );
-          const backendFormat = data?.prescription_format || data?.prescription_formate || data?.presciption_formate;
-          const resolvedFormat = normalizeRxFormat(backendFormat || cached?.format || "template1");
+          const settingsObj = buildNormalizedSettingsObj(data, cached);
 
-          const settingsObj = {
-            id: data?.id || cached?.id,
-            fontSize: boundedFontSize,
-            customLayout: data?.custom_layout !== null && data?.custom_layout !== undefined ? Boolean(data.custom_layout) : (cached?.customLayout ?? false),
-            pageSize: data?.page_size_type || cached?.pageSize || "A4",
-            topMargin: data?.top_margin !== null && data?.top_margin !== undefined ? Number(data.top_margin) : (cached?.topMargin ?? 0),
-            bottomMargin: data?.bottom_margin !== null && data?.bottom_margin !== undefined ? Number(data.bottom_margin) : (cached?.bottomMargin ?? 0),
-            leftMargin: data?.left_margin !== null && data?.left_margin !== undefined ? Number(data.left_margin) : (cached?.leftMargin ?? 1.0),
-            rightMargin: data?.right_margin !== null && data?.right_margin !== undefined ? Number(data.right_margin) : (cached?.rightMargin ?? 1.0),
-            format: resolvedFormat,
-            language: data?.communication_language || cached?.communicationLanguage || "en",
-            showBackground: data?.show_background !== null && data?.show_background !== undefined ? Boolean(data.show_background) : (cached?.showBackground ?? false),
-            headerImage: data?.header_image || cached?.headerImage,
-            footerImage: data?.footer_image || cached?.footerImage,
-            backgroundGraphics: data?.background_graphics || cached?.backgroundGraphics,
-            signature: data?.signature || cached?.signature,
-            communicationLanguage: data?.communication_language || cached?.communicationLanguage || "en",
-            prescription_type: data?.prescription_type || cached?.prescription_type || "digital",
-            analogImage: data?.analog_image || cached?.analogImage,
-            analogDetails: data?.analog_details ?? cached?.analogDetails ?? {
-              height: 2000,
-              width: 1414,
-            },
-            headerHeight: data?.header_height !== null && data?.header_height !== undefined ? Number(data.header_height) : (cached?.headerHeight ?? 0),
-            useHeaderHeight: data?.use_header_height !== null && data?.use_header_height !== undefined ? Boolean(data.use_header_height) : (cached?.useHeaderHeight ?? false),
-            footerHeight: data?.footer_height !== null && data?.footer_height !== undefined ? Number(data.footer_height) : (cached?.footerHeight ?? 0),
-            useFooterHeight: data?.use_footer_height !== null && data?.use_footer_height !== undefined ? Boolean(data.use_footer_height) : (cached?.useFooterHeight ?? false),
-            watermarkIntensity: data?.watermark_intensity !== null && data?.watermark_intensity !== undefined ? Number(data.watermark_intensity) : (cached?.watermarkIntensity ?? 50),
-            useCustomWatermark: data?.use_custom_watermark !== null && data?.use_custom_watermark !== undefined ? Boolean(data.use_custom_watermark) : (cached?.useCustomWatermark ?? true),
-          };
-          if (data?.communication_language && data?.communication_language !== "en") {
-            translate(data?.communication_language, "en");
+          if (settingsObj?.communicationLanguage && settingsObj?.communicationLanguage !== "en") {
+            translate(settingsObj.communicationLanguage, "en");
           }
           setSettings(settingsObj);
           setOriginalSetting(settingsObj);
-          persistSettingsLocally(settingsObj);
+          saveRxSettingsLocally(settingsObj, doctorParam, dataValue?.dispatch);
         }
       })
       .catch((err) => {
         console.log(err, "err of master setting");
         // Fallback to cached settings if offline or error
-        try {
-          const cached =
-            (doctorId && localStorage.getItem(`rx_settings_${doctorId}`)) ||
-            localStorage.getItem("rx_settings_default");
-          if (cached) {
-            const parsed = JSON.parse(cached);
-            setSettings((prev) => ({ ...prev, ...parsed }));
-            setOriginalSetting((prev) => ({ ...prev, ...parsed }));
-          }
-        } catch (e) {}
+        const cached = loadRxSettingsLocally(doctorParam);
+        if (cached) {
+          setSettings(cached);
+          setOriginalSetting(cached);
+        }
       })
       .finally(() => {
         setLoading(false);

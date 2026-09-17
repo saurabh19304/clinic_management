@@ -66,10 +66,7 @@ export const Template4 = ({
         maxWidth: "100%",
         backgroundColor: "#fff",
         margin: isPrint ? "0" : "0 auto",
-        paddingTop: `${topMargin ?? 0}cm`,
-        paddingBottom: `${bottomMargin ?? 0}cm`,
-        paddingLeft: 0,
-        paddingRight: 0,
+        padding: 0,
         fontFamily: "'Roboto', 'Arial', sans-serif",
         color: "#000",
         position: "relative",
@@ -104,6 +101,8 @@ export const Template4 = ({
           flex: 1,
           display: "flex",
           flexDirection: "column",
+          paddingTop: `${topMargin ?? 0}cm`,
+          paddingBottom: `${bottomMargin ?? 0}cm`,
           paddingLeft: `${leftMargin ?? 1.0}cm`,
           paddingRight: `${rightMargin ?? 1.0}cm`,
           boxSizing: "border-box",
@@ -326,12 +325,12 @@ export const Template4 = ({
           </div>
         ) : null}
 
-        {/* 3. Stacked Clinical Info: SYMPTOMS, FINDINGS, DIAGNOSIS, SUMMARY matching PDF 3 */}
-        {(symptomsText || findingsText || observationsText || diagnosisText || summaryText) && (
+        {/* 3. Stacked Clinical Info: SYMPTOMS, SUMMARY matching PDF 3 */}
+        {(symptomsText || findingsText || observationsText || summaryText) && (
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+              gridTemplateColumns: "1.2fr 1fr",
               gap: "12px",
               padding: "4px 0 6px",
               borderBottom: "1px solid #E5E7EB",
@@ -344,22 +343,6 @@ export const Template4 = ({
                   {getRxHeader("SYMPTOMS", "SYMPTOMS", language)}
                 </div>
                 <div style={{ color: "#000000", lineHeight: 1.25 }}>{symptomsText}</div>
-              </div>
-            )}
-            {(findingsText || observationsText) && (
-              <div>
-                <div style={{ fontWeight: 700, color: "#000000", textTransform: "uppercase", marginBottom: "2px" }}>
-                  {getRxHeader("FINDINGS & OBSERVATIONS", "FINDINGS & OBSERVATIONS", language)}
-                </div>
-                <div style={{ color: "#000000", lineHeight: 1.25 }}>{[findingsText, observationsText].filter(Boolean).join(", ")}</div>
-              </div>
-            )}
-            {diagnosisText && (
-              <div>
-                <div style={{ fontWeight: 700, color: "#000000", textTransform: "uppercase", marginBottom: "2px" }}>
-                  {getRxHeader("DIAGNOSIS", "DIAGNOSIS", language)}
-                </div>
-                <div style={{ color: "#000000", lineHeight: 1.25 }}>{diagnosisText}</div>
               </div>
             )}
             {summaryText && (
@@ -474,23 +457,14 @@ export const Template4 = ({
                           {med.type}
                           {med.name}
                         </div>
-                        {med.composition && med.composition.trim().length <= 120 && (
+                        {med.composition && (
                           <div
-                            className="med-composition"
                             style={{
-<<<<<<< HEAD
                               fontSize: fs(10.5),
                               fontWeight: 600,
                               color: "#1E293B",
                               marginTop: "3px",
                               lineHeight: 1.3,
-=======
-                              fontSize: fs(9.75),
-                              fontWeight: 700,
-                              color: "#000000",
-                              marginTop: "2px",
-                              lineHeight: 1.25,
->>>>>>> a4053361d87ce6678f73694b01f4c7534a19335f
                             }}
                           >
                             {med.composition}
@@ -499,17 +473,11 @@ export const Template4 = ({
                       </td>
 
                       {/* Instructions / Dosage */}
-<<<<<<< HEAD
                       <td style={{ padding: "8px 8px" }}>
                         <div style={{ fontSize: fs(11.5), fontWeight: 600, color: "#000000", lineHeight: 1.3 }}>
-=======
-                      <td style={{ padding: "6px 8px" }}>
-                        <div style={{ fontSize: fs(11), fontWeight: 600, color: "#000000" }}>
->>>>>>> a4053361d87ce6678f73694b01f4c7534a19335f
                           {formatDosageWithParentheses(med.dosagePart)}
-                          {med.instruction && med.instruction !== "—" ? ` ${med.instruction}` : ""}
+                          {med.instruction && med.instruction !== "—" ? med.instruction : ""}
                         </div>
-<<<<<<< HEAD
                         {med.timing && med.timing !== "—" && !isTimingDuplicate(med.instruction, med.dosagePart, med.timing) && (
                           <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "3px" }}>
                             Timing - {med.timing}
@@ -517,20 +485,11 @@ export const Template4 = ({
                         )}
                         {med.notes && (
                           <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
-=======
-
-                        {med.notes && (
-                          <div style={{ fontSize: fs(9.75), fontWeight: 500, color: "#334155", marginTop: "1px" }}>
->>>>>>> a4053361d87ce6678f73694b01f4c7534a19335f
                             Note: {med.notes}
                           </div>
                         )}
                         {med.route && (
-<<<<<<< HEAD
                           <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
-=======
-                          <div style={{ fontSize: fs(9.75), fontWeight: 500, color: "#334155", marginTop: "1px" }}>
->>>>>>> a4053361d87ce6678f73694b01f4c7534a19335f
                             Route: {med.route}
                           </div>
                         )}
@@ -568,15 +527,10 @@ export const Template4 = ({
                             {step.doseLabel || `Dose ${sIdx + 2}`}
                           </td>
                           <td style={{ padding: "6px 8px" }}>
-<<<<<<< HEAD
                             <div style={{ fontSize: fs(11), fontWeight: 600, color: "#1E293B" }}>
-=======
-                            <div style={{ fontSize: fs(10.5), fontWeight: 600, color: "#000000" }}>
->>>>>>> a4053361d87ce6678f73694b01f4c7534a19335f
                               {formatDosageWithParentheses(step.dosagePart)}
-                              {step.instruction && step.instruction !== "—" ? ` ${step.instruction}` : ""}
+                              {step.instruction && step.instruction !== "—" ? step.instruction : ""}
                             </div>
-<<<<<<< HEAD
                             {step.timing && step.timing !== "—" && !isTimingDuplicate(step.instruction, step.dosagePart, step.timing) && (
                               <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
                                 Timing - {step.timing}
@@ -584,20 +538,11 @@ export const Template4 = ({
                             )}
                             {step.notes && (
                               <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
-=======
-
-                            {step.notes && (
-                              <div style={{ fontSize: fs(9.5), fontWeight: 500, color: "#334155", marginTop: "1px" }}>
->>>>>>> a4053361d87ce6678f73694b01f4c7534a19335f
                                 Note: {step.notes}
                               </div>
                             )}
                             {step.route && (
-<<<<<<< HEAD
                               <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
-=======
-                              <div style={{ fontSize: fs(9.5), fontWeight: 500, color: "#334155", marginTop: "1px" }}>
->>>>>>> a4053361d87ce6678f73694b01f4c7534a19335f
                                 Route: {step.route}
                               </div>
                             )}
