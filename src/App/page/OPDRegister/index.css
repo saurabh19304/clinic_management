@@ -1,0 +1,780 @@
+.opd-page {
+  width: 100%;
+  min-height: 100%;
+  background: #f4f9fd;
+  padding: 8px;
+  box-sizing: border-box;
+}
+
+
+.opd-header-card {
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid #e1ebf3;
+  border-radius: 15px;
+  padding: 14px 20px;
+  min-height: 66px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  box-shadow: 0 2px 8px rgba(28, 75, 112, 0.04);
+}
+ 
+
+.opd-title {
+  margin: 0;
+  padding: 0;
+  color: #0b3d67;
+  font-size: 20px;
+  line-height: 22px;
+  font-weight: 650;
+}
+
+.opd-subtitle {
+  margin-top: 3px;
+  color: #6d879d;
+  font-size: 13px;
+  line-height: 14px;
+}
+
+.opd-export-button {
+  height: 32px ;
+  border-radius: 7px ;
+  background: #075b9d ;
+  border-color: #075b9d ;
+  font-size: 10px ;
+  font-weight: 600 ;
+  padding: 0 13px ;
+}
+
+
+.opd-metrics {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+
+ .opd-metric-card {
+  min-height: 82px;
+  background: #ffffff;
+  border: 1px solid #dfeaf2;
+  border-radius: 13px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  box-shadow: 0 2px 8px rgba(28, 75, 112, 0.035);
+}
+
+
+ .opd-metric-number {
+  color: #0b3d67;
+  font-size: 20px;
+  line-height: 22px;
+  font-weight: 700;
+}
+
+
+ .opd-metric-label {
+  color: #71879a;
+  font-size: 15px;
+  line-height: 13px;
+  margin-top: 4px;
+  white-space: nowrap;
+}
+
+
+ .opd-metric-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+}
+
+.opd-metric-icon.blue {
+  background: #0a67a9;
+  color: #ffffff;
+}
+
+.opd-metric-icon.green {
+  background: #20a85d;
+  color: #ffffff;
+}
+
+.opd-metric-icon.orange {
+  background: #f5a34d;
+  color: #ffffff;
+}
+
+.opd-metric-icon.red {
+  background: #f05c65;
+  color: #ffffff;
+}
+
+
+.opd-content-card {
+  width: 100%;
+  margin-top: 12px;
+  background: #ffffff;
+  border: 1px solid #e1ebf3;
+  border-radius: 14px;
+  padding: 12px 13px 8px;
+  box-sizing: border-box;
+  box-shadow: 0 2px 8px rgba(28, 75, 112, 0.035);
+}
+
+
+
+
+.opd-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.opd-filter-select .ant-select-selector {
+  height: 34px ;
+  border-radius: 19px ;
+  border-color: #d8e5ee ;
+  box-shadow: none ;
+  padding-left: 11px ;
+  padding-right: 9px ;
+  display: flex ;
+  align-items: center ;
+}
+
+.opd-filter-row .opd-filter-select:nth-child(4) {
+  width: 160px !important;
+}
+
+.opd-filter-row .opd-filter-select:nth-child(1) {
+  width: 120px !important;
+}
+.opd-filter-row .opd-filter-select:nth-child(2) {
+  width: 140px !important;
+}
+.opd-filter-row .opd-filter-select:nth-child(3) {
+  width: 120px !important;
+}
+
+
+.opd-filter-select .ant-select-selection-item {
+  font-size: 14px !important;
+  color: #60788e !important;
+}
+
+.opd-filter-select .ant-select-selection-placeholder {
+  font-size: 14px !important;
+  color: #60788e !important;
+}
+
+.ant-select-dropdown .ant-select-item {
+  min-height: 34px !important;
+  padding: 7px 12px !important;
+  font-size: 12px !important;
+  line-height: 20px !important;
+  color: #304b62 !important;
+}
+
+.ant-select-dropdown .ant-select-item-option-content {
+  font-size: 14px !important;
+  color: #304b62 !important;
+  white-space: nowrap !important;
+}
+
+.ant-select-dropdown .ant-select-item-option-selected {
+  background: #eaf4fc !important;
+  font-weight: 600 !important;
+}
+
+.ant-select-dropdown .ant-select-item-option-active {
+  background: #f4f9fd !important;
+}
+
+.ant-select-dropdown {
+  border-radius: 8px !important;
+  padding: 4px !important;
+}
+
+
+
+.opd-search {
+  margin-left: auto;
+  width: 308px;
+}
+
+.opd-search .ant-input {
+  height: 34px !important;
+  border-radius: 19px !important;
+  border-color: #d8e5ee !important;
+  font-size: 16px !important;
+  padding-left: 13px !important;
+  box-shadow: none !important;
+}
+
+.opd-search .ant-input::placeholder {
+  color: #8194a5 !important;
+}
+
+.opd-search .ant-input:focus,
+.opd-search .ant-input-focused {
+  border-color: #9fc4df !important;
+  box-shadow: 0 0 0 2px rgba(7, 91, 157, 0.06) !important;
+}
+
+
+
+.opd-table .ant-table {
+  background: transparent !important;
+}
+
+.opd-table .ant-table-container {
+  border: 0 !important;
+}
+
+.opd-table .ant-table-thead > tr > th {
+  background: #f5f8fa !important;
+  border-bottom: 0 !important;
+  color: #60788b !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  padding: 10px 13px !important;
+  height: 40px !important;
+  white-space: nowrap;
+}
+
+.opd-table .ant-table-thead > tr > th:first-child {
+  border-radius: 9px 0 0 9px !important;
+}
+
+.opd-table .ant-table-thead > tr > th:last-child {
+  border-radius: 0 9px 9px 0 !important;
+}
+
+.opd-table .ant-table-tbody > tr > td {
+  background: #ffffff !important;
+  border-bottom: 1px solid #e5edf3 !important;
+  padding: 9px 13px !important;
+  height: 54px !important;
+  font-size: 10px !important;
+  color: #304b62 !important;
+}
+
+.opd-table .ant-table-tbody > tr:hover > td {
+  background: #fbfdff !important;
+}
+
+
+
+.opd-serial {
+  color: #455e73;
+  font-size: 13px;
+}
+
+.opd-patient-name {
+  color: #075b9d;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+}
+
+.opd-patient-info {
+  color: #637b8f;
+  font-size: 10px;
+  line-height: 11px;
+  margin-top: 1px;
+}
+
+
+
+
+.opd-date {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  color: #3f586e;
+  font-size: 11px;
+}
+
+.opd-today-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: #dcecff;
+  color: #2870ad;
+  font-size: 8px;
+  font-weight: 600;
+}
+
+
+
+.opd-service-type {
+  color: #3e576c;
+  font-size: 11px;
+}
+
+
+
+
+.opd-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 21px;
+  padding: 0 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.opd-status.completed {
+  background: #e3f5eb;
+  color: #15995a;
+}
+
+.opd-status.open {
+  background: #fff0d8;
+  color: #ec9a31;
+}
+
+.opd-status.cancelled {
+  background: #ffe9e9;
+  color: #f05c62;
+}
+
+
+
+.opd-amount {
+  color: #3e566b;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+
+
+.opd-cancel-btn {
+  height: 27px !important;
+  border-radius: 6px !important;
+  border-color: #f5d0d0 !important;
+  background: #fff0f0 !important;
+  color: #e95c61 !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  padding: 0 11px !important;
+  box-shadow: none !important;
+}
+
+.opd-cancel-btn:hover {
+  border-color: #efb7b7 !important;
+  color: #df4f55 !important;
+  background: #ffebeb !important;
+}
+
+.opd-done-btn {
+  height: 27px !important;
+  border-radius: 6px !important;
+  border-color: #d2e1eb !important;
+  background: #ffffff !important;
+  color: #46677f !important;
+  font-size: 11px !important;
+  padding: 0 12px !important;
+  font-weight: 600;
+}
+
+.opd-more-btn {
+  width: 29px !important;
+  height: 27px !important;
+  border-radius: 6px !important;
+  border-color: #d2e1eb !important;
+  color: #58738a !important;
+}
+
+/* "Download Invoice" action button — shown in the ACTION column for
+   every Completed row (paid or unpaid, any amount including 0), since
+   nothing is left to cancel once the consultation is complete.
+   Grey background, black text as requested. */
+.opd-download-invoice-btn {
+  height: 27px !important;
+  border-radius: 6px !important;
+  border-color: #d9d9d9 !important;
+  background: #f0f0f0 !important;
+  color: #000000 !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  padding: 0 11px !important;
+  box-shadow: none !important;
+}
+
+.opd-download-invoice-btn:hover {
+  border-color: #c9c9c9 !important;
+  background: #e6e6e6 !important;
+  color: #000000 !important;
+}
+
+
+
+.opd-table .ant-pagination {
+  margin: 11px 0 3px !important;
+}
+
+.opd-table .ant-pagination-item {
+  border-radius: 6px !important;
+  min-width: 27px !important;
+  height: 27px !important;
+  line-height: 25px !important;
+}
+
+.opd-table .ant-pagination-item-active {
+  border-color: #075b9d !important;
+}
+
+.opd-table .ant-pagination-item-active a {
+  color: #075b9d !important;
+}
+
+
+
+.opd-modal-card {
+  border-radius: 9px;
+  border-color: #d9e7f0;
+}
+
+
+@media (max-width: 1100px) {
+  .opd-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .opd-search {
+    width: 220px;
+  }
+}
+
+@media (max-width: 800px) {
+  .opd-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .opd-filter-row {
+    flex-wrap: wrap;
+  }
+
+  .opd-search {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .opd-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .opd-header-card {
+    padding: 12px 14px;
+  }
+
+  .opd-title {
+    font-size: 15px;
+  }
+
+  .opd-content-card {
+    padding: 10px;
+  }
+}
+
+
+
+
+.cancel-service-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: #263f56;
+  margin-bottom: 3px;
+  line-height: 18px;
+}
+
+.cancel-service-description {
+  font-size: 11px;
+  font-weight: 400;
+  color: #7b8996;
+  line-height: 16px;
+}
+
+.service-amount {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+
+
+
+.ant-modal-content {
+  height: 570px !important;
+  max-height: 710px !important;
+
+  border-radius: 16px !important;
+  overflow: hidden !important;
+
+  display: flex !important;
+  flex-direction: column !important;
+  box-sizing: border-box !important;
+}
+
+
+
+.ant-modal-header {
+  flex-shrink: 0 !important;
+  border-radius: 16px 16px 0 0 !important;
+}
+
+
+
+.ant-modal-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+
+  box-sizing: border-box !important;
+}
+
+
+.ant-modal-footer {
+  flex-shrink: 0 !important;
+
+  border-radius: 0 0 16px 16px !important;
+}
+
+
+
+.ant-modal-content {
+  border-bottom-left-radius: 16px !important;
+  border-bottom-right-radius: 16px !important;
+}
+
+
+
+
+.ant-modal-body {
+  padding-right: 10px !important;
+}
+
+.ant-modal-body::-webkit-scrollbar {
+  width: 3px !important;
+}
+
+
+.opd-refund-native-input {
+  box-sizing: content-box;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: normal;
+  vertical-align: baseline;
+  color: #31495d;
+  text-align: center;
+  padding: 0;
+  margin: 0;
+}
+
+
+
+.opd-simple-cancel-modal .ant-modal-content {
+  height: auto !important;
+  max-height: none !important;
+  border-radius: 20px !important;
+}
+
+.opd-simple-cancel-modal .ant-modal-header {
+  padding: 22px 24px 6px !important;
+  border-bottom: none !important;
+  border-radius: 20px 20px 0 0 !important;
+}
+
+.opd-simple-cancel-modal .ant-modal-title {
+  font-size: 19px !important;
+  font-weight: 700 !important;
+  color: #17293b !important;
+}
+
+.opd-simple-cancel-modal .ant-modal-body {
+  padding: 6px 24px 24px !important;
+  overflow: visible !important;
+}
+
+.opd-simple-cancel-modal .ant-modal-close {
+  top: 20px !important;
+  right: 20px !important;
+}
+
+.opd-simple-cancel-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid #d7e6f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #4a7ba6;
+  font-size: 13px;
+  transition: all 0.15s ease;
+}
+
+.opd-simple-cancel-close:hover {
+  background: #eef6fc;
+  border-color: #a9cfe6;
+  color: #0b3d67;
+}
+
+.opd-simple-cancel-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.opd-simple-cancel-desc {
+  font-size: 14px;
+  line-height: 21px;
+  color: #5c7891;
+  margin: 4px 0 20px;
+}
+
+.opd-simple-cancel-desc b {
+  color: #17293b;
+  font-weight: 700;
+}
+
+.opd-simple-cancel-option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid #e3ecf3;
+  border-radius: 13px;
+  margin-bottom: 12px;
+  cursor: pointer;
+  background: #ffffff;
+  transition: all 0.15s ease;
+}
+
+.opd-simple-cancel-option:hover {
+  border-color: #bcd8ea;
+  background: #f8fbfd;
+}
+
+.opd-simple-cancel-option.selected {
+  border-color: #7fb3d9;
+  background: #f2f9fd;
+}
+
+.opd-simple-cancel-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #eef2f6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  color: #5b7793;
+  flex-shrink: 0;
+}
+
+.opd-simple-cancel-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.opd-simple-cancel-option-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #17293b;
+  line-height: 19px;
+}
+
+.opd-simple-cancel-option-subtitle {
+  font-size: 12px;
+  color: #7f93a4;
+  line-height: 16px;
+  margin-top: 2px;
+}
+
+.opd-simple-cancel-radio {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  border: 1.5px solid #a9bcc9;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  background: #ffffff;
+  transition: all 0.15s ease;
+}
+
+.opd-simple-cancel-radio.checked {
+  border: 6px solid #2f80c9;
+}
+
+.opd-simple-cancel-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding-top: 16px;
+  border-top: 1px solid #edf2f6;
+}
+
+.opd-simple-cancel-keep-btn {
+  color: #2f80c9 !important;
+  font-weight: 600 !important;
+  font-size: 13.5px !important;
+  padding: 0 !important;
+  height: auto !important;
+}
+
+.opd-simple-cancel-keep-btn:hover {
+  color: #185f9e !important;
+}
+
+.opd-simple-cancel-confirm-btn {
+  height: 42px !important;
+  border-radius: 10px !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  padding: 0 24px !important;
+  background: #ee5a5f !important;
+  border-color: #ee5a5f !important;
+  box-shadow: none !important;
+}
+
+.opd-simple-cancel-confirm-btn:hover {
+  background: #e14a50 !important;
+  border-color: #e14a50 !important;
+}
+
+.opd-simple-cancel-confirm-btn:disabled,
+.opd-simple-cancel-confirm-btn.ant-btn-loading {
+  background: #f3a9ab !important;
+  border-color: #f3a9ab !important;
+  color: #ffffff !important;
+}

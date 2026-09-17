@@ -1,0 +1,278 @@
+
+
+
+
+/* .abdm-enrol-page {
+  padding: 16px 24px;
+  box-sizing: border-box;
+  background: #ffffff;
+} */
+
+.abdm-enrol-page {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 16px 24px;
+  box-sizing: border-box;
+  background: linear-gradient(
+    249.61deg,
+    #3BF7AE 0.83%,
+    #A6F9B8 50.69%,
+    #FBFCE7 98.75%
+  );
+  overflow: hidden;
+}
+
+
+
+.abdm-enrol-banner {
+  position: relative;
+  background: linear-gradient(249.61deg, #3BF7AE 0.83%, #A6F9B8 50.69%, #FBFCE7 98.75%);
+  border-radius: 20px;
+  padding: 20px 40px 24px;
+  width: calc(100% - 32px);
+  max-width: 1199px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.abdm-white-container {
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+  padding: 20px;
+  width: 100%;
+  max-width: 950px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  box-sizing: border-box;
+}
+ 
+
+ .abdm-enrol-card {
+  background: #ffffff;
+  border: 1px solid #edf1f5;
+  border-radius: 15px;
+  box-shadow: none;
+  padding: 0;
+  width: 100%;
+  max-width: 420px;
+}
+
+
+.abdm-enrol-card .ant-card-body {
+  padding: 20px;
+}
+
+
+
+.abdm-enrol-title {
+  font-size: 19px;
+  font-weight: 600;
+  color: #142a4c;
+  line-height: 1.3;
+  margin-bottom: 14px;
+}
+
+.abdm-enrol-label {
+  font-size: 13px;
+  color: #4a5568;
+  margin-bottom: 6px;
+  display: block;
+}
+
+.abdm-enrol-input {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid #d9dfe7;
+  border-radius: 8px;
+  margin-bottom: 18px;
+  font-size: 14px;
+  outline: none;
+}
+
+.abdm-enrol-input:focus {
+  border-color: #1668dc;
+}
+
+
+.abdm-enrol-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  line-height: 1.4;
+}
+
+.abdm-note-green {
+  background: #f0fbf4;
+  color: #217a4c;
+}
+
+.abdm-note-amber {
+  background: #fff8ec;
+  color: #97640f;
+}
+
+.abdm-get-started-btn {
+  width: 100%;
+  height: 42px;
+  font-weight: 500;
+  border-radius: 8px;
+}
+
+.abdm-illustration {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+
+ .abdm-illustration-img {
+  width: 100%;
+  max-width: 340px;
+  max-height: 280px;
+  height: auto;
+  object-fit: contain;
+}
+
+
+.abdm-hub-page {
+  padding: 16px 24px;
+  background: #f5f7fa;
+  box-sizing: border-box;
+}
+
+ .abdm-hub-white-container {
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+  padding: 24px 28px;
+  max-width: 1199px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+
+.abdm-hub-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  gap: 24px;
+}
+.abdm-hub-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 0;
+}
+
+
+ .abdm-hub-progress-block {
+  display: flex;
+  flex-direction: column;
+  width: 180px;
+}
+
+
+ .abdm-hub-progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #595959;
+  margin-bottom: 4px;
+}
+
+.abdm-hub-progress-percent {
+  color: #1668dc;
+  font-weight: 500;
+}
+
+.abdm-hub-progress-bar .ant-progress-bg {
+  height: 6px !important;
+}
+
+.abdm-hub-check {
+  color: #2f9e5b;
+  font-weight: 600;
+  font-size: 16px;
+}
+
+
+.abdm-hub-subtext {
+  font-size: 13px;
+  color: #8c8c8c;
+  margin-bottom: 24px;
+  max-width: 700px;
+}
+
+.abdm-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  max-width: 900px;
+}
+
+
+.abdm-hub-card {
+  border-radius: 10px;
+  cursor: pointer;
+  border: 1px solid #edf1f5;
+  border-left: 3px solid #1668dc;
+}
+
+.abdm-hub-card-inner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.abdm-hub-icon {
+  font-size: 20px;
+  color: #1668dc;
+}
+
+.abdm-hub-card-text {
+  flex: 1;
+}
+
+.abdm-hub-card-title {
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.abdm-hub-card-desc {
+  font-size: 12px;
+  color: #8c8c8c;
+}
+
+.abdm-hub-arrow {
+  color: #bfbfbf;
+}
+
+
+.abdm-partner-logos {
+  display: flex;
+  align-items: center;
+  margin-top: 16px;
+  align-self: center;
+  width: 100%;
+  max-width: 950px;
+  padding-left: 20px;
+}
+.abdm-partner-logo-img {
+  height: 46px;
+  width: auto;
+  object-fit: contain;
+} 

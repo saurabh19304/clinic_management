@@ -2474,7 +2474,27 @@ export const getMedicineDosage = (med, language = "en") => {
     med.amount ||
     ""
   ).trim();
-  const clean = freq.replace(/^\(|\)$/g, "").trim();
+  let clean = freq;
+  if (clean.startsWith("(") && clean.endsWith(")")) {
+    let depth = 0;
+    let isEnclosed = true;
+    for (let i = 0; i < clean.length - 1; i++) {
+      if (clean[i] === "(") depth++;
+      else if (clean[i] === ")") depth--;
+      if (depth === 0) {
+        isEnclosed = false;
+        break;
+      }
+    }
+    if (isEnclosed) {
+      clean = clean.slice(1, -1).trim();
+    }
+  }
+  let open = (clean.match(/\(/g) || []).length;
+  let close = (clean.match(/\)/g) || []).length;
+  while (open > close) { clean += ")"; close++; }
+  while (close > open) { clean = "(" + clean; open++; }
+
   if (!clean) return "—";
   if (language && language !== "en") {
     return translateDosageText(clean, language);

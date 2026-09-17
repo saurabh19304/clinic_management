@@ -229,50 +229,27 @@ const DashboardLayout = ({ children, visible }) => {
         />
       )}
       <Layout style={{ ...innerLayoutStyle, position: "relative" }}>
-        <MyDesktop>
-          <Topbar
-            style={{ borderBottom: "none" }} // Remove Topbar's sharp border so it blends perfectly
-            colorBgContainer={colorBgContainer}
-            setCollapsed={setCollapsed}
-            collapsed={collapsed}
-            modalOpen={() => {
-              syncAppointmentModalState(true);
-            }}
-          />
-          <ChatwootScript />
+        <Topbar
+          style={{ borderBottom: "none" }} // Remove Topbar's sharp border so it blends perfectly
+          colorBgContainer={colorBgContainer}
+          setCollapsed={setCollapsed}
+          collapsed={collapsed}
+          modalOpen={() => {
+            syncAppointmentModalState(true);
+          }}
+        />
+        <ChatwootScript />
 
-          <Content
-            style={contentStyle}
-            className={
-              isPrescriptionPreview
-                ? "th-prescription-preview-layout-content"
-                : "th-hidden-scrollbar"
-            }
-          >
-            <Outlet />
-          </Content>
-        </MyDesktop>
-        <MyMobile>
-          <Topbar
-            colorBgContainer={colorBgContainer}
-            setCollapsed={setCollapsed}
-            collapsed={collapsed}
-            modalOpen={() => {
-              syncAppointmentModalState(true);
-            }}
-          />
-          <ChatwootScript />
-          <Content
-            style={contentStyle}
-            className={
-              isPrescriptionPreview
-                ? "th-prescription-preview-layout-content"
-                : "th-hidden-scrollbar"
-            }
-          >
-            <Outlet />
-          </Content>
-        </MyMobile>
+        <Content
+          style={contentStyle}
+          className={
+            isPrescriptionPreview
+              ? "th-prescription-preview-layout-content"
+              : "th-hidden-scrollbar"
+          }
+        >
+          <Outlet />
+        </Content>
         {/* <Footer /> */}
       </Layout>
 

@@ -625,7 +625,8 @@ import {
   ExperimentOutlined,
   CalendarOutlined, MessageOutlined,
   InfoCircleOutlined, DashboardOutlined,
-  BulbOutlined, SafetyCertificateOutlined
+  BulbOutlined, SafetyCertificateOutlined,
+  HeartOutlined
 } from '@ant-design/icons';
 import axios from 'axios';
 import { useData } from '../../../../context/data-context';
@@ -698,6 +699,54 @@ const EMRSettings = () => {
           show: {
             label: 'Show Diagnosis',
             description: 'Display diagnosis section in EMR',
+            type: 'switch',
+            defaultValue: true
+          }
+        }
+      },
+      {
+        key: 'vitals',
+        label: 'Vital Signs',
+        description: 'Configure vital signs settings and calculations in EMR',
+        icon: <HeartOutlined />,
+        properties: {
+          show: {
+            label: 'Show Vital Signs',
+            description: 'Display vital signs section in EMR',
+            type: 'switch',
+            defaultValue: true
+          },
+          temperature_unit: {
+            label: 'Temperature Unit',
+            description: 'Select default temperature unit for Vital Signs (°F or °C)',
+            type: 'select',
+            options: [
+              { label: 'Fahrenheit (°F)', value: '°F' },
+              { label: 'Celsius (°C)', value: '°C' }
+            ],
+            defaultValue: '°F'
+          },
+          edo: {
+            label: 'EDO (Estimated Date of Ovulation)',
+            description: 'Enable EDO calculator in Vital Signs section',
+            type: 'switch',
+            defaultValue: true
+          },
+          menstrual: {
+            label: 'Menstrual Cycle',
+            description: 'Display Menstrual Cycle in Vital Signs section',
+            type: 'switch',
+            defaultValue: true
+          },
+          meld: {
+            label: 'MELD Calculator',
+            description: 'Enable MELD (Model for End-Stage Liver Disease) calculator in Vital Signs section',
+            type: 'switch',
+            defaultValue: false
+          },
+          lmp: {
+            label: 'LMP (Last Menstrual Period)',
+            description: 'Display LMP in Vital Signs section',
             type: 'switch',
             defaultValue: true
           }
@@ -805,11 +854,66 @@ const EMRSettings = () => {
       emrItemsConfig.flat().forEach(item => {
         initialSettings[item.key] = {};
         Object.entries(item.properties).forEach(([propKey, propConfig]) => {
-
           const nestedValue = doctorData[item.key]?.[propKey];
           const flatValue = doctorData[`${item.key}_${propKey}`];
-          
-          initialSettings[item.key][propKey] = nestedValue ?? flatValue ?? propConfig.defaultValue;
+          let finalVal = nestedValue ?? flatValue;
+          if (finalVal === undefined || finalVal === null) {
+            if (item.key === 'vitals' && propKey === 'temperature_unit') {
+              finalVal = localStorage.getItem('vital_settings_temperature_unit') || propConfig.defaultValue;
+            } else if (item.key === 'vitals' && propKey === 'edo') {
+              try {
+                const docId = selectedDoctor || 'default';
+                const rawCalcs = localStorage.getItem(`emr_vital_calculator_configs_${docId}`) || localStorage.getItem('emr_vital_calculator_configs');
+                if (rawCalcs) {
+                  const edoItem = JSON.parse(rawCalcs).find(c => c.id === 'edo');
+                  if (edoItem) finalVal = edoItem.visible !== false;
+                }
+              } catch (e) {}
+            } else if (item.key === 'vitals' && propKey === 'menstrual') {
+              try {
+                const docId = selectedDoctor || 'default';
+                const savedRows = localStorage.getItem(`vital_settings_config_${docId}`) || localStorage.getItem('vital_settings_config');
+                if (savedRows) {
+                  const mItem = JSON.parse(savedRows).find(r => r.id === 'menstrual');
+                  if (mItem) finalVal = mItem.visible !== false;
+                }
+                if (finalVal === undefined || finalVal === null) {
+                  const savedM = localStorage.getItem('vital_settings_menstrual');
+                  if (savedM !== null) finalVal = savedM === 'true';
+                }
+              } catch (e) {}
+            } else if (item.key === 'vitals' && propKey === 'meld') {
+              try {
+                const docId = selectedDoctor || 'default';
+                const rawCalcs = localStorage.getItem(`emr_vital_calculator_configs_${docId}`) || localStorage.getItem('emr_vital_calculator_configs');
+                if (rawCalcs) {
+                  const mItem = JSON.parse(rawCalcs).find(c => c.id === 'meld');
+                  if (mItem) finalVal = mItem.visible !== false;
+                }
+              } catch (e) {}
+            } else if (item.key === 'vitals' && propKey === 'lmp') {
+              try {
+                const docId = selectedDoctor || 'default';
+                const savedRows = localStorage.getItem(`vital_settings_config_${docId}`) || localStorage.getItem('vital_settings_config');
+                if (savedRows) {
+                  const lmpRow = JSON.parse(savedRows).find(r => r.id === 'lmp');
+                  if (lmpRow) finalVal = lmpRow.visible !== false;
+                }
+                if (finalVal === undefined || finalVal === null) {
+                  const rawCalcs = localStorage.getItem(`emr_vital_calculator_configs_${docId}`) || localStorage.getItem('emr_vital_calculator_configs');
+                  if (rawCalcs) {
+                    const lmpCalc = JSON.parse(rawCalcs).find(c => c.id === 'lmp');
+                    if (lmpCalc) finalVal = lmpCalc.visible !== false;
+                  }
+                }
+                if (finalVal === undefined || finalVal === null) {
+                  const savedLmp = localStorage.getItem('vital_settings_lmp');
+                  if (savedLmp !== null) finalVal = savedLmp === 'true';
+                }
+              } catch (e) {}
+            }
+          }
+          initialSettings[item.key][propKey] = finalVal ?? propConfig.defaultValue;
         });
       });
       
@@ -915,6 +1019,165 @@ const EMRSettings = () => {
         [propertyKey]: newValue
       };
 
+
+      if (itemKey === 'vitals') {
+        const docId = selectedDoctor || 'default';
+        if (propertyKey === 'temperature_unit') {
+          try {
+            localStorage.setItem('vital_settings_temperature_unit', newValue);
+            const savedRows = localStorage.getItem(`vital_settings_config_${docId}`) || localStorage.getItem('vital_settings_config');
+            if (savedRows) {
+              const parsed = JSON.parse(savedRows);
+              if (Array.isArray(parsed)) {
+                const tempIndex = parsed.findIndex(r => r.id === 'temperature');
+                if (tempIndex >= 0) {
+                  parsed[tempIndex].unit = newValue;
+                  localStorage.setItem(`vital_settings_config_${docId}`, JSON.stringify(parsed));
+                  localStorage.setItem('vital_settings_config', JSON.stringify(parsed));
+                }
+              }
+            }
+          } catch (e) {
+            console.warn('Failed to sync temperature unit:', e);
+          }
+        } else if (propertyKey === 'edo') {
+          try {
+            const raw = localStorage.getItem(`emr_vital_calculator_configs_${docId}`) || localStorage.getItem('emr_vital_calculator_configs');
+            let configs = raw ? JSON.parse(raw) : [];
+            if (!Array.isArray(configs) || configs.length === 0) {
+              configs = [
+                { id: "bmi", label: "BMI", visible: true },
+                { id: "bsa", label: "BSA", visible: true },
+                { id: "edo", label: "EDO", visible: !!newValue },
+                { id: "waist_hip", label: "Waist-hip-ratio", visible: false },
+                { id: "quicki", label: "Quicki", visible: false },
+                { id: "child", label: "Child", visible: false },
+                { id: "meld", label: "Meld", visible: false }
+              ];
+            } else {
+              const edoIndex = configs.findIndex(c => c.id === 'edo');
+              if (edoIndex >= 0) {
+                configs[edoIndex] = { ...configs[edoIndex], visible: !!newValue };
+              } else {
+                configs.push({ id: 'edo', label: 'EDO', visible: !!newValue });
+              }
+            }
+            localStorage.setItem(`emr_vital_calculator_configs_${docId}`, JSON.stringify(configs));
+            localStorage.setItem('emr_vital_calculator_configs', JSON.stringify(configs));
+            localStorage.setItem(`calculator_configs_${docId}`, JSON.stringify(configs));
+            localStorage.setItem('calculator_configs', JSON.stringify(configs));
+
+            const savedRows = localStorage.getItem(`vital_settings_config_${docId}`) || localStorage.getItem('vital_settings_config');
+            if (savedRows) {
+              const parsed = JSON.parse(savedRows);
+              if (Array.isArray(parsed)) {
+                const cleaned = parsed.filter(r => r.id !== 'edo');
+                localStorage.setItem(`vital_settings_config_${docId}`, JSON.stringify(cleaned));
+                localStorage.setItem('vital_settings_config', JSON.stringify(cleaned));
+              }
+            }
+          } catch (e) {
+            console.warn('Failed to sync EDO config:', e);
+          }
+        } else if (propertyKey === 'menstrual') {
+          try {
+            localStorage.setItem('vital_settings_menstrual', String(!!newValue));
+            const savedRows = localStorage.getItem(`vital_settings_config_${docId}`) || localStorage.getItem('vital_settings_config');
+            let parsed = savedRows ? JSON.parse(savedRows) : [];
+            if (Array.isArray(parsed)) {
+              const mIndex = parsed.findIndex(r => r.id === 'menstrual');
+              if (mIndex >= 0) {
+                parsed[mIndex].visible = !!newValue;
+              } else {
+                parsed.push({
+                  id: "menstrual",
+                  label: "Menstrual Cycle",
+                  type: "Number",
+                  unit: "days",
+                  unitOptions: ["days"],
+                  mode: "MC",
+                  modeOptions: ["MC"],
+                  visible: !!newValue,
+                  sequence: 15,
+                });
+              }
+              localStorage.setItem(`vital_settings_config_${docId}`, JSON.stringify(parsed));
+              localStorage.setItem('vital_settings_config_default', JSON.stringify(parsed));
+              localStorage.setItem('vital_settings_config', JSON.stringify(parsed));
+            }
+          } catch (e) {
+            console.warn('Failed to sync Menstrual config:', e);
+          }
+        } else if (propertyKey === 'meld') {
+          try {
+            const raw = localStorage.getItem(`emr_vital_calculator_configs_${docId}`) || localStorage.getItem('emr_vital_calculator_configs');
+            let configs = raw ? JSON.parse(raw) : [];
+            if (!Array.isArray(configs) || configs.length === 0) {
+              configs = [
+                { id: "bmi", label: "BMI", visible: true },
+                { id: "bsa", label: "BSA", visible: true },
+                { id: "edo", label: "EDO", visible: true },
+                { id: "lmp", label: "LMP", visible: true },
+                { id: "waist_hip", label: "Waist-hip-ratio", visible: false },
+                { id: "quicki", label: "Quicki", visible: false },
+                { id: "child", label: "Child", visible: false },
+                { id: "meld", label: "Meld", visible: !!newValue }
+              ];
+            } else {
+              const meldIndex = configs.findIndex(c => c.id === 'meld');
+              if (meldIndex >= 0) {
+                configs[meldIndex] = { ...configs[meldIndex], visible: !!newValue };
+              } else {
+                configs.push({ id: 'meld', label: 'Meld', visible: !!newValue });
+              }
+            }
+            localStorage.setItem(`emr_vital_calculator_configs_${docId}`, JSON.stringify(configs));
+            localStorage.setItem('emr_vital_calculator_configs', JSON.stringify(configs));
+            localStorage.setItem(`calculator_configs_${docId}`, JSON.stringify(configs));
+            localStorage.setItem('calculator_configs', JSON.stringify(configs));
+          } catch (e) {
+            console.warn('Failed to sync MELD config:', e);
+          }
+        } else if (propertyKey === 'lmp') {
+          try {
+            localStorage.setItem('vital_settings_lmp', String(!!newValue));
+            const rawCalcs = localStorage.getItem(`emr_vital_calculator_configs_${docId}`) || localStorage.getItem('emr_vital_calculator_configs');
+            let configs = rawCalcs ? JSON.parse(rawCalcs) : [];
+            if (Array.isArray(configs) && configs.length > 0) {
+              const lmpIndex = configs.findIndex(c => c.id === 'lmp');
+              if (lmpIndex >= 0) {
+                configs[lmpIndex] = { ...configs[lmpIndex], visible: !!newValue };
+              } else {
+                configs.push({ id: 'lmp', label: 'LMP', visible: !!newValue });
+              }
+              localStorage.setItem(`emr_vital_calculator_configs_${docId}`, JSON.stringify(configs));
+              localStorage.setItem('emr_vital_calculator_configs', JSON.stringify(configs));
+              localStorage.setItem(`calculator_configs_${docId}`, JSON.stringify(configs));
+              localStorage.setItem('calculator_configs', JSON.stringify(configs));
+            }
+            const savedRows = localStorage.getItem(`vital_settings_config_${docId}`) || localStorage.getItem('vital_settings_config');
+            let parsed = savedRows ? JSON.parse(savedRows) : [];
+            if (Array.isArray(parsed)) {
+              const lmpIdx = parsed.findIndex(r => r.id === 'lmp');
+              if (lmpIdx >= 0) {
+                parsed[lmpIdx].visible = !!newValue;
+              } else {
+                parsed.push({
+                  id: "lmp",
+                  label: "LMP",
+                  type: "Date",
+                  visible: !!newValue,
+                });
+              }
+              localStorage.setItem(`vital_settings_config_${docId}`, JSON.stringify(parsed));
+              localStorage.setItem('vital_settings_config_default', JSON.stringify(parsed));
+              localStorage.setItem('vital_settings_config', JSON.stringify(parsed));
+            }
+          } catch (e) {
+            console.warn('Failed to sync LMP config:', e);
+          }
+        }
+      }
 
       await axios.put(`${url}/${selectedDoctor}/`, {
         [itemKey]: updatedItemSettings

@@ -74,6 +74,7 @@ const NotificationBell = () => {
   const lastSignatureRef = useRef("");
   const audioPrimedRef = useRef(false);
   const isInitialLoadRef = useRef(true);
+  const abortCtrlRef = useRef(null);
 
   const unreadCount = unread.length;
 
@@ -227,12 +228,18 @@ const NotificationBell = () => {
 
   const load = async () => {
     if (!branch) return;
-    
+    if (typeof window !== "undefined" && window.__isPrescriptionSubmitting) return;
     if (loading) return;
     
+    if (abortCtrlRef.current) {
+      try { abortCtrlRef.current.abort(); } catch (_) {}
+    }
+    const ctrl = new AbortController();
+    abortCtrlRef.current = ctrl;
+
     setLoading(true);
     try {
-      const list = await fetchNotifications({ branch });
+      const list = await fetchNotifications({ branch, signal: ctrl.signal });
       const unreadItems = Array.isArray(list) ? list.filter((n) => n?.is_read === false || n?.is_read === undefined) : [];
       setUnread(unreadItems);
 
@@ -295,6 +302,9 @@ const NotificationBell = () => {
     
     return () => {
       if (pollRef.current) clearInterval(pollRef.current);
+      if (abortCtrlRef.current) {
+        try { abortCtrlRef.current.abort(); } catch (_) {}
+      }
       document.removeEventListener('click', prime);
       document.removeEventListener('keydown', prime);
       document.removeEventListener('touchstart', prime);

@@ -1,0 +1,745 @@
+import React from "react";
+import { QRCodeSVG } from "qrcode.react";
+
+export const formatDosageWithParentheses = (dosagePart) => {
+  if (!dosagePart || dosagePart === "—" || dosagePart === "-") return "";
+  let str = String(dosagePart).trim();
+  let open = (str.match(/\(/g) || []).length;
+  let close = (str.match(/\)/g) || []).length;
+  while (open > close) { str += ')'; close++; }
+  while (close > open) { str = '(' + str; open++; }
+
+  if (str.startsWith("(") && str.endsWith(")")) {
+    let depth = 0;
+    let isEnclosed = true;
+    for (let i = 0; i < str.length - 1; i++) {
+      if (str[i] === "(") depth++;
+      else if (str[i] === ")") depth--;
+      if (depth === 0) {
+        isEnclosed = false;
+        break;
+      }
+    }
+    if (isEnclosed) return `${str} `;
+  }
+  return `(${str}) `;
+};
+
+export const RxWatermark = ({ showBackground, watermarkSrc, watermarkOpacity, isA5 }) => {
+  if (!showBackground || !watermarkSrc) return null;
+  return (
+    <div
+      className="rx-watermark"
+      style={{
+        position: "absolute",
+        top: "50%",
+        left: "50%",
+        transform: "translate(-50%, -50%)",
+        width: isA5 ? "320px" : "550px",
+        zIndex: 0,
+        pointerEvents: "none",
+        opacity: watermarkOpacity ?? 0.08,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <img
+        src={watermarkSrc}
+        style={{ width: "100%", height: "auto", display: "block" }}
+        alt="Watermark"
+      />
+    </div>
+  );
+};
+
+const HEADER_THEMES = {
+  template1: {
+    // Screenshot 5: Charcoal Black with bottom orange stripe and orange badge
+    background: "#1E2022",
+    bottomBorder: "4px solid #F97316",
+    doctorNameColor: "#FFFFFF",
+    subtextColor: "#9CA3AF",
+    badgeBg: "#F97316",
+    badgeTextColor: "#FFFFFF",
+    padding: "14px 22px 12px",
+    showSideStrips: false,
+  },
+  template2: {
+    // Screenshot 4: Pure White with wide vertical red strips (30px) on left and right, red doctor names, red badge
+    background: "#FFFFFF",
+    bottomBorder: "1px solid #E5E7EB",
+    doctorNameColor: "#B91C1C",
+    subtextColor: "#6B7280",
+    badgeBg: "#B91C1C",
+    badgeTextColor: "#FFFFFF",
+    padding: "14px 44px 14px",
+    showSideStrips: true,
+    stripColor: "#B91C1C",
+    stripWidth: "30px",
+  },
+  template3: {
+    // Screenshot 3: Forest Green with mint green badge
+    background: "#163E2E",
+    bottomBorder: "none",
+    doctorNameColor: "#FFFFFF",
+    subtextColor: "#84B89E",
+    badgeBg: "#34D399",
+    badgeTextColor: "#FFFFFF",
+    padding: "14px 22px 14px",
+    showSideStrips: false,
+  },
+  template4: {
+    // Screenshot 2: Deep Navy Blue with bright red badge
+    background: "#0B2545",
+    bottomBorder: "none",
+    doctorNameColor: "#FFFFFF",
+    subtextColor: "#93C5FD",
+    badgeBg: "#E11D48",
+    badgeTextColor: "#FFFFFF",
+    padding: "14px 22px 14px",
+    showSideStrips: false,
+  },
+};
+
+export const RxHeader = ({
+  hasUploadedHeader,
+  headerImage,
+  useHeaderHeight,
+  resolvedHeaderH,
+  doctorDisplayName,
+  doctor,
+  secondaryDoctor,
+  clinicDetails,
+  fs,
+  templateVariant = "template1",
+}) => {
+  if (hasUploadedHeader && headerImage) {
+    return (
+      <div style={{ position: "relative", zIndex: 1 }}>
+        <img
+          src={headerImage}
+          alt="Header"
+          style={{
+            width: "100%",
+            height:
+              useHeaderHeight && resolvedHeaderH > 0
+                ? `${resolvedHeaderH}cm`
+                : "86px",
+            objectFit: "fill",
+            display: "block",
+          }}
+        />
+      </div>
+    );
+  }
+
+  const theme = HEADER_THEMES[templateVariant] || HEADER_THEMES.template1;
+
+  const leftDocName =
+    doctorDisplayName ||
+    (doctor
+      ? `Dr. ${[doctor.first_name, doctor.middle_name, doctor.last_name].filter(Boolean).join(" ")}`.trim()
+      : "");
+
+  const leftDocQualLines = [
+    doctor?.qualification,
+    doctor?.registration_no ? `Reg. No. ${doctor.registration_no}` : null,
+  ].filter(Boolean);
+
+  const leftDocSpeciality = doctor?.speciality || doctor?.designation || "";
+
+  const hasSecondaryDoctor = Boolean(
+    secondaryDoctor && (secondaryDoctor.name || secondaryDoctor.displayName)
+  );
+  const rightDocName = hasSecondaryDoctor
+    ? (secondaryDoctor.displayName || secondaryDoctor.name)
+    : "";
+
+  const rightDocQualLines = hasSecondaryDoctor
+    ? [
+        secondaryDoctor.qualification,
+        secondaryDoctor.registration_no ? `Reg. No. ${secondaryDoctor.registration_no}` : null,
+        secondaryDoctor.designation,
+      ].filter(Boolean)
+    : [];
+
+  const clinicName = !hasSecondaryDoctor
+    ? (clinicDetails?.name || clinicDetails?.clinic_name || clinicDetails?.establishment_name || "")
+    : "";
+  const clinicContact = !hasSecondaryDoctor
+    ? (clinicDetails?.contact_number || clinicDetails?.phone || clinicDetails?.telephone || "")
+    : "";
+
+  return (
+    <div
+      style={{
+        background: theme.background,
+        borderBottom: theme.bottomBorder !== "none" ? theme.bottomBorder : "none",
+        padding: theme.padding,
+        position: "relative",
+        zIndex: 1,
+        color: theme.doctorNameColor,
+      }}
+    >
+      {theme.showSideStrips && (
+        <>
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: theme.stripWidth || "30px",
+              height: "100%",
+              backgroundColor: theme.stripColor || "#B91C1C",
+              zIndex: 2,
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              right: 0,
+              width: theme.stripWidth || "30px",
+              height: "100%",
+              backgroundColor: theme.stripColor || "#B91C1C",
+              zIndex: 2,
+            }}
+          />
+        </>
+      )}
+
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "flex-start",
+          gap: "16px",
+        }}
+      >
+        {/* Left Doctor */}
+        <div style={{ flex: 1 }}>
+          {leftDocName && (
+            <div
+              style={{
+                fontWeight: 700,
+                fontSize: fs(15),
+                lineHeight: 1.2,
+                letterSpacing: "0.2px",
+                color: theme.doctorNameColor,
+              }}
+            >
+              {leftDocName}
+            </div>
+          )}
+          {leftDocQualLines.length > 0 && (
+            <div
+              style={{
+                color: theme.subtextColor,
+                fontSize: fs(9.5),
+                marginTop: 3,
+                lineHeight: 1.35,
+              }}
+            >
+              {leftDocQualLines.map((line, idx) => (
+                <div key={idx}>{line}</div>
+              ))}
+            </div>
+          )}
+          {leftDocSpeciality && (
+            <span
+              style={{
+                display: "inline-block",
+                marginTop: "6px",
+                padding: "2px 8px",
+                background: theme.badgeBg,
+                color: theme.badgeTextColor,
+                fontSize: fs(8.5),
+                fontWeight: 700,
+                borderRadius: "3px",
+                textTransform: "uppercase",
+                letterSpacing: "0.5px",
+              }}
+            >
+              {leftDocSpeciality}
+            </span>
+          )}
+        </div>
+
+        {/* Right Doctor or Clinic Header */}
+        {(hasSecondaryDoctor || clinicName) && (
+          <div style={{ textAlign: "right", flex: 1 }}>
+            {hasSecondaryDoctor ? (
+              <>
+                <div
+                  style={{
+                    fontWeight: 700,
+                    fontSize: fs(14.5),
+                    lineHeight: 1.2,
+                    color: theme.doctorNameColor,
+                  }}
+                >
+                  {rightDocName}
+                </div>
+                {rightDocQualLines.length > 0 && (
+                  <div
+                    style={{
+                      color: theme.subtextColor,
+                      fontSize: fs(9.5),
+                      marginTop: 3,
+                      lineHeight: 1.35,
+                    }}
+                  >
+                    {rightDocQualLines.map((line, idx) => (
+                      <div key={idx}>{line}</div>
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : (
+              clinicName && (
+                <>
+                  <div
+                    style={{
+                      fontWeight: 700,
+                      fontSize: fs(14.5),
+                      lineHeight: 1.2,
+                      color: theme.doctorNameColor,
+                    }}
+                  >
+                    {clinicName}
+                  </div>
+                  {clinicContact && (
+                    <div
+                      style={{
+                        color: theme.subtextColor,
+                        fontSize: fs(9.5),
+                        marginTop: 3,
+                        lineHeight: 1.35,
+                      }}
+                    >
+                      ☎ {clinicContact}
+                    </div>
+                  )}
+                </>
+              )
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export const RxBarcode = ({ barcodeDataUrl, uhidDisplay, fs }) => {
+  return (
+    <div
+      className="barcode-container"
+      data-barcode-val={uhidDisplay}
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "flex-end",
+        justifyContent: "center",
+      }}
+    >
+      {barcodeDataUrl ? (
+        <img
+          src={barcodeDataUrl}
+          className="barcode-img"
+          alt="Barcode"
+          style={{
+            height: "28px",
+            maxWidth: "180px",
+            objectFit: "contain",
+            display: "block",
+            imageRendering: "pixelated",
+            WebkitPrintColorAdjust: "exact",
+            printColorAdjust: "exact",
+          }}
+        />
+      ) : (
+        <div
+          className="barcode-fallback"
+          style={{
+            height: "28px",
+            width: "140px",
+            backgroundColor: "#f1f5f9",
+            borderRadius: "2px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: fs(9),
+            color: "#64748b",
+          }}
+        >
+          ||||||||||||||||||||||
+        </div>
+      )}
+      <div
+        style={{
+          fontSize: fs(9.5),
+          fontWeight: 600,
+          color: "#334155",
+          marginTop: "2px",
+          letterSpacing: "0.5px",
+          fontFamily: "monospace",
+        }}
+      >
+        ABHA/UHID - {uhidDisplay || "—"}
+      </div>
+    </div>
+  );
+};
+
+export const stripTimeFromFollowup = (text) => {
+  if (!text || typeof text !== "string") return text;
+  return text
+    .replace(/(?:\s+at)?\s+\d{1,2}:\d{2}(?::\d{2})?(?:\s*[ap]m)?(?=[,\s\)]|$)/gi, "")
+    .replace(/T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+};
+
+export const renderMedicalHistory = (text) => {
+  if (!text || typeof text !== "string") return text;
+
+  const groups = text.split(/;\s*/);
+
+  return groups.map((group, gIdx) => {
+    const trimmed = group.trim();
+    if (!trimmed) return null;
+
+    const colonIdx = trimmed.indexOf(":");
+    if (colonIdx !== -1) {
+      const label = trimmed.slice(0, colonIdx + 1);
+      const value = trimmed.slice(colonIdx + 1);
+
+      return (
+        <span key={gIdx}>
+          <strong style={{ fontWeight: 700, color: "#000000" }}>{label}</strong>
+          <span>{value}</span>
+          {gIdx < groups.length - 1 ? "; " : ""}
+        </span>
+      );
+    }
+
+    return (
+      <span key={gIdx}>
+        <span>{trimmed}</span>
+        {gIdx < groups.length - 1 ? "; " : ""}
+      </span>
+    );
+  });
+};
+
+export const RxBottomSection = ({
+  investigationsText,
+  revisitText,
+  followupNote,
+  followupDisplay,
+  adviceText,
+  instructionText,
+  diagnosticTestsText,
+  testsText,
+  diagnosisText,
+  signature,
+  doctorNameUpper,
+  doctorRegNo,
+  qrValue,
+  fs,
+  getRxHeader,
+  language,
+}) => {
+  const rawFollowup =
+    followupDisplay ||
+    (revisitText && followupNote
+      ? `${revisitText} (Note: ${followupNote})`
+      : revisitText || (followupNote ? `Note: ${followupNote}` : ""));
+
+  const resolvedFollowup = stripTimeFromFollowup(rawFollowup);
+
+  const resolvedDiagTests = diagnosticTestsText || "";
+
+  const hasClinicalNotes = Boolean(
+    investigationsText || resolvedFollowup || adviceText || instructionText || resolvedDiagTests
+  );
+
+  return (
+    <div
+      className="rx-bottom-section"
+      style={{
+        marginTop: "16px",
+        marginBottom: "16px",
+        paddingTop: "4px",
+        pageBreakInside: "avoid",
+      }}
+    >
+      {/* Top: Clinical Notes */}
+      {hasClinicalNotes && (
+        <div
+          style={{
+            width: "100%",
+            marginBottom: "14px",
+            fontSize: fs(10.5),
+            color: "#1e293b",
+          }}
+        >
+          <table
+            style={{
+              width: "100%",
+              borderCollapse: "collapse",
+              border: "none",
+              fontSize: fs(10.5),
+              lineHeight: 1.4,
+            }}
+          >
+            <tbody>
+              {/* 1. Investigation */}
+              {investigationsText && (
+                <tr style={{ verticalAlign: "top" }}>
+                  <td
+                    style={{
+                      padding: "3px 14px 3px 0",
+                      fontWeight: 700,
+                      color: "#374151",
+                      whiteSpace: "nowrap",
+                      width: "1%",
+                      textTransform: "uppercase",
+                      border: "none",
+                    }}
+                  >
+                    {getRxHeader("INVESTIGATION", getRxHeader("INVESTIGATIONS", "INVESTIGATION", language), language)}:
+                  </td>
+                  <td style={{ padding: "3px 0", color: "#000000", fontWeight: 500, border: "none" }}>
+                    {investigationsText}
+                  </td>
+                </tr>
+              )}
+
+              {/* 2. Next Visit (Follow Up) */}
+              {resolvedFollowup && (
+                <tr style={{ verticalAlign: "top" }}>
+                  <td
+                    style={{
+                      padding: "3px 14px 3px 0",
+                      fontWeight: 700,
+                      color: "#374151",
+                      whiteSpace: "nowrap",
+                      width: "1%",
+                      textTransform: "uppercase",
+                      border: "none",
+                    }}
+                  >
+                    {getRxHeader("NEXT VISIT", "NEXT VISIT", language)}:
+                  </td>
+                  <td style={{ padding: "3px 0", fontWeight: 600, color: "#000000", border: "none" }}>
+                    {resolvedFollowup}
+                  </td>
+                </tr>
+              )}
+
+              {/* 3. Advice */}
+              {adviceText && (
+                <tr style={{ verticalAlign: "top" }}>
+                  <td
+                    style={{
+                      padding: "3px 14px 3px 0",
+                      fontWeight: 700,
+                      color: "#374151",
+                      whiteSpace: "nowrap",
+                      width: "1%",
+                      textTransform: "uppercase",
+                      border: "none",
+                    }}
+                  >
+                    {getRxHeader("ADVICE", "ADVICE", language)}:
+                  </td>
+                  <td style={{ padding: "3px 0", color: "#000000", fontWeight: 400, border: "none" }}>
+                    {adviceText}
+                  </td>
+                </tr>
+              )}
+
+              {/* 4. Instructions */}
+              {instructionText && (
+                <tr style={{ verticalAlign: "top" }}>
+                  <td
+                    style={{
+                      padding: "3px 14px 3px 0",
+                      fontWeight: 700,
+                      color: "#374151",
+                      whiteSpace: "nowrap",
+                      width: "1%",
+                      textTransform: "uppercase",
+                      border: "none",
+                    }}
+                  >
+                    {getRxHeader("INSTRUCTIONS", "INSTRUCTIONS", language)}:
+                  </td>
+                  <td style={{ padding: "3px 0", color: "#0F172A", fontWeight: 500, border: "none" }}>
+                    {instructionText}
+                  </td>
+                </tr>
+              )}
+
+              {/* 5. Diagnostic Tests */}
+              {resolvedDiagTests && (
+                <tr style={{ verticalAlign: "top" }}>
+                  <td
+                    style={{
+                      padding: "3px 14px 3px 0",
+                      fontWeight: 700,
+                      color: "#374151",
+                      whiteSpace: "nowrap",
+                      width: "1%",
+                      textTransform: "uppercase",
+                      border: "none",
+                    }}
+                  >
+                    {getRxHeader("DIAGNOSTIC TESTS", "DIAGNOSTIC TESTS", language)}:
+                  </td>
+                  <td style={{ padding: "3px 0", color: "#0F172A", fontWeight: 500, border: "none" }}>
+                    {resolvedDiagTests}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Bottom Row: QR Code on Left of Prescription, Doctor Details on Right of Prescription */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "flex-end",
+          width: "100%",
+          paddingTop: hasClinicalNotes ? "4px" : "0",
+        }}
+      >
+        {/* Far Left: QR Code */}
+        <div
+          style={{
+            padding: "2px",
+            background: "#fff",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "flex-start",
+          }}
+        >
+          <QRCodeSVG value={qrValue || "https://welldonehealth.in"} size={54} level="M" />
+        </div>
+
+        {/* Far Right: Doctor Signature, Name, and Reg No */}
+        <div style={{ textAlign: "right", display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
+          {signature && (
+            <img
+              src={signature}
+              alt="Signature"
+              style={{
+                height: "32px",
+                maxWidth: "90px",
+                objectFit: "contain",
+                marginBottom: "2px",
+              }}
+            />
+          )}
+          {doctorNameUpper ? (
+            <div style={{ fontWeight: 700, fontSize: fs(12.5), color: "#000000", lineHeight: 1.2 }}>
+              {doctorNameUpper}
+            </div>
+          ) : null}
+          {doctorRegNo && (
+            <div style={{ fontSize: fs(9.5), color: "#475569", fontWeight: 500, marginTop: "1px", lineHeight: 1.2 }}>
+              (Reg No : {doctorRegNo})
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const RxFooter = ({
+  hasUploadedFooter,
+  footerImage,
+  useFooterHeight,
+  resolvedFooterH,
+  clinicAddress,
+  clinicPhone,
+  clinicNote,
+  fs,
+}) => {
+  if (hasUploadedFooter && footerImage) {
+    return (
+      <div style={{ position: "relative", zIndex: 1, marginTop: "auto" }}>
+        <img
+          src={footerImage}
+          alt="Footer"
+          style={{
+            width: "100%",
+            height:
+              useFooterHeight && resolvedFooterH > 0
+                ? `${resolvedFooterH}cm`
+                : "80px",
+            objectFit: "fill",
+            display: "block",
+          }}
+        />
+      </div>
+    );
+  }
+
+  const hasAnyFooterData = clinicNote || clinicAddress || clinicPhone;
+  if (!hasAnyFooterData) {
+    return null;
+  }
+
+  return (
+    <div
+      className="rx-footer"
+      style={{
+        borderTop: "1px solid #e2e8f0",
+        paddingTop: "6px",
+        paddingBottom: "8px",
+        textAlign: "center",
+        backgroundColor: "#fff",
+        marginTop: "auto",
+        position: "relative",
+        zIndex: 1,
+      }}
+    >
+      {clinicNote && (
+        <div
+          style={{
+            fontSize: fs(11),
+            fontWeight: 700,
+            color: "#0F2547",
+            marginBottom: "3px",
+          }}
+        >
+          {clinicNote}
+        </div>
+      )}
+      {(clinicAddress || clinicPhone) && (
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            gap: "16px",
+            fontSize: fs(10),
+            fontWeight: 500,
+            color: "#000000",
+            flexWrap: "wrap",
+          }}
+        >
+          {clinicAddress && <span>{clinicAddress}</span>}
+          {clinicPhone && <span>☎ : {clinicPhone}</span>}
+        </div>
+      )}
+    </div>
+  );
+};

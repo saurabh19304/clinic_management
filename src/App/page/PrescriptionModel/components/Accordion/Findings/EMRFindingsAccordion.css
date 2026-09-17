@@ -311,25 +311,13 @@
   padding: 0 0 10px 0;
   gap: 10px;
   flex: 1;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scroll-behavior: smooth;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: #bfdbfe transparent;
+  overflow-x: visible;
+  overflow-y: visible;
+  flex-wrap: wrap;
 }
 
 .findings-collapsed-chips::-webkit-scrollbar {
-  height: 4px;
-}
-
-.findings-collapsed-chips::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.findings-collapsed-chips::-webkit-scrollbar-thumb {
-  background: #bfdbfe;
-  border-radius: 2px;
+  display: none;
 }
 
 .findings-collapsed-chip {

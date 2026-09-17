@@ -34,6 +34,8 @@ import {
 import dayjs from "dayjs";
 import axios from "axios";
 import "./VisitHistoryModal.css";
+import { formatCleanDuration } from "../../../utils/stringFunctions";
+import WhatsAppShareModal from "./WhatsAppShareModal";
 
 const { Title, Text } = Typography;
 
@@ -443,10 +445,13 @@ const VisitHistoryModal = ({
   visitData,
   patientId,
   onUseAsTemplate,
+  onSaveAsTemplate,
+  onCopyAll,
   onLastCaseFollowUp,
 }) => {
   const [loading, setLoading] = useState(false);
   const [visitDetails, setVisitDetails] = useState(null);
+  const [whatsappModalOpen, setWhatsappModalOpen] = useState(false);
 
   // Fetch visit details when modal opens
   useEffect(() => {
@@ -532,15 +537,43 @@ const VisitHistoryModal = ({
     if (!unpacked || unpacked.length === 0)
       return <Text type="secondary">No medical history recorded</Text>;
 
+    const categoryMap = new Map();
+    unpacked.forEach((item) => {
+      const raw = String(item).trim();
+      if (!raw || raw.startsWith("{") || raw.startsWith("[")) return;
+      const colonMatch = raw.match(/^([^:]+):\s*(.*)$/);
+      const categoryName = colonMatch ? colonMatch[1].trim() : "Medical Problem";
+      const categoryKey = categoryName.toLowerCase();
+      const issueName = colonMatch ? colonMatch[2].trim() : raw;
+      if (!issueName) return;
+
+      const issueKey = issueName.toLowerCase();
+      if (!categoryMap.has(categoryKey)) {
+        categoryMap.set(categoryKey, {
+          category: categoryName,
+          issues: [],
+          seenIssues: new Set(),
+        });
+      }
+      const catGroup = categoryMap.get(categoryKey);
+      if (!catGroup.seenIssues.has(issueKey)) {
+        catGroup.seenIssues.add(issueKey);
+        catGroup.issues.push(issueName);
+      }
+    });
+
+    if (categoryMap.size === 0) {
+      return <Text type="secondary">No medical history recorded</Text>;
+    }
+
     return (
       <div className="complaints-list" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-        {unpacked.map((item, index) => (
+        {Array.from(categoryMap.values()).map((group, index) => (
           <span
             key={index}
             style={{
               fontSize: '13px',
               fontWeight: 500,
-              color: '#0369A1',
               background: '#EFF6FF',
               padding: '4px 12px',
               borderRadius: '16px',
@@ -550,8 +583,9 @@ const VisitHistoryModal = ({
               gap: '6px'
             }}
           >
-            <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#0284C7', display: 'inline-block' }}></span>
-            {item}
+            <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#0284C7', display: 'inline-block', flexShrink: 0 }}></span>
+            <strong style={{ color: '#0369A1' }}>{group.category}:</strong>
+            <span style={{ color: '#1E3A8A' }}>{group.issues.join(", ")}</span>
           </span>
         ))}
       </div>
@@ -613,8 +647,8 @@ const VisitHistoryModal = ({
           <Tag className="vital-tag">
             <span className="vital-label">BP:</span>
             <span className="vital-value">
-              {vitals.low_bp && vitals.high_bp
-                ? `${vitals.low_bp}/${vitals.high_bp}`
+              {vitals.high_bp && vitals.low_bp
+                ? `${vitals.high_bp}/${vitals.low_bp}`
                 : vitals.bp}
             </span>
             <span className="vital-unit">{vitals.bp_unit || "mmHg"}</span>
@@ -771,61 +805,270 @@ const VisitHistoryModal = ({
     );
   };
 
-  // Medicine table columns
+  // Helper to deduplicate and cleanly format duration string
+  const cleanDuration = (record) => {
+    return formatCleanDuration(record);
+  };
+
+
+  // Helper to flatten medicines with tapering dose steps
+  const flattenMedicinesWithTapering = (meds) => {
+    if (!Array.isArray(meds)) return [];
+    const result = [];
+    meds.forEach((med, medIdx) => {
+      if (!med) return;
+      const steps =
+        med.taperingSteps ||
+        med.taper_schedule ||
+        med.taperSteps ||
+        med.tapering_steps ||
+        med.steps ||
+        [];
+      const hasSteps = Array.isArray(steps) && steps.length > 0;
+      const isTapering = Boolean(
+        med.isTapering || med.is_tapering || hasSteps
+      );
+
+      result.push({
+        ...med,
+        _id: med.id || `med-${medIdx}`,
+        _medNumber: medIdx + 1,
+        _isTaperStep: false,
+        _isParentTapering: isTapering && hasSteps,
+        _doseLabel: isTapering && hasSteps ? "Dose 1" : null,
+      });
+
+      if (isTapering && hasSteps) {
+        steps.forEach((step, stepIdx) => {
+          result.push({
+            ...step,
+            _id: `med-${medIdx}-step-${stepIdx}`,
+            _medNumber: medIdx + 1,
+            _isTaperStep: true,
+            _stepIndex: stepIdx,
+            _doseLabel: `Dose ${stepIdx + 2}`,
+            drug_name: med.drug_name || med.name || med.product_name,
+            type: med.type || med.drug_form || "Tab",
+            composition_name: med.composition_name || "",
+          });
+        });
+      }
+    });
+    return result;
+  };
+
+  // Medicine table columns - matching Prescription Preview layout
   const medicineColumns = [
     {
-      title: "Type",
-      dataIndex: "type",
-      key: "type",
-      width: 60,
-      render: (t, r) => t || r.drug_form || "Tab",
-    },
-    {
-      title: "Drug & Composition",
-      key: "drug",
+      title: "Drug name",
+      key: "drug_name",
+      width: "38%",
       render: (_, record) => {
+        if (record._isTaperStep) {
+          return (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                paddingLeft: "18px",
+              }}
+            >
+              <span
+                style={{
+                  color: "#0284C7",
+                  fontWeight: 700,
+                  fontSize: "13px",
+                }}
+              >
+                ↳
+              </span>
+              <span
+                style={{
+                  fontSize: "10.5px",
+                  background: "#E0F2FE",
+                  color: "#0369A1",
+                  border: "1px solid #BAE6FD",
+                  padding: "1px 6px",
+                  borderRadius: "3px",
+                  fontWeight: 600,
+                }}
+              >
+                {record._doseLabel || "Dose"}
+              </span>
+            </div>
+          );
+        }
+
         const nameStr =
           record.drug_name ||
           record.name ||
+          record.product_name ||
           (typeof record === "string" ? record : "");
+        const typeStr = (record.type || record.drug_form || "").toUpperCase();
         const compStr = record.composition_name || "";
 
         return (
-          <div
-            style={{ display: "flex", flexDirection: "column", gap: "4px" }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <Text
-                style={{ fontWeight: 600, color: "#0F172A" }}
-                className="drug-name"
-              >
-                {nameStr}
-              </Text>
-              {record.isTapering && (
-                <Tag
-                  color="warning"
+          <div style={{ display: "flex", gap: "6px", alignItems: "flex-start" }}>
+            <span
+              style={{
+                fontSize: "11px",
+                color: "#64748b",
+                fontWeight: 600,
+                minWidth: "14px",
+                lineHeight: 1.35,
+              }}
+            >
+              {record._medNumber}.
+            </span>
+            <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+                <span
                   style={{
-                    fontSize: "10px",
-                    margin: 0,
-                    padding: "0 4px",
-                    lineHeight: "16px",
+                    fontWeight: 700,
+                    fontSize: "12px",
+                    color: "#0F2547",
+                    lineHeight: 1.3,
                   }}
                 >
-                  Tapering
-                </Tag>
+                  {typeStr ? `${typeStr}. ` : ""}
+                  {String(nameStr).toUpperCase()}
+                </span>
+                {record._doseLabel && (
+                  <span
+                    style={{
+                      fontSize: "9.5px",
+                      background: "#FFFBEB",
+                      color: "#B45309",
+                      border: "1px solid #FDE68A",
+                      padding: "1px 5px",
+                      borderRadius: "3px",
+                      fontWeight: 600,
+                    }}
+                  >
+                    {record._doseLabel}
+                  </span>
+                )}
+              </div>
+              {compStr && (
+                <div style={{ fontSize: "10px", color: "#6b7280", lineHeight: 1.25 }}>
+                  {compStr}
+                </div>
               )}
             </div>
-            {compStr && (
-              <div style={{ fontSize: "11px", color: "#6B7280" }}>
-                {compStr}
+          </div>
+        );
+      },
+    },
+    {
+      title: "Dosage",
+      key: "dosage",
+      width: "18%",
+      render: (_, record) => {
+        const dosageStr =
+          record.dosage_frequency ||
+          record.frequency ||
+          record.dosage ||
+          "—";
+        return (
+          <span
+            style={{
+              fontSize: "12px",
+              fontWeight: 600,
+              color: "#1e293b",
+            }}
+          >
+            {dosageStr}
+          </span>
+        );
+      },
+    },
+    {
+      title: "Instructions",
+      key: "instructions",
+      width: "30%",
+      render: (_, record) => {
+        const instruction =
+          record.instructions ||
+          record.instruction ||
+          record.Intake ||
+          "";
+        const note = record.internal_notes || record.notes || "";
+        const route = record.route_of_administration || record.route || "";
+        const qty = record.quantity;
+        const unit = record.unit;
+        const dateRange = record.date_range;
+        const doseMapping = record.dose_unit_mapping;
+
+        const hasInstruction = instruction && instruction !== "—";
+        if (
+          !hasInstruction &&
+          !note &&
+          !route &&
+          !qty &&
+          !unit &&
+          !dateRange &&
+          !doseMapping
+        ) {
+          return <span style={{ color: "#9CA3AF" }}>—</span>;
+        }
+
+        return (
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "3px",
+              textAlign: "left",
+            }}
+          >
+            {hasInstruction && (
+              <div
+                style={{
+                  fontWeight: 500,
+                  color: "#111827",
+                  fontSize: "12px",
+                  lineHeight: 1.35,
+                }}
+              >
+                {instruction}
               </div>
             )}
-            {(record.route_of_administration ||
-              record.quantity ||
-              record.unit ||
-              record.date_range ||
-              record.internal_notes ||
-              record.dose_unit_mapping) && (
+            {note && (
+              <div
+                style={{
+                  fontSize: "11px",
+                  color: "#475569",
+                  lineHeight: 1.3,
+                  display: "flex",
+                  alignItems: "baseline",
+                  gap: "4px",
+                }}
+              >
+                <span style={{ fontWeight: 600, color: "#334155", flexShrink: 0 }}>
+                  Note:
+                </span>
+                <span>{note}</span>
+              </div>
+            )}
+            {route && (
+              <div
+                style={{
+                  fontSize: "11px",
+                  color: "#475569",
+                  lineHeight: 1.3,
+                  display: "flex",
+                  alignItems: "baseline",
+                  gap: "4px",
+                }}
+              >
+                <span style={{ fontWeight: 600, color: "#334155", flexShrink: 0 }}>
+                  Route:
+                </span>
+                <span>{route}</span>
+              </div>
+            )}
+            {(qty || unit || dateRange || doseMapping) && (
               <div
                 style={{
                   display: "flex",
@@ -834,7 +1077,7 @@ const VisitHistoryModal = ({
                   marginTop: "2px",
                 }}
               >
-                {record.route_of_administration && (
+                {qty && (
                   <span
                     style={{
                       fontSize: "10px",
@@ -846,10 +1089,10 @@ const VisitHistoryModal = ({
                       fontWeight: 500,
                     }}
                   >
-                    Route: {record.route_of_administration}
+                    Qty: {qty}
                   </span>
                 )}
-                {record.quantity && (
+                {unit && (
                   <span
                     style={{
                       fontSize: "10px",
@@ -861,10 +1104,10 @@ const VisitHistoryModal = ({
                       fontWeight: 500,
                     }}
                   >
-                    Qty: {record.quantity}
+                    Strength: {unit}
                   </span>
                 )}
-                {record.unit && (
+                {dateRange && (
                   <span
                     style={{
                       fontSize: "10px",
@@ -876,10 +1119,10 @@ const VisitHistoryModal = ({
                       fontWeight: 500,
                     }}
                   >
-                    Strength: {record.unit}
+                    Dates: {dateRange}
                   </span>
                 )}
-                {record.date_range && (
+                {doseMapping && (
                   <span
                     style={{
                       fontSize: "10px",
@@ -891,37 +1134,7 @@ const VisitHistoryModal = ({
                       fontWeight: 500,
                     }}
                   >
-                    Dates: {record.date_range}
-                  </span>
-                )}
-                {record.dose_unit_mapping && (
-                  <span
-                    style={{
-                      fontSize: "10px",
-                      background: "#F8FAFC",
-                      color: "#475569",
-                      border: "1px solid #E2E8F0",
-                      padding: "1px 5px",
-                      borderRadius: "3px",
-                      fontWeight: 500,
-                    }}
-                  >
-                    Dose Mapping: {record.dose_unit_mapping}
-                  </span>
-                )}
-                {record.internal_notes && (
-                  <span
-                    style={{
-                      fontSize: "10px",
-                      background: "#FFF1F2",
-                      color: "#E11D48",
-                      border: "1px solid #FECDD3",
-                      padding: "1px 5px",
-                      borderRadius: "3px",
-                      fontWeight: 500,
-                    }}
-                  >
-                    Note: {record.internal_notes}
+                    Mapping: {doseMapping}
                   </span>
                 )}
               </div>
@@ -931,26 +1144,23 @@ const VisitHistoryModal = ({
       },
     },
     {
-      title: "Dosage frequency",
-      dataIndex: "dosage_frequency",
-      key: "dosage_frequency",
-      width: 120,
-      render: (df, r) => df || r.frequency || "-",
-    },
-    {
-      title: "Instruction",
-      dataIndex: "instructions",
-      key: "instructions",
-      width: 100,
-      render: (ins, r) => ins || r.Intake || "-",
-    },
-    {
       title: "Duration",
-      dataIndex: "duration",
       key: "duration",
-      width: 100,
-      render: (d, r) =>
-        d ? `${d} ${r.duration_type || r.durationType || ""}`.trim() : "-",
+      width: "14%",
+      align: "right",
+      render: (_, record) => (
+        <span
+          style={{
+            fontSize: "12px",
+            fontWeight: 600,
+            color: "#111827",
+            textAlign: "right",
+            display: "block",
+          }}
+        >
+          {cleanDuration(record)}
+        </span>
+      ),
     },
   ];
 
@@ -990,6 +1200,45 @@ const VisitHistoryModal = ({
       key: "date",
       width: 100,
       render: (date) => (date ? dayjs(date).format("DD MMM YYYY") : "-"),
+    },
+    {
+      title: "Past Results",
+      key: "past_results",
+      width: 180,
+      render: (_, r) => {
+        let pastStr = "";
+        if (Array.isArray(r.past_results) && r.past_results.length > 0) {
+          const validPasts = r.past_results.filter((pr) => pr && pr.value && String(pr.value).trim() !== "");
+          if (validPasts.length > 0) {
+            pastStr = validPasts
+              .map((pr) => {
+                const d = pr.date && String(pr.date).trim() ? String(pr.date).trim() : "";
+                const u = r.unit && !String(pr.value).includes(r.unit) ? ` ${r.unit}` : "";
+                const val = `${String(pr.value).trim()}${u}`;
+                return d ? `${d} : ${val}` : val;
+              })
+              .join(", ");
+          }
+        } else if (r.past_result && String(r.past_result).trim() !== "") {
+          const u = r.unit && !String(r.past_result).includes(r.unit) ? ` ${r.unit}` : "";
+          const d = (r.past_date || r.date) && String(r.past_date || r.date).trim() ? String(r.past_date || r.date).trim() : "";
+          const val = `${String(r.past_result).trim()}${u}`;
+          pastStr = d ? `${d} : ${val}` : val;
+        } else {
+          const pastKeys = Object.keys(r).filter(
+            (k) => k.startsWith("past_result_") && r[k] && String(r[k]).trim() !== ""
+          );
+          if (pastKeys.length > 0) {
+            const u = r.unit ? ` ${r.unit}` : "";
+            pastStr = pastKeys.map((k) => `${String(r[k]).trim()}${u}`).join(", ");
+          }
+        }
+        return pastStr ? (
+          <span style={{ fontSize: "11px", color: "#475569" }}>{pastStr}</span>
+        ) : (
+          "—"
+        );
+      },
     },
     {
       title: "",
@@ -1179,20 +1428,41 @@ const VisitHistoryModal = ({
               <Button
                 type="default"
                 className="action-btn"
-                onClick={() => handleCopyToForm(data)}
+                onClick={() => {
+                  if (onUseAsTemplate) {
+                    onUseAsTemplate(data);
+                  } else {
+                    handleCopyToForm(data);
+                  }
+                }}
               >
-                Use as template
+                Use Template
+              </Button>
+              <Button
+                type="default"
+                className="action-btn"
+                onClick={() => {
+                  if (onSaveAsTemplate) {
+                    onSaveAsTemplate(data);
+                  }
+                }}
+              >
+                Save as Template
               </Button>
               <Button
                 type="default"
                 className="action-btn primary"
                 onClick={() => {
-                  onLastCaseFollowUp?.(data);
-                  handleCopyToForm(data);
+                  if (onCopyAll) {
+                    onCopyAll(data);
+                  } else {
+                    handleCopy("Prescription Details", data);
+                  }
                 }}
               >
-                Last case follow up
+                Copy All
               </Button>
+
               <Button
                 type="text"
                 icon={<PrinterOutlined className="action-icon" />}
@@ -1203,6 +1473,7 @@ const VisitHistoryModal = ({
                 type="text"
                 icon={<WhatsAppOutlined className="action-icon whatsapp" />}
                 className="icon-btn"
+                onClick={() => setWhatsappModalOpen(true)}
               />
             </div>
           </div>
@@ -1218,29 +1489,35 @@ const VisitHistoryModal = ({
             children: renderMedicalHistory(data?.medical_history),
           })}
 
-          {/* 2. Vitals Signs */}
+          {/* 2. Vital Signs */}
           {renderSection({
-            title: "Vitals Signs",
+            title: "Vital Signs",
             icon: HeartOutlined,
             copyData: data?.vitals,
             children: renderVitals(data?.vitals),
           })}
 
-          {/* 3. Complaints */}
+          {/* 3. Complaints (Symptoms) */}
           {renderSection({
-            title: "Complaints",
+            title: "Complaints (Symptoms)",
             icon: FileTextOutlined,
             copyData: data?.complaints,
             children: renderComplaints(data?.complaints),
           })}
 
-          {/* 4. Findings */}
-          {renderSection({
-            title: "Findings",
-            icon: AuditOutlined,
-            copyData: data?.findings,
-            children: renderFindings(data?.findings),
-          })}
+          {/* 4. Findings & Observations */}
+          {(() => {
+            const fList = Array.isArray(data?.findings) ? data.findings : (data?.findings ? [data.findings] : []);
+            const oList = Array.isArray(data?.observations) ? data.observations : (data?.observations ? [data.observations] : []);
+            const combined = [...fList, ...oList];
+            if (combined.length === 0) return null;
+            return renderSection({
+              title: "Findings & Observations",
+              icon: AuditOutlined,
+              copyData: combined,
+              children: renderFindings(combined),
+            });
+          })()}
 
           {/* 5. Diagnosis */}
           {renderSection({
@@ -1299,18 +1576,21 @@ const VisitHistoryModal = ({
               <div className="section-body full-width">
                 <div className="section-title">Medicines</div>
                 <Table
-                  dataSource={data?.medicines || []}
+                  dataSource={flattenMedicinesWithTapering(data?.medicines)}
                   columns={medicineColumns}
                   pagination={false}
                   size="small"
                   className="medicine-table"
-                  rowKey={(r, i) => r.id || `med-${i}`}
+                  rowKey={(r, i) => r._id || r.id || `med-${i}`}
+                  rowClassName={(record) =>
+                    record._isTaperStep ? "taper-step-row" : "parent-medicine-row"
+                  }
                 />
               </div>
             </div>
           </Card>
 
-          {/* 8. Investigation */}
+          {/* 8. Investigations */}
           <Card
             className="visit-history-section investigation-section"
             loading={loading}
@@ -1333,7 +1613,7 @@ const VisitHistoryModal = ({
                 <ExperimentOutlined className="section-icon" />
               </div>
               <div className="section-body full-width">
-                <div className="section-title">Investigation</div>
+                <div className="section-title">Investigations</div>
                 <Table
                   dataSource={data?.investigations || []}
                   columns={investigationColumns}
@@ -1346,33 +1626,9 @@ const VisitHistoryModal = ({
             </div>
           </Card>
 
-          {/* 9. Advice */}
+          {/* 9. Follow-up / Next Visit & Notes */}
           {renderSection({
-            title: "Advice",
-            icon: BulbOutlined,
-            copyData: data?.advice,
-            children: renderAdviceList(data?.advice),
-          })}
-
-          {/* 10. Instructions */}
-          {renderSection({
-            title: "Instructions",
-            icon: FileDoneOutlined,
-            copyData: data?.instructions,
-            children: renderAdviceList(data?.instructions),
-          })}
-
-          {/* 11. Diagnostic Tests */}
-          {renderSection({
-            title: "Diagnostic Tests",
-            icon: ScheduleOutlined,
-            copyData: data?.tests_for_next_visit,
-            children: renderTests(data?.tests_for_next_visit),
-          })}
-
-          {/* 12. Follow Up & Notes */}
-          {renderSection({
-            title: "Follow Up & Notes",
+            title: "Follow-up / Next Visit & Notes",
             icon: NotificationOutlined,
             copyData: {
               follow_up_date: data?.follow_up_date,
@@ -1387,8 +1643,39 @@ const VisitHistoryModal = ({
               data?.notes
             ),
           })}
+
+          {/* 10. Advice */}
+          {renderSection({
+            title: "Advice",
+            icon: BulbOutlined,
+            copyData: data?.advice,
+            children: renderAdviceList(data?.advice),
+          })}
+
+          {/* 11. Instructions */}
+          {renderSection({
+            title: "Instructions",
+            icon: FileDoneOutlined,
+            copyData: data?.instructions,
+            children: renderAdviceList(data?.instructions),
+          })}
+
+          {/* 12. Diagnostic test */}
+          {renderSection({
+            title: "Diagnostic test",
+            icon: ScheduleOutlined,
+            copyData: data?.tests_for_next_visit,
+            children: renderTests(data?.tests_for_next_visit),
+          })}
         </div>
       </div>
+      <WhatsAppShareModal
+        open={whatsappModalOpen}
+        onClose={() => setWhatsappModalOpen(false)}
+        visit={data}
+        patient={visitData?.patient || {}}
+        doctor={data?.doctor || { name: data?.doctor_name }}
+      />
     </Drawer>
   );
 };
@@ -1399,6 +1686,8 @@ VisitHistoryModal.propTypes = {
   visitData: PropTypes.object,
   patientId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
   onUseAsTemplate: PropTypes.func,
+  onSaveAsTemplate: PropTypes.func,
+  onCopyAll: PropTypes.func,
   onLastCaseFollowUp: PropTypes.func,
 };
 

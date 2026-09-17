@@ -1,6 +1,6 @@
 import React from 'react';
 // @ts-ignore
-import AddNewQuestionModal from '../../../../component/MedicalHistoryModal';
+import AddNewQuestionModal, { normalizeModalCategoryKey } from '../../../../component/MedicalHistoryModal';
 // @ts-ignore
 import MedicalHistoryT2DMModal from '../../../../page/PrescriptionModel/components/MedicalHistoryT2DMModal';
 // @ts-ignore
@@ -17,14 +17,31 @@ import MedicalHistoryAllergicInformationModal from '../../../../page/Prescriptio
 // Maps the 9 category button IDs → the key expected by AddNewQuestionModal
 const CATEGORY_KEY_MAP: Record<string, string> = {
   medical_problems: 'medicalProblems',
+  medical_problem: 'medicalProblems',
+  medicalproblems: 'medicalProblems',
+  medicalproblem: 'medicalProblems',
+  medicalProblems: 'medicalProblems',
   surgical_history: 'surgicalHistory',
+  surgicalhistory: 'surgicalHistory',
+  surgicalHistory: 'surgicalHistory',
   family_history: 'familyHistory',
+  familyhistory: 'familyHistory',
+  familyHistory: 'familyHistory',
   lifestyle: 'lifestyle',
   risk_factors: 'riskFactor',
+  risk_factor: 'riskFactor',
+  riskfactors: 'riskFactor',
+  riskfactor: 'riskFactor',
+  riskFactor: 'riskFactor',
   allergies: 'allergies',
+  allergic_information: 'allergies',
+  procedure: 'procedure',
   procedures: 'procedure',
   other_history: 'other',
+  other_medical_history: 'other',
+  other: 'other',
   custom_questions: 'custom',
+  custom: 'custom',
 };
 
 // Reverse map: modal category key → category ID
@@ -66,6 +83,8 @@ interface CategoryModalProps {
   patientId: any;
   selectedSymptoms: any;
   selectedDiagnosis: any;
+  previewItems?: any[];
+  onRemoveChip?: (_chip: any) => void;
 }
 
 interface ChipDetailModalProps {
@@ -114,24 +133,70 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
   patientId,
   selectedSymptoms,
   selectedDiagnosis,
+  previewItems,
+  onRemoveChip,
 }) => {
   if (!category) return null;
 
-  const initialCategory = propInitialCategory || CATEGORY_KEY_MAP[category.id] || 'custom';
+  const normalizedKey = normalizeModalCategoryKey(category.id);
+  const initialCategory = propInitialCategory || CATEGORY_KEY_MAP[category.id] || CATEGORY_KEY_MAP[normalizedKey] || normalizedKey || 'medicalProblems';
 
-  const handleSubmit = (payload: any) => {
+  const handleSubmit = async (payload: any) => {
+    if (payload?.bulkSubmissions && Array.isArray(payload.bulkSubmissions) && payload.bulkSubmissions.length > 0) {
+      for (const item of payload.bulkSubmissions) {
+        const subPayload = item.payload;
+        const subCatId = item.categoryId;
+        let label;
+
+        if (subPayload?.category === 'custom' || subCatId === 'custom_questions') {
+          label = subPayload.label || subPayload.name || subPayload.question || subPayload.questionText || 'Custom Medical History';
+        } else if (subCatId === 'other_history') {
+          const otherValues = [];
+          if (subPayload.hospitalizationValue?.trim()) {
+            otherValues.push(`Hospitalization: ${subPayload.hospitalizationValue.trim()}`);
+          }
+          if (subPayload.medicalHistoryValue?.trim()) {
+            otherValues.push(`Other Medical History: ${subPayload.medicalHistoryValue.trim()}`);
+          }
+          subPayload.selectedItems = otherValues.length > 0 ? otherValues : (subPayload.selectedItems || []);
+          label = otherValues.length > 0 ? otherValues.join(', ') : 'Other Medical History';
+        } else if (subPayload.displayLabel) {
+          label = subPayload.displayLabel;
+        } else if (subPayload.label) {
+          label = subPayload.label;
+        } else if (subPayload.selectedItems && Array.isArray(subPayload.selectedItems) && subPayload.selectedItems.length > 0) {
+          label = subPayload.selectedItems.join(', ');
+        } else {
+          label = subPayload.questionText || subPayload.question || subCatId;
+        }
+
+        await onSave({ ...subPayload, label, displayLabel: label }, subCatId);
+      }
+      return;
+    }
+
+    const modalCatKey = payload?.category || payload?.selectedCategory;
+    const resolvedCatId = (modalCatKey && MODAL_TO_CATEGORY_ID[modalCatKey]) 
+      ? MODAL_TO_CATEGORY_ID[modalCatKey] 
+      : category.id;
+
+    const targetCategoryId = (payload?.category === 'custom' || payload?.category_id === 'custom_questions') 
+      ? 'custom_questions' 
+      : resolvedCatId;
+
     let label;
 
     if (payload?.category === 'custom' || payload?.category_id === 'custom_questions') {
       label = payload.label || payload.name || payload.question || payload.questionText || 'Custom Medical History';
-    } else if (category.id === 'other_history') {
+    } else if (category.id === 'other_history' || targetCategoryId === 'other_history') {
       const otherValues = [];
       if (payload.hospitalizationValue?.trim()) {
         otherValues.push(`Hospitalization: ${payload.hospitalizationValue.trim()}`);
       }
       if (payload.medicalHistoryValue?.trim()) {
-        otherValues.push(`Medical History: ${payload.medicalHistoryValue.trim()}`);
+        otherValues.push(`Other Medical History: ${payload.medicalHistoryValue.trim()}`);
       }
+      payload.selectedItems = otherValues.length > 0 ? otherValues : (payload.selectedItems || []);
       label = otherValues.length > 0 ? otherValues.join(', ') : category.label;
     } else if (payload.displayLabel) {
       label = payload.displayLabel;
@@ -145,15 +210,6 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
         payload.question ||
         category.label;
     }
-
-    const modalCatKey = payload?.category || payload?.selectedCategory;
-    const resolvedCatId = (modalCatKey && MODAL_TO_CATEGORY_ID[modalCatKey]) 
-      ? MODAL_TO_CATEGORY_ID[modalCatKey] 
-      : category.id;
-
-    const targetCategoryId = (payload?.category === 'custom' || payload?.category_id === 'custom_questions') 
-      ? 'custom_questions' 
-      : resolvedCatId;
 
     return onSave({ ...payload, label, displayLabel: label }, targetCategoryId);
   };
@@ -174,6 +230,8 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
       patientId={patientId}
       selectedSymptoms={selectedSymptoms}
       selectedDiagnosis={selectedDiagnosis}
+      previewItems={previewItems}
+      onRemoveChip={onRemoveChip}
     />
   );
 };

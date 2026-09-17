@@ -36,12 +36,68 @@
     <link rel="apple-touch-icon" href="%PUBLIC_URL%/favicon.svg" />
     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <script>
-      window.addEventListener("error", (e) => {
-        // prompt user to confirm refresh
-        if (/Loading chunk [\d]+ failed/.test(e.message)) {
-          window.location.reload();
-        }
-      });
+      (function () {
+        var isExtNoise = function (val) {
+          if (!val) return false;
+          var str = typeof val === 'string' ? val : (val.message || val.stack || (typeof val.toString === 'function' ? val.toString() : ''));
+          return /chrome-extension:\/\/|moz-extension:\/\/|safari-extension:\/\/|couponCollection|ObjectMultiplex|background-liveness|\[BHK\]|contentscript\.js|ERR_FAILED chrome-extension/i.test(str);
+        };
+
+        // Suppress browser extension uncaught errors
+        window.addEventListener("error", function (e) {
+          if (isExtNoise(e.message) || isExtNoise(e.filename) || isExtNoise(e.error)) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+            return true;
+          }
+          if (/Loading chunk [\d]+ failed/.test(e.message)) {
+            window.location.reload();
+          }
+        }, true);
+
+        // Suppress extension unhandled promise rejections (e.g. failed dynamic imports like couponCollection)
+        window.addEventListener("unhandledrejection", function (e) {
+          if (isExtNoise(e.reason)) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+            return true;
+          }
+        }, true);
+
+        // Filter console logs, warns, and errors originating from browser extensions
+        var origError = console.error;
+        var origWarn = console.warn;
+        var origLog = console.log;
+
+        console.error = function () {
+          for (var i = 0; i < arguments.length; i++) {
+            if (isExtNoise(arguments[i]) || (typeof arguments[i] === 'string' && arguments[i].indexOf('overlayInnerStyle') !== -1)) {
+              return;
+            }
+          }
+          return origError.apply(console, arguments);
+        };
+
+        console.warn = function () {
+          for (var i = 0; i < arguments.length; i++) {
+            if (isExtNoise(arguments[i]) || (typeof arguments[i] === 'string' && arguments[i].indexOf('overlayInnerStyle') !== -1)) {
+              return;
+            }
+          }
+          return origWarn.apply(console, arguments);
+        };
+
+        console.log = function () {
+          for (var i = 0; i < arguments.length; i++) {
+            if (isExtNoise(arguments[i])) {
+              return;
+            }
+          }
+          return origLog.apply(console, arguments);
+        };
+      })();
     </script>
 
     <!-- CHAT WOOT -->

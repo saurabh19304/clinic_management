@@ -314,10 +314,34 @@ function VitalModal({
 
   const updateVitals = useCallback(
     (vitals) => {
+      const numericVitalKeys = ['weight', 'height', 'pulse', 'respiratory_rate', 'spo2', 'low_bp', 'high_bp', 'temperature', 'glucose_level', 'menstrual', 'head_circumference', 'waist', 'hip'];
+      for (const k of numericVitalKeys) {
+        if (vitals[k] !== undefined && vitals[k] !== null && vitals[k] !== '') {
+          const num = parseFloat(vitals[k]);
+          if (!isNaN(num) && num <= 0) {
+            message.error('Vital Sign value cannot be 0');
+            setVitalSubmitLoading(false);
+            return;
+          }
+        }
+      }
+
       setVitalSubmitLoading(true);
       vitals.medical_history =
         medicalHistory?.length > 0 ? medicalHistory?.toString() : '';
       vitals.vital_updated_date = format('YYYY-MM-DD');
+
+      if (vitals.menstrual !== undefined && vitals.menstrual !== null && vitals.menstrual !== '') {
+        const m = parseInt(vitals.menstrual, 10);
+        if (isNaN(m) || m < 15 || m > 45) {
+          delete vitals.menstrual;
+        }
+      }
+      if (vitals.high_bp && vitals.low_bp && parseFloat(vitals.high_bp) <= parseFloat(vitals.low_bp)) {
+        delete vitals.high_bp;
+        delete vitals.low_bp;
+      }
+
       // Save to dedicated vitals endpoint (same endpoint PrescriptionModel fetches from)
       axios
         .put(`/apiV1/patient/${patient}/vitals/`, vitals)
@@ -765,9 +789,9 @@ function VitalModal({
                               'Weight cannot be greater than 700',
                             );
                           }
-                          if (value && value < 0) {
+                          if (value !== undefined && value !== null && value !== '' && Number(value) <= 0) {
                             return Promise.reject(
-                              'Please enter a valid positive number',
+                              'Weight cannot be 0',
                             );
                           }
                           return Promise.resolve();
@@ -777,7 +801,6 @@ function VitalModal({
                   >
                     <InputNumber
                       className='w-100'
-                      min={0}
                       data-field='weight'
                     />
                   </Form.Item>
@@ -968,9 +991,9 @@ function VitalModal({
                     rules={[
                       {
                         validator(_, value) {
-                          if (value && value < 0) {
+                          if (value !== undefined && value !== null && value !== '' && Number(value) <= 0) {
                             return Promise.reject(
-                              'Please enter a valid positive number',
+                              'Height cannot be 0',
                             );
                           }
                           return Promise.resolve();
@@ -980,7 +1003,6 @@ function VitalModal({
                   >
                     <InputNumber
                       className='w-100'
-                      min={0}
                       data-field='height'
                     />
                   </Form.Item>
@@ -1041,7 +1063,6 @@ function VitalModal({
                   <Form.Item name={'spo2'} label='SpO2(%)'>
                     <Input
                       type='number'
-                      min={0}
                       max={100}
                       className='w-100'
                       data-field='spo2'
@@ -1175,73 +1196,6 @@ function VitalModal({
                     ]}
                   >
                     <InputNumber className='w-100' data-field='bsa' />
-                  </Form.Item>
-                </div>
-                <div className='col-md-6'>
-                  <Form.Item label='Allergy' name='allergy'>
-                    <Input
-                      className='w-100'
-                      placeholder='Allergy'
-                      data-field='allergy'
-                    />
-                  </Form.Item>
-                </div>
-
-                <div className='col-md-6'>
-                  <Form.Item name='medical_history' label='Medical History'>
-                    <Space.Compact className='w-100'>
-                      <Input
-                        value={medicalHistoryInput}
-                        onChange={(e) => {
-                          setMedicalHistoryInput(e.target.value);
-                        }}
-                        onKeyDown={(e) => {
-                          e.stopPropagation();
-                          if (e.key == 'Enter') {
-                            e.preventDefault();
-                            if (!medicalHistoryInput) {
-                              return;
-                            }
-                            setMedicalHistory((p) => [
-                              ...p,
-                              medicalHistoryInput,
-                            ]);
-                            setMedicalHistoryInput('');
-                          }
-                        }}
-                      />
-                      <Button
-                        onClick={() => {
-                          if (!medicalHistoryInput) {
-                            return;
-                          }
-                          setMedicalHistory((p) => [...p, medicalHistoryInput]);
-                          setMedicalHistoryInput('');
-                        }}
-                        type='primary'
-                      >
-                        Add
-                      </Button>
-                    </Space.Compact>
-                    <div className='d-flex flex-wrap gap-3'>
-                      {medicalHistory?.map((item, index) => {
-                        return (
-                          <Tag
-                            key={item}
-                            color='#7594D1'
-                            closable
-                            className='my-2'
-                            onClose={(e) => {
-                              setMedicalHistory((a) =>
-                                a.filter((i) => i !== item),
-                              );
-                            }}
-                          >
-                            {item}
-                          </Tag>
-                        );
-                      })}
-                    </div>
                   </Form.Item>
                 </div>
               </div>

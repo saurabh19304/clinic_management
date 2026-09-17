@@ -183,6 +183,13 @@ export const deleteMedicalHistoryItem = async (itemId) => {
       success: true
     };
   } catch (error) {
+    if (error?.response?.status === 404) {
+      // Item is not in database or was already removed
+      return {
+        success: true,
+        notFound: true
+      };
+    }
     console.warn('Failed to delete medical history item:', error?.response?.data || error?.message);
     return {
       success: false,

@@ -6,7 +6,7 @@ export const initialSetting = {
   bottomMargin: 0,
   leftMargin: 1.0,
   rightMargin:1.0,
-  format: "classic",
+  format: "template1",
   communicationLanguage: "en",
   showBackground: false,
   headerImage: null,

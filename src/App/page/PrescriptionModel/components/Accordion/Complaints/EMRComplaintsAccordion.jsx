@@ -33,6 +33,7 @@ const EMRComplaintsAccordion = forwardRef(({
   onSearchSelect,
   searchOptions,
   selectedGroup,
+  selectedGroups,
   onGroupChange,
   groupOptions,
   onDeleteGroup,
@@ -143,8 +144,8 @@ const EMRComplaintsAccordion = forwardRef(({
       </Button>
       <EMRGroupDropdown
         options={groupOptions}
-        selectedGroups={selectedGroup ? [selectedGroup] : []}
-        onGroupChange={(groups) => onGroupChange(groups[0] || null)}
+        selectedGroups={selectedGroups || (selectedGroup ? [selectedGroup] : [])}
+        onGroupChange={(groups) => onGroupChange?.(groups)}
         onDeleteGroup={onDeleteGroup}
         placeholder="Select Group"
         className="complaints-group-dropdown complaints-group-dropdown--header"
@@ -408,6 +409,7 @@ EMRComplaintsAccordion.propTypes = {
   onSearchSelect: PropTypes.func,
   searchOptions: PropTypes.array,
   selectedGroup: PropTypes.string,
+  selectedGroups: PropTypes.array,
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
   onDeleteGroup: PropTypes.func,
