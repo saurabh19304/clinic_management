@@ -2349,14 +2349,26 @@ function PauseEqueue() {
             type="card"
             className="mb-3"
             tabBarExtraContent={
-              !isMobile && (
-                <Badge
-                  count={selectedTab === "0" ? queue?.delayed?.length : selectedTab === "1" ? queue?.equeue?.length : queue?.accepted?.length}
+              <Tooltip title="Reload Screen">
+                <Button
+                  shape="circle"
+                  type="primary"
+                  icon={<RedoOutlined />}
+                  loading={loadingQueue}
+                  onClick={() => {
+                    fetchQueue({
+                      date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
+                      date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
+                      doctor: selectedDoctor,
+                    });
+                  }}
                   style={{
-                    backgroundColor: selectedTab === "0" ? "#ff4d4f" : selectedTab === "1" ? "#1890ff" : "#52c41a",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
                   }}
                 />
-              )
+              </Tooltip>
             }
             items={[
               { label: "Delay", key: "0" },

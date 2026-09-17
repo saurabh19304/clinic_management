@@ -8,7 +8,7 @@ import {
 } from "@ant-design/icons";
 import { Button, Empty, Space, Spin, Tag, Image, Select, message } from "antd";
 import dayjs from "dayjs";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import PrescriptionPreview from "../PrescriptionModel/PrescriptionPreview";
 import { useData } from "../../../context/data-context";
 import printPrescription from "../../utils/printPrescription";
@@ -182,8 +182,41 @@ function PrescriptionHistory({
     { value: 'ur', label: '🇮🇳 Urdu' },
   ];
 
+  const resolveItemLanguage = (item, pid) => {
+    if (!item) return 'en';
+    const rxId = item.id;
+    return (
+      item.language ||
+      item.prescription?.language ||
+      item.prescription_language ||
+      (rxId ? localStorage.getItem(`rx_lang_${rxId}`) : null) ||
+      (pid ? localStorage.getItem(`last_submitted_rx_language_${pid}`) : null) ||
+      localStorage.getItem('last_submitted_rx_language') ||
+      'en'
+    );
+  };
+
   const [languageOptions, setLanguageOptions] = useState(DEFAULT_LANGUAGE_OPTIONS);
-  const [selectedLanguage, setSelectedLanguage] = useState(settings?.language || "en");
+  const [selectedLanguage, setSelectedLanguage] = useState(() => {
+    const firstItem = history?.[0];
+    return resolveItemLanguage(firstItem, patient?.id);
+  });
+  const prevIndexRef = useRef(selectedIndex);
+  const prevHistoryLenRef = useRef(history?.length);
+
+  useEffect(() => {
+    if (
+      prevIndexRef.current !== selectedIndex ||
+      prevHistoryLenRef.current !== history?.length
+    ) {
+      prevIndexRef.current = selectedIndex;
+      prevHistoryLenRef.current = history?.length;
+      const currentItem = prescriptions[selectedIndex];
+      if (currentItem) {
+        setSelectedLanguage(resolveItemLanguage(currentItem, patient?.id));
+      }
+    }
+  }, [selectedIndex, prescriptions, history?.length, patient?.id]);
 
   // Fetch supported languages dynamically
   useEffect(() => {

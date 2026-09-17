@@ -194,11 +194,11 @@
 .med-row {
   display: grid;
   grid-template-columns: 35px minmax(130px, 1.1fr) minmax(184px, 1.25fr) minmax(220px, 1.5fr) minmax(184px, 1.25fr) minmax(184px, 1.25fr) minmax(236px, 1.45fr) 56px;
-  grid-auto-rows: 56px;
+  grid-auto-rows: 62px;
   gap: 0;
   align-items: stretch;
   padding: 0;
-  min-height: 56px;
+  min-height: 62px;
   background: #FFFFFF;
 }
 
@@ -682,10 +682,6 @@
   padding: 10px;
 }
 
-.cell-drug .med-drug-composition {
-  display: none;
-}
-
 .med-drug-box {
   width: 100%;
   min-height: 38px;
@@ -717,13 +713,18 @@
 }
 
 .med-drug-composition {
-  font-size: 11px;
-  color: #9CA3AF;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #334155;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 160px;
+  max-width: 190px;
   text-align: left;
+  display: block;
+  line-height: 16px;
+  margin-top: 2px;
+  cursor: default;
 }
 
 .cell-durationtype {
@@ -1002,7 +1003,7 @@
 .med-preview-grid {
   display: grid;
   grid-template-columns: 35px 80px 1fr 226px 1fr 1fr 174px;
-  grid-auto-rows: 45px;
+  grid-auto-rows: 58px;
   gap: 0;
   border: 1px solid #BFDBFE;
   border-radius: 6px;
@@ -1011,7 +1012,7 @@
 }
 
 .med-preview-grid>div {
-  padding: 10px 12px;
+  padding: 8px 12px;
   font-family: 'Roboto', sans-serif;
   font-size: 14px;
   color: #111827;

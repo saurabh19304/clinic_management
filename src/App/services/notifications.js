@@ -1,8 +1,12 @@
 // Notification API service
 import axios from 'axios';
 
-export async function fetchNotifications({ branch }) {
-  const res = await axios.get('/apiV1/notifications/', { params: { branch } });
+export async function fetchNotifications({ branch, signal }) {
+  const res = await axios.get('/apiV1/notifications/', {
+    params: { branch },
+    signal,
+    timeout: 10000,
+  });
   return Array.isArray(res?.data) ? res.data : [];
 }
 

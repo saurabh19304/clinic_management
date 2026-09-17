@@ -56,10 +56,6 @@ export const validateSection = (section, formState) => {
         message.error(`Dosage frequency is required for ${medName}!`);
         return false;
       }
-      if (/[-–—]{2,}/.test(String(freq))) {
-        message.error(`Multiple dashes are not allowed in dosage frequency for ${medName}!`);
-        return false;
-      }
       const intake = med.Intake || med.instructions || med.intake;
       if (!intake || String(intake).trim() === '' || String(intake).trim() === '-') {
         message.error(`Instruction / Intake is required for ${medName}!`);

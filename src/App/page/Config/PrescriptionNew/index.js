@@ -16,7 +16,11 @@ function Prescription() {
   const dataValue = useData();
   const [dummyPrescriptionData, setDummyPrescriptionData] = useState(dummyData);
   const { selectedDoctorDetails, selectedBranchDetails, selectedDoctor } =
-    dataValue?.dataState;
+    dataValue?.dataState || {};
+  const doctorId =
+    (typeof selectedDoctor === "object" ? selectedDoctor?.id : selectedDoctor) ||
+    selectedDoctorDetails?.id ||
+    localStorage.getItem("selectedDoctor");
   const printRef = useRef();
   const [loading, setLoading] = useState(true);
   const [submitLoading, setSubmitLoading] = useState(false);
@@ -193,12 +197,19 @@ function Prescription() {
       useCustomWatermark,
     } = settings;
 
+    const normalizedFmt = normalizeRxFormat(format) || "template1";
+
     const buildFormData = (includeExtendedFields = true) => {
       const fd = new FormData();
       const docId = activeDoctorId || getDoctorId();
       if (docId) fd.append("doctor", docId);
       fd.append("font_size", Math.min(25, Math.max(8, Number(fontSize) || 14)));
+<<<<<<< HEAD
+=======
+      // Support both new & legacy backend model keys
+>>>>>>> a4053361d87ce6678f73694b01f4c7534a19335f
       fd.append("custom_layout", customLayout ? "true" : "false");
+      fd.append("hide_header_footer", customLayout ? "true" : "false");
       fd.append("page_size_type", pageSize || "A4");
       fd.append("top_margin", Number(topMargin) || 0);
       fd.append("bottom_margin", Number(bottomMargin) || 0);
@@ -257,55 +268,80 @@ function Prescription() {
       return fd;
     };
 
-    const targetUrl = settings?.id
-      ? `/apiV1/master-settings/${settings?.id}/`
-      : `/apiV1/master-settings/`;
+    // Determine target ID: check settings.id or query backend for doctor
+    let activeId = settings?.id;
+    if (!activeId && doctorId) {
+      try {
+        const checkRes = await axios.get("/apiV1/master-settings/", {
+          params: { doctor: doctorId },
+        });
+        const list = Array.isArray(checkRes?.data)
+          ? checkRes.data
+          : checkRes?.data?.results || [];
+        if (list.length > 0 && list[0]?.id) {
+          activeId = list[0].id;
+        }
+      } catch (checkErr) {
+        console.warn("Could not check existing master-settings ID:", checkErr);
+      }
+    }
 
     let success = false;
+    let savedData = null;
 
     // Persist full settings locally immediately so no UI configurations are lost
     persistSettingsLocally(settings);
 
-    try {
-      if (settings?.id) {
+    const performSave = async (fd) => {
+      if (activeId) {
         try {
-          const res = await axios.patch(targetUrl, buildFormData(true), {
+          const res = await axios.patch(`/apiV1/master-settings/${activeId}/`, fd, {
             headers: { "Content-Type": "multipart/form-data" },
           });
-          if (res?.status >= 200 && res?.status < 300) success = true;
+          return res;
         } catch (patchErr) {
-          const res = await axios.put(targetUrl, buildFormData(true), {
+          const res = await axios.put(`/apiV1/master-settings/${activeId}/`, fd, {
             headers: { "Content-Type": "multipart/form-data" },
           });
-          if (res?.status >= 200 && res?.status < 300) success = true;
+          return res;
         }
       } else {
-        const res = await axios.post(targetUrl, buildFormData(true), {
+        const res = await axios.post("/apiV1/master-settings/", fd, {
           headers: { "Content-Type": "multipart/form-data" },
         });
-        if (res?.status >= 200 && res?.status < 300) success = true;
+        return res;
+      }
+    };
+
+    try {
+      const res = await performSave(buildFormData(true));
+      if (res?.status >= 200 && res?.status < 300) {
+        success = true;
+        savedData = res?.data;
       }
     } catch (firstErr) {
-      console.warn("Primary master-settings save failed, trying fallback payload:", firstErr);
-      try {
-        const fallbackFd = buildFormData(false);
-        if (settings?.id) {
-          try {
-            await axios.patch(targetUrl, fallbackFd, {
-              headers: { "Content-Type": "multipart/form-data" },
-            });
-            success = true;
-          } catch (e2) {
-            await axios.put(targetUrl, fallbackFd, {
-              headers: { "Content-Type": "multipart/form-data" },
-            });
-            success = true;
-          }
-        } else {
-          await axios.post(targetUrl, fallbackFd, {
-            headers: { "Content-Type": "multipart/form-data" },
+      console.warn("Primary master-settings save failed, trying fallback:", firstErr);
+
+      // If POST failed because record already exists, query existing ID
+      if (!activeId && doctorId) {
+        try {
+          const checkRes = await axios.get("/apiV1/master-settings/", {
+            params: { doctor: doctorId },
           });
+          const list = Array.isArray(checkRes?.data)
+            ? checkRes.data
+            : checkRes?.data?.results || [];
+          if (list.length > 0 && list[0]?.id) {
+            activeId = list[0].id;
+          }
+        } catch (e) {}
+      }
+
+      try {
+        const res2 = await performSave(buildFormData(false));
+        if (res2?.status >= 200 && res2?.status < 300) {
           success = true;
+          savedData = res2?.data;
         }
       } catch (finalErr) {
         console.error("All master-settings save attempts failed:", finalErr);
@@ -314,10 +350,35 @@ function Prescription() {
             finalErr?.response?.data?.message ||
             firstErr?.response?.data?.prescription_format?.[0] ||
             firstErr?.response?.data?.message ||
-            "Settings saved locally for print"
+            "Settings saved locally. Backend sync will retry."
         );
       }
     }
+
+    // Always persist to localStorage and Context
+    const effectiveId = savedData?.id || activeId || settings?.id;
+    const settingsObjToSave = {
+      ...settings,
+      id: effectiveId,
+      format: normalizedFmt,
+      topMargin: Number(topMargin) || 0,
+      bottomMargin: Number(bottomMargin) || 0,
+      leftMargin: Number(leftMargin) || 0,
+      rightMargin: Number(rightMargin) || 0,
+    };
+
+    if (doctorId) {
+      localStorage.setItem(`rx_settings_${doctorId}`, JSON.stringify(settingsObjToSave));
+    }
+    localStorage.setItem("rx_settings_default", JSON.stringify(settingsObjToSave));
+
+    dataValue.dispatch({
+      type: "SET_STATE",
+      payload: {
+        key: "settings",
+        value: settingsObjToSave,
+      },
+    });
 
     if (success) {
       message.success("Settings updated successfully!");
@@ -338,8 +399,10 @@ function Prescription() {
     axios
       .get("/apiV1/master-settings/", { params: queryParams })
       .then((res) => {
-        if (res?.data?.length > 0) {
-          const data = res?.data[0];
+        const raw = res?.data;
+        const list = Array.isArray(raw) ? raw : raw?.results ? raw.results : (raw ? [raw] : []);
+        if (list.length > 0) {
+          const data = list[0];
           const cached = getCachedSettings();
           const boundedFontSize = Math.min(
             25,
@@ -386,7 +449,20 @@ function Prescription() {
           persistSettingsLocally(settingsObj);
         }
       })
-      .catch((err) => console.log(err, "err of master setting"))
+      .catch((err) => {
+        console.log(err, "err of master setting");
+        // Fallback to cached settings if offline or error
+        try {
+          const cached =
+            (doctorId && localStorage.getItem(`rx_settings_${doctorId}`)) ||
+            localStorage.getItem("rx_settings_default");
+          if (cached) {
+            const parsed = JSON.parse(cached);
+            setSettings((prev) => ({ ...prev, ...parsed }));
+            setOriginalSetting((prev) => ({ ...prev, ...parsed }));
+          }
+        } catch (e) {}
+      })
       .finally(() => {
         setLoading(false);
       });

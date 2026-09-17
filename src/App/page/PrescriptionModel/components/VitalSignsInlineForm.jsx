@@ -1138,8 +1138,12 @@ export default function VitalSignsInlineForm({
               )}
             </div>
           )}
-          {isEdoConfigured && (
-            <SplitField label="EDO">
+          {(() => {
+            const lmpVal = typeof vitalSign?.lmp === 'object' && vitalSign?.lmp?.value ? vitalSign.lmp.value : vitalSign?.lmp;
+            const hasValidLmp = Boolean(lmpVal && dayjs(lmpVal).isValid() && !dayjs(lmpVal).isAfter(dayjs().endOf('day')));
+            if (!isEdoConfigured || !hasValidLmp) return null;
+            return (
+              <SplitField label="EDO">
               <div
                 onKeyDownCapture={(e) => handleDateKeyDown(e, setEdoAlphaError)}
                 onPasteCapture={(e) => handleDatePaste(e, setEdoAlphaError)}
@@ -1171,8 +1175,9 @@ export default function VitalSignsInlineForm({
                   {edoAlphaError}
                 </div>
               )}
-            </SplitField>
-          )}
+              </SplitField>
+            );
+          })()}
         </div>
       </div>
     </div>

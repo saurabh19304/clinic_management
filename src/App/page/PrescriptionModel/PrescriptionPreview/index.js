@@ -799,6 +799,7 @@ function PrescriptionPreview({
   settings = null,
   clinicNote: propClinicNote = "",
   footer_note: propFooterNote = "",
+  barcodeDataUrl: propBarcodeDataUrl = "",
 }) {
   const isNonEn = Boolean(language && language !== "en");
   const docId = doctor?._id || doctor?.id || "default";
@@ -1071,6 +1072,8 @@ function PrescriptionPreview({
     }
     if (key === "edo") {
       if (!isCalcVisible("edo")) return null;
+      const lmpVal = typeof vitalSigns?.lmp === 'object' && vitalSigns?.lmp?.value ? vitalSigns.lmp.value : vitalSigns?.lmp;
+      if (!lmpVal || lmpVal === 'Invalid Date' || !dayjs(lmpVal).isValid()) return null;
       const edoVal = typeof vitalSigns.edo === 'object' && vitalSigns.edo?.value ? vitalSigns.edo.value : vitalSigns.edo;
       const formatted = edoVal && dayjs(edoVal).isValid() ? dayjs(edoVal).format('DD/MM/YYYY') : edoVal;
       return `EDO : ${formatted}`;
@@ -1255,20 +1258,18 @@ function PrescriptionPreview({
 
   const vitalsBar = (() => {
     const rows = [];
-    const hasVal = (v) => v !== undefined && v !== null && String(v).trim() !== "" && String(v).trim() !== "0";
+    const hasVal = (v) => v !== undefined && v !== null && String(v).trim() !== "";
 
-    const w = vitalSigns?.weight ?? patient?.weight;
-    if (w != null && String(w).trim() !== "" && String(w).trim() !== "0") {
+    if (isVitalVisible("weight") && hasVal(vitalSigns?.weight)) {
       rows.push({
         label: "Weight",
-        value: `${w} ${vitalSigns?.weight_unit || "kg"}`,
+        value: `${vitalSigns.weight} ${vitalSigns?.weight_unit || "kg"}`,
       });
     }
-    const h = vitalSigns?.height;
-    if (h != null && String(h).trim() !== "" && String(h).trim() !== "0") {
+    if (isVitalVisible("height") && hasVal(vitalSigns?.height)) {
       rows.push({
         label: "Height",
-        value: `${h} ${vitalSigns?.height_unit || "cm"}`,
+        value: `${vitalSigns.height} ${vitalSigns?.height_unit || "cm"}`,
       });
     }
     const tempMethodLabels = {
@@ -1281,68 +1282,70 @@ function PrescriptionPreview({
     const tempMethodKey = vitalSigns?.temperature_method ? String(vitalSigns.temperature_method).toLowerCase() : "";
     const tempMethodLabel = tempMethodLabels[tempMethodKey] || vitalSigns?.temperature_method || "";
 
-    if (hasVal(vitalSigns?.temperature)) {
+    if (isVitalVisible("temperature") && hasVal(vitalSigns?.temperature)) {
       const tUnit = vitalSigns?.temperature_unit || "°F";
       rows.push({
         label: "Temp",
         value: `${vitalSigns.temperature}${tUnit}${tempMethodLabel && !isVitalVisible("temperature_method") ? ` (${tempMethodLabel})` : ""}`,
       });
     }
-    if (hasVal(vitalSigns?.temperature_method) && !hasVal(vitalSigns?.temperature)) {
+    if (isVitalVisible("temperature_method") && hasVal(vitalSigns?.temperature_method) && !hasVal(vitalSigns?.temperature)) {
       rows.push({
         label: "Temp Method",
         value: tempMethodLabel,
       });
     }
-    if (vitalSigns?.blood_group) {
+    if (isVitalVisible("blood_group") && hasVal(vitalSigns?.blood_group)) {
       rows.push({
         label: "Blood Group",
         value: String(vitalSigns.blood_group).toUpperCase(),
       });
     }
-    if (hasVal(vitalSigns?.respiratory_rate)) {
+    if ((isVitalVisible("respiratory_rate") || isVitalVisible("rr")) && hasVal(vitalSigns?.respiratory_rate)) {
       rows.push({ label: "RR", value: `${vitalSigns.respiratory_rate} bpm` });
     }
-    if (hasVal(vitalSigns?.pulse)) {
+    if (isVitalVisible("pulse") && hasVal(vitalSigns?.pulse)) {
       rows.push({ label: "Pulse", value: `${vitalSigns.pulse} bpm` });
     }
-    if (hasVal(vitalSigns?.spo2)) {
+    if (isVitalVisible("spo2") && hasVal(vitalSigns?.spo2)) {
       rows.push({ label: "SpO2", value: `${vitalSigns.spo2}%` });
     }
-    if (hasVal(vitalSigns?.high_bp) && hasVal(vitalSigns?.low_bp)) {
+    if (isVitalVisible("bp") && (hasVal(vitalSigns?.high_bp) || hasVal(vitalSigns?.low_bp))) {
       const bpPos = vitalSigns?.bp_position
         ? ` (${vitalSigns.bp_position.charAt(0).toUpperCase() + vitalSigns.bp_position.slice(1)})`
         : "";
+      const highStr = hasVal(vitalSigns?.high_bp) ? vitalSigns.high_bp : "-";
+      const lowStr = hasVal(vitalSigns?.low_bp) ? vitalSigns.low_bp : "-";
       rows.push({
         label: "BP",
-        value: `${vitalSigns.high_bp}/${vitalSigns.low_bp} mmHg${bpPos}`,
+        value: `${highStr}/${lowStr} mmHg${bpPos}`,
       });
     }
-    if (hasVal(vitalSigns?.glucose_level)) {
+    if ((isVitalVisible("glucose_level") || isVitalVisible("blood_glucose")) && hasVal(vitalSigns?.glucose_level)) {
       rows.push({
         label: "Blood Glucose",
         value: `${vitalSigns.glucose_level} mg/dL`,
       });
     }
-    if (hasVal(vitalSigns?.head_circumference)) {
+    if (isVitalVisible("head_circumference") && hasVal(vitalSigns?.head_circumference)) {
       const unit = vitalSigns?.head_circumference_unit ? ` ${vitalSigns.head_circumference_unit}` : "";
       rows.push({
         label: "Head Circ",
         value: `${vitalSigns.head_circumference}${unit}`,
       });
     }
-    if (hasVal(vitalSigns?.waist)) {
+    if (isVitalVisible("waist") && hasVal(vitalSigns?.waist)) {
       const unit = vitalSigns?.waist_unit ? ` ${vitalSigns.waist_unit}` : " cm";
       rows.push({ label: "Waist", value: `${vitalSigns.waist}${unit}` });
     }
-    if (hasVal(vitalSigns?.hip)) {
+    if (isVitalVisible("hip") && hasVal(vitalSigns?.hip)) {
       const unit = vitalSigns?.hip_unit ? ` ${vitalSigns.hip_unit}` : " cm";
       rows.push({ label: "Hip", value: `${vitalSigns.hip}${unit}` });
     }
-    if (hasVal(vitalSigns?.menstrual)) {
+    if (isVitalVisible("menstrual") && hasVal(vitalSigns?.menstrual) && vitalSigns.menstrual !== 0 && vitalSigns.menstrual !== "0") {
       rows.push({ label: "Menstrual Cycle", value: `${vitalSigns.menstrual} days` });
     }
-    if (vitalSigns?.lmp) {
+    if ((isVitalVisible("lmp") || isCalcVisible("lmp")) && vitalSigns?.lmp) {
       const lmpVal = typeof vitalSigns.lmp === 'object' && vitalSigns.lmp?.value ? vitalSigns.lmp.value : vitalSigns.lmp;
       if (lmpVal && lmpVal !== 'Invalid Date') {
         const parsed = dayjs(lmpVal);
@@ -1353,7 +1356,8 @@ function PrescriptionPreview({
         }
       }
     }
-    if (vitalSigns?.edo) {
+    const lmpCheckVal = typeof vitalSigns?.lmp === 'object' && vitalSigns?.lmp?.value ? vitalSigns.lmp.value : vitalSigns?.lmp;
+    if ((isCalcVisible("edo") || isVitalVisible("edo")) && vitalSigns?.edo && lmpCheckVal && lmpCheckVal !== 'Invalid Date' && dayjs(lmpCheckVal).isValid()) {
       const edoVal = typeof vitalSigns.edo === 'object' && vitalSigns.edo?.value ? vitalSigns.edo.value : vitalSigns.edo;
       if (edoVal && edoVal !== 'Invalid Date' && dayjs(edoVal).isValid()) {
         rows.push({ label: "EDO", value: dayjs(edoVal).format('DD/MM/YYYY') });
@@ -1361,56 +1365,64 @@ function PrescriptionPreview({
         rows.push({ label: "EDO", value: String(edoVal) });
       }
     }
-    const cw = vitalSigns?.weight || patient?.weight;
-    const ch = vitalSigns?.height;
-    const hu = vitalSigns?.height_unit || "cm";
-    const bmiValue = (hasVal(vitalSigns?.bmi) && parseFloat(vitalSigns.bmi) > 0)
-      ? vitalSigns.bmi
-      : (cw && ch ? calculateBMI(cw, ch, hu) : null);
-    if (hasVal(bmiValue) && parseFloat(bmiValue) > 0) {
-      rows.push({ label: "BMI", value: String(bmiValue) });
+    if (isCalcVisible("bmi")) {
+      const cw = vitalSigns?.weight;
+      const ch = vitalSigns?.height;
+      const hu = vitalSigns?.height_unit || "cm";
+      const bmiValue = (hasVal(vitalSigns?.bmi) && parseFloat(vitalSigns.bmi) > 0)
+        ? vitalSigns.bmi
+        : (cw && ch ? calculateBMI(cw, ch, hu) : null);
+      if (hasVal(bmiValue) && parseFloat(bmiValue) > 0) {
+        rows.push({ label: "BMI", value: String(bmiValue) });
+      }
     }
-    const bsaValue = (hasVal(vitalSigns?.bsa) && parseFloat(vitalSigns.bsa) > 0)
-      ? vitalSigns.bsa
-      : (cw && ch ? calculateBSA(cw, ch, hu) : null);
-    if (hasVal(bsaValue) && parseFloat(bsaValue) > 0) {
-      rows.push({ label: "BSA", value: String(bsaValue).includes("m²") ? String(bsaValue) : `${bsaValue} m²` });
+    if (isCalcVisible("bsa")) {
+      const cw = vitalSigns?.weight;
+      const ch = vitalSigns?.height;
+      const hu = vitalSigns?.height_unit || "cm";
+      const bsaValue = (hasVal(vitalSigns?.bsa) && parseFloat(vitalSigns.bsa) > 0)
+        ? vitalSigns.bsa
+        : (cw && ch ? calculateBSA(cw, ch, hu) : null);
+      if (hasVal(bsaValue) && parseFloat(bsaValue) > 0) {
+        rows.push({ label: "BSA", value: String(bsaValue).includes("m²") ? String(bsaValue) : `${bsaValue} m²` });
+      }
     }
-    if (hasVal(vitalSigns?.quicki) && parseFloat(vitalSigns?.quicki) > 0) {
+    if (isCalcVisible("quicki") && hasVal(vitalSigns?.quicki) && parseFloat(vitalSigns?.quicki) > 0) {
       rows.push({ label: "QUICKI", value: String(vitalSigns.quicki) });
     }
-    const childVal = vitalSigns?.child || vitalSigns?.child_pugh;
-    if (hasVal(childVal)) {
-      rows.push({ label: "Child-Pugh", value: String(childVal) });
+    if (isCalcVisible("child")) {
+      const childVal = vitalSigns?.child || vitalSigns?.child_pugh;
+      if (hasVal(childVal)) {
+        rows.push({ label: "Child-Pugh", value: String(childVal) });
+      }
     }
-    if (hasVal(vitalSigns?.meld)) {
+    if (isCalcVisible("meld") && hasVal(vitalSigns?.meld)) {
       rows.push({ label: "MELD", value: String(vitalSigns.meld) });
     }
-    if (hasVal(vitalSigns?.egfr) && parseFloat(vitalSigns?.egfr) > 0) {
-      rows.push({ label: "eGFR", value: String(vitalSigns.egfr).includes("mL/min") ? String(vitalSigns.egfr) : `${vitalSigns.egfr} mL/min` });
-    } else if (hasVal(vitalSigns?.creatinine)) {
-      const cVal = parseFloat(vitalSigns.creatinine);
-      const ageVal = parseFloat(patient?.age || vitalSigns?.age);
-      const genderVal = patient?.gender || 'male';
-      if (!isNaN(cVal) && !isNaN(ageVal) && cVal > 0 && ageVal > 0) {
-        const calcVal = calculateEGFR(cVal, ageVal, genderVal);
-        if (calcVal) {
-          rows.push({ label: "eGFR", value: `${calcVal} mL/min` });
+    if (isCalcVisible("egfr")) {
+      if (hasVal(vitalSigns?.egfr) && parseFloat(vitalSigns?.egfr) > 0) {
+        rows.push({ label: "eGFR", value: String(vitalSigns.egfr).includes("mL/min") ? String(vitalSigns.egfr) : `${vitalSigns.egfr} mL/min` });
+      } else if (hasVal(vitalSigns?.creatinine)) {
+        const cVal = parseFloat(vitalSigns.creatinine);
+        const ageVal = parseFloat(patient?.age || vitalSigns?.age);
+        const genderVal = patient?.gender || 'male';
+        if (!isNaN(cVal) && !isNaN(ageVal) && cVal > 0 && ageVal > 0) {
+          const calcVal = calculateEGFR(cVal, ageVal, genderVal);
+          if (calcVal) {
+            rows.push({ label: "eGFR", value: `${calcVal} mL/min` });
+          }
         }
       }
     }
-    // const whrVal = vitalSigns?.waist_hip || (vitalSigns?.waist && vitalSigns?.hip ? calculateWaistHipRatio(vitalSigns.waist, vitalSigns.hip, vitalSigns.waist_unit, vitalSigns.hip_unit) : null);
-    // if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
-    //   rows.push({ label: "WHR", value: String(whrVal) });
-    // }
-    const whrVal = vitalSigns?.waist_hip || null;
-
-if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
-  rows.push({
-    label: "WHR",
-    value: String(whrVal),
-  });
-}
+    if (isCalcVisible("waist_hip") && isVitalVisible("waist") && isVitalVisible("hip")) {
+      const whrVal = vitalSigns?.waist_hip || (vitalSigns?.waist && vitalSigns?.hip ? calculateWaistHipRatio(vitalSigns.waist, vitalSigns.hip, vitalSigns.waist_unit, vitalSigns.hip_unit) : null);
+      if (hasVal(whrVal) && parseFloat(whrVal) > 0 && vitalSigns?.waist && vitalSigns?.hip) {
+        rows.push({
+          label: "WHR",
+          value: String(whrVal),
+        });
+      }
+    }
     // Custom added vitals from settings
     (effectiveVitalSettingRows || [])
       .filter(r => (r.isCustom || r.id?.startsWith('custom')) && r.visible !== false)
@@ -1475,10 +1487,8 @@ if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
     barcodeRaw ||
     "0000000000";
 
-  const [barcodeDataUrl, setBarcodeDataUrl] = React.useState("");
-
-  useEffect(() => {
-    if (barcodeValue) {
+  const generateBarcodeUrl = (val) => {
+    if (typeof document !== "undefined" && val) {
       try {
         const barcodeFn =
           typeof JsBarcode === "function"
@@ -1491,23 +1501,38 @@ if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
 
         if (barcodeFn) {
           const canvas = document.createElement("canvas");
-          barcodeFn(canvas, String(barcodeValue), {
+          barcodeFn(canvas, String(val), {
             format: "CODE128",
             displayValue: false,
             width: 2.0,
             height: 60,
             margin: 0,
-            lineColor: "#000",
+            lineColor: "#000000",
           });
-          setBarcodeDataUrl(canvas.toDataURL("image/png"));
+          return canvas.toDataURL("image/png");
         }
       } catch (e) {
         console.error("JsBarcode error", e);
       }
+    }
+    return "";
+  };
+
+  const [barcodeDataUrl, setBarcodeDataUrl] = React.useState(() => {
+    if (propBarcodeDataUrl) return propBarcodeDataUrl;
+    return generateBarcodeUrl(barcodeValue);
+  });
+
+  useEffect(() => {
+    if (propBarcodeDataUrl) {
+      setBarcodeDataUrl(propBarcodeDataUrl);
+    } else if (barcodeValue) {
+      const url = generateBarcodeUrl(barcodeValue);
+      if (url) setBarcodeDataUrl(url);
     } else {
       setBarcodeDataUrl("");
     }
-  }, [barcodeValue, isModern, pageSize, fontScale, format]);
+  }, [barcodeValue, propBarcodeDataUrl, isModern, pageSize, fontScale, format]);
 
   const formatAbhaForDisplay = (val) => {
     if (!val) return val;
@@ -1525,8 +1550,19 @@ if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
     }
     return val;
   };
+  const resolvedFormat =
+    format ||
+    settings?.format ||
+    settings?.prescription_format ||
+    settings?.presciption_formate ||
+    "template1";
+  const activeFormat = normalizeRxFormat(resolvedFormat);
 
-  const activeFormat = normalizeRxFormat(format);
+  const resolvedTopMargin = topMargin !== undefined && topMargin !== 0 ? topMargin : (settings?.topMargin ?? topMargin);
+  const resolvedBottomMargin = bottomMargin !== undefined && bottomMargin !== 0 ? bottomMargin : (settings?.bottomMargin ?? bottomMargin);
+  const resolvedLeftMargin = leftMargin !== undefined && leftMargin !== 1.5 ? leftMargin : (settings?.leftMargin ?? leftMargin);
+  const resolvedRightMargin = rightMargin !== undefined && rightMargin !== 1.5 ? rightMargin : (settings?.rightMargin ?? rightMargin);
+
   const fs = (n) => `${n * fontScale}px`;
 
   const doctorFullName = [
@@ -1762,13 +1798,18 @@ if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
       med.product_name ||
       ""
     ).toUpperCase();
-    const composition = med.composition_name || "";
+    const composition = (
+      med.composition_name ||
+      med.composition ||
+      med.data?.composition_name ||
+      ""
+    ).trim();
 
     const rawFreq = (
-      med.dosage ||
-      med.dosage_frequency ||
-      med.frequency_obj?.title ||
       med.frequency ||
+      med.frequency_obj?.title ||
+      med.dosage_frequency ||
+      med.dosage ||
       med.dose ||
       med.amount ||
       ""
@@ -1781,14 +1822,14 @@ if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
     if (leadingParen) {
       dosagePart = leadingParen.dosagePart;
       schedulePart = leadingParen.schedulePart;
-    } else if (/^\d+[\s-]+\d+[\s-]+\d+/.test(rawFreq)) {
-      dosagePart = rawFreq.trim();
     } else {
-      dosagePart = getMedicineDosage(med, language);
+      dosagePart = rawFreq || getMedicineDosage(med, language);
     }
 
     const rawTiming = (
+      med.Intake ||
       med.Intake_obj?.title ||
+      med.instructions ||
       med.intake ||
       med.timing ||
       ""
@@ -1799,7 +1840,7 @@ if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
     if (schedulePart) {
       instruction = translateClinicalText(schedulePart, language);
     } else {
-      instruction = getMedicineInstruction(med, language);
+      instruction = getMedicineInstruction(med, language) || timing;
     }
 
     const notes = getMedicineNotes(med, language);
@@ -1829,10 +1870,10 @@ if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
         : []
       ).map((step, sIdx) => {
         const rawStepFreq = (
-          step.dosage ||
-          step.dosage_frequency ||
-          step.frequency_obj?.title ||
           step.frequency ||
+          step.frequency_obj?.title ||
+          step.dosage_frequency ||
+          step.dosage ||
           step.dose ||
           step.amount ||
           ""
@@ -1844,18 +1885,16 @@ if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
         if (stepLeadingParen) {
           stepDosagePart = stepLeadingParen.dosagePart;
           stepSchedulePart = stepLeadingParen.schedulePart;
-        } else if (/^\d+[\s-]+\d+[\s-]+\d+/.test(rawStepFreq)) {
-          stepDosagePart = rawStepFreq.trim();
         } else {
-          stepDosagePart = getMedicineDosage(step, language);
+          stepDosagePart = rawStepFreq || getMedicineDosage(step, language);
         }
 
         const rawStepTiming = (
+          step.Intake ||
           step.Intake_obj?.title ||
+          step.instructions ||
           step.intake ||
           step.timing ||
-          step.Intake ||
-          step.instructions ||
           ""
         ).trim();
         const stepTiming = rawStepTiming ? translateClinicalText(rawStepTiming, language) : "";
@@ -1951,10 +1990,10 @@ if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
     fs,
     fontScale,
     isA5,
-    topMargin,
-    bottomMargin,
-    leftMargin,
-    rightMargin,
+    topMargin: resolvedTopMargin,
+    bottomMargin: resolvedBottomMargin,
+    leftMargin: resolvedLeftMargin,
+    rightMargin: resolvedRightMargin,
     showBackground,
     watermarkSrc,
     watermarkOpacity,
@@ -2078,6 +2117,7 @@ if (hasVal(whrVal) && parseFloat(whrVal) > 0) {
         }
       `}</style>
       {renderActiveTemplate()}
+
     </>
   );
 }

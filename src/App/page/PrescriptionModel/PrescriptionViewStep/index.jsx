@@ -63,50 +63,97 @@ function PrescriptionViewStep({
 }) {
   const [form] = useForm();
   const dataValue = useData();
-  const { settings: config } = dataValue?.dataState;
-  const doctorId = dataValue?.dataState?.selectedDoctor;
+  const { settings: config } = dataValue?.dataState || {};
+  const rawDoctorId = dataValue?.dataState?.selectedDoctor;
+  const doctorId =
+    (typeof rawDoctorId === "object" ? rawDoctorId?.id : rawDoctorId) ||
+    dataValue?.dataState?.selectedDoctorDetails?.id ||
+    localStorage.getItem("selectedDoctor");
+  const effectiveDoctorId = doctorId;
+
+  const effectiveSettings = useMemo(() => {
+    let base = {};
+    if (effectiveDoctorId) {
+      try {
+        const cached = localStorage.getItem(`rx_settings_${effectiveDoctorId}`);
+        if (cached) base = JSON.parse(cached);
+      } catch (e) {}
+    }
+    if (!base.id) {
+      try {
+        const fallback = localStorage.getItem("rx_settings_default");
+        if (fallback) base = { ...base, ...JSON.parse(fallback) };
+      } catch (e) {}
+    }
+    return {
+      ...base,
+      ...(config || {}),
+      ...(settings || {}),
+    };
+  }, [effectiveDoctorId, config, settings]);
 
   useEffect(() => {
-    if (!config && doctorId) {
+    if (!config?.id && effectiveDoctorId) {
       axios
-        .get("/apiV1/master-settings/", { params: { doctor: doctorId } })
+        .get("/apiV1/master-settings/", { params: { doctor: effectiveDoctorId } })
         .then((res) => {
-          if (res?.data?.length > 0) {
-            const data = res?.data[0];
+          const raw = res?.data;
+          const list = Array.isArray(raw) ? raw : raw?.results ? raw.results : (raw ? [raw] : []);
+          if (list.length > 0) {
+            const data = list[0];
             const boundedFontSize = Math.min(
               25,
               Math.max(8, Number(data?.font_size) || 14)
             );
+            const rawFormat = String(data?.prescription_format || data?.prescription_formate || data?.presciption_formate || "template1").toLowerCase();
+            const normalizedFormat = rawFormat.startsWith("template")
+              ? rawFormat
+              : rawFormat === "classic"
+              ? "template1"
+              : rawFormat === "modern"
+              ? "template2"
+              : rawFormat === "compact"
+              ? "template3"
+              : rawFormat === "detailed"
+              ? "template4"
+              : "template1";
+
             const settingsObj = {
               id: data?.id,
               fontSize: boundedFontSize,
-              customLayout: data?.custom_layout,
-              pageSize: data?.page_size_type,
-              topMargin: data?.top_margin,
-              bottomMargin: data?.bottom_margin,
-              leftMargin: data?.left_margin,
-              rightMargin: data?.right_margin,
-              format: data?.prescription_format || data?.prescription_formate || "classic",
-              language: data?.communication_language,
-              showBackground: data?.show_background,
-              headerImage: data?.header_image,
-              footerImage: data?.footer_image,
-              backgroundGraphics: data?.background_graphics,
-              signature: data?.signature,
-              communicationLanguage: data?.communication_language,
-              prescription_type: data?.prescription_type,
-              analogImage: data?.analog_image,
+              customLayout: data?.custom_layout !== undefined ? Boolean(data?.custom_layout) : !data?.hide_header_footer,
+              pageSize: data?.page_size_type || "A4",
+              topMargin: Number(data?.top_margin) || 0,
+              bottomMargin: Number(data?.bottom_margin) || 0,
+              leftMargin: Number(data?.left_margin) || 0,
+              rightMargin: Number(data?.right_margin) || 0,
+              format: normalizedFormat,
+              language: data?.communication_language || "en",
+              showBackground: Boolean(data?.show_background),
+              headerImage: data?.header_image || null,
+              footerImage: data?.footer_image || null,
+              backgroundGraphics: data?.background_graphics || null,
+              signature: data?.signature || null,
+              communicationLanguage: data?.communication_language || "en",
+              prescription_type: data?.prescription_type || "digital",
+              analogImage: data?.analog_image || null,
               analogDetails: data?.analog_details ?? {
                 height: 2000,
                 width: 1414,
               },
-              headerHeight: data?.header_height,
-              useHeaderHeight: data?.use_header_height ?? false,
-              footerHeight: data?.footer_height,
-              useFooterHeight: data?.use_footer_height ?? false,
+              headerHeight: Number(data?.header_height) || 0,
+              useHeaderHeight: Boolean(data?.use_header_height),
+              footerHeight: Number(data?.footer_height) || 0,
+              useFooterHeight: Boolean(data?.use_footer_height),
               watermarkIntensity: data?.watermark_intensity ?? 50,
               useCustomWatermark: data?.use_custom_watermark ?? true,
             };
+
+            if (effectiveDoctorId) {
+              localStorage.setItem(`rx_settings_${effectiveDoctorId}`, JSON.stringify(settingsObj));
+            }
+            localStorage.setItem("rx_settings_default", JSON.stringify(settingsObj));
+
             dataValue.dispatch({
               type: "SET_STATE",
               payload: {
@@ -118,13 +165,20 @@ function PrescriptionViewStep({
         })
         .catch((err) => console.log(err, "err of master setting"));
     }
-  }, [config, doctorId, dataValue]);
-  const [previewLanguage, setPreviewLanguage] = useState(config?.language ?? 'en');
+  }, [config?.id, effectiveDoctorId, dataValue]);
+
+  // Always default preview language to English ('en') on open
+  const [previewLanguage, setPreviewLanguage] = useState('en');
   const [isTranslating, setIsTranslating] = useState(false);
   const [rateLimitError, setRateLimitError] = useState(false);
 
-  const currentLanguage = config?.language ?? 'en';
   const isEn = !previewLanguage || previewLanguage === 'en';
+
+  // Ensure preview resets to English every time
+  useEffect(() => {
+    setPreviewLanguage('en');
+    setRateLimitError(false);
+  }, [patient?.id, appointment_number]);
 
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' && window.innerWidth < 768
@@ -226,12 +280,18 @@ function PrescriptionViewStep({
       const transformedMed = { ...med };
 
       const isTapering = Boolean(med.isTapering || med.is_tapering);
-      const steps = isTapering ? (med.taperingSteps || med.taper_schedule || med.steps) : null;
+      const steps = isTapering ? (med.taperingSteps || med.taper_schedule || med.tapering_schedule || med.tapering_steps || med.steps) : null;
 
       if (isTapering && steps && steps.length > 0) {
         transformedMed.isTapering = true;
+        transformedMed.is_tapering = true;
         transformedMed.showBaseAndTapering = true;
         transformedMed.taperingSteps = steps;
+        transformedMed.tapering_schedule = steps;
+        transformedMed.taper_schedule = steps;
+      } else {
+        transformedMed.isTapering = false;
+        transformedMed.is_tapering = false;
       }
 
       return transformedMed;
@@ -363,64 +423,7 @@ function PrescriptionViewStep({
   const handleLanguageChange = useCallback((lang) => {
     setPreviewLanguage(lang);
     if (lang === 'en') setRateLimitError(false);
-    const updatedSettings = { ...(config ?? {}), language: lang };
-    dataValue?.dispatch({
-      type: 'SET_STATE',
-      payload: { key: 'settings', value: updatedSettings },
-    });
-
-    // Persist preferred language preference
-    const patientId = patient?.id;
-    const docId = doctorId || doctor?.id;
-    if (patientId) {
-      axios.put(`/apiV1/patient/${patientId}/preferred-language/`, {
-        language: lang,
-        preferred_language: lang,
-      }).catch(() => {});
-    }
-    if (docId) {
-      axios.put(`/apiV1/doctor/${docId}/preferred-language/`, {
-        language: lang,
-        preferred_language: lang,
-      }).catch(() => {});
-    }
-  }, [config, dataValue, patient?.id, doctorId, doctor?.id]);
-
-  // Pre-select preferred language for patient or doctor on mount (ONCE only)
-  useEffect(() => {
-    let isMounted = true;
-    const patientId = patient?.id;
-    const docId = doctorId || doctor?.id;
-    if (!patientId && !docId) return;
-
-    const loadPreferredLanguage = async () => {
-      try {
-        if (patientId) {
-          const patRes = await axios.get(`/apiV1/patient/${patientId}/preferred-language/`);
-          const lang = patRes.data?.preferred_language || patRes.data?.language;
-          if (isMounted && lang && lang !== 'en') {
-            setPreviewLanguage(lang);
-            return;
-          }
-        }
-        if (docId) {
-          const docRes = await axios.get(`/apiV1/doctor/${docId}/preferred-language/`);
-          const lang = docRes.data?.preferred_language || docRes.data?.language;
-          if (isMounted && lang && lang !== 'en') {
-            setPreviewLanguage(lang);
-            return;
-          }
-        }
-      } catch (err) {
-        // Silently ignore if preference endpoint is unavailable
-      }
-    };
-
-    loadPreferredLanguage();
-    return () => {
-      isMounted = false;
-    };
-  }, [patient?.id, doctorId, doctor?.id]);
+  }, []);
 
 
   const memoizedAdvice = React.useMemo(() => translatedData.advice?.filter((each) => each?.length > 0), [translatedData.advice]);
@@ -497,7 +500,7 @@ function PrescriptionViewStep({
               <Button
                 className="prescription-figma-toolbar-btn"
                 loading={submitLoading}
-                onClick={() => onSubmit(false, false, previewLanguage)}
+                onClick={() => onSubmit(false, false, previewLanguage, translatedData)}
                 style={{ height: 32, display: 'inline-flex', alignItems: 'center', padding: '0 16px' }}
               >
                 Submit
@@ -507,7 +510,7 @@ function PrescriptionViewStep({
                 icon={<PrinterOutlined />}
                 type="primary"
                 loading={submitLoading}
-                onClick={() => handlePrintAndSave(previewLanguage)}
+                onClick={() => handlePrintAndSave(previewLanguage, translatedData)}
               >
                 Submit &amp; Print
               </Button>
@@ -525,7 +528,8 @@ function PrescriptionViewStep({
             <div className="prescription-preview-step__pdf-scroll">
               <div className="prescription-preview-step__pdf-inner">
                 <PrescriptionPreview
-                  {...config}
+                  {...effectiveSettings}
+                  settings={effectiveSettings}
                   appointment_number={appointment_number}
                   patient={patient}
                   doctor={doctor}

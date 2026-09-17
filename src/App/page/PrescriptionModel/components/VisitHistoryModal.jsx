@@ -35,6 +35,7 @@ import dayjs from "dayjs";
 import axios from "axios";
 import "./VisitHistoryModal.css";
 import { formatCleanDuration } from "../../../utils/stringFunctions";
+import WhatsAppShareModal from "./WhatsAppShareModal";
 
 const { Title, Text } = Typography;
 
@@ -450,6 +451,7 @@ const VisitHistoryModal = ({
 }) => {
   const [loading, setLoading] = useState(false);
   const [visitDetails, setVisitDetails] = useState(null);
+  const [whatsappModalOpen, setWhatsappModalOpen] = useState(false);
 
   // Fetch visit details when modal opens
   useEffect(() => {
@@ -1471,6 +1473,7 @@ const VisitHistoryModal = ({
                 type="text"
                 icon={<WhatsAppOutlined className="action-icon whatsapp" />}
                 className="icon-btn"
+                onClick={() => setWhatsappModalOpen(true)}
               />
             </div>
           </div>
@@ -1666,6 +1669,13 @@ const VisitHistoryModal = ({
           })}
         </div>
       </div>
+      <WhatsAppShareModal
+        open={whatsappModalOpen}
+        onClose={() => setWhatsappModalOpen(false)}
+        visit={data}
+        patient={visitData?.patient || {}}
+        doctor={data?.doctor || { name: data?.doctor_name }}
+      />
     </Drawer>
   );
 };
