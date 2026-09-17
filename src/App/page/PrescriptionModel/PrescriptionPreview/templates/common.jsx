@@ -577,7 +577,7 @@ export const RxBottomSection = ({
                   >
                     {getRxHeader("INSTRUCTIONS", "INSTRUCTIONS", language)}:
                   </td>
-                  <td style={{ padding: "3px 0", color: "#000000", fontWeight: 400, border: "none" }}>
+                  <td style={{ padding: "3px 0", color: "#0F172A", fontWeight: 500, border: "none" }}>
                     {instructionText}
                   </td>
                 </tr>
@@ -599,7 +599,7 @@ export const RxBottomSection = ({
                   >
                     {getRxHeader("DIAGNOSTIC TESTS", "DIAGNOSTIC TESTS", language)}:
                   </td>
-                  <td style={{ padding: "3px 0", color: "#000000", fontWeight: 400, border: "none" }}>
+                  <td style={{ padding: "3px 0", color: "#0F172A", fontWeight: 500, border: "none" }}>
                     {resolvedDiagTests}
                   </td>
                 </tr>
@@ -652,7 +652,7 @@ export const RxBottomSection = ({
             </div>
           ) : null}
           {doctorRegNo && (
-            <div style={{ fontSize: fs(9), color: "#64748b", marginTop: "1px", lineHeight: 1.2 }}>
+            <div style={{ fontSize: fs(9.5), color: "#475569", fontWeight: 500, marginTop: "1px", lineHeight: 1.2 }}>
               (Reg No : {doctorRegNo})
             </div>
           )}

@@ -383,9 +383,9 @@ export const Template2 = ({
                       <div
                         className="med-composition"
                         style={{
-                          fontSize: fs(11),
-                          fontWeight: 500,
-                          color: "#475569",
+                          fontSize: fs(9.75),
+                          fontWeight: 700,
+                          color: "#000000",
                           marginTop: "2px",
                           lineHeight: 1.25,
                         }}
@@ -397,18 +397,18 @@ export const Template2 = ({
 
                   {/* Dosage & Instructions */}
                   <div>
-                    <div style={{ fontSize: fs(10.5), fontWeight: 500, color: "#000000" }}>
+                    <div style={{ fontSize: fs(11), fontWeight: 600, color: "#000000" }}>
                       {formatDosageWithParentheses(med.dosagePart)}
-                      {med.instruction && med.instruction !== "—" ? med.instruction : ""}
+                      {med.instruction && med.instruction !== "—" ? ` ${med.instruction}` : ""}
                     </div>
 
                     {med.notes && (
-                      <div style={{ fontSize: fs(9), color: "#64748B" }}>
+                      <div style={{ fontSize: fs(9.75), fontWeight: 500, color: "#334155", marginTop: "1px" }}>
                         Note: {med.notes}
                       </div>
                     )}
                     {med.route && (
-                      <div style={{ fontSize: fs(9), color: "#64748B" }}>
+                      <div style={{ fontSize: fs(9.75), fontWeight: 500, color: "#334155", marginTop: "1px" }}>
                         Route: {med.route}
                       </div>
                     )}
@@ -455,18 +455,18 @@ export const Template2 = ({
 
                       {/* Dosage & Instructions */}
                       <div>
-                        <div style={{ fontWeight: 600, color: "#1E293B", fontSize: fs(10.5) }}>
+                        <div style={{ fontWeight: 600, color: "#000000", fontSize: fs(10.5) }}>
                           {formatDosageWithParentheses(step.dosagePart)}
-                          {step.instruction && step.instruction !== "—" ? step.instruction : ""}
+                          {step.instruction && step.instruction !== "—" ? ` ${step.instruction}` : ""}
                         </div>
 
                         {step.notes && (
-                          <div style={{ fontSize: fs(9), color: "#64748B" }}>
+                          <div style={{ fontSize: fs(9.5), fontWeight: 500, color: "#334155", marginTop: "1px" }}>
                             Note: {step.notes}
                           </div>
                         )}
                         {step.route && (
-                          <div style={{ fontSize: fs(9), color: "#64748B" }}>
+                          <div style={{ fontSize: fs(9.5), fontWeight: 500, color: "#334155", marginTop: "1px" }}>
                             Route: {step.route}
                           </div>
                         )}

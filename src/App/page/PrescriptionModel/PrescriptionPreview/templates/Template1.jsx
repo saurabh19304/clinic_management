@@ -377,9 +377,9 @@ export const Template1 = ({
                           <div
                             className="med-composition"
                             style={{
-                              fontSize: fs(11),
-                              fontWeight: 500,
-                              color: "#475569",
+                              fontSize: fs(9.75),
+                              fontWeight: 700,
+                              color: "#0F2547",
                               marginTop: "2px",
                               lineHeight: 1.25,
                             }}
@@ -393,23 +393,23 @@ export const Template1 = ({
                       <td
                         style={{
                           padding: "6px 8px",
-                          fontSize: fs(10),
-                          color: "#1E293B",
-                          lineHeight: 1.3,
+                          fontSize: fs(10.5),
+                          color: "#0F172A",
+                          lineHeight: 1.35,
                         }}
                       >
-                        <div style={{ fontSize: fs(10.5), fontWeight: 500, color: "#1E293B" }}>
+                        <div style={{ fontSize: fs(11), fontWeight: 600, color: "#0F172A" }}>
                           {formatDosageWithParentheses(med.dosagePart)}
                           {med.instruction && med.instruction !== "—" ? ` ${med.instruction}` : ""}
                         </div>
 
                         {med.notes && (
-                          <div style={{ color: "#64748B", fontSize: fs(9) }}>
+                          <div style={{ color: "#334155", fontSize: fs(9.75), fontWeight: 500, marginTop: "1px" }}>
                             Note: {med.notes}
                           </div>
                         )}
                         {med.route && (
-                          <div style={{ color: "#64748B", fontSize: fs(9) }}>
+                          <div style={{ color: "#334155", fontSize: fs(9.75), fontWeight: 500, marginTop: "1px" }}>
                             Route: {med.route}
                           </div>
                         )}
@@ -446,19 +446,19 @@ export const Template1 = ({
                           <td style={{ padding: "3px 8px", fontWeight: 600, color: "#0369A1" }}>
                             {step.doseLabel || `Dose ${sIdx + 2}`}
                           </td>
-                          <td style={{ padding: "3px 8px", color: "#1E293B", lineHeight: 1.3 }}>
-                            <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B" }}>
+                          <td style={{ padding: "3px 8px", color: "#0F172A", lineHeight: 1.35 }}>
+                            <div style={{ fontSize: fs(10.5), fontWeight: 600, color: "#0F172A" }}>
                               {formatDosageWithParentheses(step.dosagePart || step.dosage || step.frequency || "")}
                               {step.instruction && step.instruction !== "—" ? ` ${step.instruction}` : ""}
                             </div>
 
                             {step.notes && (
-                              <div style={{ color: "#64748B", fontSize: fs(9) }}>
+                              <div style={{ color: "#334155", fontSize: fs(9.5), fontWeight: 500, marginTop: "1px" }}>
                                 Note: {step.notes}
                               </div>
                             )}
                             {step.route && (
-                              <div style={{ color: "#64748B", fontSize: fs(9) }}>
+                              <div style={{ color: "#334155", fontSize: fs(9.5), fontWeight: 500, marginTop: "1px" }}>
                                 Route: {step.route}
                               </div>
                             )}
