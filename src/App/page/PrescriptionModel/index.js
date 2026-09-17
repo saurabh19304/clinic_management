@@ -109,7 +109,7 @@ import { getAllTranslated } from "../../utils/getTranslations";
 import SymptomSeverityModal from "./SymptomSeverityModal/index";
 import { mapPatientPrefix, getFollowUpDisplayText } from "../../utils/constants";
 import calculateAge from "../../utils/calculateAge";
-import { isVitalCalculatorEnabled } from "../../utils/vitalCalculatorVisibility";
+import { isVitalCalculatorEnabled, isVitalFieldVisible } from "../../utils/vitalCalculatorVisibility";
 import { calculateBMI } from "../../utils/calculateBMI";
 import { calculateBSA } from "../../utils/calculateBSA";
 import { calculateQuicki } from "../../utils/calculateQuicki";
