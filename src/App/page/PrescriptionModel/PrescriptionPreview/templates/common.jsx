@@ -122,10 +122,23 @@ export const RxHeader = ({
   clinicDetails,
   fs,
   templateVariant = "template1",
+  leftMargin,
+  rightMargin,
+  topMargin,
 }) => {
   if (hasUploadedHeader && headerImage) {
     return (
-      <div style={{ position: "relative", zIndex: 1 }}>
+      <div
+        style={{
+          position: "relative",
+          zIndex: 1,
+          width: "100%",
+          paddingLeft: `${leftMargin ?? 1.0}cm`,
+          paddingRight: `${rightMargin ?? 1.0}cm`,
+          paddingTop: `${topMargin ?? 0}cm`,
+          boxSizing: "border-box",
+        }}
+      >
         <img
           src={headerImage}
           alt="Header"
@@ -671,10 +684,24 @@ export const RxFooter = ({
   clinicPhone,
   clinicNote,
   fs,
+  leftMargin,
+  rightMargin,
+  bottomMargin,
 }) => {
   if (hasUploadedFooter && footerImage) {
     return (
-      <div style={{ position: "relative", zIndex: 1, marginTop: "auto" }}>
+      <div
+        style={{
+          position: "relative",
+          zIndex: 1,
+          marginTop: "auto",
+          width: "100%",
+          paddingLeft: `${leftMargin ?? 1.0}cm`,
+          paddingRight: `${rightMargin ?? 1.0}cm`,
+          paddingBottom: `${bottomMargin ?? 0}cm`,
+          boxSizing: "border-box",
+        }}
+      >
         <img
           src={footerImage}
           alt="Footer"
