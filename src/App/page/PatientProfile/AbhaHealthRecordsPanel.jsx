@@ -156,7 +156,7 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails, abhaAddressOverride
   }, []);
 
   useEffect(() => {
-    if (!patientId) return;
+    if (!patientId || !isLinked) return;
     // Auto-fetch records if consent is already GRANTED
     axios.get(`/apiV1/abdm/panel/${patientId}/request-records/status/`)
       .then(res => {
@@ -167,7 +167,7 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails, abhaAddressOverride
       .catch(() => {
         // Ignored, 404 is common for no consent request
       });
-  }, [patientId, handleViewRecords]);
+  }, [patientId, isLinked, handleViewRecords]);
 
   return (
     <div style={{ padding: 20 }}>

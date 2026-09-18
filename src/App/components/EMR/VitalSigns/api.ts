@@ -31,11 +31,16 @@ export const fetchVitalSignsOnSectionOpen = async (
   }
 };
 
+// /apiV1/vital-signs/${doctorId}/save-section-state is not implemented on the current backend
+let isVitalSignsSectionStateSupported = process.env.REACT_APP_ENABLE_VITAL_SIGNS_SECTION_SYNC === 'true';
+
 export const saveVitalSignsSectionState = async (
   doctorId: string,
   data: SaveSectionStateRequest
 ): Promise<{ success: boolean; message: string }> => {
-  if (!doctorId || !data) return { success: false, message: 'Missing parameters' };
+  if (!doctorId || !data || !isVitalSignsSectionStateSupported) {
+    return { success: true, message: 'Section state sync skipped' };
+  }
 
   // Ensure vital_signs_data is properly structured with a valid values array
   const rawVitals = data.vital_signs_data;
@@ -54,8 +59,18 @@ export const saveVitalSignsSectionState = async (
             }))
         : []);
 
-  const formattedPayload = {
+  const appointmentId = data.appointment_id;
+  const sanitizedAppointmentId = appointmentId && !isNaN(Number(appointmentId))
+    ? Number(appointmentId)
+    : (appointmentId && typeof appointmentId === 'string' && appointmentId.trim() ? appointmentId.trim() : null);
+
+  const sanitizedPatientId = data.patient_id && !isNaN(Number(data.patient_id))
+    ? Number(data.patient_id)
+    : data.patient_id;
+
+  const formattedPayload: any = {
     ...data,
+    patient_id: sanitizedPatientId,
     vital_signs_data: {
       measurement_method: (rawVitals as any)?.measurement_method || 'manual',
       measured_at: (rawVitals as any)?.measured_at || new Date().toISOString(),
@@ -64,14 +79,22 @@ export const saveVitalSignsSectionState = async (
     },
   };
 
+  if (sanitizedAppointmentId !== null && sanitizedAppointmentId !== undefined) {
+    formattedPayload.appointment_id = sanitizedAppointmentId;
+  } else {
+    delete formattedPayload.appointment_id;
+  }
+
   try {
     const response = await api.post(
-      `/vital-signs/${doctorId}/save-section-state/`,
+      `/vital-signs/${doctorId}/save-section-state`,
       formattedPayload
     );
     return response.data;
   } catch (error: any) {
-    if (error?.response?.status !== 400 && error?.response?.status !== 404) {
+    if (error?.response?.status === 400 || error?.response?.status === 404 || error?.response?.status === 405) {
+      isVitalSignsSectionStateSupported = false;
+    } else {
       console.warn('Vital signs section state notice:', error?.message);
     }
     return { success: false, message: error?.message || 'Section state sync skipped' };

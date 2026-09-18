@@ -11,82 +11,91 @@ import dayjs from 'dayjs';
  * With fallback to the patient vitals history endpoint if growth chart endpoint is unreachable.
  */
 
+// Track whether dedicated backend growth chart endpoint is implemented
+let isGrowthChartDedicatedSupported = true;
+
 export const getGrowthChartRecords = async (patientId, patientDob, patientGender = 'male', patientAge = null) => {
-  try {
-    // 1. Hit dedicated backend growth-chart endpoint (Tasks 1, 2 & 3)
-    const res = await axios.get(`/apiV1/growth-chart/patient/${patientId}/records/`);
-    const dedicatedList = res.data?.records || res.data?.data || (Array.isArray(res.data) ? res.data : null);
+  if (isGrowthChartDedicatedSupported) {
+    try {
+      // 1. Hit dedicated backend growth-chart endpoint (Tasks 1, 2 & 3)
+      const res = await axios.get(`/apiV1/growth-chart/patient/${patientId}/records/`);
+      const dedicatedList = res.data?.records || res.data?.data || (Array.isArray(res.data) ? res.data : null);
 
-    if (dedicatedList && Array.isArray(dedicatedList)) {
-      const effectiveDob = res.data?.dob || patientDob;
-      const effectiveGender = (res.data?.gender || patientGender || 'male').toLowerCase();
-      const effectiveAge = res.data?.age || patientAge;
+      if (dedicatedList && Array.isArray(dedicatedList)) {
+        const effectiveDob = res.data?.dob || patientDob;
+        const effectiveGender = (res.data?.gender || patientGender || 'male').toLowerCase();
+        const effectiveAge = res.data?.age || patientAge;
 
-      const records = dedicatedList.map((item, idx) => {
-        const w = item.weight !== null && item.weight !== undefined ? parseFloat(item.weight) : null;
-        const h = item.height !== null && item.height !== undefined ? parseFloat(item.height) : null;
-        const hc = item.head_circumference !== null && item.head_circumference !== undefined ? parseFloat(item.head_circumference) : null;
+        const records = dedicatedList.map((item, idx) => {
+          const w = item.weight !== null && item.weight !== undefined ? parseFloat(item.weight) : null;
+          const h = item.height !== null && item.height !== undefined ? parseFloat(item.height) : null;
+          const hc = item.head_circumference !== null && item.head_circumference !== undefined ? parseFloat(item.head_circumference) : null;
 
-        // Calculate BMI client-side if null from backend (Task 5 pending on backend)
-        let computedBmi = item.bmi !== null && item.bmi !== undefined ? parseFloat(item.bmi) : null;
-        if (computedBmi === null && w && h && h > 0) {
-          computedBmi = parseFloat((w / Math.pow(h / 100, 2)).toFixed(1));
-        }
+          // Calculate BMI client-side if null from backend (Task 5 pending on backend)
+          let computedBmi = item.bmi !== null && item.bmi !== undefined ? parseFloat(item.bmi) : null;
+          if (computedBmi === null && w && h && h > 0) {
+            computedBmi = parseFloat((w / Math.pow(h / 100, 2)).toFixed(1));
+          }
 
-        // age_months is computed by backend Task 2 & 3 from patient.dob and visit_date
-        const ageM = item.age_months !== undefined && item.age_months !== null
-          ? parseFloat(item.age_months)
-          : (calculateAgeInMonths(effectiveDob, effectiveAge) || 12);
+          // age_months is computed by backend Task 2 & 3 from patient.dob and visit_date
+          const ageM = item.age_months !== undefined && item.age_months !== null
+            ? parseFloat(item.age_months)
+            : (calculateAgeInMonths(effectiveDob, effectiveAge) || 12);
 
-        // Calculate WHO percentiles & Z-scores client-side if null from backend (Task 6 pending on backend)
-        const backendWeightStats = {
-          percentile: item.percentile ?? item.percentiles?.weight,
-          z_score: item.z_score ?? item.zScore ?? item.z_index ?? item.z_scores?.weight,
+          // Calculate WHO percentiles & Z-scores client-side if null from backend (Task 6 pending on backend)
+          const backendWeightStats = {
+            percentile: item.percentile ?? item.percentiles?.weight,
+            z_score: item.z_score ?? item.zScore ?? item.z_index ?? item.z_scores?.weight,
+          };
+          const weightStats = w ? calculateGrowthStats(effectiveGender, 'weight_for_age', ageM, w, backendWeightStats) : null;
+
+          const backendHeightStats = {
+            percentile: item.height_percentile ?? item.percentiles?.height,
+            z_score: item.height_z_score ?? item.height_z_index ?? item.z_scores?.height,
+          };
+          const heightStats = h ? calculateGrowthStats(effectiveGender, 'height_for_age', ageM, h, backendHeightStats) : null;
+
+          return {
+            id: item.id || `gc-${idx}`,
+            visit_date: item.visit_date || item.created_at || dayjs().format('YYYY-MM-DD'),
+            age_months: ageM,
+            age_label: item.age_label || `${Math.round(ageM)}m`,
+            weight: w,
+            height: h,
+            head_circumference: hc,
+            bmi: computedBmi,
+            percentiles: {
+              weight: weightStats?.percentile ?? (item.percentile ?? 50),
+              height: heightStats?.percentile ?? (item.height_percentile ?? 50),
+            },
+            z_scores: {
+              weight: weightStats?.zScore ?? (item.z_score ?? 0),
+              height: heightStats?.zScore ?? (item.height_z_score ?? 0),
+            },
+            status: item.growth_status && item.growth_status !== 'Normal' ? item.growth_status : (heightStats?.status || weightStats?.status || 'Normal'),
+            badgeColor: heightStats?.badgeColor || weightStats?.badgeColor || '#10B981',
+            notes: item.notes || '',
+          };
+        }).sort((a, b) => a.age_months - b.age_months);
+
+        // Attach root demographics for caller convenience
+        records.patientInfo = {
+          id: res.data?.patient_id,
+          name: res.data?.patient_name,
+          gender: res.data?.gender,
+          dob: res.data?.dob,
+          age: res.data?.age,
         };
-        const weightStats = w ? calculateGrowthStats(effectiveGender, 'weight_for_age', ageM, w, backendWeightStats) : null;
 
-        const backendHeightStats = {
-          percentile: item.height_percentile ?? item.percentiles?.height,
-          z_score: item.height_z_score ?? item.height_z_index ?? item.z_scores?.height,
-        };
-        const heightStats = h ? calculateGrowthStats(effectiveGender, 'height_for_age', ageM, h, backendHeightStats) : null;
-
-        return {
-          id: item.id || `gc-${idx}`,
-          visit_date: item.visit_date || item.created_at || dayjs().format('YYYY-MM-DD'),
-          age_months: ageM,
-          age_label: item.age_label || `${Math.round(ageM)}m`,
-          weight: w,
-          height: h,
-          head_circumference: hc,
-          bmi: computedBmi,
-          percentiles: {
-            weight: weightStats?.percentile ?? (item.percentile ?? 50),
-            height: heightStats?.percentile ?? (item.height_percentile ?? 50),
-          },
-          z_scores: {
-            weight: weightStats?.zScore ?? (item.z_score ?? 0),
-            height: heightStats?.zScore ?? (item.height_z_score ?? 0),
-          },
-          status: item.growth_status && item.growth_status !== 'Normal' ? item.growth_status : (heightStats?.status || weightStats?.status || 'Normal'),
-          badgeColor: heightStats?.badgeColor || weightStats?.badgeColor || '#10B981',
-          notes: item.notes || '',
-        };
-      }).sort((a, b) => a.age_months - b.age_months);
-
-      // Attach root demographics for caller convenience
-      records.patientInfo = {
-        id: res.data?.patient_id,
-        name: res.data?.patient_name,
-        gender: res.data?.gender,
-        dob: res.data?.dob,
-        age: res.data?.age,
-      };
-
-      return records;
+        return records;
+      }
+    } catch (err) {
+      if (err?.response?.status === 404) {
+        isGrowthChartDedicatedSupported = false;
+      } else {
+        console.info('[GrowthChartService] Dedicated records endpoint not available, falling back to vitals history');
+      }
     }
-  } catch (err) {
-    console.info('[GrowthChartService] Dedicated records endpoint not available or error, falling back to vitals history:', err?.message);
   }
 
   // 2. Fallback: Reconstruct growth records from patient vitals history
