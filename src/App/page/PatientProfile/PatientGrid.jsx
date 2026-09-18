@@ -721,15 +721,6 @@ const PatientGrid = () => {
             backgroundColor: "#F1F5F9",
             padding: "4px",
             borderRadius: "100px",
-          }}>
-<<<<<<< HEAD
-            <SegmentItem
-              label="Queue"
-              value="Queue"
-              count={inQueue?.length}
-              isActive={selectedTab === "Queue"}
-              activeColor="#006CC7"
-=======
             <SegmentItem 
               label="All" 
               value="All" 
@@ -744,7 +735,6 @@ const PatientGrid = () => {
               count={inQueue?.length} 
               isActive={selectedTab === "Queue"} 
               activeColor="#006CC7" 
->>>>>>> daa702d79dfb9155643aded59ce46309c6e1f7c5
               inactiveColor="#9CA3AF"
             />
             <SegmentItem
@@ -765,18 +755,9 @@ const PatientGrid = () => {
             />
           </div>
         </div>
-<<<<<<< HEAD
         <div className="vaccines flex">
           <Button onClick={() => navigate('/patient-profile/createvaccines')} color="purple" variant="outlined" style={{ display: "flex", gap: "1rem", fontSize: "1rem" }}> <PlusCircleOutlined /> Create Vaccines</Button>
         </div>
-        <div style={{ display: "flex", gap: "16px", alignItems: "center", minWidth: "200px", justifyContent: "flex-end" }}>
-          {/* Spacer */}
-          <div style={{ flex: 1, maxWidth: "300px", display: "none" }}></div>
-
-=======
-          <div className="vaccines flex">
-            <Button hidden onClick={()=> navigate('/patient-profile/createvaccines')} color="purple" variant="outlined" style={{display:"flex", gap:"1rem",fontSize:"1rem"}}> <PlusCircleOutlined  /> Create Vaccines</Button>
-          </div>
         <div style={{ display: "flex", gap: "10px", alignItems: "center", minWidth: "280px", flexWrap: "wrap", justifyContent: "flex-end" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
             <Input
@@ -837,7 +818,6 @@ const PatientGrid = () => {
             )}
           </div>
           
->>>>>>> daa702d79dfb9155643aded59ce46309c6e1f7c5
           <Dropdown menu={viewMenuProps} trigger={['click']}>
             <div style={{
               display: "flex",

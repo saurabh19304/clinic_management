@@ -1622,21 +1622,6 @@ function PatientDetails({
                 letterSpacing: "-0.02em",
                 textAlign: "center"
               }}>Check last record</h6>
-<<<<<<< HEAD
-              {prescriptionHistory?.length > 0 && (
-                <div style={{
-                  color: "#64748B",
-                  fontSize: "16px",
-                  fontWeight: "400",
-                  fontFamily: "Roboto",
-                  lineHeight: "100%",
-                  letterSpacing: "-0.02em",
-                  marginTop: "8px"
-                }}>
-                  {dayjs(prescriptionHistory[0]?.created_at).format("D/M/YYYY")}
-                </div>
-              )}
-=======
               {prescriptionHistory?.length > 0 && (() => {
                 const latestRx = prescriptionHistory[0];
                 const latestDateRaw =
@@ -1673,7 +1658,6 @@ function PatientDetails({
                   </div>
                 );
               })()}
->>>>>>> daa702d79dfb9155643aded59ce46309c6e1f7c5
             </div>
 
             {prescriptionHistory?.length > 0 ? (

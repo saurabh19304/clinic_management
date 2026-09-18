@@ -15,11 +15,6 @@ import { calculateBSA } from "../../../utils/calculateBSA";
 import { calculateEGFR } from "../../../utils/calculateEGFR";
 import { calculateWaistHipRatio } from "../../../utils/calculateWaistHipRatio";
 import { isVitalCalculatorEnabled, isVitalFieldVisible } from "../../../utils/vitalCalculatorVisibility";
-import { pageSizeMarginPresets } from "../../Config/PrescriptionNew/constants";
-<<<<<<< HEAD
-import { hasPatientBarcode, resolvePatientBarcodeRaw } from "../../../utils/prescriptionBarcode";
-import dayjs from "dayjs";
-=======
 import {
   hasPatientBarcode,
   resolvePatientBarcodeRaw,
@@ -82,7 +77,6 @@ const parseLeadingParentheses = (str) => {
   }
   return null;
 };
->>>>>>> daa702d79dfb9155643aded59ce46309c6e1f7c5
 
 const formatFrequency = (freq) => {
   if (!freq) return "";
@@ -798,7 +792,6 @@ function PrescriptionPreview({
   useFooterHeight = false,
   watermarkIntensity = 50,
   useCustomWatermark = true,
-<<<<<<< HEAD
   isVaccination = false,
   secondDoctor = null,
   doctorsList = null,
@@ -806,11 +799,6 @@ function PrescriptionPreview({
   nextVaccine = "",
   dueDate = "",
   nextVisit = "",
-}) {
-  const isModern = format === 'modern';
-  const headerBg = isModern ? '#134E4A' : '#0F172A';
-  const accentColor = isModern ? '#10B981' : '#E11D48';
-=======
   language = "en",
   translatedRx = null,
   translated_prescription = null,
@@ -909,18 +897,13 @@ function PrescriptionPreview({
   const isModern = format === "modern";
   const headerBg = isModern ? "#134E4A" : "#0F172A";
   const accentColor = isModern ? "#10B981" : "#E11D48";
->>>>>>> daa702d79dfb9155643aded59ce46309c6e1f7c5
 
   const capitalizeFirstLetter = (str) => {
     if (!str) return str;
     return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
   };
 
-<<<<<<< HEAD
-  const formatDateWithDay = (dateString, currentDate = new Date()) => {
-=======
   const formatDateWithDay = (dateString, currentDate = new Date(), lang = "en") => {
->>>>>>> daa702d79dfb9155643aded59ce46309c6e1f7c5
     if (!dateString) return "";
 
     let revisitDate;
@@ -952,10 +935,6 @@ function PrescriptionPreview({
     ];
     const dayName = days[revisitDate.getDay()];
 
-<<<<<<< HEAD
-    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    const formattedDate = `${revisitDate.getDate().toString().padStart(2, '0')} ${months[revisitDate.getMonth()]} ${revisitDate.getFullYear()}`;
-=======
     const months = [
       "Jan",
       "Feb",
@@ -971,7 +950,6 @@ function PrescriptionPreview({
       "Dec",
     ];
     const formattedDate = `${revisitDate.getDate().toString().padStart(2, "0")} ${months[revisitDate.getMonth()]} ${revisitDate.getFullYear()}`;
->>>>>>> daa702d79dfb9155643aded59ce46309c6e1f7c5
 
     const timeDiff = revisitDate.getTime() - currentDate.getTime();
     const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
@@ -991,8 +969,6 @@ function PrescriptionPreview({
     return result;
   };
 
-<<<<<<< HEAD
-=======
   let headingFont = (!isPrint && pageSize == "A5") ? `${fontSize - 6}px ` : `${fontSize}px `;
   let paraFont = (!isPrint && pageSize == "A5") ? `${fontSize - 4}px ` : `${fontSize}px `;
   let tableFont = (!isPrint && pageSize == "A5") ? `${fontSize - 6}px ` : `${fontSize}px `;
@@ -1000,8 +976,6 @@ function PrescriptionPreview({
     (!isPrint && pageSize == "A5")
       ? `${fontSize > 14 ? 12 : fontSize - 4}px`
       : `${fontSize < 14 ? fontSize - 4 : 15}px`;
-
->>>>>>> daa702d79dfb9155643aded59ce46309c6e1f7c5
   let vitals = Object.keys(vitalSigns || {})?.map((key) => {
     if (
       key == "weight" ||
@@ -1061,8 +1035,6 @@ function PrescriptionPreview({
       if (!isVitalVisible("blood_group")) return null;
       return `Blood Group : ${vitalSigns[key]?.toUpperCase()}`;
     }
-<<<<<<< HEAD
-=======
     if (key === "bsa") {
       if (!isCalcVisible("bsa")) return null;
       return `BSA : ${vitalSigns[key]} m²`;
@@ -1091,7 +1063,6 @@ function PrescriptionPreview({
       if (!isVitalVisible("hip")) return null;
       return `Hip : ${vitalSigns[key]} cm`;
     }
->>>>>>> daa702d79dfb9155643aded59ce46309c6e1f7c5
     if (key === "waist") {
       if (!isVitalVisible("waist")) return null;
       return `Waist : ${vitalSigns[key]} cm`;
@@ -1592,7 +1563,6 @@ function PrescriptionPreview({
     "template1";
   const activeFormat = normalizeRxFormat(resolvedFormat);
 
-<<<<<<< HEAD
   // -------------------------------------------------------------------------
   // FIGMA REDESIGNED LAYOUT (Pediatric & Vaccination Template)
   // -------------------------------------------------------------------------
@@ -2179,36 +2149,10 @@ function PrescriptionPreview({
     );
   }
 
-  if (format === 'classic') {
-    const clFs = (n) => `${n * fontScale}px`;
-    const clDoctorName = `Dr. ${[doctor?.first_name, doctor?.middle_name, doctor?.last_name].filter(Boolean).join(' ')}`.trim();
-    const clDoctorNameUpper = clDoctorName.toUpperCase();
-    const clPatientName = [patient?.prefix ? mapPatientPrefix[patient?.prefix] : '', patient?.first_name ?? '', patient?.middle_name ?? '', patient?.last_name ?? ''].filter(Boolean).join(' ').trim() || '—';
-    const clQrValue = (patient?.public_url && String(patient.public_url).startsWith('http')) ? patient.public_url : patient?.id ? `https://welldonehealth.in/patient/${patient.id}` : null;
-    const clBarcodeValue = barcodeValue;
-    const clResolvedHeaderH = Math.max(0, Number(headerHeight) || 0);
-    const clResolvedFooterH = Math.max(0, Number(footerHeight) || 0);
-    const clHasUploadedHeader = Boolean(headerImage);
-    const clHasUploadedFooter = Boolean(footerImage);
-    const clWatermarkSrc = (backgroundGraphics && useCustomWatermark) ? (typeof backgroundGraphics === 'object' ? URL.createObjectURL(backgroundGraphics) : backgroundGraphics) : defaultWatermark;
-    const clWatermarkOpacity = (watermarkIntensity ?? 50) / 100;
-    const clClinicAddress = clinicDetails?.owner_details_address?.address || clinicDetails?.address || '';
-    const clClinicPhone = clinicDetails?.owner_details_address?.public_contact || clinicDetails?.contact || '';
-    const clSecondary = (() => {
-      const c = clinicDetails;
-      if (!c) return null;
-      const raw = c.prescription_secondary_doctor || c.secondary_doctor || c.co_doctor;
-      if (!raw) return null;
-      const nm = raw.full_name || raw.name || [raw.first_name, raw.middle_name, raw.last_name].filter(Boolean).join(' ');
-      if (!nm) return null;
-      return { name: /^dr\.?\s/i.test(nm.trim()) ? nm.trim() : `Dr. ${nm.trim()}`, qualification: raw.qualification, registration_no: raw.registration_no, designation: raw.designation };
-    })();
-=======
   const resolvedTopMargin = topMargin !== undefined && topMargin !== 0 ? topMargin : (settings?.topMargin ?? topMargin);
   const resolvedBottomMargin = bottomMargin !== undefined && bottomMargin !== 0 ? bottomMargin : (settings?.bottomMargin ?? bottomMargin);
   const resolvedLeftMargin = leftMargin !== undefined && leftMargin !== 1.5 ? leftMargin : (settings?.leftMargin ?? leftMargin);
   const resolvedRightMargin = rightMargin !== undefined && rightMargin !== 1.5 ? rightMargin : (settings?.rightMargin ?? rightMargin);
->>>>>>> daa702d79dfb9155643aded59ce46309c6e1f7c5
 
   const fs = (n) => `${n * fontScale}px`;
 

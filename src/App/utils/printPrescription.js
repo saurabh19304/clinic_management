@@ -131,12 +131,7 @@ function printPrescription({
       .clinical-rx-container,
       .premium-rx-container,
       .minimal-rx-container,
-<<<<<<< HEAD
-      .figma-rx-container {
-        width: ${paperWidth} !important;
-        max-width: ${paperWidth} !important;
-        margin: 0 auto !important;
-=======
+      .figma-rx-container,
       .modern-rx-container,
       .template1-rx-container,
       .template2-rx-container,
@@ -148,7 +143,6 @@ function printPrescription({
         min-width: 100% !important;
         min-height: 297mm !important;
         margin: 0 !important;
->>>>>>> daa702d79dfb9155643aded59ce46309c6e1f7c5
         box-shadow: none !important;
         border: none !important;
         box-sizing: border-box !important;
@@ -187,28 +181,19 @@ function printPrescription({
         .classic-rx-container,
         .clinical-rx-container,
         .premium-rx-container,
-        .minimal-rx-container,
-<<<<<<< HEAD
-        .figma-rx-container {
-          width: ${paperWidth} !important;
-          max-width: ${paperWidth} !important;
-=======
+        .figma-rx-container,
         .modern-rx-container {
           width: 100% !important;
           max-width: 100% !important;
           min-width: 100% !important;
           min-height: 297mm !important;
->>>>>>> daa702d79dfb9155643aded59ce46309c6e1f7c5
           margin: 0 !important;
           border: none !important;
           box-shadow: none !important;
           page-break-inside: auto !important;
-<<<<<<< HEAD
           -webkit-print-color-adjust: exact !important;
           print-color-adjust: exact !important;
-=======
           box-sizing: border-box !important;
->>>>>>> daa702d79dfb9155643aded59ce46309c6e1f7c5
         }
         .classic-rx-container {
           width: 100% !important;
@@ -345,12 +330,15 @@ function printPrescription({
         findings={prescriptionDetails?.findings}
         observations={prescriptionDetails?.observations}
         symptoms={prescriptionDetails?.symptoms}
-<<<<<<< HEAD
-        medicalHistory={prescriptionDetails?.medical_history}
-        followupNote={prescriptionDetails?.followup_note}
-        medicinalNote={prescriptionDetails?.medicinalNote}
-        isPrint={true}
+        medicalHistory={prescriptionDetails?.medical_history || prescriptionDetails?.medicalHistory}
+        followupNote={prescriptionDetails?.followup_note || prescriptionDetails?.followupNote}
+        medicinalNote={prescriptionDetails?.medicinalNote || prescriptionDetails?.medicinal_note}
+        date={date}
+        barcodeDataUrl={generatedBarcodeUrl}
+        {...sanitizedSettings}
         pageSize="A4"
+        isPrint={true}
+        language={language || settings?.language || 'en'}
         isVaccination={prescriptionDetails?.isVaccination ?? false}
         secondDoctor={prescriptionDetails?.secondDoctor ?? null}
         doctorsList={prescriptionDetails?.doctorsList ?? null}
@@ -358,20 +346,7 @@ function printPrescription({
         nextVaccine={prescriptionDetails?.nextVaccine ?? ""}
         dueDate={prescriptionDetails?.dueDate ?? ""}
         nextVisit={prescriptionDetails?.nextVisit ?? ""}
-        format={prescriptionDetails?.format || settings?.format}
-        {...settings}
-=======
-        medicalHistory={prescriptionDetails?.medical_history || prescriptionDetails?.medicalHistory}
-        followupNote={prescriptionDetails?.followup_note || prescriptionDetails?.followupNote}
-        medicinalNote={prescriptionDetails?.medicinalNote || prescriptionDetails?.medicinal_note}
-        date={date}
-        format={settings?.format || settings?.selectedFormat || settings?.prescriptionFormat || "classic"}
-        barcodeDataUrl={generatedBarcodeUrl}
-        {...sanitizedSettings}
-        pageSize="A4"
-        isPrint={true}
-        language={language || settings?.language || 'en'}
->>>>>>> daa702d79dfb9155643aded59ce46309c6e1f7c5
+        format={prescriptionDetails?.format || settings?.format || settings?.selectedFormat || settings?.prescriptionFormat || "classic"}
       />
     )}
   </body>

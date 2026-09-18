@@ -470,47 +470,6 @@ function PrescriptionViewStep({
             <div className="prescription-preview-step__pdf-heading">
               <span className="prescription-preview-step__pdf-title">Preview</span>
             </div>
-<<<<<<< HEAD
-          ) : (
-            <div className="prescription-preview-step__pdf-shell">
-              <div className="prescription-preview-step__pdf-heading">
-                <span className="prescription-preview-step__pdf-title">Preview</span>
-              </div>
-              <div className="prescription-preview-step__pdf-scroll">
-                <div className="prescription-preview-step__pdf-inner">
-                  <PrescriptionPreview
-                    appointment_number={appointment_number}
-                    patient={patient}
-                    doctor={doctor}
-                    vitalSigns={vitalSigns}
-                    diagnosis={isEn ? diagnosis : translatedData.diagnosis}
-                    summary={isEn ? summary : translatedData.summary}
-                    prescription={isEn ? transformedPrescription : translatedData.prescription}
-                    medicinalNote={medicinalNote}
-                    clinicDetails={clinicDetails}
-                    instruction={isEn ? memoizedInstruction : translatedData.instruction}
-                    tests={tests}
-                    investigations={investigations}
-                    findings={isEn ? findings : translatedData.findings}
-                    observations={isEn ? observations : translatedData.observations}
-                    symptoms={isEn ? symptoms : translatedData.symptoms}
-                    medicalHistory={isEn ? medicalHistory : translatedData.medicalHistory}
-                    revisit={revisit}
-                    advice={isEn ? memoizedAdvice : translatedData.advice}
-                    date={date}
-                    {...config}
-                    followupNote={followupNote}
-                    isVaccination={isVaccination}
-                    secondDoctor={secondDoctor}
-                    doctorsList={doctorsList}
-                    reasonForVisit={reasonForVisit}
-                    nextVaccine={nextVaccine}
-                    dueDate={dueDate}
-                    nextVisit={nextVisit}
-                    format={format || config?.format}
-                  />
-                </div>
-=======
             <div className="prescription-preview-step__pdf-scroll">
               <div className="prescription-preview-step__pdf-inner">
                 <PrescriptionPreview
@@ -522,26 +481,33 @@ function PrescriptionViewStep({
                   vitalSigns={vitalSigns}
                   calculatorConfigs={calculatorConfigs}
                   vitalSettingRows={vitalSettingRows}
-                  diagnosis={diagnosis}
-                  summary={summary}
+                  diagnosis={isEn ? diagnosis : (translatedData?.diagnosis || diagnosis)}
+                  summary={isEn ? summary : (translatedData?.summary || summary)}
                   prescription={isEn ? transformedPrescription : (translatedData?.prescription || transformedPrescription)}
                   medicinalNote={medicinalNote}
                   clinicDetails={clinicDetails}
                   instruction={isEn ? memoizedInstruction : (translatedData?.instruction?.length ? translatedData.instruction : memoizedInstruction)}
                   tests={tests}
                   investigations={investigations}
-                  findings={findings}
-                  observations={observations}
-                  symptoms={symptoms}
-                  medicalHistory={medicalHistory}
+                  findings={isEn ? findings : (translatedData?.findings || findings)}
+                  observations={isEn ? observations : (translatedData?.observations || observations)}
+                  symptoms={isEn ? symptoms : (translatedData?.symptoms || symptoms)}
+                  medicalHistory={isEn ? medicalHistory : (translatedData?.medicalHistory || medicalHistory)}
                   revisit={revisit}
-                  advice={memoizedAdvice}
+                  advice={isEn ? memoizedAdvice : (translatedData?.advice || memoizedAdvice)}
                   date={date}
                   language={previewLanguage}
                   followupNote={followupNote}
                   translatedRx={translatedData}
+                  isVaccination={isVaccination}
+                  secondDoctor={secondDoctor}
+                  doctorsList={doctorsList}
+                  reasonForVisit={reasonForVisit}
+                  nextVaccine={nextVaccine}
+                  dueDate={dueDate}
+                  nextVisit={nextVisit}
+                  format={format || effectiveSettings?.format || config?.format}
                 />
->>>>>>> daa702d79dfb9155643aded59ce46309c6e1f7c5
               </div>
             </div>
           </div>
