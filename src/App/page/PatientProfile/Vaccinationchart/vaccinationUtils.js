@@ -70,36 +70,49 @@ export const sortMilestones = (milestones) =>
  * @param {Array} [params.brandsList] - list of brands (each with id + manufacturer).
  * @returns {ValidationResult}
  */
-export const validateVaccinationInput = ({
-  administeredDay,
-  dueDate,
-  batch,
-  brand,
-  resolvedManufacturerId,
-  resolvedBrandId,
-  brandsList = [],
-}) => {
-  // Per backend documentation (VACCINATION_API_DOCS (1).md Section 5.2):
-  // administered_on accepts any date (past or future). It is not blocked.
-  if (!batch || String(batch).trim().length === 0) {
+export const validateVaccinationInput = (firstArg, secondArg) => {
+  let status = "vaccinated";
+  let batch = "";
+  let resolvedManufacturerId = null;
+  let resolvedBrandId = null;
+  let brandsList = [];
+
+  if (typeof firstArg === "object" && firstArg !== null) {
+    status = firstArg.status || "vaccinated";
+    batch = firstArg.batch;
+    resolvedManufacturerId = firstArg.resolvedManufacturerId;
+    resolvedBrandId = firstArg.resolvedBrandId;
+    brandsList = firstArg.brandsList || [];
+  } else {
+    status = firstArg || "vaccinated";
+    batch = secondArg;
+  }
+
+  // If status is not vaccinated (e.g. missed, due, overdue, not_started), batch is not required
+  if (status !== "vaccinated") {
+    return { valid: true, message: "" };
+  }
+
+  const cleanBatch = String(batch || "").trim();
+  if (!cleanBatch) {
     return {
       valid: false,
       message: "Please enter a batch number (minimum 4 characters).",
     };
   }
-  if (String(batch).trim().length < 4) {
+  if (cleanBatch.length < 4) {
     return {
       valid: false,
       message: "Batch number must be at least 4 characters long (e.g. BAT-001).",
     };
   }
-  if (resolvedManufacturerId && resolvedBrandId) {
-    const selectedBrand = brandsList.find((b) => b.id === resolvedBrandId);
+  if (resolvedManufacturerId && resolvedBrandId && brandsList.length > 0) {
+    const selectedBrand = brandsList.find((b) => Number(b.id) === Number(resolvedBrandId));
     const belongsToMfr =
       !selectedBrand ||
       !selectedBrand.manufacturer ||
-      selectedBrand.manufacturer === resolvedManufacturerId ||
-      (typeof selectedBrand.manufacturer === "object" && selectedBrand.manufacturer.id === resolvedManufacturerId);
+      Number(selectedBrand.manufacturer) === Number(resolvedManufacturerId) ||
+      (typeof selectedBrand.manufacturer === "object" && Number(selectedBrand.manufacturer.id) === Number(resolvedManufacturerId));
     if (!belongsToMfr) {
       return {
         valid: false,

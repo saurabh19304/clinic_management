@@ -835,219 +835,41 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
 
     try {
       const allMilestones = new Set(DEFAULT_AGE_MILESTONES);
-      const unifiedVaccineMap = new Map();
+      const rows = [];
 
-      // Normalizer helper for robust string matching
-      const norm = (str) => String(str || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-
-      // Step 1: Initialize all master vaccines from backend /vaccines/ with their doses
-      masterVaccines.forEach((mVac) => {
-        const key = norm(mVac.name) || String(mVac.id);
-        const vacDoses = masterDoses
-          .filter((d) => {
-            const dVacId = typeof d.vaccine === "object" && d.vaccine !== null ? d.vaccine.id : (d.vaccine ?? d.vaccine_id);
-            return dVacId && String(dVacId) === String(mVac.id);
-          })
-          .sort((a, b) => (Number(a.sequence) || 0) - (Number(b.sequence) || 0));
-
-        unifiedVaccineMap.set(key, {
-          key: String(mVac.id),
-          vaccineId: mVac.id,
-          name: mVac.name,
-          short_name: mVac.short_name || (mVac.name || "").substring(0, 8),
-          brand_name: "",
-          brand_id: null,
-          manufacturer_name: "",
-          manufacturer_id: null,
-          doses: vacDoses.map((d) => ({
-            id: Number(d.id),
-            doseId: Number(d.id),
-            patientVaccineId: null,
-            dose_name: d.dose_name,
-            sequence: Number(d.sequence) || 1,
-            age_value: d.age_value,
-            age_type: d.age_type,
-            route: d.route || "IM",
-            site: d.site || "left_arm",
-            status: "not_started",
-            due_date: patientDob ? computeDueDateFromDob(patientDob, d.age_type, d.age_value) : null,
-            is_custom: false,
-            record: null,
-          })),
-        });
+      // Create a fast lookup for master doses to map sequence/dose_name to milestone age rules
+      const masterDoseLookup = new Map();
+      masterDoses.forEach((md) => {
+        const mdVacId = typeof md.vaccine === "object" && md.vaccine !== null ? md.vaccine.id : (md.vaccine ?? md.vaccine_id);
+        const seq = Number(md.sequence) || 1;
+        if (mdVacId) {
+          masterDoseLookup.set(`${mdVacId}_${seq}`, md);
+        }
+        if (md.dose_name) {
+          masterDoseLookup.set(String(md.dose_name).toLowerCase().trim(), md);
+        }
       });
 
-      // Step 2: Ensure every standard NIS vaccine and all of its scheduled doses are populated
-      NIS_STANDARD_VACCINES.forEach((stdVac) => {
-        const stdKey = norm(stdVac.name);
-        let matchedEntry = null;
-        for (const [k, v] of unifiedVaccineMap.entries()) {
-          const vNorm = norm(v.name);
-          const vShort = norm(v.short_name);
-          if (k === stdKey || vNorm === stdKey || (vShort && stdKey.includes(vShort)) || (stdKey && vNorm.includes(stdKey)) || (vNorm && stdKey.includes(vNorm))) {
-            matchedEntry = v;
-            break;
-          }
-          if (stdVac.aliases && stdVac.aliases.some((a) => norm(a) === vNorm || vNorm.includes(norm(a)) || norm(a).includes(vNorm))) {
-            matchedEntry = v;
-            break;
-          }
-        }
-
-        if (!matchedEntry) {
-          matchedEntry = {
-            key: stdKey,
-            vaccineId: null,
-            name: stdVac.name,
-            short_name: stdVac.short_name,
-            brand_name: "",
-            brand_id: null,
-            manufacturer_name: "",
-            manufacturer_id: null,
-            doses: [],
-          };
-          unifiedVaccineMap.set(stdKey, matchedEntry);
-        }
-
-        // Merge missing standard doses into matchedEntry
-        stdVac.doses.forEach((sDose) => {
-          const alreadyHasDose = matchedEntry.doses.some(
-            (d) => Number(d.sequence) === Number(sDose.sequence) || norm(d.dose_name) === norm(sDose.dose_name)
-          );
-          if (!alreadyHasDose) {
-            // Find corresponding master dose PK from backend masterDoses if available
-            const foundMasterDose = masterDoses.find((md) => {
-              const mdVacId = typeof md.vaccine === "object" && md.vaccine !== null ? md.vaccine.id : (md.vaccine ?? md.vaccine_id);
-              const vacMatch = matchedEntry.vaccineId && mdVacId && String(mdVacId) === String(matchedEntry.vaccineId);
-              const seqMatch = Number(md.sequence) === Number(sDose.sequence);
-              const nameMatch = norm(md.dose_name) === norm(sDose.dose_name);
-              return (vacMatch && (seqMatch || nameMatch)) || nameMatch;
-            });
-            const resolvedMasterDoseId = foundMasterDose?.id && !isNaN(Number(foundMasterDose.id)) && Number(foundMasterDose.id) < 1000000000
-              ? Number(foundMasterDose.id)
-              : null;
-
-            matchedEntry.doses.push({
-              id: resolvedMasterDoseId,
-              doseId: resolvedMasterDoseId,
-              patientVaccineId: null,
-              vaccineId: matchedEntry.vaccineId,
-              dose_name: sDose.dose_name,
-              sequence: Number(sDose.sequence) || matchedEntry.doses.length + 1,
-              age_value: sDose.age_value,
-              age_type: sDose.age_type,
-              route: sDose.route || "IM",
-              site: sDose.site || "left_arm",
-              status: "not_started",
-              due_date: patientDob ? computeDueDateFromDob(patientDob, sDose.age_type, sDose.age_value) : null,
-              is_custom: false,
-              record: null,
-            });
-          }
-        });
-      });
-
-      // Step 3: Overlay patient live records from GET /records/
+      // Step 1: Iterate directly through the patient records groups returned by GET /records/
       recordsData.forEach((recGroup) => {
-        const rName = recGroup.vaccine_name || "";
-        const rNorm = norm(rName);
-        const rShort = norm(recGroup.short_name);
-        const rId = recGroup.vaccine_id;
-
-        let matchedEntry = null;
-        for (const [k, v] of unifiedVaccineMap.entries()) {
-          if (rId && v.vaccineId && String(v.vaccineId) === String(rId)) {
-            matchedEntry = v;
-            break;
-          }
-          const vNorm = norm(v.name);
-          const vShort = norm(v.short_name);
-          if (vNorm === rNorm || (rShort && vShort === rShort) || (vNorm && rNorm && (vNorm.includes(rNorm) || rNorm.includes(vNorm)))) {
-            matchedEntry = v;
-            break;
-          }
-          if (rNorm.includes("tuberculosis") && (vNorm.includes("bcg") || vNorm.includes("tuberculosis"))) {
-            matchedEntry = v;
-            break;
-          }
-        }
-
-        if (!matchedEntry) {
-          // Patient has a custom or extra vaccine
-          matchedEntry = {
-            key: String(rId || rNorm),
-            vaccineId: rId || null,
-            name: recGroup.vaccine_name,
-            short_name: recGroup.short_name || (recGroup.vaccine_name || "").substring(0, 8),
-            brand_name: recGroup.brand_name || "",
-            brand_id: recGroup.brand_id || null,
-            manufacturer_name: recGroup.manufacturer_name || "",
-            manufacturer_id: recGroup.manufacturer_id || null,
-            doses: [],
-          };
-          unifiedVaccineMap.set(matchedEntry.key, matchedEntry);
-        } else {
-          if (rId) matchedEntry.vaccineId = rId;
-          if (recGroup.brand_name) matchedEntry.brand_name = recGroup.brand_name;
-          if (recGroup.brand_id) matchedEntry.brand_id = recGroup.brand_id;
-          if (recGroup.manufacturer_name) matchedEntry.manufacturer_name = recGroup.manufacturer_name;
-          if (recGroup.manufacturer_id) matchedEntry.manufacturer_id = recGroup.manufacturer_id;
-        }
-
-        // Overlay doses from recGroup
-        (recGroup.doses || []).forEach((rDose) => {
-          const rDoseName = norm(rDose.dose_name);
-          const rSeq = Number(rDose.sequence);
-
-          let targetDose = matchedEntry.doses.find((d) => {
-            if (rDose.id && d.id && String(d.id) === String(rDose.id)) return true;
-            if (rSeq && Number(d.sequence) === rSeq) return true;
-            if (rDoseName && norm(d.dose_name) === rDoseName) return true;
-            return false;
-          });
-
-          if (targetDose) {
-            targetDose.patientVaccineId = Number(rDose.id);
-            targetDose.status = rDose.status || "not_started";
-            if (rDose.due_date) targetDose.due_date = rDose.due_date;
-            targetDose.record = rDose.record || null;
-            targetDose.remarks = rDose.remarks || "";
-            targetDose.is_custom = rDose.is_custom || false;
-            if (rDose.dose_name) targetDose.dose_name = rDose.dose_name;
-          } else {
-            matchedEntry.doses.push({
-              id: Number(rDose.id),
-              doseId: null,
-              patientVaccineId: Number(rDose.id),
-              dose_name: rDose.dose_name,
-              sequence: rSeq || matchedEntry.doses.length + 1,
-              age_value: undefined,
-              age_type: undefined,
-              route: "IM",
-              site: "left_arm",
-              status: rDose.status || "not_started",
-              due_date: rDose.due_date || null,
-              is_custom: rDose.is_custom || false,
-              record: rDose.record || null,
-              remarks: rDose.remarks || "",
-            });
-          }
-        });
-      });
-
-      // Step 4: Transform into Table rows
-      const transformedRows = Array.from(unifiedVaccineMap.values()).map((vEntry) => {
-        const vId = vEntry.vaccineId ?? vEntry.key;
+        const vId = recGroup.vaccine_id;
+        const vName = recGroup.vaccine_name || "Vaccine";
+        const vShort = recGroup.short_name || vName.substring(0, 8);
         const dosesMap = {};
 
-        const sortedDoses = [...vEntry.doses].sort(
+        const sortedDoses = [...(recGroup.doses || [])].sort(
           (a, b) => (Number(a.sequence) || 0) - (Number(b.sequence) || 0)
         );
 
         sortedDoses.forEach((dose) => {
-          let milestone = resolveMilestoneColumn(dose, dose);
+          const doseSeq = Number(dose.sequence) || 1;
+          const matchedMasterDose =
+            (vId ? masterDoseLookup.get(`${vId}_${doseSeq}`) : null) ||
+            masterDoseLookup.get(String(dose.dose_name).toLowerCase().trim());
+
+          let milestone = resolveMilestoneColumn(dose, matchedMasterDose);
           if (dosesMap[milestone]) {
-            milestone = `${milestone} (Dose ${dose.sequence || Object.keys(dosesMap).length + 1})`;
+            milestone = `${milestone} (Dose ${doseSeq})`;
           }
           allMilestones.add(milestone);
 
@@ -1057,60 +879,53 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
             ? (adminDate ? dayjs(adminDate).format("DD MMM YYYY") : dayjs().format("DD MMM YYYY"))
             : (dose.due_date ? dayjs(dose.due_date).format("DD MMM YYYY") : "");
 
-          const numericPatientVaccineId = (dose.patientVaccineId && !isNaN(Number(dose.patientVaccineId)) && Number(dose.patientVaccineId) < 1000000000)
-            ? Number(dose.patientVaccineId)
-            : null;
-
-          const numericDoseId = (dose.doseId && !isNaN(Number(dose.doseId)) && Number(dose.doseId) < 1000000000)
-            ? Number(dose.doseId)
-            : (dose.id && !isNaN(Number(dose.id)) && Number(dose.id) < 1000000000 ? Number(dose.id) : null);
-
-          const cellUniqueKey = `${vId}_${milestone}_${dose.sequence || 1}`;
+          const realPatientVaccineId = (dose.id && !isNaN(Number(dose.id))) ? Number(dose.id) : null;
+          const realDosePk = (matchedMasterDose?.id && !isNaN(Number(matchedMasterDose.id))) ? Number(matchedMasterDose.id) : null;
 
           dosesMap[milestone] = {
-            id: numericPatientVaccineId || numericDoseId || cellUniqueKey,
-            doseId: numericDoseId,
-            patientVaccineId: numericPatientVaccineId,
-            label: dose.dose_name || `${vEntry.name} Dose ${dose.sequence || 1}`,
+            id: realPatientVaccineId,
+            patientVaccineId: realPatientVaccineId,
+            doseId: realDosePk,
+            label: dose.dose_name || `${vName} Dose ${doseSeq}`,
             dueDate: dose.due_date || null,
             date: dateDisplay,
             completed: isVaccinated,
             status: dose.status || "not_started",
-            brand: dose.record?.brand_name || vEntry.brand_name || "",
-            brand_id: dose.record?.brand_id || vEntry.brand_id || null,
-            batch: dose.record?.batch_number || "",
-            manufacturer: dose.record?.manufacturer_name || vEntry.manufacturer_name || "",
-            manufacturer_id: dose.record?.manufacturer_id || vEntry.manufacturer_id || null,
-            route: dose.record?.route || dose.route || "IM",
-            site: dose.record?.site || dose.site || "left_arm",
+            brand: dose.record?.brand_name || recGroup.brand_name || "",
+            brand_id: dose.record?.brand_id || recGroup.brand_id || null,
+            batch: dose.record?.batch_number || recGroup.batch_number || "",
+            manufacturer: dose.record?.manufacturer_name || recGroup.manufacturer_name || "",
+            manufacturer_id: dose.record?.manufacturer_id || recGroup.manufacturer_id || null,
+            route: dose.record?.route || recGroup.route || "IM",
+            site: dose.record?.site || recGroup.site || "left_arm",
             notes: dose.record?.notes || dose.remarks || "",
-            vaccineId: (vId && !isNaN(Number(vId)) && Number(vId) < 1000000000) ? Number(vId) : null,
-            vaccineName: vEntry.name,
-            sequence: Number(dose.sequence) || 1,
-            age_value: dose.age_value,
-            age_type: dose.age_type,
+            vaccineId: vId ? Number(vId) : null,
+            vaccineName: vName,
+            sequence: doseSeq,
+            age_value: dose.age_value !== undefined ? dose.age_value : matchedMasterDose?.age_value,
+            age_type: dose.age_type || matchedMasterDose?.age_type,
             is_custom: dose.is_custom || false,
             record: dose.record || null,
           };
         });
 
-        return {
-          key: String(vId),
-          vaccineId: vId,
-          name: vEntry.name,
-          short_name: vEntry.short_name,
+        rows.push({
+          key: String(vId || vName),
+          vaccineId: vId ? Number(vId) : null,
+          name: vName,
+          short_name: vShort,
           totalDoses: Math.max(sortedDoses.length, Object.keys(dosesMap).length, 1),
           doses: dosesMap,
-          brand_name: vEntry.brand_name,
-          brand_id: vEntry.brand_id,
-          manufacturer_name: vEntry.manufacturer_name,
-          manufacturer_id: vEntry.manufacturer_id,
-        };
+          brand_name: recGroup.brand_name || "",
+          brand_id: recGroup.brand_id || null,
+          manufacturer_name: recGroup.manufacturer_name || "",
+          manufacturer_id: recGroup.manufacturer_id || null,
+        });
       });
 
       const sortedColumns = sortMilestones([...allMilestones]);
       setAgeColumns(sortedColumns);
-      setVaccineData(transformedRows);
+      setVaccineData(rows);
       setChartError("");
     } catch (error) {
       console.warn("Could not build unified vaccination chart:", error);
@@ -1223,7 +1038,6 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
 
   /**
    * Fetch brands specifically for the active vaccine using GET /brands/?vaccine=<id>
-   * or fallback to autofill from the master schedule
    */
   const fetchBrandsForActiveVaccine = async (vInfo) => {
     setBrandsLoading(true);
@@ -1233,39 +1047,32 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
       if (numericId) {
         try {
           const res = await axios.get(`/apiV1/vaccination/brands/?vaccine=${numericId}`);
-          apiBrands = res.data?.data || [];
+          const raw = res.data?.data || res.data?.results || res.data || [];
+          if (Array.isArray(raw)) {
+            apiBrands = raw
+              .filter((b) => b && (b.id || b.name))
+              .map((b) => ({
+                id: Number(b.id),
+                name: b.name || `Brand #${b.id}`,
+                manufacturer_id: b.manufacturer?.id || (typeof b.manufacturer === "number" ? b.manufacturer : b.manufacturer_id) || null,
+              }));
+          }
         } catch (e) {
           console.warn("Could not fetch brands with ?vaccine:", e);
         }
       }
 
-      // If none found with ?vaccine in DB, query autofill using clean vaccine name
-      const rawVacName = vInfo?.masterVaccine?.name || vInfo?.targetRow?.name || "";
-      const cleanVacName = rawVacName.replace(/\s+vaccine\b/gi, "").trim();
-
-      if (apiBrands.length === 0 && cleanVacName) {
-        try {
-          const autoRes = await axios.get(`/apiV1/vaccination/vaccines/autofill/?search=${encodeURIComponent(cleanVacName)}`);
-          const autoData = autoRes.data?.data || autoRes.data || {};
-          const brandsFromAuto = autoData.brands || [];
-          if (Array.isArray(brandsFromAuto) && brandsFromAuto.length > 0) {
-            apiBrands = brandsFromAuto.map((b) => {
-              if (typeof b === "string") {
-                return { id: b, name: b, brand_name: b };
-              }
-              return {
-                id: b.id || b.name,
-                name: b.name || b.brand_name || (typeof b === "string" ? b : ""),
-                manufacturer_id: b.manufacturer_id || b.manufacturer?.id || null,
-              };
-            });
-          }
-        } catch (e) {
-          console.warn("Autofill lookup error for brands:", e);
-        }
+      // If no brands specific to vaccine ID, check global brandsList filtered by vaccine
+      if (apiBrands.length === 0 && brandsList.length > 0) {
+        apiBrands = brandsList
+          .filter((b) => brandBelongsToVaccine(b, vInfo))
+          .map((b) => ({
+            id: Number(b.id),
+            name: b.name || `Brand #${b.id}`,
+            manufacturer_id: b.manufacturer?.id || (typeof b.manufacturer === "number" ? b.manufacturer : b.manufacturer_id) || null,
+          }));
       }
 
-      // Never fall back to global brandsList (which injects Hepatitis B brands into other vaccines)
       setActiveVaccineBrands(apiBrands);
     } catch (error) {
       console.warn("Could not fetch brands for active vaccine:", error);
@@ -1342,83 +1149,27 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
         if (!activeDose) return;
         setUpdateLoading(true);
         try {
-          const { dose, ageColumn, vaccineKey } = activeDose;
+          const { dose } = activeDose;
           const { status, doseDate, brand, batch, manufacturer, route, site, notes } = values;
 
           const administeredDay = doseDate ? dayjs(doseDate) : dayjs();
-          const pool = activeVaccineBrands.length > 0
-            ? activeVaccineBrands
-            : (availableBrandsForActiveDose.length > 0 ? availableBrandsForActiveDose : brandsList);
+          const patientVaccinePk = dose?.patientVaccineId ? Number(dose.patientVaccineId) : null;
 
-          const patientVaccinePk = (dose?.patientVaccineId && !isNaN(Number(dose.patientVaccineId)) && Number(dose.patientVaccineId) < 1000000000)
-            ? Number(dose.patientVaccineId)
-            : ((dose?.id && !isNaN(Number(dose.id)) && Number(dose.id) < 1000000000) ? Number(dose.id) : null);
-
-          // Resolve a valid integer database PK for the master dose (< 1,000,000,000)
-          let resolvedDosePk = (dose?.doseId && !isNaN(Number(dose.doseId)) && Number(dose.doseId) < 1000000000)
-            ? Number(dose.doseId)
-            : (dose?.id && !isNaN(Number(dose.id)) && Number(dose.id) < 1000000000
-              ? Number(dose.id)
-              : null);
-
-          if (!resolvedDosePk && masterDosesList.length > 0) {
-            const targetRow = vaccineData.find((v) => v.key === vaccineKey);
-            const vacId = dose?.vaccineId || targetRow?.vaccineId;
-            const seq = Number(dose?.sequence || 1);
-            const dLabel = String(dose?.label || dose?.dose_name || "").toLowerCase();
-            const matchedDose = masterDosesList.find((md) => {
-              const mdVacId = typeof md.vaccine === "object" && md.vaccine !== null ? md.vaccine.id : (md.vaccine ?? md.vaccine_id);
-              const vacMatch = vacId && mdVacId && String(mdVacId) === String(vacId);
-              const seqMatch = Number(md.sequence) === seq;
-              const nameMatch = md.dose_name && dLabel.includes(String(md.dose_name).toLowerCase());
-              return (vacMatch && (seqMatch || nameMatch)) || nameMatch;
-            });
-            if (matchedDose?.id && !isNaN(Number(matchedDose.id)) && Number(matchedDose.id) < 1000000000) {
-              resolvedDosePk = Number(matchedDose.id);
-            }
+          if (!patientVaccinePk) {
+            message.error("Patient vaccine ID missing. Please refresh the chart.");
+            setUpdateLoading(false);
+            return;
           }
 
-          // Resolve brand (integer PK if from DB, or string name if from autofill)
-          let resolvedBrandPk = null;
-          let brandNameStr = "";
+          // Resolve brand integer PK
+          const resolvedBrandPk = (brand !== undefined && brand !== null && !isNaN(Number(brand)))
+            ? Number(brand)
+            : (dose.brand_id ? Number(dose.brand_id) : null);
 
-          if (brand !== undefined && brand !== null) {
-            if (!isNaN(Number(brand)) && Number(brand) > 0) {
-              resolvedBrandPk = Number(brand);
-            } else if (typeof brand === "string" && brand.trim().length > 0) {
-              brandNameStr = brand.trim();
-            }
-          } else if (dose.brand_id && !isNaN(Number(dose.brand_id))) {
-            resolvedBrandPk = Number(dose.brand_id);
-          }
-
-          // If brand has no DB PK, check pool for matching name/id
-          if (!resolvedBrandPk && pool.length > 0) {
-            const matched = pool.find((b) => b.name === brand || b.id === brand || (typeof b === "string" && b === brand));
-            if (matched) {
-              if (matched.id && !isNaN(Number(matched.id))) {
-                resolvedBrandPk = Number(matched.id);
-              }
-              if (matched.name) {
-                brandNameStr = matched.name;
-              } else if (typeof matched === "string") {
-                brandNameStr = matched;
-              }
-            }
-          }
-
-          // Resolve manufacturer ID (integer PK)
-          let resolvedMfrPk = (manufacturer && !isNaN(Number(manufacturer)))
+          // Resolve manufacturer integer PK
+          const resolvedMfrPk = (manufacturer !== undefined && manufacturer !== null && !isNaN(Number(manufacturer)))
             ? Number(manufacturer)
-            : (dose.manufacturer_id && !isNaN(Number(dose.manufacturer_id)) ? Number(dose.manufacturer_id) : null);
-
-          if (!resolvedMfrPk && resolvedBrandPk) {
-            const matchedBrand = pool.find((b) => Number(b.id) === Number(resolvedBrandPk));
-            if (matchedBrand) {
-              const mId = matchedBrand.manufacturer_id || matchedBrand.manufacturer?.id || (typeof matchedBrand.manufacturer === "number" ? matchedBrand.manufacturer : null);
-              if (mId && !isNaN(Number(mId))) resolvedMfrPk = Number(mId);
-            }
-          }
+            : (dose.manufacturer_id ? Number(dose.manufacturer_id) : null);
 
           const administeredDateStr = administeredDay.format("YYYY-MM-DD");
           const batchStr = batch ? String(batch).trim() : "";
@@ -1427,7 +1178,14 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
           const notesStr = notes || "";
 
           // Client-side validation
-          const validation = validateVaccinationInput(status, batchStr, administeredDateStr);
+          const validation = validateVaccinationInput({
+            status,
+            batch: batchStr,
+            brand: resolvedBrandPk,
+            resolvedManufacturerId: resolvedMfrPk,
+            resolvedBrandId: resolvedBrandPk,
+            brandsList: activeVaccineBrands,
+          });
           if (!validation.valid) {
             message.error(validation.message);
             setUpdateLoading(false);
@@ -1437,8 +1195,8 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
           if (status === "vaccinated") {
             try {
               let res;
-              if (dose.completed && patientVaccinePk) {
-                // Already administered dose -> update details via PATCH /apiV1/vaccination/patient-vaccine/<id>/
+              if (dose.completed) {
+                // Dose was already administered -> update details via PATCH /apiV1/vaccination/patient-vaccine/<id>/
                 const patchPayload = {
                   status: "vaccinated",
                   batch_number: batchStr,
@@ -1451,8 +1209,8 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
                 if (resolvedMfrPk) patchPayload.manufacturer = resolvedMfrPk;
 
                 res = await axios.patch(`/apiV1/vaccination/patient-vaccine/${patientVaccinePk}/`, patchPayload);
-              } else if (patientVaccinePk) {
-                // Scheduled patient vaccine (due, overdue, not_started) -> administer via POST /apiV1/vaccination/update/ (Option 1)
+              } else {
+                // Administering dose for the first time via POST /apiV1/vaccination/update/ (Option 1)
                 const postPayload = {
                   patient_vaccine: patientVaccinePk,
                   batch_number: batchStr,
@@ -1467,45 +1225,23 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
                 try {
                   res = await axios.post(`/apiV1/vaccination/update/`, postPayload);
                 } catch (updateErr) {
-                  // If update API reports already administered, fallback to PATCH
-                  console.warn("POST /update/ Option 1 fallback to PATCH:", updateErr?.response?.data);
-                  const patchPayload = {
-                    status: "vaccinated",
-                    batch_number: batchStr,
-                    route: routeStr,
-                    site: siteStr,
-                    administered_on: administeredDateStr,
-                    notes: notesStr,
-                  };
-                  if (resolvedBrandPk) patchPayload.brand = resolvedBrandPk;
-                  if (resolvedMfrPk) patchPayload.manufacturer = resolvedMfrPk;
-                  res = await axios.patch(`/apiV1/vaccination/patient-vaccine/${patientVaccinePk}/`, patchPayload);
-                }
-              } else {
-                // Option 2: Using Patient + Dose (or Vaccine + Sequence)
-                const postPayload = {
-                  patient: Number(effectivePatientId),
-                  batch_number: batchStr,
-                  route: routeStr,
-                  site: siteStr,
-                  administered_on: administeredDateStr,
-                  notes: notesStr,
-                };
-                if (resolvedDosePk) {
-                  postPayload.dose = resolvedDosePk;
-                } else {
-                  const targetRow = vaccineData.find((v) => v.key === vaccineKey);
-                  const vacId = dose?.vaccineId || targetRow?.vaccineId;
-                  const seq = Number(dose?.sequence || 1);
-                  if (vacId && !isNaN(Number(vacId)) && Number(vacId) < 1000000000) {
-                    postPayload.vaccine = Number(vacId);
-                    postPayload.sequence = seq;
+                  // If backend reports dose was already administered, cleanly update via PATCH
+                  if (updateErr?.response?.data?.detail?.includes("already been administered") ||
+                      updateErr?.response?.data?.message?.includes("already been administered")) {
+                    res = await axios.patch(`/apiV1/vaccination/patient-vaccine/${patientVaccinePk}/`, {
+                      status: "vaccinated",
+                      batch_number: batchStr,
+                      route: routeStr,
+                      site: siteStr,
+                      administered_on: administeredDateStr,
+                      notes: notesStr,
+                      ...(resolvedBrandPk ? { brand: resolvedBrandPk } : {}),
+                      ...(resolvedMfrPk ? { manufacturer: resolvedMfrPk } : {}),
+                    });
+                  } else {
+                    throw updateErr;
                   }
                 }
-                if (resolvedBrandPk) postPayload.brand = resolvedBrandPk;
-                if (resolvedMfrPk) postPayload.manufacturer = resolvedMfrPk;
-
-                res = await axios.post(`/apiV1/vaccination/update/`, postPayload);
               }
 
               message.success(res?.data?.message || "Vaccination recorded successfully!");
@@ -1519,15 +1255,11 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
               if (typeof errData === "string") {
                 errMsg = errData;
               } else if (typeof errData === "object" && errData !== null) {
-                if (errData.detail) {
-                  errMsg = errData.detail;
-                } else if (errData.message) {
-                  errMsg = errData.message;
-                } else if (errData.errors) {
-                  const errKey = Object.keys(errData.errors)[0];
-                  const errVal = errData.errors[errKey];
-                  errMsg = `${errKey}: ${Array.isArray(errVal) ? errVal.join(", ") : errVal}`;
-                } else {
+                if (errData.detail) errMsg = errData.detail;
+                else if (errData.message) errMsg = errData.message;
+                else if (errData.batch_number) errMsg = `Batch: ${Array.isArray(errData.batch_number) ? errData.batch_number.join(", ") : errData.batch_number}`;
+                else if (errData.brand) errMsg = `Brand: ${Array.isArray(errData.brand) ? errData.brand.join(", ") : errData.brand}`;
+                else {
                   const firstKey = Object.keys(errData)[0];
                   if (firstKey) {
                     const firstVal = errData[firstKey];
@@ -1540,20 +1272,15 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
           } else {
             // Status is NOT vaccinated: "missed", "due", "overdue", "not_started"
             try {
-              if (patientVaccinePk) {
-                // Direct PATCH to update status on this specific PatientVaccine
-                const patchPayload = {
-                  status: status,
-                  remarks: notes || dose.notes || `Marked as ${status}`,
-                };
-                if (doseDate) {
-                  patchPayload.due_date = dayjs(doseDate).format("YYYY-MM-DD");
-                }
-                const res = await axios.patch(`/apiV1/vaccination/patient-vaccine/${patientVaccinePk}/`, patchPayload);
-                message.success(res.data?.message || `Status updated to ${statusLabel(status)}.`);
-              } else {
-                message.error("Patient vaccine record ID not found. Please refresh the chart.");
+              const patchPayload = {
+                status: status,
+                remarks: notes || dose.notes || `Marked as ${status}`,
+              };
+              if (doseDate) {
+                patchPayload.due_date = dayjs(doseDate).format("YYYY-MM-DD");
               }
+              const res = await axios.patch(`/apiV1/vaccination/patient-vaccine/${patientVaccinePk}/`, patchPayload);
+              message.success(res.data?.message || `Status updated to ${statusLabel(status)}.`);
 
               setIsUpdateOpen(false);
               setActiveDose(null);
@@ -1565,15 +1292,9 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
               if (typeof errData === "string") {
                 errMsg = errData;
               } else if (typeof errData === "object" && errData !== null) {
-                if (errData.detail) {
-                  errMsg = errData.detail;
-                } else if (errData.message) {
-                  errMsg = errData.message;
-                } else if (errData.errors) {
-                  const errKey = Object.keys(errData.errors)[0];
-                  const errVal = errData.errors[errKey];
-                  errMsg = `${errKey}: ${Array.isArray(errVal) ? errVal.join(", ") : errVal}`;
-                } else {
+                if (errData.detail) errMsg = errData.detail;
+                else if (errData.message) errMsg = errData.message;
+                else {
                   const firstKey = Object.keys(errData)[0];
                   if (firstKey) {
                     const firstVal = errData[firstKey];
@@ -2535,7 +2256,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
               label={
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
                   <span style={{ fontSize: 13, fontWeight: 600, color: "#0F172A" }}>
-                    Vaccine Brand
+                    Vaccine Brand <span style={{ color: "#EF4444" }}>*</span>
                   </span>
                   {brandsLoading && (
                     <span style={{ fontSize: 11, color: "#0052CC", display: "inline-flex", alignItems: "center", gap: 4 }}>
@@ -2545,6 +2266,16 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
                 </div>
               }
               style={{ marginBottom: 16 }}
+              rules={[
+                ({ getFieldValue }) => ({
+                  validator(_, value) {
+                    if (getFieldValue("status") === "vaccinated" && !value) {
+                      return Promise.reject(new Error("Please select a brand"));
+                    }
+                    return Promise.resolve();
+                  },
+                }),
+              ]}
             >
               {(() => {
                 const brandOptions = activeVaccineBrands.length > 0
@@ -2552,27 +2283,23 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
                   : availableBrandsForActiveDose;
                 return (
                   <Select
-                    placeholder={brandOptions.length > 0 ? "Select brand..." : "No registered brand (optional)"}
+                    placeholder={brandOptions.length > 0 ? "Select brand..." : "No registered brands available"}
                     style={{ height: 40, width: "100%" }}
                     allowClear
                     showSearch
                     optionFilterProp="label"
                     className="custom-vaccine-input"
-                    options={brandOptions.map((b) => {
-                      const bVal = b.id !== undefined && b.id !== null ? (!isNaN(Number(b.id)) ? Number(b.id) : b.id) : (b.name || b);
-                      const bLabel = b.name || (typeof b === "string" ? b : (b.id ? `Brand #${b.id}` : "Brand"));
-                      return {
-                        value: bVal,
-                        label: bLabel,
-                      };
-                    })}
+                    options={brandOptions.map((b) => ({
+                      value: Number(b.id),
+                      label: b.name || `Brand #${b.id}`,
+                    }))}
                     onChange={(value) => {
                       if (value) {
-                        const matched = brandOptions.find((b) => Number(b.id) === Number(value) || b.id === value || b.name === value || b === value);
+                        const matched = brandOptions.find((b) => Number(b.id) === Number(value));
                         if (matched) {
                           const mfrVal = matched.manufacturer_id || matched.manufacturer?.id || (typeof matched.manufacturer === "number" ? matched.manufacturer : null);
                           if (mfrVal) {
-                            updateForm.setFieldsValue({ manufacturer: mfrVal });
+                            updateForm.setFieldsValue({ manufacturer: Number(mfrVal) });
                           }
                         }
                       }

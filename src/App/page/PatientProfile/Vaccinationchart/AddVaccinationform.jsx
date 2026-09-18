@@ -179,23 +179,25 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
         };
         message.success("Vaccine dose added to schedule successfully!");
       } else {
-        // Create new catalog entries via /setup/
-        const payload = {
-          vaccine: vaccinePayload,
-          dose: {
-            dose_name: `${vaccineName} ${doseNumberStr}`,
-            sequence: targetSequence,
-            age_value: milestoneRule.age_value,
-            age_type: milestoneRule.age_type,
-          },
+        // Add custom vaccine for this patient via POST /apiV1/vaccination/custom-vaccine/
+        const customPayload = {
+          patient: Number(patientId),
+          vaccine_name: vaccineName,
+          dose_name: `${vaccineName} ${doseNumberStr}`,
+          due_date: new Date().toISOString().split("T")[0],
           route: routeStr || "IM",
-          notes: prescriptionStr ? `Prescription: ${prescriptionStr}` : "",
+          site: siteStr || "left_arm",
+          remarks: prescriptionStr ? `Prescription: ${prescriptionStr}` : "",
         };
-        if (manufacturerPayload) payload.manufacturer = manufacturerPayload;
-        if (brandPayload) payload.brand = brandPayload;
 
-        res = await axios.post(`/apiV1/vaccination/setup/`, payload);
-        message.success("Vaccine and schedule configured successfully!");
+        try {
+          res = await axios.post(`/apiV1/vaccination/custom-vaccine/`, customPayload);
+          message.success("Custom vaccine scheduled for patient successfully!");
+        } catch (customErr) {
+          console.warn("Could not add custom-vaccine:", customErr);
+          // If custom vaccine already exists or returned error, notify doctor
+          throw customErr;
+        }
       }
 
       if (onSaveSuccess) {
