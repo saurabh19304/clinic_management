@@ -16,7 +16,7 @@ export function createEMRAxiosInstance(): AxiosInstance {
   const instance = axios.create({
     baseURL: API_BASE_URL,
     headers: { 'Content-Type': 'application/json' },
-    timeout: 12000,
+    timeout: 4000,
   });
 
   instance.interceptors.request.use((config) => {

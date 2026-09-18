@@ -2465,7 +2465,7 @@ export const translateDosageText = (dosageStr, language = "en") => {
 
 export const getMedicineDosage = (med, language = "en") => {
   if (!med) return "—";
-  const freq = (
+  const freq = String(
     med.dosage ||
     med.dosage_frequency ||
     med.frequency_obj?.title ||

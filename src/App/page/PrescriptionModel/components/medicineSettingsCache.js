@@ -34,15 +34,16 @@ export const fetchMedicineSettingCached = (selectedDoctor, settingType, searchTe
       if (page) {
         fallbackUrl += `&page=${page}&page_size=${pageSize}`;
       }
-      return axios.get(fallbackUrl);
+      return axios.get(fallbackUrl).catch(() => ({ data: [] }));
     })
     .then(res => {
-      cache[key] = res;
+      const safeRes = res && res.data !== undefined ? res : { data: [] };
+      cache[key] = safeRes;
       delete pendingRequests[key];
-      return res;
+      return safeRes;
     }).catch(err => {
       delete pendingRequests[key];
-      throw err;
+      return { data: [] };
     });
 
   pendingRequests[key] = promise;

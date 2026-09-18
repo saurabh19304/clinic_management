@@ -4,6 +4,7 @@ import dayjs from "dayjs";
 import { now } from "../../utils/timeProvider";
 import { useData } from "../../../context/data-context";
 import axios from "axios";
+import { getPatientCached, getPrescriptionHistoryCached } from "../../services/patientCache";
 import PatientDetails from "./PatientDetails";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../../context/auth-context";
@@ -421,13 +422,13 @@ function PatientProfile() {
           setLoading(false);
         } else if (!fastFound) {
           // Fallback: fetch patient details directly from API so direct URLs always work
-          axios.get(`/apiV1/patient/${patientId}/`)
-            .then((pRes) => {
-              if (pRes.data) {
+          getPatientCached(patientId)
+            .then((pData) => {
+              if (pData) {
                 const patientObj = {
-                  ...pRes.data,
-                  patient: pRes.data.id,
-                  id: pRes.data.id,
+                  ...pData,
+                  patient: pData.id,
+                  id: pData.id,
                 };
                 setSelectedPatient(patientObj);
               }
@@ -459,12 +460,11 @@ function PatientProfile() {
       } catch (_e) { }
     }
 
-    axios
-      .get(`apiV1/prescription/`, { params: { ordering: '-created_at', limit: 100, ...params } })
+    getPrescriptionHistoryCached(pid, { ordering: '-created_at', limit: 100, ...params })
       .then((res) => {
-        const items = Array.isArray(res?.data)
-          ? res.data
-          : (res?.data?.results ?? []);
+        const items = Array.isArray(res?.results)
+          ? res.results
+          : (Array.isArray(res) ? res : (res?.data?.results || res?.data || []));
 
         const combined = new Map();
         items.forEach(p => {

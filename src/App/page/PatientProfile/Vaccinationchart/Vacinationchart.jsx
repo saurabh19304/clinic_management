@@ -16,6 +16,7 @@ import {
 } from "antd";
 import { Skeleton } from "antd";
 import axios from "axios";
+import { getPatientCached } from "../../../services/patientCache";
 import jsPDF from "jspdf";
 import html2pdf from "html2pdf.js";
 
@@ -447,41 +448,41 @@ export default function Vaccinationchart({
     setVitalLoading(true);
 
     try {
-      const res = await axios.get(`apiV1/patient/${patientId}/`);
+      const data = await getPatientCached(patientId);
+      if (!data) return;
 
       let patientVitals = {
-        avatar: res.data?.avatar,
-        first_name: res.data?.first_name ?? null,
-        last_name: res.data?.last_name ?? null,
-        middle_name: res.data?.middle_name ?? null,
-        age: res.data?.age ?? null,
-        gender: res.data?.gender ?? null,
-        dob: res.data?.dob ?? null,
-        prefix: res.data?.prefix ?? null,
+        avatar: data.avatar,
+        first_name: data.first_name ?? null,
+        last_name: data.last_name ?? null,
+        middle_name: data.middle_name ?? null,
+        age: data.age ?? null,
+        gender: data.gender ?? null,
+        dob: data.dob ?? null,
+        prefix: data.prefix ?? null,
       };
 
-      console.log("patient data is:", res.data);
-      setPatientData(res.data);
+      setPatientData(data);
       if (
-        res.data?.vital_updated_date &&
-        isSame(dayjs(res.data.vital_updated_date), "day")
+        data.vital_updated_date &&
+        isSame(dayjs(data.vital_updated_date), "day")
       ) {
         patientVitals = {
           ...patientVitals,
-          weight: res.data?.weight,
-          high_bp: res.data?.high_bp,
-          low_bp: res.data?.low_bp,
-          temperature: res.data?.temperature,
-          pulse: res.data?.pulse,
-          respiratory_rate: res.data?.respiratory_rate,
-          height: res.data?.height,
-          height_unit: res.data?.height_unit,
-          menstrual: res.data?.menstrual,
-          glucose_level: res.data?.glucose_level,
-          blood_group: res.data?.blood_group,
-          referred_by: res.data?.referred_by ?? null,
-          medical_history: res.data?.medical_history ?? null,
-          allergy: res.data?.allergy ?? null,
+          weight: data?.weight,
+          high_bp: data?.high_bp,
+          low_bp: data?.low_bp,
+          temperature: data?.temperature,
+          pulse: data?.pulse,
+          respiratory_rate: data?.respiratory_rate,
+          height: data?.height,
+          height_unit: data?.height_unit,
+          menstrual: data?.menstrual,
+          glucose_level: data?.glucose_level,
+          blood_group: data?.blood_group,
+          referred_by: data?.referred_by ?? null,
+          medical_history: data?.medical_history ?? null,
+          allergy: data?.allergy ?? null,
         };
       }
 

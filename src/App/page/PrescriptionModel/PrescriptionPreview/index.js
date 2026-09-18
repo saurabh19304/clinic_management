@@ -65,14 +65,16 @@ export const formatDosageWithParentheses = (dosagePart) => {
 };
 
 const parseLeadingParentheses = (str) => {
-  if (!str || !str.startsWith('(')) return null;
+  if (!str) return null;
+  const s = String(str);
+  if (!s.startsWith('(')) return null;
   let depth = 0;
-  for (let i = 0; i < str.length; i++) {
-    if (str[i] === '(') depth++;
-    else if (str[i] === ')') depth--;
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '(') depth++;
+    else if (s[i] === ')') depth--;
     if (depth === 0) {
-      const dosagePart = str.slice(1, i).trim();
-      const schedulePart = str.slice(i + 1).trim();
+      const dosagePart = s.slice(1, i).trim();
+      const schedulePart = s.slice(i + 1).trim();
       return { dosagePart, schedulePart };
     }
   }
@@ -1798,14 +1800,14 @@ function PrescriptionPreview({
       med.product_name ||
       ""
     ).toUpperCase();
-    const composition = (
+    const composition = String(
       med.composition_name ||
       med.composition ||
       med.data?.composition_name ||
       ""
     ).trim();
 
-    const rawFreq = (
+    const rawFreq = String(
       med.frequency ||
       med.frequency_obj?.title ||
       med.dosage_frequency ||
@@ -1826,7 +1828,7 @@ function PrescriptionPreview({
       dosagePart = rawFreq || getMedicineDosage(med, language);
     }
 
-    const rawTiming = (
+    const rawTiming = String(
       med.Intake ||
       med.Intake_obj?.title ||
       med.instructions ||
@@ -1869,7 +1871,7 @@ function PrescriptionPreview({
         ? (med.taperingSteps || med.taper_schedule || med.steps)
         : []
       ).map((step, sIdx) => {
-        const rawStepFreq = (
+        const rawStepFreq = String(
           step.frequency ||
           step.frequency_obj?.title ||
           step.dosage_frequency ||
@@ -1889,7 +1891,7 @@ function PrescriptionPreview({
           stepDosagePart = rawStepFreq || getMedicineDosage(step, language);
         }
 
-        const rawStepTiming = (
+        const rawStepTiming = String(
           step.Intake ||
           step.Intake_obj?.title ||
           step.instructions ||

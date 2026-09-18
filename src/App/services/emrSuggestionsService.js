@@ -53,6 +53,9 @@ export const SECTION_TO_ML_TAB_MAP = {
   vitals:            "vitals",
 };
 
+let lastPredictAllFailTime = 0;
+const PREDICT_ALL_BACKOFF_MS = 60000;
+
 /**
  * Fetch suggestions for all tabs at once using the global predict-all API.
  */
@@ -66,6 +69,11 @@ export const fetchEMRPredictAll = async ({
   limit = 20,
 }) => {
   if (!patientId) return {};
+
+  // If endpoint previously failed (e.g. 500 on staging), wait 60s before retrying to prevent spamming
+  if (Date.now() - lastPredictAllFailTime < PREDICT_ALL_BACKOFF_MS) {
+    return {};
+  }
 
   try {
     const payload = {
@@ -82,6 +90,7 @@ export const fetchEMRPredictAll = async ({
     const res = await axios.post("/apiV1/ml/predict-all/", payload);
 
     if (res.data && res.data.success && res.data.data?.predictions) {
+      lastPredictAllFailTime = 0;
       const predictions = res.data.data.predictions;
       const mappedResult = {};
 
@@ -96,12 +105,12 @@ export const fetchEMRPredictAll = async ({
         }));
       });
 
-      // console.log("[EMR ML Client] Predict All retrieved successfully", Object.keys(mappedResult));
       return mappedResult;
     }
     return {};
   } catch (error) {
-    console.warn("[EMR ML Client] Predict All failed:", error?.message || error);
+    lastPredictAllFailTime = Date.now();
+    console.warn("[EMR ML Client] Predict All unavailable (cooling down 60s):", error?.message || error);
     return {};
   }
 };

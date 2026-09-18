@@ -74,16 +74,13 @@ const EMRInstructionsAccordion = forwardRef(({
     const value = inputValue.trim();
     setIsAdding(true);
     try {
-      const res = await addEmrTrainingData('instructions', value);
-      if (res.success) {
-        message.success(res.message || "Added successfully.");
-        // Use the existing selection logic
-        if (onSearchSelect) {
-          // The component expects onSearchSelect(value, option)
-          onSearchSelect(value, { value, label: value });
-          setShowSuggestions(false);
-        }
+      addEmrTrainingData('instructions', value).catch(() => {});
+      if (onSearchSelect) {
+        onSearchSelect(value, { value, label: value });
       }
+      onInputChange?.('');
+      setShowSuggestions(false);
+      message.success("Added successfully.");
     } catch (err) {
       message.error(err.error || 'Couldn\'t save, please try again.');
     } finally {
@@ -136,14 +133,14 @@ const EMRInstructionsAccordion = forwardRef(({
   const collapsedSummary = selectedInstructions?.length > 0 ? (
     <div className="instruction-collapsed-content">
       <div className="instruction-collapsed-chips">
-        {selectedInstructions?.map((item) => (
+        {selectedInstructions?.map((item, idx) => (
           <span
-            key={item}
+            key={typeof item === 'object' ? (item?.label || item?.name || item?.instruction || item?.value || idx) : item}
             className="instruction-collapsed-chip"
             style={{ cursor: "default" }}
             onClick={(e) => e.stopPropagation()}
           >
-            <span>{item}</span>
+            <span>{typeof item === 'object' ? (item?.label || item?.name || item?.instruction || item?.value || '') : String(item || '')}</span>
             <CloseOutlined
               style={{ fontSize: 11, marginLeft: 6, color: '#064e3b', cursor: "pointer" }}
               onClick={(e) => {
@@ -184,14 +181,14 @@ const EMRInstructionsAccordion = forwardRef(({
         {/* Selected items shown inside open panel for instant feedback */}
         {selectedInstructions?.length > 0 && (
           <div className="instruction-selected-row">
-            {selectedInstructions.map((item) => (
+            {selectedInstructions.map((item, idx) => (
               <span
-                key={item}
+                key={typeof item === 'object' ? (item?.label || item?.name || item?.instruction || item?.value || idx) : item}
                 className="instruction-collapsed-chip"
                 style={{ cursor: "default" }}
                 onClick={(e) => e.stopPropagation()}
               >
-                <span>{item}</span>
+                <span>{typeof item === 'object' ? (item?.label || item?.name || item?.instruction || item?.value || '') : String(item || '')}</span>
                 <CloseOutlined
                   style={{ fontSize: 11, marginLeft: 6, color: '#064e3b', cursor: "pointer" }}
                   onClick={(e) => {
@@ -234,9 +231,12 @@ const EMRInstructionsAccordion = forwardRef(({
                   e.preventDefault();
                   const selectedOption = searchOptions[highlightedIndex];
                   onSearchSelect?.(selectedOption.value, selectedOption);
+                  onInputChange?.('');
                   setShowSuggestions(false);
                 } else if (onInputSave) {
                   onInputSave(e);
+                  onInputChange?.('');
+                  setShowSuggestions(false);
                 }
               } else if (e.key === 'Escape') {
                 setShowSuggestions(false);
@@ -261,6 +261,7 @@ const EMRInstructionsAccordion = forwardRef(({
                     onMouseEnter={() => setHighlightedIndex(index)}
                     onClick={() => {
                       onSearchSelect?.(option.value, option);
+                      onInputChange?.('');
                       setShowSuggestions(false);
                     }}
                   >

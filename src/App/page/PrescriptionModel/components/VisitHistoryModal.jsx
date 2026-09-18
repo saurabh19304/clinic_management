@@ -143,18 +143,90 @@ const parseVisitData = (raw) => {
   const medical_history = unpackMedicalHistoryItems(rawMedHistory);
 
   // 2. Vitals
-  let vitals =
+  let rawVitals =
     raw.vitals ||
+    raw.vital_sign ||
+    raw.vital_signs ||
+    raw.vital_signs_data ||
+    raw.vitals_data ||
     pBlob.vital_sign ||
     pBlob.vitals ||
-    raw.vital_sign ||
+    pBlob.vital_signs ||
+    pBlob.vital_signs_data ||
+    pBlob.vitals_data ||
+    raw.prescription?.vital_sign ||
+    raw.prescription?.vitals ||
+    pBlob.prescription?.vital_sign ||
+    pBlob.prescription?.vitals ||
     {};
-  if (typeof vitals === "string") {
+  if (typeof rawVitals === "string") {
     try {
-      vitals = JSON.parse(vitals);
+      rawVitals = JSON.parse(rawVitals);
     } catch (e) {
-      vitals = {};
+      rawVitals = {};
     }
+  }
+  if (Array.isArray(rawVitals)) {
+    rawVitals = rawVitals[0] || {};
+  }
+  let vitals = (rawVitals && typeof rawVitals === "object") ? { ...rawVitals } : {};
+
+  // Normalize vital aliases
+  if (!vitals.pulse && (vitals.heart_rate || vitals.hr)) {
+    vitals.pulse = vitals.heart_rate || vitals.hr;
+  }
+  if (!vitals.temperature && vitals.temp) {
+    vitals.temperature = vitals.temp;
+  }
+  if (!vitals.respiratory_rate && (vitals.rr || vitals.respiration_rate)) {
+    vitals.respiratory_rate = vitals.rr || vitals.respiration_rate;
+  }
+  if (!vitals.spo2 && (vitals.oxygen_saturation || vitals.sp_o2)) {
+    vitals.spo2 = vitals.oxygen_saturation || vitals.sp_o2;
+  }
+  if (!vitals.glucose_level && (vitals.blood_glucose || vitals.glucose)) {
+    vitals.glucose_level = vitals.blood_glucose || vitals.glucose;
+  }
+  if (vitals.high_bp && vitals.low_bp && !vitals.bp) {
+    vitals.bp = `${vitals.high_bp}/${vitals.low_bp}`;
+  } else if (vitals.bp && (!vitals.high_bp || !vitals.low_bp)) {
+    const bpParts = String(vitals.bp).split("/");
+    if (bpParts.length === 2) {
+      vitals.high_bp = bpParts[0].trim();
+      vitals.low_bp = bpParts[1].trim();
+    }
+  }
+
+  // Check whether ANY actual clinical vital signs were recorded during this visit
+  const hasClinicalVitals = Boolean(
+    (vitals.weight !== undefined && vitals.weight !== null && String(vitals.weight).trim() !== "") ||
+    (vitals.height !== undefined && vitals.height !== null && String(vitals.height).trim() !== "") ||
+    (vitals.temperature !== undefined && vitals.temperature !== null && String(vitals.temperature).trim() !== "") ||
+    (vitals.pulse !== undefined && vitals.pulse !== null && String(vitals.pulse).trim() !== "") ||
+    (vitals.high_bp !== undefined && vitals.high_bp !== null && String(vitals.high_bp).trim() !== "") ||
+    (vitals.low_bp !== undefined && vitals.low_bp !== null && String(vitals.low_bp).trim() !== "") ||
+    (vitals.bp !== undefined && vitals.bp !== null && String(vitals.bp).trim() !== "") ||
+    (vitals.spo2 !== undefined && vitals.spo2 !== null && String(vitals.spo2).trim() !== "") ||
+    (vitals.respiratory_rate !== undefined && vitals.respiratory_rate !== null && String(vitals.respiratory_rate).trim() !== "") ||
+    (vitals.glucose_level !== undefined && vitals.glucose_level !== null && String(vitals.glucose_level).trim() !== "") ||
+    (vitals.head_circumference !== undefined && vitals.head_circumference !== null && String(vitals.head_circumference).trim() !== "") ||
+    (vitals.waist !== undefined && vitals.waist !== null && String(vitals.waist).trim() !== "") ||
+    (vitals.hip !== undefined && vitals.hip !== null && String(vitals.hip).trim() !== "") ||
+    (vitals.bmi !== undefined && vitals.bmi !== null && String(vitals.bmi).trim() !== "") ||
+    (vitals.bsa !== undefined && vitals.bsa !== null && String(vitals.bsa).trim() !== "") ||
+    (vitals.quicki !== undefined && vitals.quicki !== null && String(vitals.quicki).trim() !== "") ||
+    (vitals.child !== undefined && vitals.child !== null && String(vitals.child).trim() !== "") ||
+    (vitals.child_pugh !== undefined && vitals.child_pugh !== null && String(vitals.child_pugh).trim() !== "") ||
+    (vitals.meld !== undefined && vitals.meld !== null && String(vitals.meld).trim() !== "") ||
+    (vitals.egfr !== undefined && vitals.egfr !== null && String(vitals.egfr).trim() !== "") ||
+    (vitals.lmp !== undefined && vitals.lmp !== null && String(vitals.lmp).trim() !== "") ||
+    (vitals.edo !== undefined && vitals.edo !== null && String(vitals.edo).trim() !== "") ||
+    (vitals.menstrual !== undefined && vitals.menstrual !== null && String(vitals.menstrual).trim() !== "")
+  );
+
+  // If NO clinical vitals were taken, do NOT treat inherited patient blood_group as a visit vital!
+  if (!hasClinicalVitals) {
+    vitals = null;
   }
 
   // 3. Complaints
@@ -244,15 +316,44 @@ const parseVisitData = (raw) => {
     pBlob.prescription ||
     pBlob.medicine_details ||
     pBlob.medicines ||
+    raw.medicine_details ||
+    pBlob.medicine_data ||
+    raw.medicine_data ||
+    pBlob.prescription?.prescription ||
+    pBlob.prescription?.medicines ||
+    pBlob.prescription?.medicine_details ||
     [];
   if (
     !Array.isArray(rawMedicines) &&
     typeof rawMedicines === "object" &&
     rawMedicines !== null
   ) {
-    rawMedicines = rawMedicines.prescription || [];
+    rawMedicines = rawMedicines.prescription || rawMedicines.medicines || rawMedicines.medicine_details || [];
   }
-  const medicines = Array.isArray(rawMedicines) ? rawMedicines : [];
+  const medicines = (Array.isArray(rawMedicines) ? rawMedicines : []).map(med => {
+    if (!med || typeof med !== "object") return med;
+    const comp = String(
+      med.composition_name ||
+      med.composition ||
+      med.generic_name ||
+      med.salt ||
+      med.drug_composition ||
+      med.data?.composition_name ||
+      med.data?.composition ||
+      med.data?.generic_name ||
+      med.data?.salt ||
+      med.additional?.composition_name ||
+      med.additional?.composition ||
+      med.composition_details ||
+      ""
+    ).trim();
+    return {
+      ...med,
+      drug_name: med.drug_name || med.name || med.product_name || "",
+      composition_name: comp,
+      composition: comp,
+    };
+  });
 
   // 7. Investigations
   const rawInvestigations =
@@ -829,6 +930,20 @@ const VisitHistoryModal = ({
         med.isTapering || med.is_tapering || hasSteps
       );
 
+      const medComp =
+        med.composition_name ||
+        med.composition ||
+        med.generic_name ||
+        med.salt ||
+        med.drug_composition ||
+        med.data?.composition_name ||
+        med.data?.composition ||
+        med.data?.generic_name ||
+        med.data?.salt ||
+        med.additional?.composition_name ||
+        med.additional?.composition ||
+        "";
+
       result.push({
         ...med,
         _id: med.id || `med-${medIdx}`,
@@ -836,6 +951,8 @@ const VisitHistoryModal = ({
         _isTaperStep: false,
         _isParentTapering: isTapering && hasSteps,
         _doseLabel: isTapering && hasSteps ? "Dose 1" : null,
+        composition_name: medComp,
+        composition: medComp,
       });
 
       if (isTapering && hasSteps) {
@@ -849,7 +966,8 @@ const VisitHistoryModal = ({
             _doseLabel: `Dose ${stepIdx + 2}`,
             drug_name: med.drug_name || med.name || med.product_name,
             type: med.type || med.drug_form || "Tab",
-            composition_name: med.composition_name || "",
+            composition_name: medComp,
+            composition: medComp,
           });
         });
       }
@@ -906,7 +1024,19 @@ const VisitHistoryModal = ({
           record.product_name ||
           (typeof record === "string" ? record : "");
         const typeStr = (record.type || record.drug_form || "").toUpperCase();
-        const compStr = record.composition_name || "";
+        const compStr =
+          record.composition_name ||
+          record.composition ||
+          record.generic_name ||
+          record.salt ||
+          record.drug_composition ||
+          record.data?.composition_name ||
+          record.data?.composition ||
+          record.data?.generic_name ||
+          record.data?.salt ||
+          record.additional?.composition_name ||
+          record.additional?.composition ||
+          "";
 
         return (
           <div style={{ display: "flex", gap: "6px", alignItems: "flex-start" }}>
@@ -951,7 +1081,7 @@ const VisitHistoryModal = ({
                 )}
               </div>
               {compStr && (
-                <div style={{ fontSize: "10px", color: "#6b7280", lineHeight: 1.25 }}>
+                <div style={{ fontSize: "10.5px", fontWeight: 600, color: "#334155", lineHeight: 1.3, marginTop: "1px" }}>
                   {compStr}
                 </div>
               )}

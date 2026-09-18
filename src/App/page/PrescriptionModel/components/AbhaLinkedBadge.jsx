@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Popover } from 'antd';
-import axios from 'axios';
+import { fetchPatientPrescriptionHistory } from '../../../services/patientCache';
 import ABHALinkedLogo from '../../../assest/abhalogos/abha_linked_logo.svg';
 import AbhaLinkedPopoverContent from './AbhaLinkedPopoverContent';
 import CreateConsentModal from '../../../page/PatientProfile/CreateConsentModal';
@@ -12,17 +12,17 @@ const AbhaLinkedBadge = ({ patient }) => {
 
   useEffect(() => {
     if (patient?.id) {
-      axios.get('/apiV1/prescription/', { params: { patient: patient?.id, limit: 1 } })
-        .then(res => {
-          if (Array.isArray(res.data)) {
-            setPrescriptionCount(res.data.length);
-          } else if (res.data?.count !== undefined) {
-            setPrescriptionCount(res.data.count);
-          } else if (res.data?.results) {
-            setPrescriptionCount(res.data.results.length);
+      fetchPatientPrescriptionHistory(patient.id, { limit: 1 })
+        .then(data => {
+          if (Array.isArray(data)) {
+            setPrescriptionCount(data.length);
+          } else if (data?.count !== undefined) {
+            setPrescriptionCount(data.count);
+          } else if (data?.results) {
+            setPrescriptionCount(data.results.length);
           }
         })
-        .catch(err => console.error("Error fetching prescriptions:", err));
+        .catch(err => console.warn("[AbhaLinkedBadge] Error fetching prescriptions:", err?.message));
     }
   }, [patient?.id]);
 

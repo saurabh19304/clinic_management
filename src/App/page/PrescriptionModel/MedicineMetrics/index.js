@@ -771,7 +771,19 @@ function MedicineMetrics({
   const [instructionSearchInput, setInstructionSearchInput] = useState("");
   const [addNewInput, setAddNewInput] = useState("");
   const [addNewLoading, setAddNewLoading] = useState(false);
-  const compositionName = medicine?.composition_name || medicine?.composition || medicine?.data?.composition_name || "";
+  const compositionName =
+    medicine?.composition_name ||
+    medicine?.composition ||
+    medicine?.generic_name ||
+    medicine?.salt ||
+    medicine?.drug_composition ||
+    medicine?.data?.composition_name ||
+    medicine?.data?.composition ||
+    medicine?.data?.generic_name ||
+    medicine?.data?.salt ||
+    medicine?.additional?.composition_name ||
+    medicine?.additional?.composition ||
+    "";
   const doctorId = dataValue?.dataState?.selectedDoctor;
   const [durationTypeChoices, setDurationTypeChoices] = useState([]);
   const [durationChoices, setDurationChoices] = useState([]);
@@ -1029,6 +1041,11 @@ function MedicineMetrics({
             }
           } else {
             updatedMed[property] = valueToStore;
+            if (property === "composition_name") {
+              updatedMed["composition"] = valueToStore;
+            } else if (property === "composition") {
+              updatedMed["composition_name"] = valueToStore;
+            }
             if (actualObject) {
               if (property === "route_of_administration") {
                 updatedMed["route_obj"] = actualObject;
@@ -2363,23 +2380,23 @@ const renderDeletableOption = (
 
     fetchMedicineSettingCached(selectedDoctor, "dosage_frequency")
       .then((r) => {
-        const results = r.data.results || [];
+        const results = Array.isArray(r?.data?.results) ? r.data.results : (Array.isArray(r?.data) ? r.data : []);
         setDosageChoices(results);
         globalMedicineChoicesRegistry.syncChoices("dosage", results);
       })
-      .catch(console.error);
+      .catch((err) => console.warn("dosage_frequency fetch:", err));
 
     fetchMedicineSettingCached(selectedDoctor, "instruction")
       .then((r) => {
-        const results = r.data.results || [];
+        const results = Array.isArray(r?.data?.results) ? r.data.results : (Array.isArray(r?.data) ? r.data : []);
         setInstructionChoices(results);
         globalMedicineChoicesRegistry.syncChoices("instruction", results);
       })
-      .catch(console.error);
+      .catch((err) => console.warn("instruction fetch:", err));
 
     fetchMedicineSettingCached(selectedDoctor, "route_of_administration")
       .then((r) => {
-        const results = r.data.results?.length ? r.data.results : routedata;
+        const results = Array.isArray(r?.data?.results) && r.data.results.length ? r.data.results : (Array.isArray(r?.data) && r.data.length ? r.data : routedata);
         setRouteChoices(results);
         globalMedicineChoicesRegistry.syncChoices("route", results);
       })
@@ -2387,29 +2404,30 @@ const renderDeletableOption = (
 
     fetchMedicineSettingCached(selectedDoctor, "duration_type")
       .then((r) => {
-        const valid = (r.data.results || []).filter(
+        const list = Array.isArray(r?.data?.results) ? r.data.results : (Array.isArray(r?.data) ? r.data : []);
+        const valid = list.filter(
           (item) => !/^\d+$/.test(String(item?.title || "").trim()),
         );
         setDurationTypeChoices(valid);
         globalMedicineChoicesRegistry.syncChoices("durationType", valid);
       })
-      .catch(console.error);
+      .catch((err) => console.warn("duration_type fetch:", err));
 
     fetchMedicineSettingCached(selectedDoctor, "duration")
       .then((r) => {
-        const results = r.data.results || [];
+        const results = Array.isArray(r?.data?.results) ? r.data.results : (Array.isArray(r?.data) ? r.data : []);
         setDurationChoices(results);
         globalMedicineChoicesRegistry.syncChoices("duration", results);
       })
-      .catch(console.error);
+      .catch((err) => console.warn("duration fetch:", err));
 
     fetchMedicineSettingCached(selectedDoctor, "quantity")
       .then((r) => {
-        const results = r.data.results || [];
+        const results = Array.isArray(r?.data?.results) ? r.data.results : (Array.isArray(r?.data) ? r.data : []);
         setQuantityChoices(results);
         globalMedicineChoicesRegistry.syncChoices("quantity", results);
       })
-      .catch(console.error);
+      .catch((err) => console.warn("quantity fetch:", err));
 
     const loadInternalNotes = async () => {
       try {
@@ -3998,8 +4016,9 @@ const renderDeletableOption = (
                 "dosage_frequency",
                 cleanValue,
               ).then((response) => {
-                setDosageChoices(response.data.results || []);
-              });
+                const results = Array.isArray(response?.data?.results) ? response.data.results : (Array.isArray(response?.data) ? response.data : []);
+                setDosageChoices(results);
+              }).catch(() => {});
             }}
             filterOption={(input, option) => {
               if (!input || !input.trim()) return true;
@@ -4135,9 +4154,10 @@ const renderDeletableOption = (
               if (!value) return;
               fetchMedicineSettingCached(doctorId, "instruction", value).then(
                 (response) => {
-                  setInstructionChoices(response.data.results || []);
+                  const results = Array.isArray(response?.data?.results) ? response.data.results : (Array.isArray(response?.data) ? response.data : []);
+                  setInstructionChoices(results);
                 },
-              );
+              ).catch(() => {});
             }}
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
             onChange={(value) => {

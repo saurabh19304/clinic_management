@@ -101,7 +101,16 @@ export const formatCleanDuration = (med) => {
     return null;
   };
 
-  unit = timeUnitMatch(rawType) || timeUnitMatch(rawDur);
+  const durUnit = timeUnitMatch(rawDur);
+  const typeUnit = timeUnitMatch(rawType);
+
+  if (durUnit && durUnit !== 'Days') {
+    unit = durUnit;
+  } else if (typeUnit && typeUnit !== 'Days') {
+    unit = typeUnit;
+  } else {
+    unit = durUnit || typeUnit;
+  }
 
   if (!unit) {
     if (rawType && !/^\d+$/.test(rawType) && !frequencyRegex.test(rawType)) {

@@ -49,6 +49,7 @@ import "./index.css";
 import MyDesktop from "../../component/UtilComponents/MyDesktop";
 
 import axios from "axios";
+import { getPatientCached, getPrescriptionHistoryCached } from "../../services/patientCache";
 import PrescriptionHistory from "./PrescriptionHistory";
 import dayjs from "dayjs";
 import { now, format, isSame } from "../../utils/timeProvider";
@@ -93,23 +94,17 @@ export const AbhaCountPopoverContent = ({ patientId, vitals, abhaAddress, onAddM
   useEffect(() => {
     if (patientId) {
       setLoading(true);
-      axios.get('/apiV1/prescription/', { params: { patient: patientId } })
-      
-      
+      getPrescriptionHistoryCached(patientId)
         .then(res => {
-          if (Array.isArray(res.data)) {
-            setPrescriptionCount(res.data.length);
-          
-            
-          } else if (res.data?.count !== undefined) {
-            setPrescriptionCount(res.data.count);
-          } 
-          // else if (res.data?.results) {
-          //   setPrescriptionCount(res.data.results.length);
-          // }
+          const data = res?.results || res || [];
+          if (Array.isArray(data)) {
+            setPrescriptionCount(data.length);
+          } else if (res?.count !== undefined) {
+            setPrescriptionCount(res.count);
+          }
         })
-        .catch(err => console.error("Error fetching prescriptions:", err))
-        .finally(() => setLoading(false) );
+        .catch(err => console.warn("Error fetching prescriptions:", err))
+        .finally(() => setLoading(false));
     }
   }, [patientId]);
 
@@ -452,46 +447,47 @@ console.log(showPrescriptionHistory);
   );
 
   const fetchVitals = useCallback(() => {
+    if (!details?.patient) return;
     setVitalLoading(true);
-    axios
-      .get(`apiV1/patient/${details?.patient}/`)
-      .then((res) => {
+    getPatientCached(details?.patient)
+      .then((data) => {
+        if (!data) return;
         let patientVitals = {
-          avatar: res?.data?.avatar,
-          first_name: res.data?.first_name ?? null,
-          last_name: res.data?.last_name ?? null,
-          middle_name: res.data?.middle_name ?? null,
-          age: res.data?.age ?? null,
-          gender: res.data?.gender ?? null,
-          dob: res.data?.dob ?? null,
-          prefix: res.data?.prefix ?? null,
+          avatar: data?.avatar,
+          first_name: data?.first_name ?? null,
+          last_name: data?.last_name ?? null,
+          middle_name: data?.middle_name ?? null,
+          age: data?.age ?? null,
+          gender: data?.gender ?? null,
+          dob: data?.dob ?? null,
+          prefix: data?.prefix ?? null,
         };
         if (
-          res.data?.vital_updated_date &&
-          isSame(dayjs(res.data?.vital_updated_date), "day")
+          data?.vital_updated_date &&
+          isSame(dayjs(data?.vital_updated_date), "day")
         ) {
           patientVitals = {
             ...patientVitals,
-            weight: res.data?.weight,
-            high_bp: res.data?.high_bp,
-            low_bp: res.data?.low_bp,
-            temperature: res.data?.temperature,
-            pulse: res.data?.pulse,
-            respiratory_rate: res.data?.respiratory_rate,
-            height: res.data?.height,
-            height_unit: res.data?.height_unit,
-            menstrual: res.data?.menstrual,
-            glucose_level: res.data?.glucose_level,
-            blood_group: res.data?.blood_group,
-            referred_by: res.data?.referred_by ?? null,
-            medical_history: res.data?.medical_history ?? null,
-            allergy: res.data?.allergy ?? null,
+            weight: data?.weight,
+            high_bp: data?.high_bp,
+            low_bp: data?.low_bp,
+            temperature: data?.temperature,
+            pulse: data?.pulse,
+            respiratory_rate: data?.respiratory_rate,
+            height: data?.height,
+            height_unit: data?.height_unit,
+            menstrual: data?.menstrual,
+            glucose_level: data?.glucose_level,
+            blood_group: data?.blood_group,
+            referred_by: data?.referred_by ?? null,
+            medical_history: data?.medical_history ?? null,
+            allergy: data?.allergy ?? null,
           };
         }
         setVitals(patientVitals);
       })
       .catch((error) => {
-        message.error(error.response?.data?.message ?? "Something went wrong!");
+        console.warn("Could not fetch patient vitals:", error);
       })
       .finally(() => {
         setVitalLoading(false);
@@ -499,11 +495,10 @@ console.log(showPrescriptionHistory);
   }, [details?.patient]);
 
   useEffect(() => {
-    fetchVitals();
-    return () => {
-      setVitals();
-    };
-  }, [details, fetchVitals]);
+    if (details?.patient) {
+      fetchVitals();
+    }
+  }, [details?.patient, fetchVitals]);
 
   const extractFileUrl = (file) => {
     if (file.file_url) {
@@ -1639,12 +1634,33 @@ if (viewLayout === 'sidebar') {
                         <tr>
                           <td style={{ color: "#64748b", padding: "2px 0", verticalAlign: "top" }}>Medicines</td>
                           <td style={{ color: "#0f172a" }}>
-                            : {prescriptionHistory[0].prescription.prescription.slice(0, 2).map((m, idx) => (
-                              <div key={idx} style={{ fontSize: "10px" }}>• {m.drug_name || m.product_name}</div>
-                            ))}
-                            {prescriptionHistory[0].prescription.prescription.length > 2 && (
+                            : {prescriptionHistory[0].prescription.prescription.slice(0, 3).map((m, idx) => {
+                              const comp = String(
+                                m.composition_name ||
+                                m.composition ||
+                                m.generic_name ||
+                                m.salt ||
+                                m.drug_composition ||
+                                m.data?.composition_name ||
+                                m.data?.composition ||
+                                m.additional?.composition_name ||
+                                m.additional?.composition ||
+                                ""
+                              ).trim();
+                              return (
+                                <div key={idx} style={{ fontSize: "10px", marginBottom: "3px" }}>
+                                  <span style={{ fontWeight: 600 }}>• {m.drug_name || m.product_name || m.name}</span>
+                                  {comp && (
+                                    <div style={{ fontSize: "9.5px", color: "#475569", paddingLeft: "8px", fontWeight: 500 }}>
+                                      {comp}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                            {prescriptionHistory[0].prescription.prescription.length > 3 && (
                               <div style={{ fontSize: "9px", color: "#0ea5e9", fontStyle: "italic", marginLeft: "6px" }}>
-                                + {prescriptionHistory[0].prescription.prescription.length - 2} more
+                                + {prescriptionHistory[0].prescription.prescription.length - 3} more
                               </div>
                             )}
                           </td>
@@ -1653,16 +1669,23 @@ if (viewLayout === 'sidebar') {
                     </tbody>
                   </table>
                   
-                  {prescriptionHistory[0]?.prescription?.vital_sign && (
-                    <div style={{ marginTop: "4px", borderTop: "1px dashed #e2e8f0", paddingTop: "8px" }}>
-                      <span style={{ fontWeight: "700", color: "#475569", fontSize: "10px" }}>VITALS: </span>
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "4px", color: "#64748b" }}>
-                        {prescriptionHistory[0].prescription.vital_sign.weight && <span>Wt: {prescriptionHistory[0].prescription.vital_sign.weight}kg</span>}
-                        {prescriptionHistory[0].prescription.vital_sign.high_bp && <span>BP: {prescriptionHistory[0].prescription.vital_sign.high_bp}/{prescriptionHistory[0].prescription.vital_sign.low_bp}</span>}
-                        {prescriptionHistory[0].prescription.vital_sign.pulse && <span>Pulse: {prescriptionHistory[0].prescription.vital_sign.pulse}</span>}
+                  {prescriptionHistory[0]?.prescription?.vital_sign && (() => {
+                    const vs = prescriptionHistory[0].prescription.vital_sign;
+                    const hasClinical = Object.keys(vs).some(k => k !== 'blood_group' && vs[k] !== undefined && vs[k] !== null && String(vs[k]).trim() !== '');
+                    if (!hasClinical) return null;
+                    return (
+                      <div style={{ marginTop: "4px", borderTop: "1px dashed #e2e8f0", paddingTop: "8px" }}>
+                        <span style={{ fontWeight: "700", color: "#475569", fontSize: "10px" }}>VITALS: </span>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "4px", color: "#64748b" }}>
+                          {vs.weight && <span>Wt: {vs.weight}{vs.weight_unit || 'kg'}</span>}
+                          {((vs.high_bp && vs.low_bp) || vs.bp) && <span>BP: {vs.high_bp && vs.low_bp ? `${vs.high_bp}/${vs.low_bp}` : vs.bp}</span>}
+                          {vs.pulse && <span>Pulse: {vs.pulse} bpm</span>}
+                          {vs.temperature && <span>Temp: {vs.temperature}{vs.temperature_unit || '°F'}</span>}
+                          {vs.spo2 && <span>SpO2: {vs.spo2}%</span>}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    );
+                  })()}
                 </div>
 
                 {/* Hover overlay mask */}
