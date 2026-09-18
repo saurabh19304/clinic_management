@@ -42,6 +42,9 @@ import {
 
 const { Option } = Select;
 
+// /apiV1/dosage/ and /apiV1/dosage-recommendations/ are not implemented on current backend
+let isDosageRecommendationsSupported = process.env.REACT_APP_ENABLE_DOSAGE_RECOMMENDATIONS === 'true';
+
 const normalizeDurationTypeValue = (val) => {
   if (!val) return undefined;
   const s = String(val).trim().toLowerCase();
@@ -1142,6 +1145,11 @@ function MedicineMetrics({
     }, 10000);
 
     const fetchDosageRecommendations = async () => {
+      if (!isDosageRecommendationsSupported) {
+        clearTimeout(timeoutId);
+        setRecommendationsLoading(false);
+        return;
+      }
       try {
         // Mark as fetched for THIS specific drug
         mlFetchedRef.current = drugIdentifier;
@@ -1472,12 +1480,13 @@ function MedicineMetrics({
           }
         }
       } catch (error) {
+        if (error?.response?.status === 404 || error?.response?.status === 405) {
+          isDosageRecommendationsSupported = false;
+        }
         if (axios.isCancel(error)) {
-          console.log(
-            "Dosage recommendations API request cancelled or timed out",
-          );
-        } else {
-          console.log("Dosage recommendations API error:", error);
+          // request cancelled or timed out
+        } else if (error?.response?.status !== 404) {
+          console.warn("Dosage recommendations notice:", error?.message || error);
         }
       } finally {
         setRecommendationsLoading(false);

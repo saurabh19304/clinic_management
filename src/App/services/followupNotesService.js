@@ -68,6 +68,9 @@ const formatConfidence = (rawConf) => {
   return Math.round(num > 1 ? num : num * 100);
 };
 
+// /apiV1/doctor-followup-notes/ is not implemented on current backend
+let isDoctorFollowupNotesSupported = process.env.REACT_APP_ENABLE_FOLLOWUP_NOTES === 'true';
+
 /**
  * Fetch doctor's follow-up note suggestions with confidence scores
  * GET /apiV1/doctor-followup-notes/?doctor={doctorId}&search={search}&ordering=-confidence&limit=50
@@ -76,39 +79,45 @@ export const fetchDoctorFollowupNotes = async (doctorId, search = '') => {
   const docId = resolveDoctorId(doctorId);
   const query = typeof search === 'string' ? search.trim() : '';
 
-  try {
-    const params = new URLSearchParams();
-    if (docId) params.append('doctor', String(docId));
-    params.append('ordering', '-confidence');
-    params.append('limit', '50');
-    if (query) params.append('search', query);
+  if (isDoctorFollowupNotesSupported) {
+    try {
+      const params = new URLSearchParams();
+      if (docId) params.append('doctor', String(docId));
+      params.append('ordering', '-confidence');
+      params.append('limit', '50');
+      if (query) params.append('search', query);
 
-    const response = await api.get(`/doctor-followup-notes/?${params.toString()}`);
-    const data = response.data;
-    const items = Array.isArray(data) ? data : (data?.results || []);
+      const response = await api.get(`/doctor-followup-notes/?${params.toString()}`);
+      const data = response.data;
+      const items = Array.isArray(data) ? data : (data?.results || []);
 
-    if (Array.isArray(items)) {
-      const mapped = items.map((r) => {
-        const rawConf = r.confidence ?? 0;
-        return {
-          id: r.id,
-          doctor: r.doctor ?? docId,
-          note: r.note || r.title || '',
-          confidence: formatConfidence(rawConf),
-          confidence_raw: Number(rawConf) || 0,
-          usage_count: r.usage_count || 0,
-          is_active: r.is_active !== false,
-          created_at: r.created_at,
-          updated_at: r.updated_at,
-        };
-      }).filter((item) => Boolean(item.note));
+      if (Array.isArray(items)) {
+        const mapped = items.map((r) => {
+          const rawConf = r.confidence ?? 0;
+          return {
+            id: r.id,
+            doctor: r.doctor ?? docId,
+            note: r.note || r.title || '',
+            confidence: formatConfidence(rawConf),
+            confidence_raw: Number(rawConf) || 0,
+            usage_count: r.usage_count || 0,
+            is_active: r.is_active !== false,
+            created_at: r.created_at,
+            updated_at: r.updated_at,
+          };
+        }).filter((item) => Boolean(item.note));
 
-      // Cache locally
-      setLocalNotes(docId, mapped);
-      return mapped;
+        // Cache locally
+        setLocalNotes(docId, mapped);
+        return mapped;
+      }
+    } catch (err) {
+      if (err?.response?.status === 404) {
+        isDoctorFollowupNotesSupported = false;
+      } else {
+        console.warn('[FollowUpNotesService] notice:', err?.message || err);
+      }
     }
-  } catch (err) {
-    console.warn('[FollowUpNotesService] API fetch failed, using local cache:', err?.response?.data || err?.message || err);
   }
 
   // Graceful fallback to persistent local cache

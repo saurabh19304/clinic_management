@@ -207,8 +207,11 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
     pollCount.current = 0;
   }, []);
 
-  const fetchStatus = useCallback(async () => {
-    if (!patientId || !isLinked) {
+// /apiV1/abdm/panel/<id>/request-records/status/ is only queried if active or initiated
+let isAbdmPanelStatusSupported = process.env.REACT_APP_ENABLE_ABDM_PANEL_STATUS === 'true';
+
+  const fetchStatus = useCallback(async (force = false) => {
+    if (!patientId || !isLinked || (!force && !isAbdmPanelStatusSupported)) {
       setConsentData({ status: 'NONE' });
       return null;
     }
@@ -216,10 +219,12 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
       const { data } = await axios.get(
         `/apiV1/abdm/panel/${patientId}/request-records/status/`
       );
+      isAbdmPanelStatusSupported = true;
       setConsentData(data);
       return data;
     } catch (e) {
       if (e?.response?.status === 404) {
+        isAbdmPanelStatusSupported = false;
         setConsentData({ status: 'NONE' });
       }
       return null;
@@ -266,7 +271,7 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
   const handleRefresh = useCallback(async () => {
     setPanelLoading(true);
     fetchCareContexts(); // also refresh care contexts
-    const data = await fetchStatus();
+    const data = await fetchStatus(true);
     if (data?.status?.toUpperCase() === 'GRANTED' && data?.consent_request_id) {
       if (onViewRecords) {
         onViewRecords(data.consent_request_id);
@@ -329,7 +334,7 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
     try {
       const { data: postData } = await axios.post(`/apiV1/abdm/panel/${patientId}/request-records/`);
       console.log('[ConsentRequestPanel] POST response:', postData);
-      const statusData = await fetchStatus();
+      const statusData = await fetchStatus(true);
       console.log('[ConsentRequestPanel] Status after request:', statusData);
       startPolling();
     } catch (e) {

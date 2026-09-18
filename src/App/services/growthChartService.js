@@ -12,7 +12,7 @@ import dayjs from 'dayjs';
  */
 
 // Track whether dedicated backend growth chart endpoint is implemented
-let isGrowthChartDedicatedSupported = true;
+let isGrowthChartDedicatedSupported = process.env.REACT_APP_ENABLE_DEDICATED_GROWTH_CHART === 'true';
 
 export const getGrowthChartRecords = async (patientId, patientDob, patientGender = 'male', patientAge = null) => {
   if (isGrowthChartDedicatedSupported) {

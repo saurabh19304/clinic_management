@@ -156,7 +156,7 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails, abhaAddressOverride
   }, []);
 
   useEffect(() => {
-    if (!patientId || !isLinked) return;
+    if (!patientId || !isLinked || process.env.REACT_APP_ENABLE_ABDM_PANEL_STATUS !== 'true') return;
     // Auto-fetch records if consent is already GRANTED
     axios.get(`/apiV1/abdm/panel/${patientId}/request-records/status/`)
       .then(res => {

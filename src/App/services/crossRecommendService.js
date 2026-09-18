@@ -64,15 +64,17 @@ export const fetchCrossRecommend = async (doctorId, { selected = {}, limit = 10 
 
 /** Section-specific: on-section-open / contextual-suggestions with selected */
 export const fetchSectionRecommendations = async (section, doctorId, payload = {}) => {
-  if (unsupportedSections.has(section)) return { recommended: [], others: [] };
+  if (!doctorId || !isCrossRecommendSupported || unsupportedSections.has(section)) {
+    return { recommended: [], others: [] };
+  }
   const getUrl = SECTION_ENDPOINTS[section];
-  if (!doctorId || !getUrl) return { recommended: [], others: [] };
+  if (!getUrl) return { recommended: [], others: [] };
 
   try {
     const { data } = await axios.post(getUrl(doctorId), payload);
     return normalizePair(data?.data || data);
   } catch (err) {
-    if (err?.response?.status === 404) {
+    if (err?.response?.status >= 400 && err?.response?.status < 500) {
       unsupportedSections.add(section);
     } else {
       console.warn(`[CrossRecommend] ${section} fetch failed:`, err?.message || err);
@@ -83,7 +85,7 @@ export const fetchSectionRecommendations = async (section, doctorId, payload = {
 
 /** Medical history: 5 sub-sections in one call */
 export const fetchMedicalHistoryRecommendations = async (doctorId, { selected = {} } = {}) => {
-  if (!doctorId) return {};
+  if (!doctorId || !isCrossRecommendSupported) return {};
   try {
     const { data } = await axios.post(`/apiV1/medical-history-catalog/${doctorId}/`, { selected });
     const recs = data?.recommendations;
@@ -95,7 +97,11 @@ export const fetchMedicalHistoryRecommendations = async (doctorId, { selected = 
     });
     return out;
   } catch (err) {
-    console.warn("[CrossRecommend] medical history fetch failed:", err?.message || err);
+    if (err?.response?.status >= 400 && err?.response?.status < 500) {
+      isCrossRecommendSupported = false;
+    } else {
+      console.warn("[CrossRecommend] medical history fetch failed:", err?.message || err);
+    }
     return {};
   }
 };
