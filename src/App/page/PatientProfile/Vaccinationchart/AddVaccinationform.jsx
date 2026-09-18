@@ -1,8 +1,13 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { Button, Drawer, Form, message, AutoComplete, Spin } from 'antd';
+import { Button, Drawer, Form, message, AutoComplete, Spin, Select } from 'antd';
 import { CloseOutlined, ThunderboltFilled } from '@ant-design/icons';
 import axios from 'axios';
-import { getMilestoneLabel, defaultMilestoneForSeq } from './vaccinationUtils';
+import {
+  getMilestoneLabel,
+  defaultMilestoneForSeq,
+  VACCINATION_ROUTES,
+  VACCINATION_SITES,
+} from './vaccinationUtils';
 import { getVaccinationRecommendations } from '../../../services/vaccinationService';
 
 const DEFAULT_DOSE_NUMBERS = [
@@ -99,18 +104,16 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
       const matchedVaccine = rawVaccines.find(
         (v) => (v.name || '').toLowerCase() === (vaccineName || '').toLowerCase()
       );
+
+      let existingDose = null;
       if (matchedVaccine && matchedVaccine.id) {
         vaccinePayload = { id: matchedVaccine.id };
         try {
           const dosesRes = await axios.get(`/apiV1/vaccination/doses/?vaccine=${matchedVaccine.id}`);
-          const existingDoses = dosesRes.data?.data || [];
-          const existingSequences = existingDoses.map((d) => d.sequence);
-          if (existingSequences.includes(targetSequence)) {
-            const maxSeq = existingSequences.length > 0 ? Math.max(...existingSequences) : 0;
-            targetSequence = maxSeq + 1;
-          }
+          const dosesList = dosesRes.data?.data || dosesRes.data?.results || dosesRes.data || [];
+          existingDose = dosesList.find((d) => Number(d.sequence) === targetSequence);
         } catch (err) {
-          console.warn("Could not verify dose sequence uniqueness:", err);
+          console.warn("Could not verify dose sequence:", err);
         }
       } else {
         vaccinePayload = {
@@ -118,61 +121,82 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
           short_name: (vaccineName || '').substring(0, 8),
           description: vaccineType || "Standard vaccination",
           gender: "all",
-          is_mandatory: true
+          is_mandatory: true,
         };
       }
 
       // 2. Resolve or structure Manufacturer
       let manufacturerPayload = null;
+      let resolvedMfrId = null;
       if (manufacturerName) {
         const matchedMfr = rawManufacturers.find(
           (m) => (m.name || m.m_name || '').toLowerCase() === (manufacturerName || '').toLowerCase()
         );
         if (matchedMfr && matchedMfr.id) {
           manufacturerPayload = { id: matchedMfr.id };
+          resolvedMfrId = matchedMfr.id;
         } else {
           manufacturerPayload = {
             name: manufacturerName,
             country: "India",
-            website: "https://welldonehealth.in"
+            website: "https://welldonehealth.in",
           };
         }
       }
 
       // 3. Resolve or structure Brand
       let brandPayload = null;
+      let resolvedBrandId = null;
       if (vaccineBrandName) {
         const matchedBrand = rawBrands.find(
           (b) => (b.name || '').toLowerCase() === (vaccineBrandName || '').toLowerCase()
         );
         if (matchedBrand && matchedBrand.id) {
           brandPayload = { id: matchedBrand.id };
+          resolvedBrandId = matchedBrand.id;
         } else {
           brandPayload = {
-            name: vaccineBrandName
+            name: vaccineBrandName,
           };
         }
       }
 
-      // 4. Construct unified Setup payload
-      const payload = {
-        patient: patientId ? Number(patientId) : undefined,
-        vaccine: vaccinePayload,
-        dose: {
-          dose_name: `${vaccineName} ${doseNumberStr}`,
-          sequence: targetSequence,
-          age_value: milestoneRule.age_value,
-          age_type: milestoneRule.age_type
-        },
-        manufacturer: manufacturerPayload,
-        brand: brandPayload,
-        disease_treated: vaccineType || "",
-        route: routeStr || "IM",
-        notes: prescriptionStr ? `Prescription: ${prescriptionStr}` : ""
-      };
+      let res = null;
 
-      const res = await axios.post(`/apiV1/vaccination/setup/`, payload);
-      message.success("Vaccine and schedule configured successfully!");
+      if (existingDose) {
+        // Dose already exists in master catalog — do not call /setup/ to avoid uniqueness errors
+        res = {
+          data: {
+            status: true,
+            message: "Vaccine dose added to schedule successfully!",
+            data: {
+              vaccine: { id: matchedVaccine.id, name: matchedVaccine.name },
+              dose: { id: existingDose.id, sequence: existingDose.sequence },
+              manufacturer: resolvedMfrId ? { id: resolvedMfrId } : null,
+              brand: resolvedBrandId ? { id: resolvedBrandId } : null,
+            },
+          },
+        };
+        message.success("Vaccine dose added to schedule successfully!");
+      } else {
+        // Create new catalog entries via /setup/
+        const payload = {
+          vaccine: vaccinePayload,
+          dose: {
+            dose_name: `${vaccineName} ${doseNumberStr}`,
+            sequence: targetSequence,
+            age_value: milestoneRule.age_value,
+            age_type: milestoneRule.age_type,
+          },
+          route: routeStr || "IM",
+          notes: prescriptionStr ? `Prescription: ${prescriptionStr}` : "",
+        };
+        if (manufacturerPayload) payload.manufacturer = manufacturerPayload;
+        if (brandPayload) payload.brand = brandPayload;
+
+        res = await axios.post(`/apiV1/vaccination/setup/`, payload);
+        message.success("Vaccine and schedule configured successfully!");
+      }
 
       if (onSaveSuccess) {
         await onSaveSuccess({
@@ -185,17 +209,30 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
           site: siteStr,
           prescription: prescriptionStr,
           notes: prescriptionStr ? `Prescription: ${prescriptionStr}` : "",
-          backendData: res.data
+          backendData: res?.data,
         });
       }
       form.resetFields();
       setOpen(false);
     } catch (error) {
-      console.error("Setup API error:", error);
-      const errorMsg = error?.response?.data?.non_field_errors?.[0] ||
-        error?.response?.data?.message ||
-        (error?.response?.data?.name ? String(error.response.data.name[0]) : null) ||
-        "Failed to send vaccination data to backend.";
+      console.error("Add vaccination error:", error);
+      const errData = error?.response?.data;
+      let errorMsg = "Failed to save vaccination data.";
+      if (typeof errData === "string") {
+        errorMsg = errData;
+      } else if (typeof errData === "object" && errData !== null) {
+        if (errData.detail) errorMsg = errData.detail;
+        else if (errData.message) errorMsg = errData.message;
+        else if (errData.non_field_errors) errorMsg = Array.isArray(errData.non_field_errors) ? errData.non_field_errors.join(", ") : errData.non_field_errors;
+        else if (errData.name) errorMsg = Array.isArray(errData.name) ? errData.name.join(", ") : errData.name;
+        else {
+          const firstKey = Object.keys(errData)[0];
+          if (firstKey) {
+            const firstVal = errData[firstKey];
+            errorMsg = `${firstKey}: ${Array.isArray(firstVal) ? firstVal.join(", ") : firstVal}`;
+          }
+        }
+      }
       message.error(errorMsg);
     } finally {
       setLoading(false);
@@ -242,6 +279,7 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
       product_name: vaccineName,
       dose_number: doseName,
       route_of_administration: route,
+      site: site,
     };
     if (scheduleStr) updateFields.schedule = scheduleStr;
     if (brandName) updateFields.vaccine_brand = brandName;
@@ -852,6 +890,45 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
               style={{ width: '100%', height: 40 }}
             />
           </Form.Item>
+
+          {/* 6. Route & Site (2 Columns) */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 24 }}>
+            <Form.Item
+              name="route_of_administration"
+              label={
+                <span style={{ fontSize: 13, fontWeight: 600, color: '#0F172A' }}>
+                  Route
+                </span>
+              }
+              initialValue="IM"
+              style={{ marginBottom: 0 }}
+            >
+              <Select
+                placeholder="Select route..."
+                style={{ height: 40, width: '100%' }}
+                className="custom-vaccine-input"
+                options={VACCINATION_ROUTES}
+              />
+            </Form.Item>
+
+            <Form.Item
+              name="site"
+              label={
+                <span style={{ fontSize: 13, fontWeight: 600, color: '#0F172A' }}>
+                  Site
+                </span>
+              }
+              initialValue="left_arm"
+              style={{ marginBottom: 0 }}
+            >
+              <Select
+                placeholder="Select site..."
+                style={{ height: 40, width: '100%' }}
+                className="custom-vaccine-input"
+                options={VACCINATION_SITES}
+              />
+            </Form.Item>
+          </div>
 
           {/* Action Footer Buttons Aligned at Bottom */}
           <div style={{ marginTop: 'auto', paddingTop: 20, borderTop: '1px solid #E2E8F0', display: 'flex', gap: 12 }}>

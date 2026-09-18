@@ -44,6 +44,8 @@ import {
   getMilestoneDays,
   sortMilestones,
   validateVaccinationInput,
+  VACCINATION_ROUTES,
+  VACCINATION_SITES,
 } from "./vaccinationUtils";
 
 const { Text } = Typography;
@@ -1350,7 +1352,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
 
           const patientVaccinePk = (dose?.patientVaccineId && !isNaN(Number(dose.patientVaccineId)) && Number(dose.patientVaccineId) < 1000000000)
             ? Number(dose.patientVaccineId)
-            : null;
+            : ((dose?.id && !isNaN(Number(dose.id)) && Number(dose.id) < 1000000000) ? Number(dose.id) : null);
 
           // Resolve a valid integer database PK for the master dose (< 1,000,000,000)
           let resolvedDosePk = (dose?.doseId && !isNaN(Number(dose.doseId)) && Number(dose.doseId) < 1000000000)
@@ -1418,34 +1420,25 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
             }
           }
 
+          const administeredDateStr = administeredDay.format("YYYY-MM-DD");
+          const batchStr = batch ? String(batch).trim() : "";
+          const routeStr = route || dose.route || "IM";
+          const siteStr = site || dose.site || "left_arm";
+          const notesStr = notes || "";
+
+          // Client-side validation
+          const validation = validateVaccinationInput(status, batchStr, administeredDateStr);
+          if (!validation.valid) {
+            message.error(validation.message);
+            setUpdateLoading(false);
+            return;
+          }
+
           if (status === "vaccinated") {
-            // --- Client-side validation mirroring the backend rules ---
-            const validation = validateVaccinationInput({
-              administeredDay,
-              dueDate: dose?.dueDate,
-              batch: batch ? String(batch).trim() : "",
-              brand,
-              resolvedManufacturerId: resolvedMfrPk,
-              resolvedBrandId: resolvedBrandPk,
-              brandsList: pool,
-            });
-            if (!validation.valid) {
-              message.error(validation.message);
-              return;
-            }
-
-            const administeredDateStr = administeredDay.format("YYYY-MM-DD");
-            const batchStr = String(batch || "BAT-001").trim();
-            const routeStr = route || dose.route || "IM";
-            const siteStr = site || dose.site || "left_arm";
-            const notesStr = notes || dose.notes || "";
-
             try {
               let res;
-              const hasExistingRecord = dose.completed || dose.status === "vaccinated" || (dose.record && Object.keys(dose.record).length > 0);
-
-              if (patientVaccinePk && hasExistingRecord) {
-                // Edit existing administered record via PATCH /apiV1/vaccination/patient-vaccine/<id>/
+              if (dose.completed && patientVaccinePk) {
+                // Already administered dose -> update details via PATCH /apiV1/vaccination/patient-vaccine/<id>/
                 const patchPayload = {
                   status: "vaccinated",
                   batch_number: batchStr,
@@ -1459,7 +1452,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
 
                 res = await axios.patch(`/apiV1/vaccination/patient-vaccine/${patientVaccinePk}/`, patchPayload);
               } else if (patientVaccinePk) {
-                // Scheduled patient vaccine (due or overdue) -> administer via POST /apiV1/vaccination/update/
+                // Scheduled patient vaccine (due, overdue, not_started) -> administer via POST /apiV1/vaccination/update/ (Option 1)
                 const postPayload = {
                   patient_vaccine: patientVaccinePk,
                   batch_number: batchStr,
@@ -1474,8 +1467,8 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
                 try {
                   res = await axios.post(`/apiV1/vaccination/update/`, postPayload);
                 } catch (updateErr) {
-                  // If update API returns that it's already administered or expects PATCH, fallback to PATCH
-                  console.warn("POST /update/ fallback to PATCH:", updateErr?.response?.data);
+                  // If update API reports already administered, fallback to PATCH
+                  console.warn("POST /update/ Option 1 fallback to PATCH:", updateErr?.response?.data);
                   const patchPayload = {
                     status: "vaccinated",
                     batch_number: batchStr,
@@ -1489,97 +1482,30 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
                   res = await axios.patch(`/apiV1/vaccination/patient-vaccine/${patientVaccinePk}/`, patchPayload);
                 }
               } else {
-                // Not Started dose (not in PatientVaccine yet)
-                let updatedSuccessfully = false;
-
-                // Step 1: If master dose PK exists, attempt direct POST /update/
+                // Option 2: Using Patient + Dose (or Vaccine + Sequence)
+                const postPayload = {
+                  patient: Number(effectivePatientId),
+                  batch_number: batchStr,
+                  route: routeStr,
+                  site: siteStr,
+                  administered_on: administeredDateStr,
+                  notes: notesStr,
+                };
                 if (resolvedDosePk) {
-                  try {
-                    const postPayload = {
-                      patient: Number(effectivePatientId),
-                      dose: resolvedDosePk,
-                      batch_number: batchStr,
-                      route: routeStr,
-                      site: siteStr,
-                      administered_on: administeredDateStr,
-                      notes: notesStr,
-                    };
-                    if (resolvedBrandPk) postPayload.brand = resolvedBrandPk;
-                    if (resolvedMfrPk) postPayload.manufacturer = resolvedMfrPk;
-
-                    res = await axios.post(`/apiV1/vaccination/update/`, postPayload);
-                    updatedSuccessfully = true;
-                  } catch (directErr) {
-                    console.warn("Direct POST /update/ with dose failed, falling back to setup initialization:", directErr?.response?.data);
-                  }
-                }
-
-                // Step 2: If dose has no DB PK or direct update failed, initialize via POST /apiV1/vaccination/setup/
-                if (!updatedSuccessfully) {
+                  postPayload.dose = resolvedDosePk;
+                } else {
                   const targetRow = vaccineData.find((v) => v.key === vaccineKey);
                   const vacId = dose?.vaccineId || targetRow?.vaccineId;
                   const seq = Number(dose?.sequence || 1);
-
-                  const setupPayload = {
-                    patient: Number(effectivePatientId),
-                    vaccine: (vacId && !isNaN(Number(vacId)) && Number(vacId) < 1000000000)
-                      ? { id: Number(vacId) }
-                      : {
-                        name: targetRow?.name || dose?.label || "Vaccine",
-                        short_name: targetRow?.short_name || (targetRow?.name || "").substring(0, 8) || "VAC",
-                        description: "Standard vaccination",
-                        gender: "all",
-                        is_mandatory: true
-                      },
-                    dose: {
-                      dose_name: dose?.dose_name || dose?.label || `Dose ${seq}`,
-                      sequence: seq,
-                      age_value: dose?.age_value ?? 0,
-                      age_type: dose?.age_type || "week"
-                    },
-                    route: routeStr,
-                    site: siteStr,
-                    notes: notesStr
-                  };
-                  if (resolvedMfrPk) setupPayload.manufacturer = { id: resolvedMfrPk };
-                  if (resolvedBrandPk) setupPayload.brand = { id: resolvedBrandPk };
-                  else if (brandNameStr) setupPayload.brand = { name: brandNameStr };
-
-                  const setupRes = await axios.post(`/apiV1/vaccination/setup/`, setupPayload);
-                  const createdPvId = setupRes.data?.data?.patient_vaccine?.id || setupRes.data?.patient_vaccine?.id || setupRes.data?.data?.patient_vaccine;
-
-                  if (createdPvId && !isNaN(Number(createdPvId))) {
-                    // Administer the newly created PatientVaccine instance
-                    const postAdminPayload = {
-                      patient_vaccine: Number(createdPvId),
-                      batch_number: batchStr,
-                      route: routeStr,
-                      site: siteStr,
-                      administered_on: administeredDateStr,
-                      notes: notesStr,
-                    };
-                    if (resolvedBrandPk) postAdminPayload.brand = resolvedBrandPk;
-                    if (resolvedMfrPk) postAdminPayload.manufacturer = resolvedMfrPk;
-
-                    try {
-                      res = await axios.post(`/apiV1/vaccination/update/`, postAdminPayload);
-                    } catch (adminErr) {
-                      const patchAdminPayload = {
-                        status: "vaccinated",
-                        batch_number: batchStr,
-                        route: routeStr,
-                        site: siteStr,
-                        administered_on: administeredDateStr,
-                        notes: notesStr,
-                      };
-                      if (resolvedBrandPk) patchAdminPayload.brand = resolvedBrandPk;
-                      if (resolvedMfrPk) patchAdminPayload.manufacturer = resolvedMfrPk;
-                      res = await axios.patch(`/apiV1/vaccination/patient-vaccine/${Number(createdPvId)}/`, patchAdminPayload);
-                    }
-                  } else {
-                    res = setupRes;
+                  if (vacId && !isNaN(Number(vacId)) && Number(vacId) < 1000000000) {
+                    postPayload.vaccine = Number(vacId);
+                    postPayload.sequence = seq;
                   }
                 }
+                if (resolvedBrandPk) postPayload.brand = resolvedBrandPk;
+                if (resolvedMfrPk) postPayload.manufacturer = resolvedMfrPk;
+
+                res = await axios.post(`/apiV1/vaccination/update/`, postPayload);
               }
 
               message.success(res?.data?.message || "Vaccination recorded successfully!");
@@ -1590,21 +1516,23 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
               console.error("Backend update API error:", err);
               const errData = err?.response?.data;
               let errMsg = "Could not save the vaccination record. Please try again.";
-              if (typeof errData === "object" && errData !== null) {
-                if (errData.errors) {
+              if (typeof errData === "string") {
+                errMsg = errData;
+              } else if (typeof errData === "object" && errData !== null) {
+                if (errData.detail) {
+                  errMsg = errData.detail;
+                } else if (errData.message) {
+                  errMsg = errData.message;
+                } else if (errData.errors) {
                   const errKey = Object.keys(errData.errors)[0];
                   const errVal = errData.errors[errKey];
                   errMsg = `${errKey}: ${Array.isArray(errVal) ? errVal.join(", ") : errVal}`;
-                } else if (errData.brand) {
-                  errMsg = `Brand error: ${Array.isArray(errData.brand) ? errData.brand.join(", ") : errData.brand}`;
-                } else if (errData.batch_number) {
-                  errMsg = `Batch error: ${Array.isArray(errData.batch_number) ? errData.batch_number.join(", ") : errData.batch_number}`;
-                } else if (errData.dose) {
-                  errMsg = `Dose error: ${Array.isArray(errData.dose) ? errData.dose.join(", ") : errData.dose}`;
-                } else if (errData.message) {
-                  errMsg = errData.message;
-                } else if (errData.detail) {
-                  errMsg = errData.detail;
+                } else {
+                  const firstKey = Object.keys(errData)[0];
+                  if (firstKey) {
+                    const firstVal = errData[firstKey];
+                    errMsg = `${firstKey}: ${Array.isArray(firstVal) ? firstVal.join(", ") : firstVal}`;
+                  }
                 }
               }
               message.error(errMsg);
@@ -1616,51 +1544,15 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
                 // Direct PATCH to update status on this specific PatientVaccine
                 const patchPayload = {
                   status: status,
-                  remarks: notes || dose.notes || `Marked as ${status}`
+                  remarks: notes || dose.notes || `Marked as ${status}`,
                 };
+                if (doseDate) {
+                  patchPayload.due_date = dayjs(doseDate).format("YYYY-MM-DD");
+                }
                 const res = await axios.patch(`/apiV1/vaccination/patient-vaccine/${patientVaccinePk}/`, patchPayload);
                 message.success(res.data?.message || `Status updated to ${statusLabel(status)}.`);
               } else {
-                // Not Started dose without PatientVaccine PK in DB yet -> initialize via /setup/ then patch status
-                const targetRow = vaccineData.find((v) => v.key === vaccineKey);
-                const vacId = dose?.vaccineId || targetRow?.vaccineId;
-                const seq = Number(dose?.sequence || 1);
-
-                const setupPayload = {
-                  patient: Number(effectivePatientId),
-                  vaccine: (vacId && !isNaN(Number(vacId)) && Number(vacId) < 1000000000)
-                    ? { id: Number(vacId) }
-                    : {
-                      name: targetRow?.name || dose?.label || "Vaccine",
-                      short_name: targetRow?.short_name || (targetRow?.name || "").substring(0, 8) || "VAC",
-                      description: "Standard vaccination",
-                      gender: "all",
-                      is_mandatory: true
-                    },
-                  dose: {
-                    dose_name: dose?.dose_name || dose?.label || `Dose ${seq}`,
-                    sequence: seq,
-                    age_value: dose?.age_value ?? 0,
-                    age_type: dose?.age_type || "week"
-                  },
-                  route: dose.route || "IM",
-                  site: dose.site || "left_arm",
-                  notes: notes || `Marked as ${status}`
-                };
-                if (resolvedMfrPk) setupPayload.manufacturer = { id: resolvedMfrPk };
-                if (resolvedBrandPk) setupPayload.brand = { id: resolvedBrandPk };
-                else if (brandNameStr) setupPayload.brand = { name: brandNameStr };
-
-                const setupRes = await axios.post(`/apiV1/vaccination/setup/`, setupPayload);
-                const createdPvId = setupRes.data?.data?.patient_vaccine?.id || setupRes.data?.patient_vaccine?.id || setupRes.data?.data?.patient_vaccine;
-
-                if (createdPvId && !isNaN(Number(createdPvId))) {
-                  await axios.patch(`/apiV1/vaccination/patient-vaccine/${Number(createdPvId)}/`, {
-                    status: status,
-                    remarks: notes || `Marked as ${status}`,
-                  });
-                }
-                message.success(`Status updated to ${statusLabel(status)}.`);
+                message.error("Patient vaccine record ID not found. Please refresh the chart.");
               }
 
               setIsUpdateOpen(false);
@@ -1670,17 +1562,23 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
               console.error(`Backend status update error (${status}):`, err);
               const errData = err?.response?.data;
               let errMsg = `Could not update status to ${statusLabel(status)}.`;
-              if (typeof errData === "object" && errData !== null) {
-                if (errData.errors) {
+              if (typeof errData === "string") {
+                errMsg = errData;
+              } else if (typeof errData === "object" && errData !== null) {
+                if (errData.detail) {
+                  errMsg = errData.detail;
+                } else if (errData.message) {
+                  errMsg = errData.message;
+                } else if (errData.errors) {
                   const errKey = Object.keys(errData.errors)[0];
                   const errVal = errData.errors[errKey];
                   errMsg = `${errKey}: ${Array.isArray(errVal) ? errVal.join(", ") : errVal}`;
-                } else if (errData.dose) {
-                  errMsg = `Dose error: ${Array.isArray(errData.dose) ? errData.dose.join(", ") : errData.dose}`;
-                } else if (errData.message) {
-                  errMsg = errData.message;
-                } else if (errData.detail) {
-                  errMsg = errData.detail;
+                } else {
+                  const firstKey = Object.keys(errData)[0];
+                  if (firstKey) {
+                    const firstVal = errData[firstKey];
+                    errMsg = `${firstKey}: ${Array.isArray(firstVal) ? firstVal.join(", ") : firstVal}`;
+                  }
                 }
               }
               message.error(errMsg);
@@ -2755,13 +2653,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
                   placeholder="Select route..."
                   style={{ height: 40, width: "100%" }}
                   className="custom-vaccine-input"
-                  options={[
-                    { value: "IM", label: "IM (Intramuscular)" },
-                    { value: "ORAL", label: "Oral" },
-                    { value: "SC", label: "SC (Subcutaneous)" },
-                    { value: "ID", label: "ID (Intradermal)" },
-                    { value: "IV", label: "IV (Intravenous)" },
-                  ]}
+                  options={VACCINATION_ROUTES}
                 />
               </Form.Item>
 
@@ -2778,14 +2670,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
                   placeholder="Select site..."
                   style={{ height: 40, width: "100%" }}
                   className="custom-vaccine-input"
-                  options={[
-                    { value: "left_arm", label: "Left Arm" },
-                    { value: "right_arm", label: "Right Arm" },
-                    { value: "left_thigh", label: "Left Thigh" },
-                    { value: "right_thigh", label: "Right Thigh" },
-                    { value: "mouth", label: "Mouth (Oral)" },
-                    { value: "anterolateral_thigh", label: "Anterolateral Thigh" },
-                  ]}
+                  options={VACCINATION_SITES}
                 />
               </Form.Item>
             </div>

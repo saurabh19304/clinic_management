@@ -123,3 +123,25 @@ export const resolveIdFromList = (value, list, nameKey = "name") => {
   }
   return null;
 };
+
+/** Standard Route options matching Backend V3 specification */
+export const VACCINATION_ROUTES = [
+  { label: "Intramuscular (IM)", value: "IM" },
+  { label: "Subcutaneous (SC)", value: "SC" },
+  { label: "Intradermal (ID)", value: "ID" },
+  { label: "Oral (ORAL)", value: "ORAL" },
+  { label: "Nasal (NASAL)", value: "NASAL" },
+];
+
+/** Standard Site options matching Backend V3 specification */
+export const VACCINATION_SITES = [
+  { label: "Left Arm", value: "left_arm" },
+  { label: "Right Arm", value: "right_arm" },
+  { label: "Left Thigh", value: "left_thigh" },
+  { label: "Right Thigh", value: "right_thigh" },
+  { label: "Left Deltoid", value: "left_deltoid" },
+  { label: "Right Deltoid", value: "right_deltoid" },
+  { label: "Anterolateral Thigh", value: "anterolateral_thigh" },
+  { label: "Mouth", value: "mouth" },
+];
+
