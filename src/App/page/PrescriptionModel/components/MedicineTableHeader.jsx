@@ -1,68 +1,517 @@
-import React, { useState, useEffect } from "react";
-import { PlusOutlined, CaretDownOutlined } from "@ant-design/icons";
-import { Tooltip, Dropdown } from "antd";
+import React, { useState, useEffect, useMemo } from "react";
+import { PlusOutlined, CaretDownOutlined, SearchOutlined } from "@ant-design/icons";
+import { Tooltip, Dropdown, Input, Tag, message, DatePicker } from "antd";
+import dayjs from "dayjs";
 import { useData } from "../../../../context/data-context";
 import { fetchMedicineSettingCached } from "./medicineSettingsCache";
+import { searchMedicineNotes } from "../../../components/EMR/Medicines/api";
 import "./Medicines.css";
+
+const DEFAULT_TYPES = [
+  "TAB", "CAP", "SYP", "INJ", "OINT", "CREAM", "DROP", "LOTION", "GEL", "POWDER", "SUSP", "RESP", "SACHET", "SPRAY"
+];
+
+const DEFAULT_DOSAGE_FREQUENCIES = [
+  "OD", "0-0-1-1", "1-0-0", "TDS", "1-1-1", "0-0-1", "1-0-1", "BD", "HS", "SOS", "STAT",
+  "Once a day", "Twice a day", "Thrice a day"
+];
+
+const DEFAULT_INSTRUCTIONS = [
+  "After Food", "Before Food", "With Food", "Empty Stomach", "At Bedtime", "As Directed", "In the Morning", "In the Evening"
+];
+
+const DEFAULT_QUANTITIES = [
+  "10", "15", "30", "5", "6", "7", "20", "60", "1", "2", "14", "50", "100"
+];
+
+const DEFAULT_INTERNAL_NOTES = [
+  "Review in 1 week",
+  "Review in 2 weeks",
+  "Review in 1 month",
+  "Review SOS",
+  "Take with plenty of water",
+  "Avoid alcohol",
+  "Complete full course"
+];
+
+const DEFAULT_UNITS = [
+  "mg", "ml", "gm", "tablet", "capsule", "drops", "puffs", "mcg", "IU", "vial", "ampoule", "sachet", "teaspoon", "tablespoon"
+];
+
+const BASELINE_CONFIDENCE = {
+  frequency: {
+    "od": 100, "0-0-1-1": 95, "0–0–1–1": 95, "0011": 95,
+    "1-0-0": 90, "1–0–0": 90, "100": 90,
+    "tds": 88, "1-1-1": 85, "1–1–1": 85, "111": 85,
+    "0-0-1": 78, "0–0–1": 78, "001": 78,
+    "1-0-1": 75, "1–0–1": 75, "101": 75,
+    "bd": 72, "hs": 70, "sos": 65, "stat": 60,
+    "once a day": 95, "twice a day": 80, "thrice a day": 85,
+  },
+  instruction: {
+    "after food": 95, "after_food": 95,
+    "before food": 95, "before_food": 95,
+    "with food": 90, "with warm water": 90, "with water": 90,
+    "empty stomach": 90, "at bedtime": 90, "at night": 90,
+    "as directed": 85, "in the morning": 85, "in the evening": 85,
+  },
+  durationType: {
+    "days": 95, "daily": 95,
+    "weeks": 90, "weekly": 90,
+    "months": 85, "monthly": 85,
+  },
+  duration: {
+    "3": 95, "5": 95, "7": 92, "10": 90, "14": 90, "15": 88, "30": 85, "1": 85, "2": 80,
+  },
+  type: {
+    "tab": 95, "tablet": 95, "cap": 90, "capsule": 90,
+    "syp": 90, "syrup": 90, "inj": 85, "injection": 85,
+    "oint": 82, "ointment": 82, "cream": 82, "gel": 80,
+    "drop": 80, "drops": 80, "lotion": 78, "powder": 75,
+  },
+  quantity: {
+    "10": 95, "15": 95, "30": 92, "5": 90, "6": 88, "7": 85, "20": 82, "60": 80, "1": 75, "2": 70,
+  },
+  unit: {
+    "mg": 98, "ml": 95, "gm": 90, "tablet": 92, "capsule": 90, "drops": 88,
+    "puffs": 85, "mcg": 85, "iu": 80, "vial": 80, "ampoule": 78, "sachet": 75,
+  },
+  route: {
+    "oral (po)": 98, "oral": 98, "topical": 95,
+    "intravenous (iv)": 90, "intramuscular (im)": 90,
+    "subcutaneous (sc)": 88, "sublingual (sl)": 85,
+    "inhalation": 82, "nasal": 80, "ophthalmic (eye)": 78, "otic (ear)": 75,
+  },
+  internalNotes: {
+    "review in 1 week": 95, "review in 2 weeks": 90, "review in 1 month": 85,
+    "review sos": 85, "take with plenty of water": 92,
+    "avoid alcohol": 88, "complete full course": 90,
+  }
+};
+
+const getHeaderConfidence = (category, val, rawConfidence = null) => {
+  if (rawConfidence != null && !isNaN(rawConfidence) && Number(rawConfidence) > 0) {
+    return Math.round(Number(rawConfidence) > 1 ? Number(rawConfidence) : Number(rawConfidence) * 100);
+  }
+  const clean = String(val || "").toLowerCase().trim().replace(/[\s_-]+/g, " ");
+  if (BASELINE_CONFIDENCE[category]?.[clean] != null) {
+    return BASELINE_CONFIDENCE[category][clean];
+  }
+  const simpleClean = clean.replace(/[^a-z0-9]/g, "");
+  for (const [k, score] of Object.entries(BASELINE_CONFIDENCE[category] || {})) {
+    if (k.replace(/[^a-z0-9]/g, "") === simpleClean) return score;
+  }
+  return 75;
+};
+
+// Reusable Header Dropdown with Search, Confidence Scores, and Keyboard Accessibility
+const HeaderSearchDropdown = ({
+  title,
+  colClass = "",
+  items = [],
+  onSelect,
+  placeholder = "Search...",
+  onSearchDb,
+}) => {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+
+  const filteredItems = useMemo(() => {
+    let list = [...(items || [])];
+    if (search.trim()) {
+      const q = search.toLowerCase().trim();
+      list = list.filter(item =>
+        String(item.label || item.key || "").toLowerCase().includes(q)
+      );
+    }
+    return list.sort((a, b) => (b.score || 0) - (a.score || 0));
+  }, [items, search]);
+
+  const hasExactMatch = useMemo(() => {
+    if (!search.trim()) return true;
+    const q = search.toLowerCase().trim();
+    return (items || []).some(
+      (item) => String(item.label || item.key || "").toLowerCase().trim() === q
+    );
+  }, [items, search]);
+
+  const handleApplyCustom = () => {
+    if (search.trim()) {
+      onSelect(search.trim());
+      setOpen(false);
+      setSearch("");
+    }
+  };
+
+  const overlay = (
+    <div
+      style={{
+        background: "#FFFFFF",
+        borderRadius: "8px",
+        boxShadow: "0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12)",
+        border: "1px solid #E2E8F0",
+        minWidth: "210px",
+        maxWidth: "280px",
+        overflow: "hidden",
+      }}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div style={{ padding: "8px", borderBottom: "1px solid #F1F5F9", background: "#F8FAFC" }}>
+        <Input
+          prefix={<SearchOutlined style={{ color: "#94A3B8", fontSize: 13 }} />}
+          placeholder={placeholder}
+          size="small"
+          allowClear
+          value={search}
+          onChange={(e) => {
+            const val = e.target.value;
+            setSearch(val);
+            if (onSearchDb) onSearchDb(val);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && search.trim()) {
+              e.preventDefault();
+              handleApplyCustom();
+            }
+          }}
+          autoFocus
+          style={{ borderRadius: "6px" }}
+        />
+      </div>
+      <div style={{ maxHeight: "240px", overflowY: "auto", padding: "4px" }}>
+        {search.trim() && !hasExactMatch && (
+          <div
+            onClick={handleApplyCustom}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              padding: "7px 10px",
+              borderRadius: "6px",
+              cursor: "pointer",
+              fontSize: "13px",
+              color: "#0284C7",
+              background: "#F0F9FF",
+              marginBottom: "4px",
+              fontWeight: 600,
+            }}
+            onMouseEnter={(e) => (e.currentTarget.style.background = "#E0F2FE")}
+            onMouseLeave={(e) => (e.currentTarget.style.background = "#F0F9FF")}
+          >
+            + Use "{search.trim()}"
+          </div>
+        )}
+        {filteredItems.length === 0 && (!search.trim() || hasExactMatch) ? (
+          <div style={{ padding: "12px", textAlign: "center", color: "#94A3B8", fontSize: 13 }}>
+            No options found
+          </div>
+        ) : (
+          filteredItems.map((item) => (
+            <div
+              key={item.key}
+              onClick={() => {
+                onSelect(item.key, item);
+                setOpen(false);
+                setSearch("");
+              }}
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                padding: "7px 10px",
+                borderRadius: "6px",
+                cursor: "pointer",
+                fontSize: "13px",
+                color: "#1E293B",
+                transition: "background 0.15s ease",
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = "#EFF6FF")}
+              onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+            >
+              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginRight: 8, fontWeight: 500 }}>
+                {item.label}
+              </span>
+              {item.score != null && item.score > 0 && (
+                <Tag
+                  color="green"
+                  style={{
+                    margin: 0,
+                    fontSize: "11px",
+                    padding: "0 4px",
+                    fontWeight: 500,
+                    color: "#237804",
+                    background: "#F6FFED",
+                    border: "1px solid #B7EB8F",
+                    flexShrink: 0,
+                  }}
+                >
+                  {item.score}%
+                </Tag>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <Dropdown
+      open={open}
+      onOpenChange={setOpen}
+      dropdownRender={() => overlay}
+      trigger={["click"]}
+    >
+      <div
+        className={`col-header ${colClass}`}
+        style={{
+          cursor: "pointer",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          width: "100%",
+          height: "100%",
+          userSelect: "none",
+        }}
+      >
+        <span>{title}</span>
+        <CaretDownOutlined style={{ fontSize: 10, color: "#64748B", marginLeft: 4 }} />
+      </div>
+    </Dropdown>
+  );
+};
+
+// Reusable Header Dropdown for Date Range Column
+const HeaderDateRangeDropdown = ({
+  title = "Date Range",
+  colClass = "",
+  onSelect,
+}) => {
+  const [open, setOpen] = useState(false);
+  const [selectedRange, setSelectedRange] = useState(null);
+
+  const presets = [
+    { label: "3 Days", days: 3 },
+    { label: "5 Days", days: 5 },
+    { label: "7 Days (1 Wk)", days: 7 },
+    { label: "10 Days", days: 10 },
+    { label: "14 Days (2 Wks)", days: 14 },
+    { label: "1 Month (30d)", days: 30 },
+    { label: "2 Months (60d)", days: 60 },
+    { label: "3 Months (90d)", days: 90 },
+  ];
+
+  const handlePreset = (days) => {
+    const start = dayjs().format("YYYY-MM-DD");
+    const end = dayjs().add(days - 1, "day").format("YYYY-MM-DD");
+    const str = `${start} to ${end}`;
+    onSelect(str);
+    setOpen(false);
+  };
+
+  const overlay = (
+    <div
+      style={{
+        background: "#FFFFFF",
+        borderRadius: "8px",
+        boxShadow: "0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12)",
+        border: "1px solid #E2E8F0",
+        minWidth: "270px",
+        padding: "12px",
+      }}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div style={{ fontSize: "12px", fontWeight: 600, color: "#64748B", marginBottom: "8px" }}>
+        Quick Presets (from Today)
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px", marginBottom: "12px" }}>
+        {presets.map((p) => (
+          <button
+            key={p.label}
+            type="button"
+            onClick={() => handlePreset(p.days)}
+            style={{
+              padding: "6px 8px",
+              border: "1px solid #E2E8F0",
+              borderRadius: "6px",
+              background: "#F8FAFC",
+              fontSize: "12px",
+              cursor: "pointer",
+              textAlign: "left",
+              color: "#1E293B",
+              fontWeight: 500,
+              transition: "all 0.15s ease",
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.borderColor = "#3B82F6";
+              e.currentTarget.style.background = "#EFF6FF";
+              e.currentTarget.style.color = "#1D4ED8";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.borderColor = "#E2E8F0";
+              e.currentTarget.style.background = "#F8FAFC";
+              e.currentTarget.style.color = "#1E293B";
+            }}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+
+      <div style={{ fontSize: "12px", fontWeight: 600, color: "#64748B", marginBottom: "6px" }}>
+        Custom Date Range
+      </div>
+      <DatePicker.RangePicker
+        size="small"
+        style={{ width: "100%", borderRadius: "6px" }}
+        disabledDate={(current) => current && current < dayjs().startOf("day")}
+        value={selectedRange}
+        onChange={(dates) => {
+          setSelectedRange(dates);
+          if (dates && dates[0] && dates[1]) {
+            const str = `${dates[0].format("YYYY-MM-DD")} to ${dates[1].format("YYYY-MM-DD")}`;
+            onSelect(str);
+            setOpen(false);
+          }
+        }}
+      />
+    </div>
+  );
+
+  return (
+    <Dropdown
+      open={open}
+      onOpenChange={setOpen}
+      dropdownRender={() => overlay}
+      trigger={["click"]}
+    >
+      <div
+        className={`col-header ${colClass}`}
+        style={{
+          cursor: "pointer",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          width: "100%",
+          height: "100%",
+          userSelect: "none",
+        }}
+      >
+        <span>{title}</span>
+        <CaretDownOutlined style={{ fontSize: 10, color: "#64748B", marginLeft: 4 }} />
+      </div>
+    </Dropdown>
+  );
+};
 
 const MedicineTableHeader = ({
   onAddMedicine,
   visibleOptionalColumns = [],
   tableMinWidth = 1243,
   prescription = [],
-  setPrescription
+  setPrescription,
+  refreshMedicineCounter = 0,
+  medicineTypeOptions = [],
 }) => {
   const dataValue = useData();
   const [dosageChoices, setDosageChoices] = useState([]);
   const [instructionChoices, setInstructionChoices] = useState([]);
   const [routeChoices, setRouteChoices] = useState([]);
+  const [quantityChoices, setQuantityChoices] = useState([]);
+  const [internalNotesChoices, setInternalNotesChoices] = useState([]);
 
   useEffect(() => {
     const { selectedDoctor } = dataValue?.dataState || {};
     if (!selectedDoctor) return;
 
-    fetchMedicineSettingCached(selectedDoctor, 'dosage_frequency')
+    fetchMedicineSettingCached(selectedDoctor, "dosage_frequency")
       .then((response) => {
-        setDosageChoices(response.data.results || []);
-      })
-      .catch((err) => console.error(err));
-      
-    fetchMedicineSettingCached(selectedDoctor, 'instruction')
-      .then((response) => {
-        setInstructionChoices(response.data.results || []);
+        setDosageChoices(response?.data?.results || []);
       })
       .catch((err) => console.error(err));
 
-    fetchMedicineSettingCached(selectedDoctor, 'route_of_administration')
+    fetchMedicineSettingCached(selectedDoctor, "instruction")
       .then((response) => {
-        setRouteChoices(response.data.results || []);
+        setInstructionChoices(response?.data?.results || []);
       })
       .catch((err) => console.error(err));
-  }, [dataValue?.dataState?.selectedDoctor]);
+
+    fetchMedicineSettingCached(selectedDoctor, "route_of_administration")
+      .then((response) => {
+        setRouteChoices(response?.data?.results || []);
+      })
+      .catch((err) => console.error(err));
+
+    fetchMedicineSettingCached(selectedDoctor, "quantity")
+      .then((response) => {
+        setQuantityChoices(response?.data?.results || []);
+      })
+      .catch((err) => console.error(err));
+
+    Promise.allSettled([
+      searchMedicineNotes(selectedDoctor, "", 50),
+      fetchMedicineSettingCached(selectedDoctor, "internal_notes"),
+    ])
+      .then(([notesRes, settingsRes]) => {
+        const rawNotes =
+          notesRes.status === "fulfilled" && Array.isArray(notesRes.value)
+            ? notesRes.value
+            : [];
+        const rawSettings =
+          settingsRes.status === "fulfilled" &&
+          Array.isArray(settingsRes.value?.data?.results)
+            ? settingsRes.value.data.results
+            : [];
+        const seen = new Set();
+        const items = [];
+
+        rawNotes.forEach((r) => {
+          const text = String(r.note || r.title || "").trim();
+          if (text && !seen.has(text.toLowerCase())) {
+            seen.add(text.toLowerCase());
+            items.push({ key: text, label: text, confidence: r.confidence });
+          }
+        });
+
+        rawSettings.forEach((s) => {
+          const text = String(s.title || s.name || s.note || "").trim();
+          if (text && !seen.has(text.toLowerCase())) {
+            seen.add(text.toLowerCase());
+            items.push({ key: text, label: text, confidence: s.confidence });
+          }
+        });
+
+        if (items.length > 0) {
+          setInternalNotesChoices(items);
+        }
+      })
+      .catch(() => {});
+  }, [dataValue?.dataState?.selectedDoctor, refreshMedicineCounter]);
 
   const updateAllRows = (property, value, extraPropertyUpdates = null) => {
     if (!setPrescription || !prescription || prescription.length === 0) return;
-    setPrescription(prevPrescription => {
-      return prevPrescription.map(med => {
+    setPrescription((prevPrescription) => {
+      return prevPrescription.map((med) => {
         const updatedMed = {
           ...med,
-          taperingSteps: med.taperingSteps ? med.taperingSteps.map(step => ({ ...step })) : undefined
+          taperingSteps: med.taperingSteps
+            ? med.taperingSteps.map((step) => ({ ...step }))
+            : undefined,
         };
 
         updatedMed[property] = value;
 
         if (extraPropertyUpdates) {
-          Object.keys(extraPropertyUpdates).forEach(prop => {
+          Object.keys(extraPropertyUpdates).forEach((prop) => {
             updatedMed[prop] = extraPropertyUpdates[prop](med, value);
           });
         }
 
         if (updatedMed.taperingSteps) {
-          updatedMed.taperingSteps = updatedMed.taperingSteps.map(step => {
+          updatedMed.taperingSteps = updatedMed.taperingSteps.map((step) => {
             const updatedStep = { ...step };
             updatedStep[property] = value;
             if (extraPropertyUpdates) {
-              Object.keys(extraPropertyUpdates).forEach(prop => {
+              Object.keys(extraPropertyUpdates).forEach((prop) => {
                 updatedStep[prop] = extraPropertyUpdates[prop](step, value);
               });
             }
@@ -75,47 +524,111 @@ const MedicineTableHeader = ({
     });
   };
 
+  const handleTypeSelect = (val) => {
+    updateAllRows("type", val);
+    message.success(`Applied Form "${val}" to all rows`);
+  };
+
   const handleFrequencySelect = (val) => {
-    const selectedObj = dosageChoices.find(d => d.title === val);
-    updateAllRows("frequency", val, {
-      frequency_obj: () => selectedObj || null
+    const cleanFreq = String(val || "").replace(/-{2,}/g, "-");
+    const selectedObj = dosageChoices.find(
+      (d) => (d.title || d.value) === cleanFreq
+    );
+    updateAllRows("frequency", cleanFreq, {
+      frequency_obj: () => selectedObj || null,
     });
+    message.success(`Applied Frequency "${cleanFreq}" to all rows`);
   };
 
   const handleIntakeSelect = (val) => {
-    const selectedObj = instructionChoices.find(i => i.title === val);
+    const selectedObj = instructionChoices.find(
+      (i) => (i.title || i.value) === val
+    );
     updateAllRows("Intake", val, {
-      Intake_obj: () => selectedObj || null
+      Intake_obj: () => selectedObj || null,
     });
+    message.success(`Applied Instruction "${val}" to all rows`);
   };
 
   const handleDurationTypeSelect = (val) => {
-    const unitMap = { days: "Days", weeks: "Weeks", months: "Months" };
-    const mappedDuration = unitMap[val] || (val.charAt(0).toUpperCase() + val.slice(1));
-    updateAllRows("durationType", val, {
-      duration: () => mappedDuration
+    const lower = String(val || "").trim().toLowerCase();
+    const unitMap = {
+      days: "Days",
+      day: "Days",
+      daily: "Days",
+      weeks: "Weeks",
+      week: "Weeks",
+      weekly: "Weeks",
+      months: "Months",
+      month: "Months",
+      monthly: "Months",
+    };
+    const mappedDuration = unitMap[lower] || "Days";
+    const mappedType = lower.includes("week")
+      ? "weeks"
+      : lower.includes("month")
+      ? "months"
+      : "days";
+    updateAllRows("durationType", mappedType, {
+      duration: (med) => {
+        const num = med.durationNumber || 1;
+        return `${num} ${mappedDuration}`;
+      },
     });
+    message.success(`Applied Duration Type "${mappedDuration}" to all rows`);
   };
 
   const handleDurationNumberSelect = (val) => {
-    updateAllRows("durationNumber", val);
+    const num = Number(val);
+    updateAllRows("durationNumber", num, {
+      duration: (med) => {
+        const dType = med.durationType || "days";
+        const unitLabel = dType.includes("week") ? "Weeks" : dType.includes("month") ? "Months" : "Days";
+        return `${num} ${unitLabel}`;
+      }
+    });
+    message.success(`Applied Duration "${num}" to all rows`);
   };
 
   const handleQuantitySelect = (val) => {
-    updateAllRows("quantity", val);
+    const numVal = isNaN(Number(val)) ? val : Number(val);
+    updateAllRows("quantity", numVal);
+    message.success(`Applied Quantity "${numVal}" to all rows`);
   };
 
   const handleRouteSelect = (val) => {
-    const selectedObj = routeChoices.find(r => r.title === val);
+    const selectedObj =
+      (routeChoices || []).find((r) => (r.title || r.label) === val) || {
+        label: val,
+        title: val,
+      };
     updateAllRows("route_of_administration", val, {
       route_obj: () => selectedObj || null,
-      number_of_tablets: () => 1
+      number_of_tablets: () => 1,
     });
+    message.success(`Applied Route "${val}" to all rows`);
+  };
+
+  const handleInternalNotesSelect = (val) => {
+    updateAllRows("internal_notes", val);
+    message.success(`Applied Note to all rows`);
+  };
+
+  const handleUnitSelect = (val) => {
+    updateAllRows("unit", val);
+    message.success(`Applied Unit "${val}" to all rows`);
+  };
+
+  const handleDateRangeSelect = (val) => {
+    updateAllRows("date_range", val, {
+      dateRange: () => val,
+    });
+    message.success(`Applied Date Range to all rows`);
   };
 
   const gridTemplateColumns = [
     "35px",
-    "112px",
+    "minmax(130px, 1.1fr)",
     "minmax(184px, 1.25fr)",
     "minmax(220px, 1.5fr)",
     "minmax(184px, 1.25fr)",
@@ -125,170 +638,373 @@ const MedicineTableHeader = ({
     "56px",
   ].join(" ");
 
-  const dosageMenuItems = dosageChoices.map(d => ({
-    key: d.title,
-    label: d.title
-  }));
+  // Form (Type) Items
+  const typeMenuItems = useMemo(() => {
+    const list = [...(medicineTypeOptions || [])];
+    const seen = new Set();
+    const items = [];
 
-  const instructionMenuItems = instructionChoices.map(i => ({
-    key: i.title,
-    label: i.title
-  }));
+    list.forEach((item) => {
+      const val = typeof item === "string" ? item : item?.value || item?.title || item?.name || "";
+      const key = String(val).trim();
+      if (key && !seen.has(key.toLowerCase())) {
+        seen.add(key.toLowerCase());
+        items.push({
+          key,
+          label: key,
+          score: getHeaderConfidence("type", key, item?.confidence || item?.confidence_score),
+        });
+      }
+    });
 
-  const durationTypeMenuItems = [
-    { key: 'days', label: 'Daily' },
-    { key: 'weeks', label: 'Weekly' },
-    { key: 'months', label: 'Monthly' }
-  ];
+    DEFAULT_TYPES.forEach((defType) => {
+      if (!seen.has(defType.toLowerCase())) {
+        seen.add(defType.toLowerCase());
+        items.push({
+          key: defType,
+          label: defType,
+          score: getHeaderConfidence("type", defType),
+        });
+      }
+    });
 
-  const durationNumberMenuItems = Array.from({ length: 30 }, (_, idx) => ({
-    key: String(idx + 1),
-    label: String(idx + 1)
-  }));
+    return items.sort((a, b) => (b.score || 0) - (a.score || 0));
+  }, [medicineTypeOptions]);
 
-  const quantityMenuItems = Array.from({ length: 30 }, (_, idx) => ({
-    key: String(idx + 1),
-    label: String(idx + 1)
-  }));
+  // Dosage Frequency Items
+  const dosageMenuItems = useMemo(() => {
+    const seen = new Set();
+    const items = [];
 
-  const routeMenuItems = [
-  { id: 1, label: "Oral (PO)" },
-  { id: 2, label: "Sublingual (SL)" },
-  { id: 3, label: "Buccal" },
-  { id: 4, label: "Topical" },
-  { id: 5, label: "Transdermal" },
-  { id: 6, label: "Inhalation" },
-  { id: 7, label: "Nasal" },
-  { id: 8, label: "Ophthalmic (Eye)" },
-  { id: 9, label: "Otic (Ear)" },
-  { id: 10, label: "Rectal (PR)" },
-  { id: 11, label: "Vaginal (PV)" },
-  { id: 12, label: "Intravenous (IV)" },
-  { id: 13, label: "Intramuscular (IM)" },
-  { id: 14, label: "Subcutaneous (SC)" },
-  { id: 15, label: "Intradermal (ID)" },
-  { id: 16, label: "Intrathecal" },
-  { id: 17, label: "Intra-articular" },
-  { id: 18, label: "Intraosseous (IO)" },
-  { id: 19, label: "Intraperitoneal (IP)" }
-];
+    (dosageChoices || []).forEach((d) => {
+      const title = String(d.title || d.value || d.name || "").trim();
+      if (title && !seen.has(title.toLowerCase())) {
+        seen.add(title.toLowerCase());
+        items.push({
+          key: title,
+          label: title,
+          score: getHeaderConfidence("frequency", title, d.confidence || d.confidence_score),
+        });
+      }
+    });
+
+    DEFAULT_DOSAGE_FREQUENCIES.forEach((defFreq) => {
+      if (!seen.has(defFreq.toLowerCase())) {
+        seen.add(defFreq.toLowerCase());
+        items.push({
+          key: defFreq,
+          label: defFreq,
+          score: getHeaderConfidence("frequency", defFreq),
+        });
+      }
+    });
+
+    return items.sort((a, b) => (b.score || 0) - (a.score || 0));
+  }, [dosageChoices]);
+
+  // Instruction Items
+  const instructionMenuItems = useMemo(() => {
+    const seen = new Set();
+    const items = [];
+
+    (instructionChoices || []).forEach((i) => {
+      const title = String(i.title || i.value || i.name || "").trim();
+      if (title && !seen.has(title.toLowerCase())) {
+        seen.add(title.toLowerCase());
+        items.push({
+          key: title,
+          label: title,
+          score: getHeaderConfidence("instruction", title, i.confidence || i.confidence_score),
+        });
+      }
+    });
+
+    DEFAULT_INSTRUCTIONS.forEach((defInst) => {
+      if (!seen.has(defInst.toLowerCase())) {
+        seen.add(defInst.toLowerCase());
+        items.push({
+          key: defInst,
+          label: defInst,
+          score: getHeaderConfidence("instruction", defInst),
+        });
+      }
+    });
+
+    return items.sort((a, b) => (b.score || 0) - (a.score || 0));
+  }, [instructionChoices]);
+
+  // Duration Type Items
+  const durationTypeMenuItems = useMemo(() => [
+    { key: "days", label: "Daily (Days)", score: 95 },
+    { key: "weeks", label: "Weekly (Weeks)", score: 90 },
+    { key: "months", label: "Monthly (Months)", score: 85 },
+  ], []);
+
+  // Duration Number Items
+  const durationNumberMenuItems = useMemo(() => [
+    { key: "3", label: "3", score: 95 },
+    { key: "5", label: "5", score: 95 },
+    { key: "7", label: "7", score: 92 },
+    { key: "10", label: "10", score: 90 },
+    { key: "14", label: "14", score: 90 },
+    { key: "15", label: "15", score: 88 },
+    { key: "30", label: "30", score: 85 },
+    { key: "1", label: "1", score: 85 },
+    { key: "2", label: "2", score: 80 },
+    { key: "21", label: "21", score: 75 },
+    ...Array.from({ length: 20 }, (_, idx) => {
+      const k = String(idx + 4);
+      if (["3", "5", "7", "10", "14", "15", "21"].includes(k)) return null;
+      return { key: k, label: k, score: Math.max(65, 85 - idx * 2) };
+    }).filter(Boolean)
+  ].sort((a, b) => (b.score || 0) - (a.score || 0)), []);
+
+  // Quantity Items
+  const quantityMenuItems = useMemo(() => {
+    const seen = new Set();
+    const items = [];
+
+    (quantityChoices || []).forEach((q) => {
+      const val = String(q.title || q.value || q.label || q || "").trim();
+      if (val && !seen.has(val)) {
+        seen.add(val);
+        items.push({
+          key: val,
+          label: val,
+          score: getHeaderConfidence("quantity", val, q.confidence || q.confidence_score),
+        });
+      }
+    });
+
+    DEFAULT_QUANTITIES.forEach((defQty) => {
+      if (!seen.has(defQty)) {
+        seen.add(defQty);
+        items.push({
+          key: defQty,
+          label: defQty,
+          score: getHeaderConfidence("quantity", defQty),
+        });
+      }
+    });
+
+    return items.sort((a, b) => (b.score || 0) - (a.score || 0));
+  }, [quantityChoices]);
+
+  // Route Items
+  const routeMenuItems = useMemo(() => [
+    { key: "Oral (PO)", label: "Oral (PO)", score: 98 },
+    { key: "Topical", label: "Topical", score: 95 },
+    { key: "Intravenous (IV)", label: "Intravenous (IV)", score: 90 },
+    { key: "Intramuscular (IM)", label: "Intramuscular (IM)", score: 90 },
+    { key: "Subcutaneous (SC)", label: "Subcutaneous (SC)", score: 88 },
+    { key: "Sublingual (SL)", label: "Sublingual (SL)", score: 85 },
+    { key: "Inhalation", label: "Inhalation", score: 82 },
+    { key: "Nasal", label: "Nasal", score: 80 },
+    { key: "Ophthalmic (Eye)", label: "Ophthalmic (Eye)", score: 78 },
+    { key: "Otic (Ear)", label: "Otic (Ear)", score: 75 },
+    { key: "Buccal", label: "Buccal", score: 72 },
+    { key: "Transdermal", label: "Transdermal", score: 70 },
+    { key: "Rectal (PR)", label: "Rectal (PR)", score: 68 },
+    { key: "Vaginal (PV)", label: "Vaginal (PV)", score: 65 },
+  ].sort((a, b) => (b.score || 0) - (a.score || 0)), []);
+
+  // Internal Notes Items
+  const internalNotesMenuItems = useMemo(() => {
+    const seen = new Set();
+    const items = [];
+
+    (internalNotesChoices || []).forEach((n) => {
+      const text = String(n.label || n.title || n.note || n.key || "").trim();
+      if (text && !seen.has(text.toLowerCase())) {
+        seen.add(text.toLowerCase());
+        items.push({
+          key: text,
+          label: text,
+          score: getHeaderConfidence("internalNotes", text, n.confidence || n.confidence_score),
+        });
+      }
+    });
+
+    DEFAULT_INTERNAL_NOTES.forEach((defNote) => {
+      if (!seen.has(defNote.toLowerCase())) {
+        seen.add(defNote.toLowerCase());
+        items.push({
+          key: defNote,
+          label: defNote,
+          score: getHeaderConfidence("internalNotes", defNote),
+        });
+      }
+    });
+
+    return items.sort((a, b) => (b.score || 0) - (a.score || 0));
+  }, [internalNotesChoices]);
+
+  // Unit Items
+  const unitMenuItems = useMemo(() => {
+    return DEFAULT_UNITS.map((u) => ({
+      key: u,
+      label: u,
+      score: getHeaderConfidence("unit", u),
+    })).sort((a, b) => (b.score || 0) - (a.score || 0));
+  }, []);
+
   return (
-    <div className="med-table-header" style={{ gridTemplateColumns, width: `${tableMinWidth}px`, minWidth: `${tableMinWidth}px` }}>
+    <div
+      className="med-table-header"
+      style={{
+        gridTemplateColumns,
+        width: `${tableMinWidth}px`,
+        minWidth: `${tableMinWidth}px`,
+      }}
+    >
       <span className="drag-placeholder" />
-      <span className="col-header col-type">Type</span>
-      <span className="col-header col-drug">Drug</span>
-      
-      <span className="col-header col-dosage">
-        <Dropdown
-          menu={{
-            items: dosageMenuItems,
-            onClick: ({ key }) => handleFrequencySelect(key),
-            style: { maxHeight: '250px', overflowY: 'auto' }
-          }}
-          trigger={['click']}
-          getPopupContainer={(triggerNode) => triggerNode.parentNode}
-        >
-          <span style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', width: '100%', justifyContent: 'space-between' }}>
-            Dosage Frequency <CaretDownOutlined style={{ fontSize: 10, color: '#64748B', marginLeft: 4 }} />
-          </span>
-        </Dropdown>
-      </span>
 
-      <span className="col-header col-instruction">
-        <Dropdown
-          menu={{
-            items: instructionMenuItems,
-            onClick: ({ key }) => handleIntakeSelect(key),
-            style: { maxHeight: '250px', overflowY: 'auto' }
-          }}
-          trigger={['click']}
-          getPopupContainer={(triggerNode) => triggerNode.parentNode}
-        >
-          <span style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', width: '100%', justifyContent: 'space-between' }}>
-            Instructions <CaretDownOutlined style={{ fontSize: 10, color: '#64748B', marginLeft: 4 }} />
-          </span>
-        </Dropdown>
-      </span>
+      {/* Type */}
+      <HeaderSearchDropdown
+        title="Type"
+        colClass="col-type"
+        items={typeMenuItems}
+        placeholder="Search type..."
+        onSelect={handleTypeSelect}
+      />
 
-      <span className="col-header col-durationtype">
-        <Dropdown
-          menu={{
-            items: durationTypeMenuItems,
-            onClick: ({ key }) => handleDurationTypeSelect(key)
-          }}
-          trigger={['click']}
-          getPopupContainer={(triggerNode) => triggerNode.parentNode}
-        >
-          <span style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', width: '100%', justifyContent: 'space-between' }}>
-            Duration Type <CaretDownOutlined style={{ fontSize: 10, color: '#64748B', marginLeft: 4 }} />
-          </span>
-        </Dropdown>
-      </span>
+      {/* Drug */}
+      <div
+        className="col-header col-drug"
+        style={{
+          display: "flex",
+          alignItems: "center",
+          width: "100%",
+          height: "100%",
+          userSelect: "none",
+        }}
+      >
+        <span>Drug</span>
+      </div>
 
-      <span className="col-header col-duration">
-        <Dropdown
-          menu={{
-            items: durationNumberMenuItems,
-            onClick: ({ key }) => handleDurationNumberSelect(Number(key)),
-            style: { maxHeight: '250px', overflowY: 'auto' }
-          }}
-          trigger={['click']}
-          getPopupContainer={(triggerNode) => triggerNode.parentNode}
-        >
-          <span style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', width: '100%', justifyContent: 'space-between' }}>
-            Duration <CaretDownOutlined style={{ fontSize: 10, color: '#64748B', marginLeft: 4 }} />
-          </span>
-        </Dropdown>
-      </span>
+      {/* Dosage Frequency */}
+      <HeaderSearchDropdown
+        title="Dosage Frequency"
+        colClass="col-dosage"
+        items={dosageMenuItems}
+        placeholder="Search frequency..."
+        onSelect={handleFrequencySelect}
+      />
 
+      {/* Instructions */}
+      <HeaderSearchDropdown
+        title="Instructions"
+        colClass="col-instruction"
+        items={instructionMenuItems}
+        placeholder="Search instructions..."
+        onSelect={handleIntakeSelect}
+      />
+
+      {/* Duration Type */}
+      <HeaderSearchDropdown
+        title="Duration Type"
+        colClass="col-durationtype"
+        items={durationTypeMenuItems}
+        placeholder="Search duration type..."
+        onSelect={handleDurationTypeSelect}
+      />
+
+      {/* Duration */}
+      <HeaderSearchDropdown
+        title="Duration"
+        colClass="col-duration"
+        items={durationNumberMenuItems}
+        placeholder="Search duration..."
+        onSelect={handleDurationNumberSelect}
+      />
+
+      {/* Optional Columns */}
       {visibleOptionalColumns.map((col) => {
         if (col.id === "quantity") {
           return (
-            <span key={col.id} className="col-header">
-              <Dropdown
-                menu={{
-                  items: quantityMenuItems,
-                  onClick: ({ key }) => handleQuantitySelect(Number(key)),
-                  style: { maxHeight: '250px', overflowY: 'auto' }
-                }}
-                trigger={['click']}
-                getPopupContainer={(triggerNode) => triggerNode.parentNode}
-              >
-                <span style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', width: '100%', justifyContent: 'space-between' }}>
-                  Quantity <CaretDownOutlined style={{ fontSize: 10, color: '#64748B', marginLeft: 4 }} />
-                </span>
-              </Dropdown>
-            </span>
+            <HeaderSearchDropdown
+              key={col.id}
+              title="Quantity"
+              colClass=""
+              items={quantityMenuItems}
+              placeholder="Search quantity..."
+              onSelect={handleQuantitySelect}
+            />
           );
         }
         if (col.id === "route") {
           return (
-            <span key={col.id} className="col-header">
-              <Dropdown
-            
-                menu={{
-                  items: routeMenuItems,
-                  onClick: ({ key }) => handleRouteSelect(key),
-                  style: { maxHeight: '250px', overflowY: 'auto' }
-                }}
-                trigger={['click']}
-                getPopupContainer={(triggerNode) => triggerNode.parentNode}
-              >
-                <span style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', width: '100%', justifyContent: 'space-between' }}>
-                  Route <CaretDownOutlined style={{ fontSize: 10, color: '#64748B', marginLeft: 4 }} />
-                </span>
-              </Dropdown>
-            </span>
+            <HeaderSearchDropdown
+              key={col.id}
+              title="Route"
+              colClass=""
+              items={routeMenuItems}
+              placeholder="Search route..."
+              onSelect={handleRouteSelect}
+            />
+          );
+        }
+        if (col.id === "internal_notes") {
+          return (
+            <HeaderSearchDropdown
+              key={col.id}
+              title="Internal Notes"
+              colClass=""
+              items={internalNotesMenuItems}
+              placeholder="Search notes..."
+              onSelect={handleInternalNotesSelect}
+            />
+          );
+        }
+        if (col.id === "unit") {
+          return (
+            <HeaderSearchDropdown
+              key={col.id}
+              title="Unit"
+              colClass=""
+              items={unitMenuItems}
+              placeholder="Search or enter unit..."
+              onSelect={handleUnitSelect}
+            />
+          );
+        }
+        if (col.id === "date_range" || col.id === "dateRange") {
+          return (
+            <HeaderDateRangeDropdown
+              key={col.id}
+              title="Date Range"
+              colClass=""
+              onSelect={handleDateRangeSelect}
+            />
           );
         }
         return (
-          <span key={col.id} className="col-header">
-            {col.label}
-          </span>
+          <div
+            key={col.id}
+            className="col-header"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              width: "100%",
+              height: "100%",
+              userSelect: "none",
+            }}
+          >
+            <span>{col.label}</span>
+          </div>
         );
       })}
 
-      <span className="col-header col-actions">
+      <div
+        className="col-header col-actions"
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          width: "100%",
+          height: "100%",
+        }}
+      >
         <Tooltip title="Add a column" placement="bottomRight">
           <button
             type="button"
@@ -299,7 +1015,7 @@ const MedicineTableHeader = ({
             <PlusOutlined />
           </button>
         </Tooltip>
-      </span>
+      </div>
     </div>
   );
 };

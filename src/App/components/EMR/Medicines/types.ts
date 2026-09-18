@@ -123,23 +123,46 @@ export interface SaveSectionStateRequest {
 }
 
 export interface DrugInteractionCheckRequest {
-  medicines: { id: string; label: string }[];
-  patient_context: {
-    age: number;
+  patient_id?: string | number;
+  medicines: Array<{
+    id?: string;
+    label?: string;
+    drug_name?: string;
+    composition_name?: string;
+  }>;
+  known_allergies?: string[];
+  patient_context?: {
+    age?: number;
     renal_function?: string;
     liver_function?: string;
-    allergies: string[];
+    allergies?: string[];
   };
 }
 
 export interface DrugInteractionCheckResponse {
   success: boolean;
-  data: {
-    interactions: DrugInteraction[];
-    safety_assessment: {
+  has_warnings?: boolean;
+  interactions?: Array<{
+    severity: string;
+    drugs_involved: string[];
+    warning: string;
+    recommendation: string;
+  }>;
+  allergy_conflicts?: Array<{
+    drug_name: string;
+    allergy: string;
+    severity: string;
+    warning: string;
+    recommendation: string;
+  }>;
+  data?: {
+    interactions?: DrugInteraction[];
+    interaction_results?: any[];
+    safety_assessment?: {
       overall_risk: string;
       monitoring_requirements: string[];
       contraindications: string[];
     };
+    recommendations?: any[];
   };
 }

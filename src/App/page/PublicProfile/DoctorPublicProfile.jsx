@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import useSchemaMarkup from '../../../shared/hooks/useSchemaMarkup';
+import useDocumentMeta from '../../../shared/hooks/useDocumentMeta';
 
 // Constants
 const REQUEST_TIMEOUT = 10000; // 10 seconds
@@ -41,6 +42,27 @@ const DoctorPublicProfile = () => {
   useSchemaMarkup('doctor', slug, { 
     useDedicatedEndpoint: true,
     enabled: !loading && !error && !!doctorData 
+  });
+
+  // Per-page title/description so this page can rank for searches
+  // specific to this doctor (e.g. "Dr. <name> <specialization>")
+  // instead of every doctor profile sharing the app's generic title.
+  const doctorDisplayName = doctorData?.name || doctorData?.full_name;
+  const doctorMetaTitle = doctorDisplayName
+    ? `Dr. ${doctorDisplayName}${doctorData?.specialization ? ` - ${doctorData.specialization}` : ''} | Welldone Health`
+    : undefined;
+  const doctorMetaDescription = doctorDisplayName
+    ? `Book an appointment with Dr. ${doctorDisplayName}${
+        doctorData?.specialization ? `, ${doctorData.specialization}` : ''
+      }${doctorData?.qualification ? ` (${doctorData.qualification})` : ''} on Welldone Health.`
+    : undefined;
+
+  useDocumentMeta({
+    title: doctorMetaTitle,
+    description: doctorMetaDescription,
+    index: true,
+    canonicalUrl: typeof window !== 'undefined' && slug ? `${window.location.origin}/doctor/${slug}` : undefined,
+    enabled: !loading && !error && !!doctorData,
   });
 
   const cleanup = useCallback(() => {

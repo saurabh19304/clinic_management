@@ -9,6 +9,7 @@ body {
 }
 
 
+
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
   -webkit-appearance: none !important;
@@ -33,7 +34,20 @@ code {
 }
 
 .add-drug-form .ant-form-item {
-  margin-bottom: 16px;
+  margin-bottom: 20px;
+}
+
+.add-drug-form .ant-form-item.ant-form-item-has-error {
+  margin-bottom: 22px;
+}
+
+.add-drug-form .ant-form-item-explain,
+.add-drug-form .ant-form-item-explain-error {
+  position: relative;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #ff4d4f;
+  display: block;
 }
 
 .add-drug-form .ant-form-item-label > label {

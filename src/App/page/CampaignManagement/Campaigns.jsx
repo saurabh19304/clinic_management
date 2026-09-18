@@ -751,17 +751,22 @@ const Campaigns = () => {
   };
 
 
-  const isClinicClosureCampaign = (campaign) => {
-    if (!campaign || !campaign.message_template__template_name) return false;
-    return campaign.message_template__template_name.toLowerCase().includes('clinic') ||
-      campaign.message_template__template_name.toLowerCase().includes('hospital') ||
-      campaign.message_template__template_name.toLowerCase().includes('closure');
-  };
-
-
   const isMedicalCampCampaign = (campaign) => {
     if (!campaign || !campaign.message_template__template_name) return false;
     return campaign.message_template__template_name.toLowerCase().includes('medical camp');
+  };
+
+
+  const isClinicClosureCampaign = (campaign) => {
+    if (!campaign || !campaign.message_template__template_name) return false;
+    // A campaign can't be both a Medical Camp and a Clinic Closure — checking
+    // this first prevents a Medical Camp whose full template name happens to
+    // also contain a word like "clinic" from being misclassified and showing
+    // both sets of (contradictory) notes at once.
+    if (isMedicalCampCampaign(campaign)) return false;
+    return campaign.message_template__template_name.toLowerCase().includes('clinic') ||
+      campaign.message_template__template_name.toLowerCase().includes('hospital') ||
+      campaign.message_template__template_name.toLowerCase().includes('closure');
   };
 
 
@@ -1676,6 +1681,9 @@ const Campaigns = () => {
                             return null;
                           }
 
+                          const hasCustomSendDateValidator = field.key === 'send_date' &&
+                            (isMedicalCampCampaign(selectedCampaign) || isClinicClosureCampaign(selectedCampaign));
+
                           return (
                             <Form.Item
                               key={index}
@@ -1686,7 +1694,13 @@ const Campaigns = () => {
                                   : field.key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
                               }
                               rules={[
-                                { required: true, message: `Please enter ${field.key.replace(/_/g, ' ')}` },
+                                // The custom send-date validators below already
+                                // reject an empty value with their own message,
+                                // so adding this generic required rule too would
+                                // show two contradictory errors at once.
+                                ...(hasCustomSendDateValidator
+                                  ? []
+                                  : [{ required: true, message: `Please enter ${field.key.replace(/_/g, ' ')}` }]),
 
                                 ...(isMedicalCampCampaign(selectedCampaign) && field.key === 'camp_time_end' 
                                   ? [{ validator: validateEndTime }] 
@@ -1843,6 +1857,42 @@ const Campaigns = () => {
                           }}>
                             <InfoCircleOutlined style={{ marginRight: "6px" }} />
                             Note: Send date must be between today and closure start date (cannot be in the past or on/after closure start date). If you change the closure start date, the send date will be cleared if it becomes invalid.
+                          </div>
+                        )}
+
+                        {}
+                        {isMedicalCampCampaign(selectedCampaign) &&
+                          form.getFieldValue('camp_date') &&
+                          !dayjs(form.getFieldValue('camp_date')).isAfter(dayjs().startOf('day'), 'day') && (
+                          <div style={{
+                            padding: "10px",
+                            background: "#fff1f0",
+                            borderRadius: "6px",
+                            marginBottom: "16px",
+                            fontSize: "12px",
+                            color: "#cf1322",
+                            border: "1px solid #ffa39e"
+                          }}>
+                            <InfoCircleOutlined style={{ marginRight: "6px" }} />
+                            This camp date has already passed, so there's no valid date left to send on. Update the camp date to a future date before choosing a send date.
+                          </div>
+                        )}
+
+                        {}
+                        {isClinicClosureCampaign(selectedCampaign) &&
+                          form.getFieldValue('closure_start_date') &&
+                          !dayjs(form.getFieldValue('closure_start_date')).isAfter(dayjs().startOf('day'), 'day') && (
+                          <div style={{
+                            padding: "10px",
+                            background: "#fff1f0",
+                            borderRadius: "6px",
+                            marginBottom: "16px",
+                            fontSize: "12px",
+                            color: "#cf1322",
+                            border: "1px solid #ffa39e"
+                          }}>
+                            <InfoCircleOutlined style={{ marginRight: "6px" }} />
+                            This closure start date has already passed, so there's no valid date left to send on. Update the closure start date to a future date before choosing a send date.
                           </div>
                         )}
                       </>

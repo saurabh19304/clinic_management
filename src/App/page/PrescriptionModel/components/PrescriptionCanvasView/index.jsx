@@ -25,6 +25,7 @@ const PrescriptionCanvasView = ({
   diagnosis,
   summary,
   prescription,
+  medicalHistory,
   advice,
   instruction,
   revisit,
@@ -33,6 +34,8 @@ const PrescriptionCanvasView = ({
   followupNote,
   clinicDetails,
   medicinalNote,
+  language = 'en',
+  translatedRx,
   onClose,
   onPrint,
 }) => {
@@ -105,17 +108,18 @@ const PrescriptionCanvasView = ({
     const touchStartHandler = (e) => handleTouchStart(e);
     const touchMoveHandler = (e) => handleTouchMove(e);
     const touchEndHandler = (e) => handleTouchEnd(e);
+    const touchCancelHandler = (e) => handleTouchEnd(e);
 
     container.addEventListener('touchstart', touchStartHandler, { passive: true });
     container.addEventListener('touchmove', touchMoveHandler, { passive: false });
     container.addEventListener('touchend', touchEndHandler, { passive: true });
-    container.addEventListener('touchcancel', touchEndHandler, { passive: true });
+    container.addEventListener('touchcancel', touchCancelHandler, { passive: true });
 
     return () => {
       container.removeEventListener('touchstart', touchStartHandler);
       container.removeEventListener('touchmove', touchMoveHandler);
       container.removeEventListener('touchend', touchEndHandler);
-      container.removeEventListener('touchcancel', touchEndHandler);
+      container.removeEventListener('touchcancel', touchCancelHandler);
     };
   }, [handleTouchStart, handleTouchMove, handleTouchEnd]);
 
@@ -134,6 +138,7 @@ const PrescriptionCanvasView = ({
         diagnosis,
         summary,
         prescription,
+        medicalHistory,
         advice,
         instruction,
         revisit,
@@ -142,6 +147,8 @@ const PrescriptionCanvasView = ({
         followupNote,
         clinicDetails,
         medicinalNote,
+        language,
+        translatedRx,
       });
     } catch (e) {
       console.warn("Failed to stringify prescription data", e);
@@ -149,8 +156,8 @@ const PrescriptionCanvasView = ({
     }
   }, [
     doctor, patient, appointment_number, date, vitalSigns, symptoms, findings, 
-    observations, diagnosis, summary, prescription, advice, instruction, revisit, 
-    tests, investigations, followupNote, clinicDetails, medicinalNote
+    observations, diagnosis, summary, prescription, medicalHistory, advice, instruction, revisit, 
+    tests, investigations, followupNote, clinicDetails, medicinalNote, language, translatedRx
   ]);
 
   const prescriptionData = useMemo(() => {

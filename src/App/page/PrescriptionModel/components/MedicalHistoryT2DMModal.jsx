@@ -111,9 +111,8 @@ const MedicalHistoryT2DMModal = ({
             <button
               key={opt}
               type="button"
-              className={`mh-t2dm-modal__duration-chip ${
-                durationSince === opt ? "selected" : ""
-              }`}
+              className={`mh-t2dm-modal__duration-chip ${durationSince === opt ? "selected" : ""
+                }`}
               onClick={() => setDurationSince(opt)}
             >
               {opt}

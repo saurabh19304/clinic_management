@@ -86,7 +86,7 @@ function TemplateCard({
             className='th-fw-500'
             style={{ color: '#000000', fontFamily: 'inherit' }}
           >
-            Medicine -
+            Medicines -
           </span>{' '}
           <span style={{ color: '#8C8C8C', fontFamily: 'inherit' }}>
             {medicine_data?.map((each) => each?.product_name)?.join(', ') || ''}

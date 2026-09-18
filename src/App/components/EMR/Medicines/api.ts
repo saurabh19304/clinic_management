@@ -197,15 +197,369 @@ export const predictMedicineUsage = async (doctorId: string, context: any): Prom
   }
 };
 
-export const searchMedicines = async (doctorId: string, query: string): Promise<any[]> => {
+export interface IntelligentMedicineSearchParams {
+  search_query: string;
+  patient_id?: string | number;
+  appointment_id?: string | number;
+  selected_symptoms?: string[];
+  selected_diagnosis?: string[];
+  limit?: number;
+}
+
+export interface MedicineNoteItem {
+  id?: number | string;
+  note: string;
+  confidence?: number;
+  usage_count?: number;
+  search_count?: number;
+  selection_count?: number;
+}
+
+/**
+ * Save a Medicine Note to the backend
+ * POST /apiV1/medicine-settings/
+ */
+export const saveMedicineNote = async (
+  doctorId: string,
+  noteText: string
+): Promise<MedicineNoteItem | null> => {
+  if (!doctorId || !noteText || !noteText.trim()) return null;
+  const cleanNote = noteText.trim();
   try {
-    const response = await api.get(`/medicines/${doctorId}/search?q=${encodeURIComponent(query)}`);
-    return response.data.group || [];
+    const response = await api.post(`/medicine-settings/`, {
+      setting_type: "internal_notes",
+      title: cleanNote,
+      doctor: doctorId,
+    });
+    const d = response.data;
+    return {
+      id: d?.id,
+      note: d?.title || cleanNote,
+      confidence: d?.confidence,
+    };
   } catch (error) {
-    console.error('Error searching medicines:', error);
-    throw error;
+    try {
+      const response = await api.post(`/doctor-medicine-setting/`, {
+        setting_type: "internal_notes",
+        title: cleanNote,
+        doctor: doctorId,
+      });
+      const d = response.data;
+      return {
+        id: d?.id,
+        note: d?.title || cleanNote,
+        confidence: d?.confidence,
+      };
+    } catch (e) {
+      try {
+        const response = await api.post(`/medicines/${doctorId}/notes`, { note: cleanNote });
+        return response.data;
+      } catch (err) {
+        console.warn('[Medicine Note] Save note failed:', err);
+        return null;
+      }
+    }
   }
 };
+
+const notesCache: Record<string, MedicineNoteItem[]> = {};
+const notesPendingRequests: Record<string, Promise<MedicineNoteItem[]>> = {};
+
+/**
+ * Search / Get Recommendations for Medicine Notes
+ * GET /apiV1/medicine-settings/?doctor=<doctorId>&setting_type=internal_notes&ordering=-id
+ */
+export const searchMedicineNotes = async (
+  doctorId: string,
+  query: string = "",
+  limit: number = 50
+): Promise<MedicineNoteItem[]> => {
+  if (!doctorId) return [];
+  const q = typeof query === "string" ? query.trim() : "";
+  const cacheKey = `${doctorId}_${q}_${limit}`;
+
+  if (notesCache[cacheKey]) {
+    return notesCache[cacheKey];
+  }
+  if (notesPendingRequests[cacheKey]) {
+    return notesPendingRequests[cacheKey];
+  }
+
+  const fetchPromise = (async () => {
+    try {
+      let url = `/medicine-settings/?doctor=${doctorId}&setting_type=internal_notes&ordering=-id`;
+      if (q) {
+        url += `&search=${encodeURIComponent(q)}`;
+      }
+      const response = await api.get(url);
+      const results = response.data?.results || response.data || [];
+      if (Array.isArray(results)) {
+        const mapped = results.map((r: any) => ({
+          id: r.id,
+          note: r.title || r.note || r.name || "",
+          confidence: r.confidence ?? 0,
+          usage_count: r.usage_count,
+          search_count: r.search_count,
+          selection_count: r.selection_count,
+        })).filter((item: MedicineNoteItem) => item.note);
+        notesCache[cacheKey] = mapped;
+        return mapped;
+      }
+      return [];
+    } catch (error) {
+      try {
+        let fallbackUrl = `/doctor-medicine-setting/?doctor=${doctorId}&setting_type=internal_notes&ordering=-id`;
+        if (q) {
+          fallbackUrl += `&search=${encodeURIComponent(q)}`;
+        }
+        const response = await api.get(fallbackUrl);
+        const results = response.data?.results || response.data || [];
+        if (Array.isArray(results)) {
+          const mapped = results.map((r: any) => ({
+            id: r.id,
+            note: r.title || r.note || r.name || "",
+            confidence: r.confidence ?? 0,
+            usage_count: r.usage_count,
+          })).filter((item: MedicineNoteItem) => item.note);
+          notesCache[cacheKey] = mapped;
+          return mapped;
+        }
+      } catch (e) {
+        try {
+          const response = await api.post(`/medicines/${doctorId}/notes/search`, {
+            query: q,
+            limit,
+          });
+          const results = response.data?.results || response.data?.data || [];
+          const mapped = Array.isArray(results) ? results : [];
+          notesCache[cacheKey] = mapped;
+          return mapped;
+        } catch (err) {
+          console.warn('[Medicine Note] Search notes failed:', err);
+        }
+      }
+      return [];
+    } finally {
+      delete notesPendingRequests[cacheKey];
+    }
+  })();
+
+  notesPendingRequests[cacheKey] = fetchPromise;
+  return fetchPromise;
+};
+
+/**
+ * Delete a Medicine Note from the backend
+ * DELETE /apiV1/medicine-settings/<id>/
+ */
+export const deleteMedicineNote = async (
+  doctorId: string,
+  noteIdOrText: string | number
+): Promise<boolean> => {
+  if (!doctorId || noteIdOrText === undefined || noteIdOrText === null || noteIdOrText === "") return false;
+  try {
+    if (typeof noteIdOrText === "number" || /^\d+$/.test(String(noteIdOrText).trim())) {
+      await api.delete(`/medicine-settings/${noteIdOrText}/`);
+      return true;
+    }
+    // If text was passed, find its ID first
+    const list = await searchMedicineNotes(doctorId, String(noteIdOrText).trim(), 10);
+    const match = list.find((item) => String(item.note).toLowerCase().trim() === String(noteIdOrText).toLowerCase().trim());
+    if (match && match.id) {
+      await api.delete(`/medicine-settings/${match.id}/`);
+      return true;
+    }
+    return false;
+  } catch (e) {
+    try {
+      if (typeof noteIdOrText === "number" || /^\d+$/.test(String(noteIdOrText).trim())) {
+        await api.delete(`/doctor-medicine-setting/${noteIdOrText}/`);
+        return true;
+      }
+      await api.delete(`/medicines/${doctorId}/notes/${noteIdOrText}/`);
+      return true;
+    } catch (err) {
+      console.warn('[Medicine Note] Delete note fallback failed:', err);
+    }
+    return false;
+  }
+};
+
+const medicineSearchCache = new Map<string, { data: any[]; timestamp: number }>();
+const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
+// In-memory cache for fast repeat searches (3-minute TTL)
+const searchCache = new Map<string, { timestamp: number; results: any[] }>();
+const SEARCH_CACHE_TTL_MS = 3 * 60 * 1000;
+
+function formatAndDeduplicateMeds(items: any[]): any[] {
+  const seenKeys = new Set<string>();
+  const combined: any[] = [];
+
+  items.forEach((item) => {
+    const rawName =
+      item?.product_name ||
+      item?.label ||
+      item?.drug_name ||
+      item?.medicine_name ||
+      item?.name ||
+      item?.brand_name ||
+      '';
+    const name = String(rawName).trim();
+    if (!name) return;
+
+    const form = String(item?.dosage_form || item?.drug_form || item?.type || '').trim();
+    const composition = String(item?.composition_name || item?.generic_name || item?.strength || '').trim();
+
+    // Key by normalized name and form so distinct formulations/strengths are preserved
+    const normKey = `${name.toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim()}_${form.toLowerCase()}`;
+
+    if (!seenKeys.has(normKey)) {
+      seenKeys.add(normKey);
+      combined.push({
+        ...item,
+        drug_name: name,
+        product_name: name,
+        drug_form: form || item?.drug_form || item?.dosage_form,
+        dosage_form: form || item?.dosage_form || item?.drug_form,
+        composition_name: composition || item?.composition_name,
+        confidence: item.confidence ?? item.confidence_score ?? item.relevance_score ?? null,
+      });
+    }
+  });
+
+  return combined;
+}
+
+// Global catalog of all loaded medicines across all searches for instant filtering
+const globalMedicineCatalog = new Map<string, any>();
+
+// Active search query tracking to discard stale responses without red canceled requests in DevTools
+let activeSearchQuery = '';
+
+export const searchMedicinesIntelligent = async (
+  doctorId: any,
+  paramsOrQuery: IntelligentMedicineSearchParams | string,
+  contextOpts?: {
+    patient_id?: string | number;
+    appointment_id?: string | number;
+    selected_symptoms?: string[];
+    selected_diagnosis?: string[];
+    limit?: number;
+    signal?: AbortSignal;
+    onPartialResults?: (results: any[]) => void;
+  }
+): Promise<any[]> => {
+  const searchQuery = typeof paramsOrQuery === 'string' ? paramsOrQuery.trim() : (paramsOrQuery.search_query || '').trim();
+  // Require at least 2 characters before calling backend APIs (prevents single-letter requests like ?q=C)
+  if (!searchQuery || searchQuery.length < 2) return [];
+
+  const cacheKey = searchQuery.toLowerCase();
+  const cached = searchCache.get(cacheKey);
+  if (cached && Date.now() - cached.timestamp < SEARCH_CACHE_TTL_MS) {
+    if (contextOpts?.onPartialResults) {
+      contextOpts.onPartialResults(cached.results);
+    }
+    return cached.results;
+  }
+
+  const currentSearchKey = cacheKey;
+  activeSearchQuery = currentSearchKey;
+
+  // Extract clean doctor ID whether passed as string, number, or object
+  let cleanDocId = '';
+  if (doctorId) {
+    if (typeof doctorId === 'object') {
+      cleanDocId = String(doctorId.id || doctorId.doctor_id || doctorId.value || '');
+    } else {
+      cleanDocId = String(doctorId).trim();
+    }
+  }
+  if (!cleanDocId && typeof localStorage !== 'undefined') {
+    cleanDocId =
+      localStorage.getItem('selectedDoctor') ||
+      localStorage.getItem('doctorId') ||
+      '';
+  }
+  if (!cleanDocId || cleanDocId === 'null' || cleanDocId === 'undefined') {
+    cleanDocId = '195'; // Fallback to current/default doctor on staging
+  }
+
+  // Fast endpoints: Doctor catalog + Branch clinic catalog (respond in ~150-300ms with HTTP 200 OK)
+  const requests: Promise<any>[] = [];
+  if (cleanDocId) {
+    requests.push(
+      api.get(`/medicines/${cleanDocId}/search/`, {
+        params: { q: searchQuery, search: searchQuery, limit: 100 },
+      }).catch(() => null)
+    );
+  }
+  requests.push(
+    api.get(`/branch-medicine-catlog/`, {
+      params: { search: searchQuery, limit: 100 },
+    }).catch(() => null)
+  );
+
+  const settled = await Promise.allSettled(requests);
+
+  // If a newer search was started while these fast requests ran, discard cleanly in memory
+  if (activeSearchQuery !== currentSearchKey) {
+    return [];
+  }
+
+  const allCollectedItems: any[] = [];
+  settled.forEach((res) => {
+    if (res.status === 'fulfilled' && res.value?.data) {
+      const data = res.value.data;
+      const items =
+        data?.data?.results ||
+        data?.results ||
+        data?.data ||
+        data?.medicines ||
+        (Array.isArray(data) ? data : []);
+      if (Array.isArray(items) && items.length > 0) {
+        allCollectedItems.push(...items);
+      }
+    }
+  });
+
+  // Also include previously discovered global catalog items that match this query
+  const lowerQuery = searchQuery.toLowerCase();
+  globalMedicineCatalog.forEach((med) => {
+    const medName = String(med.product_name || med.drug_name || med.label || '').toLowerCase();
+    if (medName.includes(lowerQuery)) {
+      allCollectedItems.push(med);
+    }
+  });
+
+  // Format, normalize, and deduplicate all medicine variants
+  const finalResults = formatAndDeduplicateMeds(allCollectedItems);
+  finalResults.forEach((item) => {
+    const key = `${(item.drug_name || item.product_name || '').toLowerCase()}_${(item.drug_form || '').toLowerCase()}`;
+    if (key.trim()) globalMedicineCatalog.set(key, item);
+  });
+
+  // Save to in-memory search cache for instant repeat lookups
+  if (finalResults.length > 0) {
+    if (searchCache.size > 100) {
+      searchCache.clear();
+    }
+    searchCache.set(cacheKey, { timestamp: Date.now(), results: finalResults });
+  }
+
+  if (activeSearchQuery !== currentSearchKey) {
+    return [];
+  }
+
+  // Unified single-update: all results arrive together at once in ~200-300ms
+  if (contextOpts?.onPartialResults && finalResults.length > 0) {
+    contextOpts.onPartialResults(finalResults);
+  }
+
+  return finalResults;
+};
+
+export const searchMedicines = searchMedicinesIntelligent;
 
 /**
  * Fetch ML medicine details

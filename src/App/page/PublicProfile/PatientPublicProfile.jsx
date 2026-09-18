@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import './PublicProfile.css';
 import { formatUhidForDisplay } from '../../utils/stringFunctions';
+import useDocumentMeta from '../../../shared/hooks/useDocumentMeta';
 
 const LoadingSpinner = () => (
   <div className="public-profile-loading">
@@ -34,6 +35,13 @@ const PatientPublicProfile = () => {
   const [error, setError] = useState(null);
   
   const isMountedRef = useRef(true);
+
+  // This page shows a specific patient's prescription — personal
+  // health information that must never appear in search results.
+  // robots.txt disallows /patient/ as the primary defense; this is a
+  // second layer that holds even if a page gets crawled some other
+  // way (e.g. a shared link discovered off-site).
+  useDocumentMeta({ index: false });
 
   const fetchPatientData = useCallback(async () => {
     setLoading(true);

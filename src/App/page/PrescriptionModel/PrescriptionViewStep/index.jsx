@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useRef } from "react";
+import React, { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import axios from "axios";
 import PrescriptionPreview from "../PrescriptionPreview";
 import PrescriptionCanvasView from "../components/PrescriptionCanvasView";
@@ -23,12 +23,21 @@ import {
   translatePrescriptionForPreview,
 } from "../../../utils/getTranslations";
 import { useData } from "../../../../context/data-context";
+import {
+  cleanDoctorId,
+  extractMasterSettingsData,
+  buildNormalizedSettingsObj,
+  saveRxSettingsLocally,
+  loadRxSettingsLocally,
+} from "../../../utils/rxSettingsStorage";
 
 function PrescriptionViewStep({
   appointment_number,
   patient,
   doctor,
   vitalSigns,
+  calculatorConfigs = null,
+  vitalSettingRows = null,
   diagnosis,
   summary,
   prescription,
@@ -70,78 +79,52 @@ function PrescriptionViewStep({
 }) {
   const [form] = useForm();
   const dataValue = useData();
-  const { settings: config } = dataValue?.dataState;
-  const doctorId = dataValue?.dataState?.selectedDoctor;
+  const { settings: config } = dataValue?.dataState || {};
+  const rawDoctorId = dataValue?.dataState?.selectedDoctor;
+  const doctorId =
+    (typeof rawDoctorId === "object" ? rawDoctorId?.id : rawDoctorId) ||
+    dataValue?.dataState?.selectedDoctorDetails?.id ||
+    localStorage.getItem("selectedDoctor");
+  const effectiveDoctorId = cleanDoctorId(doctorId);
+
+  const effectiveSettings = useMemo(() => {
+    const cached = loadRxSettingsLocally(effectiveDoctorId);
+    return {
+      ...cached,
+      ...(config || {}),
+      ...(settings || {}),
+    };
+  }, [effectiveDoctorId, config, settings]);
 
   useEffect(() => {
-    if (!config && doctorId) {
+    if (!config?.id && effectiveDoctorId) {
       axios
-        .get("/apiV1/master-settings/", { params: { doctor: doctorId } })
+        .get("/apiV1/master-settings/", { params: { doctor: effectiveDoctorId } })
         .then((res) => {
-          if (res?.data?.length > 0) {
-            const data = res?.data[0];
-            const boundedFontSize = Math.min(
-              18,
-              Math.max(8, Number(data?.font_size) || 14)
-            );
-            const settingsObj = {
-              id: data?.id,
-              fontSize: boundedFontSize,
-              customLayout: data?.custom_layout,
-              pageSize: data?.page_size_type,
-              topMargin: data?.top_margin,
-              bottomMargin: data?.bottom_margin,
-              leftMargin: data?.left_margin,
-              rightMargin: data?.right_margin,
-              format: data?.prescription_format || data?.prescription_formate || "classic",
-              language: data?.communication_language,
-              showBackground: data?.show_background,
-              headerImage: data?.header_image,
-              footerImage: data?.footer_image,
-              backgroundGraphics: data?.background_graphics,
-              signature: data?.signature,
-              communicationLanguage: data?.communication_language,
-              prescription_type: data?.prescription_type,
-              analogImage: data?.analog_image,
-              analogDetails: data?.analog_details ?? {
-                height: 2000,
-                width: 1414,
-              },
-              headerHeight: data?.header_height,
-              useHeaderHeight: data?.use_header_height ?? false,
-              footerHeight: data?.footer_height,
-              useFooterHeight: data?.use_footer_height ?? false,
-              watermarkIntensity: data?.watermark_intensity ?? 50,
-              useCustomWatermark: data?.use_custom_watermark ?? true,
-            };
-            dataValue.dispatch({
-              type: "SET_STATE",
-              payload: {
-                key: "settings",
-                value: settingsObj,
-              },
-            });
+          const data = extractMasterSettingsData(res?.data);
+          if (data) {
+            const cached = loadRxSettingsLocally(effectiveDoctorId);
+            const settingsObj = buildNormalizedSettingsObj(data, cached);
+            saveRxSettingsLocally(settingsObj, effectiveDoctorId, dataValue.dispatch);
           }
         })
         .catch((err) => console.log(err, "err of master setting"));
     }
-  }, [config, doctorId, dataValue]);
-  const [previewLanguage, setPreviewLanguage] = useState(config?.language ?? 'en');
+  }, [config?.id, effectiveDoctorId, dataValue]);
+
+  // Always default preview language to English ('en') on open
+  const [previewLanguage, setPreviewLanguage] = useState('en');
   const [isTranslating, setIsTranslating] = useState(false);
   const [rateLimitError, setRateLimitError] = useState(false);
 
-  const currentLanguage = config?.language ?? 'en';
-  const isEn = currentLanguage === 'en';
+  const isEn = !previewLanguage || previewLanguage === 'en';
 
-  // Cache localStorage preference check to avoid reading on every resize
-  const hasViewPreferenceRef = useRef(
-    typeof window !== 'undefined' && !!localStorage.getItem('prescriptionViewPreference')
-  );
+  // Ensure preview resets to English every time
+  useEffect(() => {
+    setPreviewLanguage('en');
+    setRateLimitError(false);
+  }, [patient?.id, appointment_number]);
 
-  // Canvas view state - auto-enable on mobile/tablet (< 1024px)
-  const [useCanvasView, setUseCanvasView] = useState(() =>
-    typeof window !== 'undefined' && window.innerWidth < 1024
-  );
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' && window.innerWidth < 768
   );
@@ -149,7 +132,7 @@ function PrescriptionViewStep({
     typeof window !== 'undefined' && window.innerWidth >= 768 && window.innerWidth < 1024
   );
 
-  // Handle window resize for responsive view switching
+  // Handle window resize for responsive state without overriding view mode
   useEffect(() => {
     const handleResize = () => {
       const width = window.innerWidth;
@@ -157,35 +140,62 @@ function PrescriptionViewStep({
       const tablet = width >= 768 && width < 1024;
       setIsMobile(mobile);
       setIsTablet(tablet);
-
-      // Auto-switch to canvas on mobile/tablet, keep HTML on desktop
-      // Only auto-switch if user hasn't manually toggled
-      if (!hasViewPreferenceRef.current) {
-        setUseCanvasView(mobile || tablet);
-      }
     };
 
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  useEffect(() => {
-    if (config?.language) setPreviewLanguage(config.language);
-  }, [config?.language]);
-
-  const LANGUAGE_OPTIONS = [
+  const DEFAULT_LANGUAGE_OPTIONS = [
     { value: 'en', label: '🇬🇧 English' },
     { value: 'hi', label: '🇮🇳 Hindi' },
     { value: 'mr', label: '🇮🇳 Marathi' },
     { value: 'gu', label: '🇮🇳 Gujarati' },
-    { value: 'te', label: '🇮🇳 Telugu' },
     { value: 'ta', label: '🇮🇳 Tamil' },
+    { value: 'te', label: '🇮🇳 Telugu' },
     { value: 'kn', label: '🇮🇳 Kannada' },
     { value: 'ml', label: '🇮🇳 Malayalam' },
     { value: 'bn', label: '🇮🇳 Bengali' },
     { value: 'pa', label: '🇮🇳 Punjabi' },
     { value: 'ur', label: '🇮🇳 Urdu' },
   ];
+
+  const [languageOptions, setLanguageOptions] = useState(DEFAULT_LANGUAGE_OPTIONS);
+
+  // 1. Fetch supported languages from backend dynamically
+  useEffect(() => {
+    let isMounted = true;
+    axios
+      .get('/apiV1/prescription/supported-languages/')
+      .then((res) => {
+        const langs = res.data?.languages;
+        if (isMounted && Array.isArray(langs) && langs.length > 0) {
+          const flagMap = {
+            en: '🇬🇧', hi: '🇮🇳', mr: '🇮🇳', gu: '🇮🇳', te: '🇮🇳',
+            ta: '🇮🇳', kn: '🇮🇳', ml: '🇮🇳', bn: '🇮🇳', pa: '🇮🇳', ur: '🇮🇳'
+          };
+          const formatted = [
+            { value: 'en', label: '🇬🇧 English' },
+            ...langs.map((l) => ({
+              value: l.code,
+              label: l.native_name && l.native_name !== l.name
+                ? `${flagMap[l.code] || '🇮🇳'} ${l.name} (${l.native_name})`
+                : `${flagMap[l.code] || '🇮🇳'} ${l.name}`,
+              name: l.name,
+              native_name: l.native_name,
+            })),
+          ];
+          setLanguageOptions(formatted);
+        }
+      })
+      .catch((err) => {
+        console.warn('Could not load supported languages from backend, using fallback:', err);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   function saveTemplate(value) {
     saveAsTemplate(value?.title);
@@ -211,16 +221,22 @@ function PrescriptionViewStep({
   const transformPrescriptionForPreview = (prescriptionData) => {
     if (!Array.isArray(prescriptionData)) return prescriptionData;
 
-    return prescriptionData.map((med, index) => {
+    return prescriptionData.map((med) => {
       const transformedMed = { ...med };
 
-      const isTapering = med.isTapering || med.is_tapering;
-      const steps = isTapering ? (med.taperingSteps || med.taper_schedule) : null;
-      const hasBaseData = medicineHasBaseData(med);
+      const isTapering = Boolean(med.isTapering || med.is_tapering);
+      const steps = isTapering ? (med.taperingSteps || med.taper_schedule || med.tapering_schedule || med.tapering_steps || med.steps) : null;
 
-      if (isTapering && steps && steps.length > 0 && hasBaseData) {
+      if (isTapering && steps && steps.length > 0) {
+        transformedMed.isTapering = true;
+        transformedMed.is_tapering = true;
         transformedMed.showBaseAndTapering = true;
         transformedMed.taperingSteps = steps;
+        transformedMed.tapering_schedule = steps;
+        transformedMed.taper_schedule = steps;
+      } else {
+        transformedMed.isTapering = false;
+        transformedMed.is_tapering = false;
       }
 
       return transformedMed;
@@ -229,17 +245,35 @@ function PrescriptionViewStep({
 
   const transformedPrescription = transformPrescriptionForPreview(prescription);
 
-  // Comprehensive translation effect — only fires when language changes, not on every render.
-  // Debounced 600ms to prevent rapid successive API calls when config updates propagate.
+  // Stabilize data dependencies to prevent new object references on each parent render from cancelling translation
+  const serializedTranslationInput = useMemo(() => {
+    try {
+      return JSON.stringify({
+        prescription,
+        instruction,
+        advice,
+        symptoms,
+        diagnosis,
+        findings,
+        observations,
+        summary,
+        medicalHistory,
+      });
+    } catch (e) {
+      return "";
+    }
+  }, [prescription, instruction, advice, symptoms, diagnosis, findings, observations, summary, medicalHistory]);
+
+  // Comprehensive translation effect — fires when previewLanguage changes or data changes
   useEffect(() => {
-    const targetLang = config?.language ?? 'en';
+    const targetLang = previewLanguage ?? 'en';
     let cancelled = false;
 
     const timer = setTimeout(async () => {
       if (cancelled) return;
 
       // Skip translation for English
-      if (targetLang === 'en') {
+      if (!targetLang || targetLang === 'en') {
         setRateLimitError(false);
         setTranslatedData({
           prescription: transformPrescriptionForPreview(prescription),
@@ -260,21 +294,21 @@ function PrescriptionViewStep({
         const result = await translatePrescriptionForPreview(
           {
             prescription: transformPrescriptionForPreview(prescription),
-            instruction: Array.isArray(instruction) ? instruction : [],
-            advice: Array.isArray(advice) ? advice : [],
-            symptoms: Array.isArray(symptoms) ? symptoms : [],
-            diagnosis: Array.isArray(diagnosis) ? diagnosis : [],
-            findings: Array.isArray(findings) ? findings : [],
-            observations: Array.isArray(observations) ? observations : [],
-            summary: typeof summary === 'string' ? [summary] : Array.isArray(summary) ? summary : [],
-            medicalHistory: Array.isArray(medicalHistory) ? medicalHistory : [],
+            instruction: Array.isArray(instruction) ? instruction : (typeof instruction === 'string' && instruction.trim() ? [instruction] : []),
+            advice: Array.isArray(advice) ? advice : (typeof advice === 'string' && advice.trim() ? [advice] : []),
+            symptoms: Array.isArray(symptoms) ? symptoms : (typeof symptoms === 'string' && symptoms.trim() ? [symptoms] : []),
+            diagnosis: Array.isArray(diagnosis) ? diagnosis : (typeof diagnosis === 'string' && diagnosis.trim() ? [diagnosis] : []),
+            findings: Array.isArray(findings) ? findings : (typeof findings === 'string' && findings.trim() ? [findings] : []),
+            observations: Array.isArray(observations) ? observations : (typeof observations === 'string' && observations.trim() ? [observations] : []),
+            summary: typeof summary === 'string' ? summary : Array.isArray(summary) ? summary.join(", ") : '',
+            medicalHistory: Array.isArray(medicalHistory) ? medicalHistory : (typeof medicalHistory === 'string' && medicalHistory.trim() ? [medicalHistory] : []),
           },
           targetLang,
           prescriptionId,
           {
-            doctorId: doctorId,
+            doctorId: doctorId || doctor?.id,
             patientId: patient?.id,
-            appointmentId: patient?.appointment_id,
+            appointmentId: patient?.appointment_id || appointment_number,
           }
         );
 
@@ -284,75 +318,58 @@ function PrescriptionViewStep({
         setTranslatedData({
           prescription: result?.prescription || transformPrescriptionForPreview(prescription),
           instruction: result?.instruction || instruction,
-          advice: result?.advice || advice,
+          advice: advice,
           symptoms: result?.symptoms || symptoms,
           diagnosis: result?.diagnosis || diagnosis,
           findings: result?.findings || findings,
           observations: result?.observations || observations,
           summary: result?.summary || summary,
           medicalHistory: result?.medicalHistory || medicalHistory,
+          translated_prescription: result?.translated_prescription || result,
+          translated_data: result?.translated_data || result,
         });
       } catch (err) {
         if (cancelled) return;
         if (err?.isRateLimit) {
           setRateLimitError(true);
-          // Show original data when rate-limited
-          setTranslatedData({
-            prescription: transformPrescriptionForPreview(prescription),
-            instruction,
-            advice,
-            symptoms,
-            diagnosis,
-            findings,
-            observations,
-            summary,
-            medicalHistory,
-          });
         } else {
           console.error('Translation failed, using original data:', err);
-          setTranslatedData({
-            prescription: transformPrescriptionForPreview(prescription),
-            instruction,
-            advice,
-            symptoms,
-            diagnosis,
-            findings,
-            observations,
-            summary,
-            medicalHistory,
-          });
         }
+        setTranslatedData({
+          prescription: transformPrescriptionForPreview(prescription),
+          instruction,
+          advice,
+          symptoms,
+          diagnosis,
+          findings,
+          observations,
+          summary,
+          medicalHistory,
+        });
       } finally {
         if (!cancelled) setIsTranslating(false);
       }
-    }, 600);
+    }, 250);
 
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  // Only re-run when language or prescriptionId changes — NOT on every prop re-render
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [config?.language, prescriptionId]);
+  }, [
+    previewLanguage,
+    serializedTranslationInput,
+    prescriptionId,
+    doctorId,
+    doctor?.id,
+    patient?.id,
+    appointment_number
+  ]);
 
   const handleLanguageChange = useCallback((lang) => {
     setPreviewLanguage(lang);
     if (lang === 'en') setRateLimitError(false);
-    const updatedSettings = { ...(config ?? {}), language: lang };
-    dataValue?.dispatch({
-      type: 'SET_STATE',
-      payload: { key: 'settings', value: updatedSettings },
-    });
-  }, [config, dataValue]);
+  }, []);
 
-  const toggleCanvasView = () => {
-    const newValue = !useCanvasView;
-    setUseCanvasView(newValue);
-    // Store preference so auto-switch doesn't override it
-    localStorage.setItem('prescriptionViewPreference', newValue ? 'canvas' : 'html');
-    // Update ref so resize handler respects the new preference
-    hasViewPreferenceRef.current = true;
-  };
 
   const memoizedAdvice = React.useMemo(() => translatedData.advice?.filter((each) => each?.length > 0), [translatedData.advice]);
   const memoizedInstruction = React.useMemo(() => translatedData.instruction?.filter(
@@ -392,7 +409,7 @@ function PrescriptionViewStep({
                 )}
                 <Dropdown
                   menu={{
-                    items: LANGUAGE_OPTIONS.map(opt => ({
+                    items: languageOptions.map(opt => ({
                       key: opt.value,
                       label: opt.label,
                       onClick: () => handleLanguageChange(opt.value)
@@ -406,7 +423,7 @@ function PrescriptionViewStep({
                     style={{ height: 32, display: 'inline-flex', alignItems: 'center', gap: 6 }}
                     icon={<GlobalOutlined />}
                   >
-                    {LANGUAGE_OPTIONS.find(opt => opt.value === previewLanguage)?.label || 'Language'}
+                    {languageOptions.find(opt => opt.value === previewLanguage)?.label || 'Language'}
                     <TranslationOutlined className="prescription-figma-lang-chevron" style={{ fontSize: '12px', marginLeft: '4px' }} />
                   </Button>
                 </Dropdown>
@@ -422,33 +439,13 @@ function PrescriptionViewStep({
                   />
                 )}
               </Space>
-              {(isMobile || isTablet) && (
-                <Space align="center" size={10} wrap style={{ marginLeft: 10 }}>
-                  <Tooltip
-                    title={
-                      useCanvasView
-                        ? "Switch to HTML view"
-                        : "Switch to Canvas view (optimized for mobile)"
-                    }
-                  >
-                    <Button
-                      size="small"
-                      icon={useCanvasView ? <DesktopOutlined /> : <MobileOutlined />}
-                      onClick={toggleCanvasView}
-                      type={useCanvasView ? "primary" : "default"}
-                    >
-                      {useCanvasView ? "HTML" : "Canvas"}
-                    </Button>
-                  </Tooltip>
-                </Space>
-              )}
             </div>
 
             <Space size={10} wrap className="prescription-preview-page-toolbar__right">
               <Button
                 className="prescription-figma-toolbar-btn"
                 loading={submitLoading}
-                onClick={() => onSubmit(false, false, previewLanguage)}
+                onClick={() => onSubmit(false, false, previewLanguage, translatedData)}
                 style={{ height: 32, display: 'inline-flex', alignItems: 'center', padding: '0 16px' }}
               >
                 Submit
@@ -458,7 +455,7 @@ function PrescriptionViewStep({
                 icon={<PrinterOutlined />}
                 type="primary"
                 loading={submitLoading}
-                onClick={() => handlePrintAndSave(previewLanguage)}
+                onClick={() => handlePrintAndSave(previewLanguage, translatedData)}
               >
                 Submit &amp; Print
               </Button>
@@ -469,32 +466,11 @@ function PrescriptionViewStep({
 
       <div className="prescription-preview-step__main">
         <div className="prescription-preview-step__pdf-column">
-          {useCanvasView ? (
-            <div className="prescription-preview-step__canvas-wrap">
-              <PrescriptionCanvasView
-                doctor={doctor}
-                patient={patient}
-                appointment_number={appointment_number}
-                date={date}
-                vitalSigns={vitalSigns}
-                symptoms={isEn ? symptoms : translatedData.symptoms}
-                findings={isEn ? findings : translatedData.findings}
-                observations={isEn ? observations : translatedData.observations}
-                diagnosis={isEn ? diagnosis : translatedData.diagnosis}
-                summary={isEn ? summary : translatedData.summary}
-                prescription={isEn ? transformedPrescription : translatedData.prescription}
-                medicalHistory={isEn ? medicalHistory : translatedData.medicalHistory}
-                advice={isEn ? memoizedAdvice : translatedData.advice}
-                instruction={isEn ? memoizedInstruction : translatedData.instruction}
-                revisit={revisit}
-                tests={tests}
-                investigations={investigations}
-                followupNote={followupNote}
-                clinicDetails={clinicDetails}
-                medicinalNote={medicinalNote}
-                onClose={editAgain}
-              />
+          <div className="prescription-preview-step__pdf-shell">
+            <div className="prescription-preview-step__pdf-heading">
+              <span className="prescription-preview-step__pdf-title">Preview</span>
             </div>
+<<<<<<< HEAD
           ) : (
             <div className="prescription-preview-step__pdf-shell">
               <div className="prescription-preview-step__pdf-heading">
@@ -534,13 +510,44 @@ function PrescriptionViewStep({
                     format={format || config?.format}
                   />
                 </div>
+=======
+            <div className="prescription-preview-step__pdf-scroll">
+              <div className="prescription-preview-step__pdf-inner">
+                <PrescriptionPreview
+                  {...effectiveSettings}
+                  settings={effectiveSettings}
+                  appointment_number={appointment_number}
+                  patient={patient}
+                  doctor={doctor}
+                  vitalSigns={vitalSigns}
+                  calculatorConfigs={calculatorConfigs}
+                  vitalSettingRows={vitalSettingRows}
+                  diagnosis={diagnosis}
+                  summary={summary}
+                  prescription={isEn ? transformedPrescription : (translatedData?.prescription || transformedPrescription)}
+                  medicinalNote={medicinalNote}
+                  clinicDetails={clinicDetails}
+                  instruction={isEn ? memoizedInstruction : (translatedData?.instruction?.length ? translatedData.instruction : memoizedInstruction)}
+                  tests={tests}
+                  investigations={investigations}
+                  findings={findings}
+                  observations={observations}
+                  symptoms={symptoms}
+                  medicalHistory={medicalHistory}
+                  revisit={revisit}
+                  advice={memoizedAdvice}
+                  date={date}
+                  language={previewLanguage}
+                  followupNote={followupNote}
+                  translatedRx={translatedData}
+                />
+>>>>>>> daa702d79dfb9155643aded59ce46309c6e1f7c5
               </div>
             </div>
-          )}
+          </div>
         </div>
 
-        {!(useCanvasView && isMobile) && (
-          <aside className="prescription-preview-step__referral-column">
+        <aside className="prescription-preview-step__referral-column">
             <DoctorReferral
               doctorName={`Dr. ${[
                 doctor?.first_name || "",
@@ -623,7 +630,7 @@ function PrescriptionViewStep({
             )}
             {translatedData?.prescription?.length > 0 && (
               <div>
-                <strong>Medicine -</strong> {translatedData.prescription.map(p => p?.drug_name || p?.product_name || p?.medicine_name || p).filter(Boolean).join(', ')}
+                <strong>Medicines -</strong> {translatedData.prescription.map(p => p?.drug_name || p?.product_name || p?.medicine_name || p).filter(Boolean).join(', ')}
               </div>
             )}
             {tests?.length > 0 && (

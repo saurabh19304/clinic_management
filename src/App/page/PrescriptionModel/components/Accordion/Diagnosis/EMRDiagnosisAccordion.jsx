@@ -5,6 +5,7 @@ import {
   HistoryOutlined,
   PlusOutlined,
   SearchOutlined,
+  CloseOutlined,
 } from "@ant-design/icons";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
@@ -35,8 +36,10 @@ const EMRDiagnosisAccordion = forwardRef(({
   onSearchFocus,
   createGroupButtonRef,
   selectedGroup,
+  selectedGroups,
   onGroupChange,
   groupOptions,
+  onDeleteGroup,
   diagnosisOptions,
   mlSuggestions,
 
@@ -62,7 +65,7 @@ const EMRDiagnosisAccordion = forwardRef(({
     }
   }, [isSynonymMode, synonymsLoading]);
 
-  const filteredOptions = useMemo(() => searchOptions?.filter(opt => !opt.isSelected) || [], [searchOptions]);
+  const filteredOptions = useMemo(() => searchOptions || [], [searchOptions]);
 
   useEffect(() => {
     setHighlightedIndex(-1);
@@ -83,7 +86,7 @@ const EMRDiagnosisAccordion = forwardRef(({
     const allOptions = crossOthers?.length > 0 ? crossOthers : (diagnosisOptions || []);
     const selectedIds = new Set((selectedDiagnosis || []).map(d => d?.id).filter(Boolean));
     const selectedNames = new Set((selectedDiagnosis || []).map(d => {
-      const name = d?.symptomes || d?.name || d?.label || '';
+      const name = d?.diagnosis || d?.symptomes || d?.name || d?.label || (typeof d === 'string' ? d : '') || '';
       return typeof name === 'string' ? name.toLowerCase() : '';
     }));
 
@@ -92,7 +95,7 @@ const EMRDiagnosisAccordion = forwardRef(({
       if (!opt) return false;
       if (typeof opt === 'string') return selectedNames.has(opt.toLowerCase());
       const optId = opt.id;
-      const optName = opt.symptomes || opt.name || opt.label || '';
+      const optName = opt.diagnosis || opt.symptomes || opt.name || opt.label || '';
       return (optId && selectedIds.has(optId)) || selectedNames.has(optName.toLowerCase());
     };
 
@@ -144,8 +147,9 @@ const EMRDiagnosisAccordion = forwardRef(({
       </Button>
       <EMRGroupDropdown
         options={groupOptions}
-        selectedGroups={selectedGroup ? [selectedGroup] : []}
-        onGroupChange={(groups) => onGroupChange(groups[0] || null)}
+        selectedGroups={selectedGroups || (selectedGroup ? [selectedGroup] : [])}
+        onGroupChange={(groups) => onGroupChange?.(groups)}
+        onDeleteGroup={onDeleteGroup}
         placeholder="Select Group"
         className="diagnosis-group-dropdown diagnosis-group-dropdown--header"
         onOpen={onGroupDropdownOpen}
@@ -172,7 +176,7 @@ const EMRDiagnosisAccordion = forwardRef(({
     <div className="diagnosis-collapsed-content">
       <div className="diagnosis-collapsed-chips">
         {selectedDiagnosis?.map((item, index) => {
-          const label = item?.symptomes || item?.name || item?.label || '';
+          const label = item?.diagnosis || item?.symptomes || item?.name || item?.label || (typeof item === 'string' ? item : '') || '';
           return (
             <span
               key={index}
@@ -230,17 +234,23 @@ const EMRDiagnosisAccordion = forwardRef(({
             <div className="diagnosis-chips-container">
               <div className="diagnosis-chips-row">
                 {selectedDiagnosis?.map((item, index) => {
-                  const label = item?.symptomes || item?.name || item?.label || '';
+                  const label = item?.diagnosis || item?.symptomes || item?.name || item?.label || (typeof item === 'string' ? item : '') || '';
                   return (
-                    <button
+                    <span
                       key={`selected-${index}`}
                       className="diagnosis-chip is-selected"
-                      onClick={() => onDiagnosisToggle?.(item)}
-                      type="button"
-                      title="Click to deselect"
+                      style={{ cursor: "default" }}
                     >
-                      {label}
-                    </button>
+                      <span>{label}</span>
+                      <CloseOutlined
+                        style={{ fontSize: 11, marginLeft: 6, cursor: "pointer" }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDiagnosisToggle?.(item);
+                        }}
+                        title="Delete"
+                      />
+                    </span>
                   );
                 })}
               </div>
@@ -250,7 +260,7 @@ const EMRDiagnosisAccordion = forwardRef(({
 
         <EMRCrossRecommendChips
           recommended={crossRecommended}
-          onSelect={(suggestion) => onDiagnosisToggle?.({ symptomes: suggestion.label, name: suggestion.label, label: suggestion.label, id: suggestion.id })}
+          onSelect={(suggestion) => onDiagnosisToggle?.({ symptomes: suggestion.label, diagnosis: suggestion.label, name: suggestion.label, label: suggestion.label, id: suggestion.id })}
           selectedItems={selectedDiagnosis}
         />
 
@@ -320,6 +330,7 @@ const EMRDiagnosisAccordion = forwardRef(({
                     key={index}
                     className="diagnosis-suggestion-item"
                     style={{ backgroundColor: highlightedIndex === index ? '#f0f5ff' : undefined }}
+                    onMouseEnter={() => setHighlightedIndex(index)}
                     onClick={() => { onSearchSelect?.(option.value, option); setShowSuggestions(false); }}
                   >
                     <span className="diagnosis-suggestion-text">
@@ -390,11 +401,12 @@ EMRDiagnosisAccordion.propTypes = {
   onSearchFocus: PropTypes.func,
   createGroupButtonRef: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
   selectedGroup: PropTypes.string,
+  selectedGroups: PropTypes.array,
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
+  onDeleteGroup: PropTypes.func,
   diagnosisOptions: PropTypes.array,
   mlSuggestions: PropTypes.array,
-  onClearAll: PropTypes.func,
   emrSuggestions: PropTypes.array,
   synonymsLoading: PropTypes.bool,
   isSynonymMode: PropTypes.bool,

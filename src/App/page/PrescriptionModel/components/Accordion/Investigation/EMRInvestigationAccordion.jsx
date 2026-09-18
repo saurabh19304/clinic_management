@@ -34,9 +34,11 @@ const EMRInvestigationAccordion = forwardRef(({
   onCreateGroup,
   createGroupButtonRef,
   selectedGroup,
+  selectedGroups,
   onGroupChange,
   onGroupDropdownOpen,
   groupOptions,
+  onDeleteGroup,
   renderInvestigationRows,
   showDateRange,
   pastDateColumns,
@@ -105,8 +107,9 @@ const EMRInvestigationAccordion = forwardRef(({
       </Button>
       <EMRGroupDropdown
         options={groupOptions}
-        selectedGroups={selectedGroup ? [selectedGroup] : []}
-        onGroupChange={(groups) => onGroupChange(groups[0] || null)}
+        selectedGroups={selectedGroups || (selectedGroup ? [selectedGroup] : [])}
+        onGroupChange={(groups) => onGroupChange?.(groups)}
+        onDeleteGroup={onDeleteGroup}
         placeholder="Select Group"
         className="investigation-group-dropdown"
         onOpen={onGroupDropdownOpen}
@@ -114,12 +117,26 @@ const EMRInvestigationAccordion = forwardRef(({
     </>
   ) : null;
 
+  const formatRefRange = (raw) => {
+    if (!raw || !raw.toString().trim()) return '-';
+    const str = raw.toString().trim();
+    const parts = str.split(/\s*[-–—]\s*/);
+    if (parts.length >= 2) {
+      const minVal = parseFloat(parts[0]);
+      const maxVal = parseFloat(parts[1]);
+      if (!isNaN(minVal) && !isNaN(maxVal) && minVal >= maxVal) {
+        return parts[0] || '-';
+      }
+    }
+    return str;
+  };
+
   const getPreviewLabel = (inv) => {
     const parameter = inv?.parameter || inv?.name || inv?.label || inv?.value;
     if (parameter?.trim?.()) return parameter.trim();
     const resultParts = [inv?.result, inv?.unit].filter((part) => part?.trim?.());
     if (resultParts.length) return resultParts.join(" ");
-    if (inv?.ref_range?.trim?.()) return `Ref. ${inv.ref_range.trim()}`;
+    if (inv?.ref_range?.trim?.()) return `Ref. ${formatRefRange(inv.ref_range)}`;
     return "";
   };
 
@@ -165,7 +182,7 @@ const EMRInvestigationAccordion = forwardRef(({
               <div className="investigation-collapsed-table-cell">{inv.parameter || inv.name || 'Test'}</div>
               <div className="investigation-collapsed-table-cell">{inv.result || '-'}</div>
               <div className="investigation-collapsed-table-cell">{inv.unit || '-'}</div>
-              <div className="investigation-collapsed-table-cell">{inv.ref_range || '-'}</div>
+              <div className="investigation-collapsed-table-cell">{formatRefRange(inv.ref_range)}</div>
               {(pastDateColumns || []).map(col => (
                 <div key={col.id} className="investigation-collapsed-table-cell">
                   {inv[`past_result_${col.id}`] || '-'}
@@ -357,7 +374,13 @@ const EMRInvestigationAccordion = forwardRef(({
                     key={index}
                     className="investigation-suggestion-item"
                     style={{ backgroundColor: highlightedIndex === index ? '#f0f5ff' : undefined }}
-                    onClick={() => {
+                    onMouseEnter={() => setHighlightedIndex(index)}
+                    onClick={(e) => {
+                      const selection = window.getSelection()?.toString()?.trim();
+                      if (selection && selection.length > 0) {
+                        // User was highlighting/copying text, do NOT add to table
+                        return;
+                      }
                       onSearchSelect?.(option.value, option);
                       setShowSuggestions(false);
                     }}
@@ -423,8 +446,10 @@ EMRInvestigationAccordion.propTypes = {
   onCreateGroup: PropTypes.func,
   createGroupButtonRef: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
   selectedGroup: PropTypes.string,
+  selectedGroups: PropTypes.array,
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
+  onDeleteGroup: PropTypes.func,
   renderInvestigationRows: PropTypes.func,
   showDateRange: PropTypes.bool,
   /** Array of { id: string, date: dayjs } — one per past-result column */

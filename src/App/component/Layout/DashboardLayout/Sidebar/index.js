@@ -7,7 +7,7 @@ import "./index.css";
 import Logo from "../../../../assest/images/favIcon.png";
 import { menu, settingsMenu } from "../DashbordMenu";
 import { useAuth } from "../../../../../context/auth-context";
-import { MenuFoldOutlined, MenuUnfoldOutlined } from "@ant-design/icons";
+import { MenuFoldOutlined, MenuUnfoldOutlined, CloseOutlined } from "@ant-design/icons";
 import { Icon } from "@iconify/react";
 import { useData } from "../../../../../context/data-context";
 const { Sider } = Layout;
@@ -79,6 +79,9 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
   // Handle navigation with prescription warning
   // Memoize handleNavigation so useMemo closures always reference the latest version
   const handleNavigation = useCallback((route) => {
+    if (window.innerWidth <= 768) {
+      setCollapsed(true);
+    }
     if (location.pathname === "/prescription" && prescriptionHasUnsavedChanges) {
       setWarningModal(true);
       setNextRoute(route);
@@ -86,10 +89,13 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
     } else {
       navigate(route);
     }
-  }, [location.pathname, navigate, prescriptionHasUnsavedChanges]);
+  }, [location.pathname, navigate, prescriptionHasUnsavedChanges, setCollapsed]);
 
   // Handle logo click navigation
   const handleLogoClick = () => {
+    if (window.innerWidth <= 768) {
+      setCollapsed(true);
+    }
     if (role === 6) {
       handleNavigation('/pause-equeue');
     } else {
@@ -313,8 +319,8 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
           placement="left"
           open={!collapsed}
           className="th-mobile-sidebar"
-          onClose={() => setCollapsed(!collapsed)}
-          closeIcon={null}
+          onClose={() => setCollapsed(true)}
+          closeIcon={<CloseOutlined style={{ fontSize: "16px", color: "#64748B" }} />}
           styles={{ wrapper: { width: "256px" } }}
           title={
             <Space
@@ -326,24 +332,59 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
                 gap: 8,
                 color: "#000000",
                 fontWeight: "600",
-                minHeight: "48px"
+                minHeight: "48px",
+                cursor: "pointer",
               }}
+              onClick={handleLogoClick}
             >
               <img src={Logo} height={32} alt="Logo" style={{ display: "block" }} />
               {brandLabel}
             </Space>
           }
         >
-          <Menu
-            theme="light"
-            mode="inline"
-            style={{
-              background: "rgb(255, 255, 255)",
-              border: "none"
-            }}
-            items={transformedMenuItems}
-            selectedKeys={defaultSelectedMenu}
-          />
+          <div className="d-flex flex-column justify-content-between h-100">
+            <Menu
+              theme="light"
+              mode="inline"
+              style={{
+                background: "rgb(255, 255, 255)",
+                border: "none"
+              }}
+              items={transformedMenuItems}
+              selectedKeys={defaultSelectedMenu}
+            />
+            {!isConfigPage && [4, 6, 7, 8]?.includes(role) && (
+              <div style={{ padding: "8px 12px", borderTop: "1px solid #f0f0f0" }}>
+                <div
+                  onClick={handleSettingsClick}
+                  className="sidebar-settings-btn"
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    padding: "10px 16px",
+                    borderRadius: "8px",
+                    cursor: "pointer",
+                    transition: "all 0.2s ease-in-out",
+                    color: "#64748B",
+                    fontSize: "14px",
+                    fontWeight: "500",
+                    fontFamily: "Roboto, sans-serif"
+                  }}
+                >
+                  <Icon 
+                    icon="ph:gear" 
+                    width={20} 
+                    height={20} 
+                    style={{ 
+                      color: "inherit",
+                      transition: "color 0.2s ease" 
+                    }} 
+                  />
+                  <span style={{ marginLeft: "12px" }}>Settings</span>
+                </div>
+              </div>
+            )}
+          </div>
         </Drawer>
       </MyMobile>
 

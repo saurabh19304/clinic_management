@@ -45,7 +45,7 @@ export const addDosageFieldValue = async ({
     }
 
     finalValue = numberValue;
-  }
+  };
 
   try {
     console.log("ADD DOSAGE FIELD:", {

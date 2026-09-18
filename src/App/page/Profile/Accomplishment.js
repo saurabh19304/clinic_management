@@ -28,13 +28,38 @@ import BackButton from "../../component/BackButton/BackButton";
 // Allows letters (including accented) and spaces only
 const ALPHA_ONLY_REGEX = /^[A-Za-z\s]*$/;
 
-// Throttle so rapid typing/pasting doesn't spam multiple toasts at once
+// Allows letters, numbers, spaces, and common name punctuation
+// ( . , - ' & ) — enough for real organization/sub-title names
+// (e.g. "St. Mary's Hospital", "AIIMS-Delhi", "Apollo & Sons")
+// while still blocking symbol junk.
+const NAME_SAFE_REGEX = /^[A-Za-z0-9\s.,'&-]*$/;
+
+// Throttle so rapid typing/pasting doesn't spam multiple toasts at once.
+// Each warning also uses a fixed `key` so that even if it fires again,
+// antd updates the same toast in place instead of stacking a new one.
 let lastWarningShownAt = 0;
 const warnSpecialCharBlocked = () => {
   const now = Date.now();
   if (now - lastWarningShownAt > 1500) {
-    message.warning("Special characters and numbers are not allowed. Only letters and spaces are permitted.");
+    message.warning({
+      content: "Special characters and numbers are not allowed. Only letters and spaces are permitted.",
+      key: "accomplishment-alpha-warning",
+      duration: 3,
+    });
     lastWarningShownAt = now;
+  }
+};
+
+let lastNameWarningShownAt = 0;
+const warnUnsafeCharBlocked = () => {
+  const now = Date.now();
+  if (now - lastNameWarningShownAt > 1500) {
+    message.warning({
+      content: "That character isn't allowed here. Letters, numbers, spaces, and . , - ' & are permitted.",
+      key: "accomplishment-name-safe-warning",
+      duration: 3,
+    });
+    lastNameWarningShownAt = now;
   }
 };
 
@@ -47,6 +72,16 @@ const blockNonAlphaKeyPress = (e) => {
   }
 };
 
+// Blocks a keystroke if it would introduce a character outside the
+// name-safe set (letters, numbers, spaces, . , - ' &)
+const blockUnsafeNameKeyPress = (e) => {
+  const char = String.fromCharCode(e.which || e.keyCode);
+  if (!/^[A-Za-z0-9\s.,'&-]$/.test(char)) {
+    e.preventDefault();
+    warnUnsafeCharBlocked();
+  }
+};
+
 // Strips any non-alphabetic characters on paste
 const sanitizeAlphaPaste = (e, form, fieldName) => {
   e.preventDefault();
@@ -54,6 +89,18 @@ const sanitizeAlphaPaste = (e, form, fieldName) => {
   const cleaned = pasted.replace(/[^A-Za-z\s]/g, "");
   if (cleaned !== pasted) {
     warnSpecialCharBlocked();
+  }
+  const current = form.getFieldValue(fieldName) || "";
+  form.setFieldsValue({ [fieldName]: current + cleaned });
+};
+
+// Strips any characters outside the name-safe set on paste
+const sanitizeNamePaste = (e, form, fieldName) => {
+  e.preventDefault();
+  const pasted = (e.clipboardData || window.clipboardData).getData("text");
+  const cleaned = pasted.replace(/[^A-Za-z0-9\s.,'&-]/g, "");
+  if (cleaned !== pasted) {
+    warnUnsafeCharBlocked();
   }
   const current = form.getFieldValue(fieldName) || "";
   form.setFieldsValue({ [fieldName]: current + cleaned });
@@ -271,11 +318,24 @@ const Accomplishment = () => {
               <Form.Item
                 name={"sub_title"}
                 label="Sub-Title"
+                normalize={(value) =>
+                  typeof value === "string"
+                    ? value.replace(/[^A-Za-z0-9\s.,'&-]/g, "")
+                    : value
+                }
                 rules={[
                   { required: true, message: "Please enter sub-title" },
+                  {
+                    pattern: NAME_SAFE_REGEX,
+                    message: "Only letters, numbers, spaces, and . , - ' & are allowed",
+                  },
                 ]}
               >
-                <Input placeholder="Sub-Title" />
+                <Input
+                  placeholder="Sub-Title"
+                  onKeyPress={blockUnsafeNameKeyPress}
+                  onPaste={(e) => sanitizeNamePaste(e, form, "sub_title")}
+                />
               </Form.Item>
             </Col>
 
@@ -283,11 +343,24 @@ const Accomplishment = () => {
               <Form.Item
                 name={"organisation"}
                 label="Name of Organization"
+                normalize={(value) =>
+                  typeof value === "string"
+                    ? value.replace(/[^A-Za-z0-9\s.,'&-]/g, "")
+                    : value
+                }
                 rules={[
                   { required: true, message: "Please enter organization" },
+                  {
+                    pattern: NAME_SAFE_REGEX,
+                    message: "Only letters, numbers, spaces, and . , - ' & are allowed",
+                  },
                 ]}
               >
-                <Input placeholder="Name of Organization" />
+                <Input
+                  placeholder="Name of Organization"
+                  onKeyPress={blockUnsafeNameKeyPress}
+                  onPaste={(e) => sanitizeNamePaste(e, form, "organisation")}
+                />
               </Form.Item>
             </Col>
 

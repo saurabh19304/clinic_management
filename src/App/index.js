@@ -1,7 +1,6 @@
 
 /** @format */
 
-// eslint-disable-next-line
 import React, { lazy, Suspense, useEffect, useState } from "react";
 import "./assest/css/general.css";
 import "./assest/css/style.scss";
@@ -17,6 +16,7 @@ import { BASE_URL } from "./utils/apiConfig";
 import "./utils/axiosInterceptor"; // Set up axios interceptors for authentication
 import PrivateRoutes from "./utils/PrivateRoutes";
 import LoginPage from "./page/LoginPage";
+import AcceptInvite from "./page/AcceptInvite";
 import { useAuth } from "../context/auth-context";
 import { useData } from "../context/data-context";
 import ChangePasswordModal from "./component/Dashboard/ResetPassword";
@@ -35,6 +35,13 @@ import { LoginProvider } from "../context/LoginContext";
 import { ProgressProvider } from "../context/ProgressContext";
 import OfflineWarning from "./component/UtilComponents/OfflineWarning";
 import { useSubscriptionData } from "../context/subscription-data-context";
+import {
+  cleanDoctorId,
+  extractMasterSettingsData,
+  buildNormalizedSettingsObj,
+  saveRxSettingsLocally,
+  loadRxSettingsLocally,
+} from "./utils/rxSettingsStorage";
 
 axios.defaults.baseURL = BASE_URL;
 const routes = [
@@ -100,6 +107,36 @@ const routes = [
     roles: [1, 4, 6, 7, 8],
   },
 
+  {
+  path: "/abha/hpr-registration",
+  exact: true,
+  Component: lazy(() => import("./page/ABHA/HprRegistration")),
+  roles: [1, 4, 6, 7, 8],
+},
+
+
+{
+  path: "/abha/metrics",
+  exact: true,
+  Component: lazy(() => import("./page/ABHA/AbhaMetrics")),
+  roles: [1, 4, 6, 7, 8],
+},
+
+{
+  path: "/abha-patient-records",
+  exact: true,
+  Component: lazy(() =>
+    import("./page/ABHA/AbhaPatientRecords")
+  ),
+  roles: [1, 4, 6, 7, 8],
+},
+{
+    path: "/abha/settings",
+    exact: true,
+    Component: lazy(() => import("./page/ABHA/AbdmSettings")),
+    roles: [1, 4, 6, 7, 8],
+  },
+
 {
   path: "/abha/consent-management",
   exact: true,
@@ -108,12 +145,12 @@ const routes = [
 },
 
 
-  {
-  path: "/abha/consent-management",
-  exact: true,
-  Component: lazy(() => import("./page/ABHA/ConsentManagement")),
-  roles: [1, 4, 6, 7, 8],
-},
+//   {
+//   path: "/abha/consent-management",
+//   exact: true,
+//   Component: lazy(() => import("./page/ABHA/ConsentManagement")),
+//   roles: [1, 4, 6, 7, 8],
+// },
 
   {
     path: "/equeue",
@@ -152,12 +189,16 @@ const routes = [
     roles: [1, 4, 7, 8],
   },
   {
+    path: "/patient-profile/details/growth-chart",
+    exact: true,
+    Component: lazy(() => import("./page/PatientProfile/GrowthChart")),
+    roles: [1, 4, 7, 8],
+  },
+  {
     path:"/patient-profile/createvaccines",
     exact:true,
     Component: lazy(() => import("./page/PatientProfile/CreateVaccines")),
     roles: [1, 4, 7, 8],
-
-
   },
   {
     path: "/prescription",
@@ -549,70 +590,44 @@ function App() {
   }, [selectedDoctor, selectedBranch, fetchSubscriptionData]);
 
 
-  // ======== REMOVED SECTION START ========
-  // This useEffect hook that called fetchMasterSetting has been removed.
-
-  /*
+  // Master settings loader for active doctor
   useEffect(() => {
-    if (dataValue?.dataState?.selectedDoctor) {
-      fetchMasterSetting({ doctor: dataValue?.dataState?.selectedDoctor });
+    const docId = cleanDoctorId(
+      dataValue?.dataState?.selectedDoctor ||
+      dataValue?.dataState?.selectedDoctorDetails?.id ||
+      localStorage.getItem("selectedDoctor")
+    );
+    if (docId) {
+      fetchMasterSetting({ doctor: docId });
     }
-  }, [dataValue?.dataState?.selectedDoctor]);
-  */
+  }, [dataValue?.dataState?.selectedDoctor, dataValue?.dataState?.selectedDoctorDetails]);
 
   const fetchMasterSetting = (params = {}) => {
+    const docId = cleanDoctorId(params.doctor);
     axios
-      .get("/apiV1/master-settings/", { params: { ...params } })
+      .get("/apiV1/master-settings/", { params: docId ? { ...params, doctor: docId } : { ...params } })
       .then((res) => {
-        if (res?.data?.length > 0) {
-          const data = res?.data[0];
-          const boundedFontSize = Math.min(
-            18,
-            Math.max(8, Number(data?.font_size) || 14)
-          );
-          const settingsObj = {
-            id: data?.id,
-            fontSize: boundedFontSize,
-            customLayout: data?.custom_layout,
-            pageSize: data?.page_size_type,
-            topMargin: data?.top_margin,
-            bottomMargin: data?.bottom_margin,
-            leftMargin: data?.left_margin,
-            rightMargin: data?.right_margin,
-            format: data?.prescription_format || data?.prescription_formate || "classic",
-            language: data?.communication_language,
-            showBackground: data?.show_background,
-            headerImage: data?.header_image,
-            footerImage: data?.footer_image,
-            backgroundGraphics: data?.background_graphics,
-            signature: data?.signature,
-            communicationLanguage: data?.communication_language,
-            prescription_type: data?.prescription_type,
-            analogImage: data?.analog_image,
-            analogDetails: data?.analog_details ?? {
-              height: 2000,
-              width: 1414,
-            },
-            headerHeight: data?.header_height,
-            useHeaderHeight: data?.use_header_height ?? false,
-            footerHeight: data?.footer_height,
-            useFooterHeight: data?.use_footer_height ?? false,
-            watermarkIntensity: data?.watermark_intensity ?? 50,
-            useCustomWatermark: data?.use_custom_watermark ?? true,
-          };
+        const data = extractMasterSettingsData(res?.data);
+        if (data) {
+          const cached = loadRxSettingsLocally(docId);
+          const settingsObj = buildNormalizedSettingsObj(data, cached);
+          saveRxSettingsLocally(settingsObj, docId, dataValue.dispatch);
+        }
+      })
+      .catch((err) => {
+        console.log(err, "err of master setting");
+        const cached = loadRxSettingsLocally(docId);
+        if (cached) {
           dataValue.dispatch({
             type: "SET_STATE",
             payload: {
               key: "settings",
-              value: settingsObj,
+              value: cached,
             },
           });
         }
-      })
-      .catch((err) => console.log(err, "err of master setting"));
+      });
   };
-
-  // ======== REMOVED SECTION END ========
 
 
 
@@ -632,6 +647,7 @@ function App() {
         <Routes>
           <Route element={<PublicRoutes />}>
             <Route exact path="login" element={<LoginPage />} />
+            <Route exact path="accept-invite" element={<AcceptInvite />} />
             <Route exact path="code" element={<ScanRedirect />} />
 
             {/* Public Profile Routes - for Google Rich Results / SEO */}

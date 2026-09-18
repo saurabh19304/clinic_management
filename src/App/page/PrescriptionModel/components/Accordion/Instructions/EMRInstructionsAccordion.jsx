@@ -6,6 +6,7 @@ import {
   PlusOutlined,
   SearchOutlined,
   CheckCircleFilled,
+  CloseOutlined,
 } from "@ant-design/icons";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
@@ -38,8 +39,10 @@ const EMRInstructionsAccordion = forwardRef(({
   onCreateGroup,
   createGroupButtonRef,
   selectedGroup,
+  selectedGroups,
   onGroupChange,
   groupOptions,
+  onDeleteGroup,
   onGroupDropdownOpen,
 }, ref) => {
   const searchRowRef = useRef(null);
@@ -105,8 +108,9 @@ const EMRInstructionsAccordion = forwardRef(({
       </Button>
       <EMRGroupDropdown
         options={groupOptions}
-        selectedGroups={selectedGroup ? [selectedGroup] : []}
-        onGroupChange={(groups) => onGroupChange?.(groups[0] || null)}
+        selectedGroups={selectedGroups || (selectedGroup ? [selectedGroup] : [])}
+        onGroupChange={(groups) => onGroupChange?.(groups)}
+        onDeleteGroup={onDeleteGroup}
         placeholder="Select Group"
         className="instruction-group-dropdown"
         onOpen={onGroupDropdownOpen}
@@ -136,14 +140,18 @@ const EMRInstructionsAccordion = forwardRef(({
           <span
             key={item}
             className="instruction-collapsed-chip"
-            onClick={(e) => {
-              e.stopPropagation();
-              onInstructionSelect(item);
-            }}
-            title="Click to remove"
+            style={{ cursor: "default" }}
+            onClick={(e) => e.stopPropagation()}
           >
-            <CheckCircleFilled className="instruction-collapsed-chip-icon" />
-            {item}
+            <span>{item}</span>
+            <CloseOutlined
+              style={{ fontSize: 11, marginLeft: 6, color: '#064e3b', cursor: "pointer" }}
+              onClick={(e) => {
+                e.stopPropagation();
+                onInstructionSelect(item);
+              }}
+              title="Delete"
+            />
           </span>
         ))}
       </div>
@@ -180,14 +188,18 @@ const EMRInstructionsAccordion = forwardRef(({
               <span
                 key={item}
                 className="instruction-collapsed-chip"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onInstructionSelect(item);
-                }}
-                title="Click to remove"
+                style={{ cursor: "default" }}
+                onClick={(e) => e.stopPropagation()}
               >
-                <CheckCircleFilled className="instruction-collapsed-chip-icon" />
-                {item}
+                <span>{item}</span>
+                <CloseOutlined
+                  style={{ fontSize: 11, marginLeft: 6, color: '#064e3b', cursor: "pointer" }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onInstructionSelect(item);
+                  }}
+                  title="Delete"
+                />
               </span>
             ))}
           </div>
@@ -246,6 +258,7 @@ const EMRInstructionsAccordion = forwardRef(({
                     key={index}
                     className="instruction-suggestion-item"
                     style={{ backgroundColor: highlightedIndex === index ? '#f0f5ff' : undefined }}
+                    onMouseEnter={() => setHighlightedIndex(index)}
                     onClick={() => {
                       onSearchSelect?.(option.value, option);
                       setShowSuggestions(false);
@@ -312,8 +325,10 @@ EMRInstructionsAccordion.propTypes = {
   onCreateGroup: PropTypes.func,
   createGroupButtonRef: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
   selectedGroup: PropTypes.string,
+  selectedGroups: PropTypes.array,
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
+  onDeleteGroup: PropTypes.func,
 };
 
 EMRInstructionsAccordion.defaultProps = {

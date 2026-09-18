@@ -6,6 +6,7 @@ import {
   PlusOutlined,
   SearchOutlined,
   CheckCircleFilled,
+  CloseOutlined,
 } from "@ant-design/icons";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
@@ -31,8 +32,10 @@ const EMRAdviceAccordion = forwardRef(({
   onCreateGroup,
   createGroupButtonRef,
   selectedGroup,
+  selectedGroups,
   onGroupChange,
   groupOptions,
+  onDeleteGroup,
   onClearAll,
   emrSuggestions,
   crossRecommended = [],
@@ -107,8 +110,9 @@ const EMRAdviceAccordion = forwardRef(({
       </Button>
       <EMRGroupDropdown
         options={groupOptions}
-        selectedGroups={selectedGroup ? [selectedGroup] : []}
-        onGroupChange={(groups) => onGroupChange(groups[0] || null)}
+        selectedGroups={selectedGroups || (selectedGroup ? [selectedGroup] : [])}
+        onGroupChange={(groups) => onGroupChange?.(groups)}
+        onDeleteGroup={onDeleteGroup}
         placeholder="Select Group"
         className="advice-group-dropdown"
         onOpen={onGroupDropdownOpen}
@@ -134,18 +138,22 @@ const EMRAdviceAccordion = forwardRef(({
   const collapsedSummary = selectedAdvice?.length > 0 ? (
     <div className="advice-collapsed-content">
       <div className="advice-collapsed-chips">
-        {selectedAdvice?.map((adviceItem, index) => (
+        {selectedAdvice?.map((adviceItem) => (
           <span
             key={adviceItem}
             className="advice-collapsed-chip"
-            onClick={(e) => {
-              e.stopPropagation();
-              onAdviceSelect(adviceItem);
-            }}
-            title="Click to remove"
+            style={{ cursor: "default" }}
+            onClick={(e) => e.stopPropagation()}
           >
-            <CheckCircleFilled className="advice-collapsed-chip-icon" />
-            {adviceItem}
+            <span>{adviceItem}</span>
+            <CloseOutlined
+              style={{ fontSize: 11, marginLeft: 6, color: '#064e3b', cursor: "pointer" }}
+              onClick={(e) => {
+                e.stopPropagation();
+                onAdviceSelect(adviceItem);
+              }}
+              title="Delete"
+            />
           </span>
         ))}
       </div>
@@ -182,14 +190,18 @@ const EMRAdviceAccordion = forwardRef(({
               <span
                 key={adviceItem}
                 className="advice-collapsed-chip"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onAdviceSelect(adviceItem);
-                }}
-                title="Click to remove"
+                style={{ cursor: "default" }}
+                onClick={(e) => e.stopPropagation()}
               >
-                <CheckCircleFilled className="advice-collapsed-chip-icon" />
-                {adviceItem}
+                <span>{adviceItem}</span>
+                <CloseOutlined
+                  style={{ fontSize: 11, marginLeft: 6, color: '#064e3b', cursor: "pointer" }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onAdviceSelect(adviceItem);
+                  }}
+                  title="Delete"
+                />
               </span>
             ))}
           </div>
@@ -248,6 +260,7 @@ const EMRAdviceAccordion = forwardRef(({
                   key={index}
                   className="advice-suggestion-item"
                   style={{ backgroundColor: highlightedIndex === index ? '#f0f5ff' : undefined }}
+                  onMouseEnter={() => setHighlightedIndex(index)}
                   onClick={() => {
                     onSearchSelect?.(option.value, option);
                     setShowSuggestions(false);
@@ -311,8 +324,10 @@ EMRAdviceAccordion.propTypes = {
   onCreateGroup: PropTypes.func,
   createGroupButtonRef: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
   selectedGroup: PropTypes.string,
+  selectedGroups: PropTypes.array,
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
+  onDeleteGroup: PropTypes.func,
   onClearAll: PropTypes.func,
   emrSuggestions: PropTypes.array,
 };

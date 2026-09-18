@@ -36,9 +36,41 @@ export const validateSection = (section, formState) => {
       return false;
     }
   } else if (section === 'medicines') {
-    if (prescription.length === 0) {
+    if (!prescription || prescription.length === 0) {
       message.error("Prescribe at least one medicine!");
       return false;
+    }
+    for (let i = 0; i < prescription.length; i++) {
+      const med = prescription[i];
+      const medName = med.drug_name ? `"${med.drug_name}"` : `Medicine #${i + 1}`;
+      if (!med.drug_name || !String(med.drug_name).trim()) {
+        message.error(`Drug name is required for Medicine #${i + 1}!`);
+        return false;
+      }
+      if (!med.type || !String(med.type).trim() || med.type === '-') {
+        message.error(`Drug type is required for ${medName}!`);
+        return false;
+      }
+      const freq = med.frequency || med.dosage_frequency;
+      if (!freq || String(freq).trim() === '' || String(freq).trim() === '-' || String(freq).trim() === '–' || String(freq).trim() === '—') {
+        message.error(`Dosage frequency is required for ${medName}!`);
+        return false;
+      }
+      const intake = med.Intake || med.instructions || med.intake;
+      if (!intake || String(intake).trim() === '' || String(intake).trim() === '-') {
+        message.error(`Instruction / Intake is required for ${medName}!`);
+        return false;
+      }
+      const durNum = med.durationNumber;
+      if (durNum === undefined || durNum === null || String(durNum).trim() === '' || String(durNum).trim() === '-' || Number(durNum) <= 0) {
+        message.error(`Duration number is required for ${medName}!`);
+        return false;
+      }
+      const durType = med.durationType || med.duration;
+      if (!durType || String(durType).trim() === '' || String(durType).trim() === '-' || /^\d+$/.test(String(durType).trim())) {
+        message.error(`Duration type (Daily/Weekly/Monthly) is required for ${medName}!`);
+        return false;
+      }
     }
   } else if (section === 'follow-up') {
     if (!selectedDate && selectedFollowUp === -1) {

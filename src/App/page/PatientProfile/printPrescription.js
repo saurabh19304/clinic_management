@@ -42,20 +42,30 @@ function printPrescription({
       /* Apply print-specific styles here */
       @page {
         size: A4 portrait;
+        margin: 0;
       }                      
       @media print {
-        body {
-          background-color: white;
+        html, body {
+          background-color: white !important;
           -webkit-print-color-adjust: exact !important;
           print-color-adjust: exact !important;
-        }
-        .prescription-container {
           width: 100% !important;
-          height: 100vh !important;
-          min-height: 100vh !important;
           margin: 0 !important;
+          padding: 0 !important;
+        }
+        .prescription-container,
+        .classic-rx-container,
+        .clinical-rx-container,
+        .premium-rx-container,
+        .minimal-rx-container,
+        .modern-rx-container {
+          width: 210mm !important;
+          max-width: 210mm !important;
+          min-height: 297mm !important;
+          margin: 0 auto !important;
           border: none !important;
           box-shadow: none !important;
+          box-sizing: border-box !important;
         }
         .container {
           width: 100%;
@@ -125,23 +135,23 @@ function printPrescription({
         layoutMargin={layoutMargin}
         patient={patient}
         doctor={selectedDoctorDetails}
-        vitalSigns={prescriptionDetails?.vital_sign}
+        vitalSigns={prescriptionDetails?.vital_sign || prescriptionDetails?.vitalSigns}
         diagnosis={prescriptionDetails?.diagnosis}
         summary={prescriptionDetails?.summary}
         prescription={prescriptionDetails?.prescription ?? []}
         clinicDetails={selectedBranchDetails}
-        selectedFormat={prescriptionFormat}
+        format={prescriptionFormat || "premium"}
         instruction={prescriptionDetails?.instruction}
-        tests={prescriptionDetails?.lab_test?.map((e) => e.name)}
+        tests={prescriptionDetails?.lab_test?.map((e) => typeof e === 'string' ? e : (e?.name || e?.label || '')).filter(Boolean) || prescriptionDetails?.tests}
         investigations={prescriptionDetails?.investigations || []}
-        revisit={prescriptionDetails?.next_follow_up || "No Follow Up"}
+        revisit={prescriptionDetails?.next_follow_up === "No Follow Up" ? "" : (prescriptionDetails?.next_follow_up || "")}
         advice={prescriptionDetails?.advice}
         findings={prescriptionDetails?.findings}
         observations={prescriptionDetails?.observations}
         symptoms={prescriptionDetails?.symptoms}
-        medicalHistory={prescriptionDetails?.medical_history}
-        followupNote={prescriptionDetails?.followup_note}
-        medicinalNote={prescriptionDetails?.medicinalNote}
+        medicalHistory={prescriptionDetails?.medical_history || prescriptionDetails?.medicalHistory}
+        followupNote={prescriptionDetails?.followup_note || prescriptionDetails?.followupNote}
+        medicinalNote={prescriptionDetails?.medicinalNote || prescriptionDetails?.medicinal_note}
         date={date}
         image={
           layoutLogo ??

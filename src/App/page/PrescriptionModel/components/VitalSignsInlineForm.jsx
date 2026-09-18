@@ -4,7 +4,7 @@ import { CalendarOutlined, CaretDownOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { calculateBMI } from "../../../utils/calculateBMI";
 import { calculateBSA } from "../../../utils/calculateBSA";
-import { isVitalCalculatorEnabled } from "../../../utils/vitalCalculatorVisibility";
+import { isVitalCalculatorEnabled, isVitalFieldVisible } from "../../../utils/vitalCalculatorVisibility";
 import { calculateWaistHipRatio } from "../../../utils/calculateWaistHipRatio";
 import { calculateEDO } from "../../../utils/calculateEDO";
 import { calculateChildPugh } from "../../../utils/calculateChildPugh";
@@ -20,47 +20,74 @@ import {
 
 
 const DEFAULT_MENSTRUAL_CYCLE_DAYS = 28;
-
 const VITAL_VALIDATION_RULES = {
-  // Blood Pressure - systolic (high) and diastolic (low)
-  high_bp: { min: 40, max: 300, message: "Systolic: 40-300" },
-  low_bp: { min: 20, max: 200, message: "Diastolic: 20-200" },
+  // Blood Pressure - systolic (high) and diastolic (low) (40-300 range per specification)
+  high_bp: { min: 40, max: 300, message: "Systolic BP must be 40-300 mmHg" },
+  low_bp: { min: 40, max: 200, message: "Diastolic BP must be 40-200 mmHg" },
 
-  // Heart Rate
-  pulse: { min: 30, max: 250, message: "Pulse: 30-250" },
-  respiratory_rate: { min: 5, max: 60, message: "RR: 5-60" },
+  // Heart Rate & RR (must match backend save constraints: pulse 30-250, RR 5-60)
+  pulse: { min: 30, max: 250, message: "Pulse must be 30-250 /min" },
+  respiratory_rate: { min: 5, max: 60, message: "RR must be 5-60 /min" },
 
-  // Oxygen
-  spo2: { min: 50, max: 100, message: "SpO2: 50-100" },
+  // Oxygen (must be 50-100%)
+  spo2: { min: 50, max: 100, message: "SpO2 must be 50-100%" },
 
   // Temperature - validated per unit
   temperature: {
-    fahrenheit: { min: 85, max: 110, message: "Temp: 85-110" },
-    celsius: { min: 30, max: 43, message: "Temp: 30-43" }
+    fahrenheit: { min: 85, max: 110, message: "Temp must be 85-110°F" },
+    celsius: { min: 30, max: 43, message: "Temp must be 30-43°C" }
   },
 
   // Weight and Height
-  weight: { min: 0.5, max: 500, message: "Weight: 0.5-500" },
-  height: { min: 10, max: 300, message: "Height: 10-300" },
+  weight: { min: 0.5, max: 500, message: "Weight must be 0.5-500 kg" },
+  height: { min: 10, max: 300, message: "Height must be 10-300 cm" },
 
   // Body measurements
-  head_circumference: { min: 10, max: 100, message: "Head circ.: 10-100" },
-  waist: { min: 20, max: 200, message: "Waist: 20-200" },
-  hip: { min: 20, max: 200, message: "Hip: 20-200" },
+  head_circumference: { min: 10, max: 100, message: "Head circ. must be 10-100 cm" },
+  waist: { min: 20, max: 200, message: "Waist must be 20-200 cm" },
+  hip: { min: 20, max: 200, message: "Hip must be 20-200 cm" },
 
   // Glucose
-  glucose_level: { min: 20, max: 600, message: "Glucose: 20-600" },
+  glucose_level: { min: 20, max: 600, message: "Glucose must be 20-600 mg/dL" },
+  blood_glucose: { min: 20, max: 600, message: "Glucose must be 20-600 mg/dL" },
+
+  // Menstrual cycle (15-45 per backend specification)
+  menstrual: { min: 15, max: 45, message: "Menstrual Cycle must be 15-45 days" },
 };
 
 
 function validateVital(fieldId, value, unit) {
   if (value === "" || value === null || value === undefined) return null;
 
+  // Only validate fields with defined numeric rules; non-numeric fields (e.g. temperature_method) return null
+  const rule = VITAL_VALIDATION_RULES[fieldId];
+  if (!rule) return null;
+
   const numValue = parseFloat(value);
   if (isNaN(numValue)) return "Invalid number";
 
-  const rule = VITAL_VALIDATION_RULES[fieldId];
-  if (!rule) return null;
+  // TC-18: 0 is not accepted in Vital Signs. Reject immediately without auto-converting.
+  if (numValue <= 0) {
+    const fieldLabels = {
+      high_bp: "Systolic BP",
+      low_bp: "Diastolic BP",
+      pulse: "Pulse",
+      respiratory_rate: "Respiratory Rate",
+      spo2: "SpO2",
+      weight: "Weight",
+      height: "Height",
+      head_circumference: "Head Circumference",
+      waist: "Waist",
+      hip: "Hip",
+      glucose_level: "Glucose Level",
+      blood_glucose: "Blood Glucose",
+      menstrual: "Menstrual Cycle",
+      temperature: "Temperature",
+    };
+    const label = fieldLabels[fieldId] || (fieldId || "").replace(/_/g, ' ');
+    const capitalized = label.charAt(0).toUpperCase() + label.slice(1);
+    return `${capitalized} cannot be 0. Please enter a valid number.`;
+  }
 
   // Temperature has unit-specific validation
   if (fieldId === 'temperature') {
@@ -68,6 +95,35 @@ function validateVital(fieldId, value, unit) {
     const tempRule = isCelsius ? rule.celsius : rule.fahrenheit;
     if (numValue < tempRule.min || numValue > tempRule.max) {
       return tempRule.message;
+    }
+    return null;
+  }
+
+  // Weight unit handling
+  if (fieldId === 'weight') {
+    const isLbs = unit === 'lbs' || unit === 'lb';
+    const weightInKg = isLbs ? numValue / 2.20462 : numValue;
+    if (weightInKg < rule.min || weightInKg > rule.max) {
+      return isLbs ? `Weight must be ${(rule.min * 2.20462).toFixed(1)}-${(rule.max * 2.20462).toFixed(0)} lbs` : rule.message;
+    }
+    return null;
+  }
+
+  // Height unit handling
+  if (fieldId === 'height') {
+    const isFeet = unit === 'feet' || unit === 'ft';
+    const isMeter = unit === 'meter' || unit === 'm';
+    const heightInCm = isFeet ? numValue * 30.48 : (isMeter ? numValue * 100 : numValue);
+    if (heightInCm < rule.min || heightInCm > rule.max) {
+      return isFeet ? `Height must be 0.3-9.8 feet` : (isMeter ? `Height must be 0.1-3.0 m` : rule.message);
+    }
+    return null;
+  }
+
+  // Menstrual cycle
+  if (fieldId === 'menstrual') {
+    if (numValue < 15 || numValue > 45) {
+      return "Menstrual Cycle: 15-45 days";
     }
     return null;
   }
@@ -91,6 +147,7 @@ function SplitField({ label, children, className = "" }) {
 function ValueUnitSplit({
   value,
   onChange,
+  onBlur,
   unitValue,
   onUnitChange,
   unitOptions,
@@ -109,11 +166,11 @@ function ValueUnitSplit({
       <InputNumber
         className="vs-value-unit__value"
         variant="borderless"
-        min={min}
         max={max}
         step={step}
         value={value}
         onChange={onChange}
+        onBlur={onBlur}
         controls={false}
         placeholder={placeholder}
         type="number"
@@ -139,7 +196,7 @@ function ValueUnitSplit({
       />
       <span className="vs-value-unit__divider" aria-hidden />
       {staticUnit ? (
-        <div className="vs-value-unit__unit vs-value-unit__unit--static">{unitValue}</div>
+        <div className="vs-value-unit__unit vs-value-unit__unit--text vs-value-unit__unit--static">{unitValue}</div>
       ) : (
         <Select
           className={`vs-value-unit__unit ${unitDropdownClassName}`}
@@ -168,14 +225,17 @@ function ValueUnitSplit({
   );
 }
 
-function ValueUnitText({ value, onChange, unitLabel, placeholder, disabled = false, error = null }) {
+function ValueUnitText({ value, onChange, onBlur, unitLabel, placeholder, disabled = false, error = null, min, max, step }) {
   return (
     <div className={`vs-value-unit ${disabled ? 'vs-value-unit--disabled' : ''} ${error ? 'vs-value-unit--error' : ''}`}>
       <InputNumber
         className="vs-value-unit__value"
         variant="borderless"
+        max={max}
+        step={step}
         value={value}
         onChange={onChange}
+        onBlur={onBlur}
         controls={false}
         placeholder={placeholder}
         type="number"
@@ -216,7 +276,15 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
   const p = (key) => ""; // No demo placeholders - fields show empty when no value
   const unitKey = `${row.id}_unit`;
   const _positionKey = `${row.id}_position`;
-  
+
+  const isNumericField = row.type === "Number" || (!row.type && !!VITAL_VALIDATION_RULES[row.id]);
+  const rule = VITAL_VALIDATION_RULES[row.id];
+  const isCelsius = (d(unitKey) || row.unit) === '°C' || (d(unitKey) || row.unit) === 'c';
+  const minVal = rule?.min ?? (rule?.celsius ? (isCelsius ? rule.celsius.min : rule.fahrenheit.min) : undefined);
+  const maxVal = rule?.max ?? (rule?.celsius ? (isCelsius ? rule.celsius.max : rule.fahrenheit.max) : undefined);
+
+  const [touched, setTouched] = useState(false);
+  const [bpTouched, setBpTouched] = useState(false);
 
   const handleChange = (v) => {
     if (!readOnly) {
@@ -227,12 +295,48 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
     }
   };
 
+  const handleBlur = () => {
+    if (readOnly || !isNumericField) return;
+    setTouched(true);
+  };
+
+  const handleLowBpBlur = () => {
+    if (readOnly) return;
+    setBpTouched(true);
+    const val = parseFloat(d('low_bp'));
+    if (!isNaN(val) && (val < 40 || val > 200)) {
+      message.warning('Diastolic BP must be between 40-200 mmHg');
+      patch({ low_bp: null });
+    }
+  };
+
+  const handleHighBpBlur = () => {
+    if (readOnly) return;
+    setBpTouched(true);
+    const val = parseFloat(d('high_bp'));
+    if (!isNaN(val) && (val < 40 || val > 300)) {
+      message.warning('Systolic BP must be between 40-300 mmHg');
+      patch({ high_bp: null });
+    }
+  };
 
   if (row.id === "bp") {
-    const lowBpError = validateVital('low_bp', d('low_bp'));
     const highBpError = validateVital('high_bp', d('high_bp'));
-    const hasError = lowBpError || highBpError;
+    const lowBpError = validateVital('low_bp', d('low_bp'));
     
+    // Check if systolic <= diastolic when both values are entered
+    let relationError = null;
+    const highNum = parseFloat(d('high_bp'));
+    const lowNum = parseFloat(d('low_bp'));
+    if (!isNaN(highNum) && !isNaN(lowNum) && highNum > 0 && lowNum > 0 && highNum <= lowNum) {
+      relationError = 'Systolic BP must be greater than Diastolic BP';
+    }
+
+    const rawError = highBpError || lowBpError || relationError;
+    const hasBpValue = (d('high_bp') !== null && d('high_bp') !== "" && d('high_bp') !== undefined) ||
+                       (d('low_bp') !== null && d('low_bp') !== "" && d('low_bp') !== undefined);
+    const hasError = (bpTouched || hasBpValue) && Boolean(rawError);
+
     return (
       <SplitField label={row.label || "Blood Pressure"} className="vs-split-field--bp">
         <div className="vs-bp-row">
@@ -240,25 +344,31 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
             <InputNumber
               className="vs-value-unit__value"
               variant="borderless"
-              value={d("low_bp")}
-              placeholder=""
-              onChange={(v) => patch({ low_bp: v })}
+              min={40}
+              max={300}
+              value={d("high_bp")}
+              placeholder="120"
+              onChange={(v) => {
+                patch({ high_bp: v });
+              }}
+              onBlur={handleHighBpBlur}
               controls={false}
               type="number"
-              min={20}
-              max={200}
             />
             <span className="vs-bp-slash">/</span>
             <InputNumber
               className="vs-value-unit__value"
               variant="borderless"
-              value={d("high_bp")}
-              placeholder=""
-              onChange={(v) => patch({ high_bp: v })}
+              min={40}
+              max={200}
+              value={d("low_bp")}
+              placeholder="80"
+              onChange={(v) => {
+                patch({ low_bp: v });
+              }}
+              onBlur={handleLowBpBlur}
               controls={false}
               type="number"
-              min={40}
-              max={300}
             />
             <span className="vs-value-unit__divider" aria-hidden />
             <Select
@@ -293,34 +403,29 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
         </div>
         {hasError && (
           <div className="vs-field-error">
-            {lowBpError || highBpError}
+            {rawError}
           </div>
         )}
       </SplitField>
     );
   }
 
-
   if (row.unitOptions && row.unitOptions.length > 0) {
     const isObjectOptions = typeof row.unitOptions[0] === "object";
-    const options = isObjectOptions 
-      ? row.unitOptions 
+    const options = isObjectOptions
+      ? row.unitOptions
       : row.unitOptions.map(o => ({ value: o, label: o }));
-    
 
     const isHeightField = row.id === 'height';
-    
 
     const convertValue = (value, fromUnit, toUnit) => {
       if (value === "" || value === null || value === undefined || isNaN(value)) return value;
       const numValue = parseFloat(value);
-      
 
       if (fromUnit === 'kg' && toUnit === 'lbs') return (numValue * 2.20462).toFixed(2);
       if (fromUnit === 'lbs' && toUnit === 'kg') return (numValue / 2.20462).toFixed(2);
       if (fromUnit === 'Kg' && toUnit === 'lbs') return (numValue * 2.20462).toFixed(2);
       if (fromUnit === 'lbs' && toUnit === 'Kg') return (numValue / 2.20462).toFixed(2);
-      
 
       if (fromUnit === 'cm' && toUnit === 'feet') return (numValue / 30.48).toFixed(2);
       if (fromUnit === 'feet' && toUnit === 'cm') return (numValue * 30.48).toFixed(2);
@@ -328,63 +433,64 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
       if (fromUnit === 'meter' && toUnit === 'cm') return (numValue * 100).toFixed(2);
       if (fromUnit === 'feet' && toUnit === 'meter') return (numValue * 0.3048).toFixed(2);
       if (fromUnit === 'meter' && toUnit === 'feet') return (numValue / 0.3048).toFixed(2);
-      
 
-      if (fromUnit === '°F' && toUnit === '°C') return ((numValue - 32) * 5/9).toFixed(1);
-      if (fromUnit === '°C' && toUnit === '°F') return ((numValue * 9/5) + 32).toFixed(1);
-      if (fromUnit === '°F' && toUnit === 'f') return numValue; // same
-      if (fromUnit === 'f' && toUnit === '°F') return numValue; // same
-      if (fromUnit === '°C' && toUnit === 'c') return numValue; // same
-      if (fromUnit === 'c' && toUnit === '°C') return numValue; // same
-      
+      if (fromUnit === '°F' && toUnit === '°C') return ((numValue - 32) * 5 / 9).toFixed(1);
+      if (fromUnit === '°C' && toUnit === '°F') return ((numValue * 9 / 5) + 32).toFixed(1);
+      if (fromUnit === '°F' && toUnit === 'f') return numValue;
+      if (fromUnit === 'f' && toUnit === '°F') return numValue;
+      if (fromUnit === '°C' && toUnit === 'c') return numValue;
+      if (fromUnit === 'c' && toUnit === '°C') return numValue;
 
       if (fromUnit === 'CM' && toUnit === 'inch') return (numValue / 2.54).toFixed(2);
       if (fromUnit === 'inch' && toUnit === 'CM') return (numValue * 2.54).toFixed(2);
       if (fromUnit === 'cm' && toUnit === 'inch') return (numValue / 2.54).toFixed(2);
       if (fromUnit === 'inch' && toUnit === 'cm') return (numValue * 2.54).toFixed(2);
-      
 
       if (fromUnit === 'mg/dL' && toUnit === 'mmol/L') return (numValue / 18).toFixed(2);
       if (fromUnit === 'mmol/L' && toUnit === 'mg/dL') return (numValue * 18).toFixed(2);
-      
 
       if (fromUnit === 'mmHg' && toUnit === 'kPa') return (numValue * 0.133322).toFixed(2);
       if (fromUnit === 'kPa' && toUnit === 'mmHg') return (numValue / 0.133322).toFixed(2);
       if (fromUnit === 'mmhg' && toUnit === 'kPa') return (numValue * 0.133322).toFixed(2);
       if (fromUnit === 'kPa' && toUnit === 'mmhg') return (numValue / 0.133322).toFixed(2);
-      
+
       return numValue;
     };
-    
-    const currentUnit = d(unitKey) || row.unit;
-    
+
+    const isTempField = row.id === 'temperature';
+    const configuredTempUnit = row.unit || vitalSign?.temperature_unit || (typeof window !== 'undefined' ? localStorage.getItem('vital_settings_temperature_unit') : null) || '°F';
+    const currentUnit = isTempField ? configuredTempUnit : (d(unitKey) || row.unit);
+
     const handleUnitChange = (newUnit) => {
-      if (readOnly) return;
-      
+      if (readOnly || isTempField) return;
       const currentValue = d(row.id);
-
       const convertedValue = convertValue(currentValue, currentUnit, newUnit);
-      
-
-      patch({ 
+      patch({
         [unitKey]: newUnit,
-        [row.id]: convertedValue 
+        [row.id]: convertedValue
       });
     };
-    
-    const validationError = validateVital(row.id, d(row.id), currentUnit);
-    
+
+    const rawValidationError = validateVital(row.id, d(row.id), currentUnit);
+    const hasValue = d(row.id) !== null && d(row.id) !== "" && d(row.id) !== undefined;
+    const validationError = (touched || hasValue) ? rawValidationError : null;
+
+    const effectiveStaticUnit = isTempField || row.staticUnit || (options && options.length <= 1);
+    const effectiveUnitOptions = isTempField ? [configuredTempUnit] : options;
+
     return (
       <SplitField label={row.label} className={`vs-split-field--metric ${readOnly ? 'vs-split-field--readonly' : ''}`}>
         <ValueUnitSplit
           value={d(row.id)}
           placeholder={readOnly ? '0' : p(row.id)}
+          max={maxVal}
           onChange={handleChange}
+          onBlur={handleBlur}
           unitValue={currentUnit}
           onUnitChange={handleUnitChange}
-          unitOptions={options}
+          unitOptions={effectiveUnitOptions}
+          staticUnit={effectiveStaticUnit}
           unitDropdownClassName={isHeightField ? 'vs-unit-dropdown' : ''}
-          min={0}
           disabled={readOnly}
           error={validationError}
         />
@@ -394,7 +500,6 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
       </SplitField>
     );
   }
-
 
   if (row.type === "Select" && row.selectOptions) {
     return (
@@ -421,7 +526,6 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
     );
   }
 
-
   if (row.type === "Text") {
     return (
       <SplitField label={row.label} className={readOnly ? 'vs-split-field--readonly' : ''}>
@@ -447,7 +551,6 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
     );
   }
 
-
   if (row.type === "Tags") {
     const tags = d(row.id) ? (Array.isArray(d(row.id)) ? d(row.id) : d(row.id).split(',').filter(t => t.trim())) : [];
     return (
@@ -466,7 +569,7 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
             }}>
               {tag}
               {!readOnly && (
-                <span 
+                <span
                   onClick={() => {
                     const newTags = tags.filter((_, i) => i !== idx);
                     patch({ [row.id]: newTags.join(',') });
@@ -506,15 +609,18 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
     );
   }
 
+  const rawValidationError = validateVital(row.id, d(row.id), row.unit);
+  const hasValue = d(row.id) !== null && d(row.id) !== "" && d(row.id) !== undefined;
+  const validationError = (touched || hasValue) ? rawValidationError : null;
 
-  const validationError = validateVital(row.id, d(row.id), row.unit);
-  
   return (
     <SplitField label={row.label} className={readOnly ? 'vs-split-field--readonly' : ''}>
       <ValueUnitText
         value={d(row.id)}
         placeholder={readOnly ? '0' : p(row.id)}
+        max={maxVal}
         onChange={handleChange}
+        onBlur={handleBlur}
         unitLabel={row.unit}
         disabled={readOnly}
         error={validationError}
@@ -539,8 +645,10 @@ export default function VitalSignsInlineForm({
   appointmentId,
   previousSectionsData,
   onMlRecommendationsChange,
+  patient,
 }) {
   const patch = (partial) => setVitalSign((prev) => ({ ...prev, ...partial }));
+  const isPatientMale = String(patient?.gender || patient?.sex || previousSectionsData?.patientContext?.gender || '').trim().toLowerCase() === 'male';
 
 
   const [contextualSuggestions, setContextualSuggestions] = useState([]);
@@ -570,12 +678,17 @@ export default function VitalSignsInlineForm({
       { vital_sign_id: 'head_circumference', label: 'Head Circumference', value: vitalSign?.head_circumference, unit: vitalSign?.head_circumference_unit || 'cm' },
       { vital_sign_id: 'waist', label: 'Waist', value: vitalSign?.waist, unit: vitalSign?.waist_unit || 'cm' },
       { vital_sign_id: 'hip', label: 'Hip', value: vitalSign?.hip, unit: vitalSign?.hip_unit || 'cm' },
-      { vital_sign_id: 'lmp', label: 'LMP', value: vitalSign?.lmp, unit: '' },
-      { vital_sign_id: 'edo', label: 'EDO', value: vitalSign?.edo, unit: '' },
+      { vital_sign_id: 'menstrual', label: 'Menstrual Cycle', value: vitalSign?.menstrual, unit: 'days' },
+      ...(isVitalFieldVisible(vitalSettingRows, 'lmp') ? [
+        { vital_sign_id: 'lmp', label: 'LMP', value: vitalSign?.lmp, unit: '' },
+      ] : []),
+      ...(isVitalCalculatorEnabled(calculatorConfigs, 'edo') ? [
+        { vital_sign_id: 'edo', label: 'EDO', value: vitalSign?.edo, unit: '' },
+      ] : []),
     ];
 
     return vitalEntries.filter((entry) => entry.value !== '' && entry.value !== null && entry.value !== undefined);
-  }, [vitalSign]);
+  }, [vitalSign, calculatorConfigs, vitalSettingRows]);
 
   useEffect(() => {
     let cancelled = false;
@@ -614,7 +727,7 @@ export default function VitalSignsInlineForm({
 
 
   const manualEditsRef = useRef(new Set());
-  
+
 
   const isFieldVisible = useCallback((fieldId) => {
     return (vitalSettingRows || []).some(row => row.id === fieldId && row.visible !== false);
@@ -627,72 +740,123 @@ export default function VitalSignsInlineForm({
 
 
   const [lmpError, setLmpError] = React.useState(null);
+  const [lmpWarning, setLmpWarning] = React.useState(null);
+  const [lmpAlphaError, setLmpAlphaError] = React.useState(null);
+  const [edoAlphaError, setEdoAlphaError] = React.useState(null);
+
+  const handleDateKeyDown = (e, setError) => {
+    // Allow modifier combinations (e.g. Ctrl+C, Ctrl+V, Ctrl+A)
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    // Allow navigation/control keys (Backspace, Delete, Tab, Enter, Arrows, etc.)
+    if (e.key && e.key.length > 1) {
+      if (e.key === 'Backspace' || e.key === 'Delete') {
+        setError(null);
+      }
+      return;
+    }
+
+    // Check if key is an alphabetic character
+    if (/^[a-zA-Z]$/.test(e.key)) {
+      e.preventDefault();
+      e.stopPropagation();
+      setError("Alphabets are not allowed. Please enter numbers only (DD/MM/YYYY).");
+      return;
+    }
+
+    // Clear error if numeric or valid separator
+    if (/^[\d\/\-]$/.test(e.key)) {
+      setError(null);
+    }
+  };
+
+  const handleDatePaste = (e, setError) => {
+    const pasteText = e.clipboardData?.getData("text") || "";
+    if (/[a-zA-Z]/.test(pasteText)) {
+      e.preventDefault();
+      e.stopPropagation();
+      setError("Alphabets are not allowed. Please enter numbers only (DD/MM/YYYY).");
+    } else {
+      setError(null);
+    }
+  };
 
   useEffect(() => {
     const lmp = vitalSign?.lmp;
     if (!lmp) {
       setLmpError(null);
-      if (!manualEditsRef.current.has('edo')) {
-        patch({ edo: null });
-      }
+      setLmpWarning(null);
+      patch({ edo: null });
+      return;
+    }
+
+    const today = dayjs().endOf('day');
+    const parsedLmp = dayjs(lmp);
+    if (parsedLmp.isValid() && parsedLmp.isAfter(today)) {
+      setLmpError("LMP cannot be in the future");
+      setLmpWarning(null);
+      patch({ lmp: null, edo: null });
       return;
     }
 
     const cycleLength = vitalSign?.menstrual || DEFAULT_MENSTRUAL_CYCLE_DAYS;
     const result = calculateEDO(lmp, cycleLength, 'delivery');
-    setLmpError(result.error);
+    setLmpError(result.error || null);
+    setLmpWarning(result.warning || null);
     if (result.error) {
-      message.warning(result.error);
-    } else if (result.value && !manualEditsRef.current.has('edo')) {
-      patch({ edo: result.value });
+      patch({ lmp: null, edo: null });
+    } else {
+      if (result.value) {
+        patch({ edo: result.value });
+      }
     }
   }, [vitalSign?.lmp, vitalSign?.menstrual]);
 
 
   useEffect(() => {
     if (!isFieldVisible('weight') || !isFieldVisible('height')) return;
-    if (manualEditsRef.current.has('bmi')) return; // Skip if user manually edited BMI
-    
-    const weight = vitalSign?.weight;
-    const height = vitalSign?.height;
-    const heightUnit = vitalSign?.height_unit;
 
-    if (weight && height && weight > 0 && height > 0) {
-      const bmi = calculateBMI(weight, height, heightUnit);
+    const rawWeight = parseFloat(vitalSign?.weight ?? patient?.weight);
+    const height = parseFloat(vitalSign?.height);
+    const heightUnit = vitalSign?.height_unit || 'cm';
+    const weightUnit = vitalSign?.weight_unit || 'kg';
+
+    if (!isNaN(rawWeight) && !isNaN(height) && rawWeight > 0 && height > 0) {
+      const weightInKg = (weightUnit === 'lbs' || weightUnit === 'Lbs') ? rawWeight / 2.20462 : rawWeight;
+      const bmi = calculateBMI(weightInKg, height, heightUnit);
       if (bmi !== null && bmi !== vitalSign?.bmi) {
         patch({ bmi });
       }
     }
-  }, [vitalSign?.weight, vitalSign?.height, vitalSign?.height_unit, isFieldVisible]);
+  }, [vitalSign?.weight, vitalSign?.weight_unit, vitalSign?.height, vitalSign?.height_unit, patient?.weight, isFieldVisible]);
 
 
   useEffect(() => {
     if (!isFieldVisible('weight') || !isFieldVisible('height')) return;
-    if (manualEditsRef.current.has('bsa')) return; // Skip if user manually edited BSA
-    
-    const weight = vitalSign?.weight;
-    const height = vitalSign?.height;
-    const heightUnit = vitalSign?.height_unit;
 
-    if (weight && height && weight > 0 && height > 0) {
-      const bsa = calculateBSA(weight, height, heightUnit);
+    const rawWeight = parseFloat(vitalSign?.weight ?? patient?.weight);
+    const height = parseFloat(vitalSign?.height);
+    const heightUnit = vitalSign?.height_unit || 'cm';
+    const weightUnit = vitalSign?.weight_unit || 'kg';
+
+    if (!isNaN(rawWeight) && !isNaN(height) && rawWeight > 0 && height > 0) {
+      const weightInKg = (weightUnit === 'lbs' || weightUnit === 'Lbs') ? rawWeight / 2.20462 : rawWeight;
+      const bsa = calculateBSA(weightInKg, height, heightUnit);
       if (bsa !== null && bsa !== vitalSign?.bsa) {
         patch({ bsa });
       }
     }
-  }, [vitalSign?.weight, vitalSign?.height, vitalSign?.height_unit, isFieldVisible]);
+  }, [vitalSign?.weight, vitalSign?.weight_unit, vitalSign?.height, vitalSign?.height_unit, patient?.weight, isFieldVisible]);
 
 
   useEffect(() => {
     if (!isFieldVisible('waist') || !isFieldVisible('hip')) return;
-    if (manualEditsRef.current.has('waist_hip')) return;
-    
-    const waist = vitalSign?.waist;
-    const hip = vitalSign?.hip;
+
+    const waist = parseFloat(vitalSign?.waist);
+    const hip = parseFloat(vitalSign?.hip);
     const waistUnit = vitalSign?.waist_unit;
     const hipUnit = vitalSign?.hip_unit;
 
-    if (waist && hip && waist > 0 && hip > 0) {
+    if (!isNaN(waist) && !isNaN(hip) && waist > 0 && hip > 0) {
       const ratio = calculateWaistHipRatio(waist, hip, waistUnit, hipUnit);
       if (ratio !== null && ratio !== vitalSign?.waist_hip) {
         patch({ waist_hip: ratio });
@@ -703,50 +867,43 @@ export default function VitalSignsInlineForm({
 
   useEffect(() => {
     if (!isCalculatorVisible('quicki')) return;
-    if (manualEditsRef.current.has('quicki')) return;
-    
-    const insulin = vitalSign?.insulin;
-    const glucose = vitalSign?.blood_glucose || vitalSign?.glucose;
 
-    if (insulin && glucose && insulin > 0 && glucose > 0) {
-      const quicki = calculateQuicki(insulin, glucose);
-      if (quicki !== null && quicki !== vitalSign?.quicki) {
-        patch({ quicki });
-      }
+    const insulin = vitalSign?.insulin;
+    const glucose = vitalSign?.glucose_level || vitalSign?.blood_glucose || vitalSign?.glucose;
+
+    const quicki = calculateQuicki(insulin, glucose);
+    if (quicki !== null && quicki !== vitalSign?.quicki) {
+      patch({ quicki });
     }
-  }, [vitalSign?.insulin, vitalSign?.blood_glucose, vitalSign?.glucose, isCalculatorVisible]);
+  }, [vitalSign?.insulin, vitalSign?.glucose_level, vitalSign?.blood_glucose, vitalSign?.glucose, isCalculatorVisible]);
 
 
   useEffect(() => {
     if (!isCalculatorVisible('child')) return;
-    if (manualEditsRef.current.has('child')) return;
-    
+
     const bilirubin = vitalSign?.bilirubin;
     const albumin = vitalSign?.albumin;
     const inr = vitalSign?.inr;
     const ascites = vitalSign?.ascites_score || 1;
     const encephalopathy = vitalSign?.encephalopathy_score || 1;
 
-    if (bilirubin && albumin && inr && bilirubin > 0 && albumin > 0 && inr > 0) {
-      const childResult = calculateChildPugh(bilirubin, albumin, inr, ascites, encephalopathy);
-      if (childResult !== null && childResult.totalScore !== vitalSign?.child) {
-        patch({ child: childResult.totalScore });
-      }
+    const childResult = calculateChildPugh(bilirubin, albumin, inr, ascites, encephalopathy);
+    if (childResult !== null && childResult.totalScore !== vitalSign?.child) {
+      patch({ child: childResult.totalScore });
     }
   }, [vitalSign?.bilirubin, vitalSign?.albumin, vitalSign?.inr, vitalSign?.ascites_score, vitalSign?.encephalopathy_score, isCalculatorVisible]);
 
 
   useEffect(() => {
     if (!isCalculatorVisible('meld')) return;
-    if (manualEditsRef.current.has('meld')) return;
-    
-    const creatinine = vitalSign?.creatinine;
-    const bilirubin = vitalSign?.bilirubin;
-    const inr = vitalSign?.inr;
-    const sodium = vitalSign?.sodium;
-    const albumin = vitalSign?.albumin;
 
-    if (creatinine && bilirubin && inr && creatinine > 0 && bilirubin > 0 && inr > 0) {
+    const creatinine = parseFloat(vitalSign?.creatinine);
+    const bilirubin = parseFloat(vitalSign?.bilirubin);
+    const inr = parseFloat(vitalSign?.inr);
+    const sodium = vitalSign?.sodium ? parseFloat(vitalSign.sodium) : null;
+    const albumin = vitalSign?.albumin ? parseFloat(vitalSign.albumin) : null;
+
+    if (!isNaN(creatinine) && !isNaN(bilirubin) && !isNaN(inr) && creatinine > 0 && bilirubin > 0 && inr > 0) {
       const meld = calculateMeld(creatinine, bilirubin, inr, sodium, albumin);
       if (meld !== null && meld !== vitalSign?.meld) {
         patch({ meld });
@@ -757,44 +914,79 @@ export default function VitalSignsInlineForm({
 
   useEffect(() => {
     if (!isCalculatorVisible('egfr')) return;
-    if (manualEditsRef.current.has('egfr')) return;
-    
-    const creatinine = vitalSign?.creatinine;
-    const age = vitalSign?.age || vitalSign?.patient_age;
-    const gender = vitalSign?.gender || vitalSign?.patient_gender || 'male';
 
-    if (creatinine && age && creatinine > 0 && age > 0) {
+    const creatinine = parseFloat(vitalSign?.creatinine);
+    let age = parseFloat(vitalSign?.age || vitalSign?.patient_age || patient?.age || patient?.patient_age);
+    if ((isNaN(age) || age <= 0) && patient?.dob) {
+      const d = dayjs(patient.dob);
+      if (d.isValid()) {
+        age = dayjs().diff(d, 'year');
+      }
+    }
+    const gender = String(
+      vitalSign?.gender ||
+      vitalSign?.patient_gender ||
+      patient?.gender ||
+      patient?.sex ||
+      previousSectionsData?.patientContext?.gender ||
+      'male'
+    ).trim().toLowerCase();
+
+    if (!isNaN(creatinine) && !isNaN(age) && creatinine > 0 && age > 0) {
       const egfr = calculateEGFR(creatinine, age, gender);
       if (egfr !== null && egfr !== vitalSign?.egfr) {
         patch({ egfr });
       }
     }
-  }, [vitalSign?.creatinine, vitalSign?.age, vitalSign?.gender, isCalculatorVisible]);
+  }, [vitalSign?.creatinine, vitalSign?.age, vitalSign?.patient_age, vitalSign?.gender, patient?.age, patient?.patient_age, patient?.dob, patient?.gender, patient?.sex, previousSectionsData, isCalculatorVisible]);
 
+
+  const MEDICAL_HISTORY_IDS = new Set([
+    'allergy', 'allergies', 'medical_history', 'medical_problems', 'medical_history_items'
+  ]);
 
   const visibleRows = (vitalSettingRows || [])
+    .filter(row => !MEDICAL_HISTORY_IDS.has((row.id || '').toLowerCase()))
     .filter(row => row.visible !== false)
     .sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
 
+  const isEdoConfigured = isVitalCalculatorEnabled(calculatorConfigs, 'edo');
+  const isLmpConfigured = (() => {
+    if (typeof window !== 'undefined') {
+      const savedLmp = localStorage.getItem('vital_settings_lmp');
+      if (savedLmp === 'false') return false;
+      if (savedLmp === 'true') return true;
+    }
+    return isVitalFieldVisible(vitalSettingRows, 'lmp') || isVitalCalculatorEnabled(calculatorConfigs, 'lmp');
+  })();
+
   const visibleCalculators = (calculatorConfigs || []).filter(calc => isVitalCalculatorEnabled(calculatorConfigs, calc.id));
+  if (isVitalCalculatorEnabled(calculatorConfigs, 'meld') && !visibleCalculators.some(c => c.id === 'meld')) {
+    visibleCalculators.push({ id: 'meld', label: 'MELD', visible: true });
+  }
 
-  const manualRows = visibleRows.filter(row => row.mode !== "Auto" && row.id !== "bmi" && row.id !== "bsa");
+  const manualRows = visibleRows
+    .filter(row => row.mode !== "Auto" && row.id !== "bmi" && row.id !== "bsa")
+    .filter(row => row.id !== 'edo' && row.id !== 'lmp');
 
-  const autoRows = visibleRows.filter(row => row.mode === "Auto" && row.id !== "bmi" && row.id !== "bsa");
-  
+  const autoRows = visibleRows
+    .filter(row => row.mode === "Auto" && row.id !== "bmi" && row.id !== "bsa")
+    .filter(row => row.id !== 'edo' && row.id !== 'lmp');
 
   const allAutoFields = [
     ...autoRows,
-    ...visibleCalculators.map(calc => ({
+    ...visibleCalculators
+      .filter(calc => calc.id !== 'edo' && calc.id !== 'lmp')
+      .map(calc => ({
       ...calc,
       type: "Number",
-      unit: calc.id === 'bmi' ? 'kg/m²' : 
-            calc.id === 'bsa' ? 'm²' :
-            calc.id === 'waist_hip' ? '' :
+      unit: calc.id === 'bmi' ? 'kg/m²' :
+        calc.id === 'bsa' ? 'm²' :
+          calc.id === 'waist_hip' ? '' :
             calc.id === 'quicki' ? '' :
-            calc.id === 'child' ? 'points' :
-            calc.id === 'meld' ? 'score' :
-            calc.id === 'egfr' ? 'mL/min' : '',
+              calc.id === 'child' ? 'points' :
+                calc.id === 'meld' ? 'score' :
+                  calc.id === 'egfr' ? 'mL/min' : '',
       mode: "Auto"
     }))
   ];
@@ -810,7 +1002,7 @@ export default function VitalSignsInlineForm({
           <span style={{ fontSize: 24 }}>⚠️</span>
           <p style={{ marginTop: 8, color: '#dc2626' }}>{error}</p>
         </div>
-        <button 
+        <button
           onClick={() => onRetry ? onRetry() : window.location.reload()}
           style={{
             padding: '8px 16px',
@@ -835,14 +1027,14 @@ export default function VitalSignsInlineForm({
 
 
 
-      {}
+      { }
       <div className="vs-form-grid vs-form-grid--r1">
         {manualRows.slice(0, 5).map(row => (
           <VitalField key={row.id} row={row} vitalSign={vitalSign} patch={patch} />
         ))}
       </div>
 
-      {}
+      { }
       {manualRows.length > 5 && (
         <div className="vs-form-grid vs-form-grid--r2">
           {manualRows.slice(5, 10).map(row => (
@@ -851,7 +1043,7 @@ export default function VitalSignsInlineForm({
         </div>
       )}
 
-      {}
+      { }
       {manualRows.length > 10 && (
         <div className="vs-form-grid vs-form-grid--r2">
           {manualRows.slice(10).map(row => (
@@ -867,65 +1059,125 @@ export default function VitalSignsInlineForm({
           {allAutoFields
             .filter(row => row.id !== 'edo') // EDO has special DatePicker rendering below
             .map(row => (
-              <VitalField 
-                key={row.id} 
-                row={row} 
-                vitalSign={vitalSign} 
+              <VitalField
+                key={row.id}
+                row={row}
+                vitalSign={vitalSign}
                 patch={patch}
-                onManualEdit={() => manualEditsRef.current.add(row.id)}
+                readOnly={false}
               />
             ))}
-          <div className="vs-split-field">
-            <div className="vs-split-field__label">LMP {lmpError && <span className="vs-field-error">({lmpError})</span>}</div>
-            <DatePicker
-              className={`vs-value-unit vs-date-picker-inline ${lmpError ? 'vs-date-picker-error' : ''}`}
-              value={vitalSign?.lmp ? dayjs(vitalSign.lmp) : null}
-              onChange={(date) => {
-                const dateStr = date ? date.format("YYYY-MM-DD") : null;
-                patch({ lmp: dateStr });
+          {isLmpConfigured && (
+            <div className="vs-split-field">
+              <div className="vs-split-field__label">
+                LMP{" "}
+                {lmpError ? (
+                  <span className="vs-field-error">({lmpError})</span>
+                ) : lmpWarning ? (
+                  <span className="vs-field-warning" style={{ color: "#d97706", fontSize: "11px", fontWeight: 500 }}>
+                    ({lmpWarning})
+                  </span>
+                ) : null}
+              </div>
+              <div
+                onKeyDownCapture={(e) => handleDateKeyDown(e, setLmpAlphaError)}
+                onPasteCapture={(e) => handleDatePaste(e, setLmpAlphaError)}
+              >
+                <DatePicker
+                  className={`vs-value-unit vs-date-picker-inline ${lmpError || lmpAlphaError ? 'vs-date-picker-error' : ''}`}
+                  status={lmpError || lmpAlphaError ? "error" : lmpWarning ? "warning" : undefined}
+                  disabledDate={(current) => current && current > dayjs().endOf('day')}
+                  value={(() => {
+                    const lmpVal = typeof vitalSign?.lmp === 'object' && vitalSign?.lmp?.value ? vitalSign.lmp.value : vitalSign?.lmp;
+                    return lmpVal && dayjs(lmpVal).isValid() && !dayjs(lmpVal).isAfter(dayjs().endOf('day')) ? dayjs(lmpVal) : null;
+                  })()}
+                  onChange={(date) => {
+                    setLmpAlphaError(null);
+                    setLmpError(null);
+                    setLmpWarning(null);
 
-                if (dateStr) {
-                  const cycleLength = vitalSign?.menstrual || DEFAULT_MENSTRUAL_CYCLE_DAYS;
-                  const result = calculateEDO(dateStr, cycleLength, 'delivery');
-                  setLmpError(result.error);
+                    if (!date) {
+                      patch({ lmp: null, edo: null });
+                      return;
+                    }
 
-                  if (result.error) {
-                    message.warning(result.error);
-                  } else if (result.value && !manualEditsRef.current.has('edo')) {
-                    patch({ edo: result.value });
-                  }
-                } else {
-                  setLmpError(null);
-                  if (!manualEditsRef.current.has('edo')) {
-                    patch({ edo: null });
-                  }
-                }
-              }}
-              format="DD/MM/YYYY"
-              placeholder="DD/MM/YYYY"
-              suffixIcon={<CalendarOutlined className="vs-date-icon" />}
-            />
-          </div>
-          <SplitField label="EDO (Auto)">
-            <DatePicker
-              className="vs-value-unit vs-date-picker-inline"
-              value={vitalSign?.edo ? dayjs(vitalSign.edo) : null}
-              disabledDate={(current) => {
-                if (!vitalSign?.lmp) return false;
-                const lmpDate = dayjs(vitalSign.lmp).startOf('day');
-                const oneYearAfter = lmpDate.add(1, 'year').endOf('day');
-                return current && (current.isBefore(lmpDate) || current.isAfter(oneYearAfter));
-              }}
-              onChange={(date) => {
-                const dateStr = date ? date.format("YYYY-MM-DD") : null;
-                patch({ edo: dateStr });
-                manualEditsRef.current.add('edo'); // Track manual edit
-              }}
-              format="DD/MM/YYYY"
-              placeholder="DD/MM/YYYY"
-              suffixIcon={<CalendarOutlined className="vs-date-icon" />}
-            />
-          </SplitField>
+                    if (date.isAfter(dayjs().endOf('day'))) {
+                      setLmpError("LMP cannot be in the future");
+                      message.error("LMP cannot be in the future");
+                      patch({ lmp: null, edo: null });
+                      return;
+                    }
+
+                    const dateStr = date.format("YYYY-MM-DD");
+                    const cycleLength = vitalSign?.menstrual || DEFAULT_MENSTRUAL_CYCLE_DAYS;
+                    const result = calculateEDO(dateStr, cycleLength, 'delivery');
+
+                    if (result.error) {
+                      setLmpError(result.error);
+                      message.error(result.error);
+                      patch({ lmp: null, edo: null });
+                      return;
+                    }
+
+                    patch({ lmp: dateStr, edo: result.value || null });
+
+                    if (result.warning) {
+                      setLmpWarning(result.warning);
+                      message.warning(result.warning);
+                    }
+                  }}
+                  format="DD/MM/YYYY"
+                  placeholder="DD/MM/YYYY"
+                  suffixIcon={<CalendarOutlined className="vs-date-icon" />}
+                />
+              </div>
+              {lmpAlphaError && (
+                <div className="vs-date-error-text" style={{ color: "#DC2626", fontSize: "11px", marginTop: "4px", lineHeight: "1.2" }}>
+                  {lmpAlphaError}
+                </div>
+              )}
+            </div>
+          )}
+          {(() => {
+            const lmpVal = typeof vitalSign?.lmp === 'object' && vitalSign?.lmp?.value ? vitalSign.lmp.value : vitalSign?.lmp;
+            const hasValidLmp = Boolean(lmpVal && dayjs(lmpVal).isValid() && !dayjs(lmpVal).isAfter(dayjs().endOf('day')));
+            if (!isEdoConfigured || !hasValidLmp) return null;
+            return (
+              <SplitField label="EDO">
+              <div
+                onKeyDownCapture={(e) => handleDateKeyDown(e, setEdoAlphaError)}
+                onPasteCapture={(e) => handleDatePaste(e, setEdoAlphaError)}
+              >
+                <DatePicker
+                  className={`vs-value-unit vs-date-picker-inline ${edoAlphaError ? 'vs-date-picker-error' : ''}`}
+                  status={edoAlphaError ? "error" : undefined}
+                  disabled={false}
+                  inputReadOnly={false}
+                  value={(() => {
+                    const edoVal = typeof vitalSign?.edo === 'object' && vitalSign?.edo?.value ? vitalSign.edo.value : vitalSign?.edo;
+                    return edoVal && dayjs(edoVal).isValid() ? dayjs(edoVal) : null;
+                  })()}
+                  onChange={(date) => {
+                    setEdoAlphaError(null);
+                    if (!date) {
+                      patch({ edo: null });
+                      return;
+                    }
+                    patch({ edo: date.format("YYYY-MM-DD") });
+                  }}
+                  format="DD/MM/YYYY"
+                  placeholder="DD/MM/YYYY"
+                  suffixIcon={<CalendarOutlined className="vs-date-icon" />}
+                />
+              </div>
+              {edoAlphaError && (
+                <div className="vs-date-error-text" style={{ color: "#DC2626", fontSize: "11px", marginTop: "4px", lineHeight: "1.2" }}>
+                  {edoAlphaError}
+                </div>
+              )}
+              </SplitField>
+            );
+          })()}
         </div>
       </div>
     </div>

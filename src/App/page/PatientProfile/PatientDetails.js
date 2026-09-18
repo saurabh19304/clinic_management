@@ -42,7 +42,7 @@ import {
   Card,
   Spin,
 } from "antd";
-import React, { useEffect, useState, useCallback, useRef } from "react";
+import React, { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { useDynamicAbha } from "../../../hooks/useDynamicAbha";
 import Highcharts, { wrap } from "highcharts";
 import HighchartsReact from "highcharts-react-official";
@@ -79,6 +79,7 @@ import Spotlight_view from "./adjust_view_icons/Responsive_view_ports/Spotlight"
 import SidebarView from "./adjust_view_icons/Responsive_view_ports/Sidebar_view";
 import Tiled_view from "./adjust_view_icons/Responsive_view_ports/Tiled";
 import Vaccinationchart from "./Vaccinationchart/Vacinationchart";
+import GrowthChartCard from "./GrowthChartCard";
 import { useNavigate } from "react-router-dom";
 import Sidebar from "../../component/Layout/DashboardLayout/Sidebar";
 
@@ -227,7 +228,7 @@ const AdjustViewPopoverContent = ({ viewLayout, setViewLayout, onClose }) => {
 function PatientDetails({
   details,
   fetchQueue,
-  prescriptionHistory,
+  prescriptionHistory: propPrescriptionHistory,
   vitalTrends,
   fileHistory,
   handleNewCase,
@@ -237,6 +238,87 @@ function PatientDetails({
   fetchExtraFiles,
   handleCanvas,
 }) {
+  const patientId = details?.patient;
+  const patientIdentifier = details?.patient || details?.id;
+  const localSubmittedPrescriptions = useMemo(() => {
+    if (!patientIdentifier) return [];
+    try {
+      const raw = localStorage.getItem(`patient_submitted_prescriptions_${patientIdentifier}`);
+      return raw ? JSON.parse(raw) : [];
+    } catch (_e) {
+      return [];
+    }
+  }, [patientIdentifier]);
+
+  const prescriptionHistory = useMemo(() => {
+    const combined = new Map();
+    (propPrescriptionHistory || []).forEach(p => {
+      if (p && p.id) combined.set(String(p.id), p);
+    });
+
+    (localSubmittedPrescriptions || []).forEach(loc => {
+      if (!loc || !loc.id) return;
+      const locId = String(loc.id);
+
+      let matchingApiP = null;
+      if (combined.has(locId)) {
+        matchingApiP = combined.get(locId);
+      } else {
+        const locTime = dayjs(loc.submitted_at || loc.created_at || loc.date).valueOf();
+        for (const apiP of (propPrescriptionHistory || [])) {
+          const apiTime = dayjs(apiP.created_at || apiP.date).valueOf();
+          if (locTime && apiTime && Math.abs(locTime - apiTime) < 120 * 1000) {
+            matchingApiP = apiP;
+            break;
+          }
+        }
+      }
+
+      if (matchingApiP) {
+        if (!matchingApiP.prescription && loc.prescription) {
+          matchingApiP.prescription = loc.prescription;
+        }
+        if (loc.language) {
+          matchingApiP.language = loc.language;
+        }
+        if (loc.prescription?.language) {
+          if (!matchingApiP.prescription) matchingApiP.prescription = {};
+          matchingApiP.prescription.language = loc.prescription.language;
+        }
+        if (loc.submitted_at) {
+          matchingApiP.submitted_at = loc.submitted_at;
+        }
+        if (!matchingApiP.created_at && (loc.created_at || loc.date)) {
+          matchingApiP.created_at = loc.created_at || loc.date;
+        }
+      } else {
+        combined.set(locId, loc);
+      }
+    });
+
+    const allItems = Array.from(combined.values());
+    const dedupedItems = [];
+    allItems.forEach(item => {
+      const itemTime = dayjs(item.submitted_at || item.created_at || item.date).valueOf();
+      const existingIdx = dedupedItems.findIndex(d => {
+        if (String(d.id) === String(item.id)) return true;
+        const dTime = dayjs(d.submitted_at || d.created_at || d.date).valueOf();
+        return itemTime && dTime && Math.abs(itemTime - dTime) < 60 * 1000;
+      });
+      if (existingIdx === -1) {
+        dedupedItems.push(item);
+      } else {
+        if (!String(item.id).startsWith('visit_') && String(dedupedItems[existingIdx].id).startsWith('visit_')) {
+          dedupedItems[existingIdx] = { ...dedupedItems[existingIdx], ...item, id: item.id };
+        }
+      }
+    });
+
+    return dedupedItems.sort(
+      (a, b) => dayjs(b.submitted_at || b.created_at || b.date).valueOf() - dayjs(a.submitted_at || a.created_at || a.date).valueOf()
+    );
+  }, [propPrescriptionHistory, localSubmittedPrescriptions]);
+
   const dynamicAbha = useDynamicAbha(details?.patient, details?.patient__abha_number);
   let delayed = false;
   let delayedBy = 0;
@@ -310,13 +392,65 @@ function PatientDetails({
   const { settings } = storedData;
 
   const doctorId = storedData?.selectedDoctor || localStorage.getItem('selectedDoctor');
-  const patientId = details?.patient;
   const appointmentId = details?.id || details?.appointment_id || details?.appointment;
   const draftStorageKey = doctorId && patientId
     ? `prescription-draft-${doctorId}-${patientId}-${appointmentId || 'no-appointment'}`
     : null;
-  const hasLocalDraft = draftStorageKey ? !!localStorage.getItem(draftStorageKey) : false;
-  const hasDraft = (details?.has_prescription_draft) || (details?.has_draft) || hasLocalDraft;
+  const localDraftRaw = draftStorageKey
+    ? (localStorage.getItem(draftStorageKey) || (appointmentId ? localStorage.getItem(`prescription-draft-${doctorId}-${patientId}-no-appointment`) : null))
+    : null;
+  const hasLocalDraft = Boolean(localDraftRaw);
+
+  const isPrescriptionGenerated = Boolean(details?.is_prescription_generated);
+  const submittedAt = Math.max(
+    Number(localStorage.getItem(`prescription_submitted_${patientId}`) || 0),
+    Number(localStorage.getItem(`prescription_submitted_${patientId}_${appointmentId}`) || 0)
+  );
+
+  let draftSavedAt = 0;
+  let hasDraftContent = false;
+  if (localDraftRaw) {
+    try {
+      const parsed = JSON.parse(localDraftRaw);
+      draftSavedAt = parsed?.savedAt || parsed?.timestamp || parsed?.updatedAt || 0;
+      hasDraftContent = Boolean(
+        (Array.isArray(parsed?.prescription) && parsed.prescription.length > 0) ||
+        (Array.isArray(parsed?.medicines) && parsed.medicines.length > 0) ||
+        (Array.isArray(parsed?.medicine_details) && parsed.medicine_details.length > 0) ||
+        (Array.isArray(parsed?.medicine_json) && parsed.medicine_json.length > 0) ||
+        (Array.isArray(parsed?.medicine_data) && parsed.medicine_data.length > 0) ||
+        (Array.isArray(parsed?.medicine) && parsed.medicine.length > 0) ||
+        (Array.isArray(parsed?.symptoms) && parsed.symptoms.length > 0) ||
+        (Array.isArray(parsed?.selected_complaints) && parsed.selected_complaints.length > 0) ||
+        (Array.isArray(parsed?.symptoms_data) && parsed.symptoms_data.length > 0) ||
+        (Array.isArray(parsed?.symptom_with_severity) && parsed.symptom_with_severity.length > 0) ||
+        (Array.isArray(parsed?.diagnosis) && parsed.diagnosis.length > 0) ||
+        (Array.isArray(parsed?.diagnoses) && parsed.diagnoses.length > 0) ||
+        (Array.isArray(parsed?.selected_diagnoses) && parsed.selected_diagnoses.length > 0) ||
+        (Array.isArray(parsed?.diagnosis_data) && parsed.diagnosis_data.length > 0) ||
+        (Array.isArray(parsed?.findings) && parsed.findings.length > 0) ||
+        (Array.isArray(parsed?.findings_data) && parsed.findings_data.length > 0) ||
+        (Array.isArray(parsed?.investigations) && parsed.investigations.length > 0) ||
+        (Array.isArray(parsed?.lab_test) && parsed.lab_test.length > 0) ||
+        (Array.isArray(parsed?.diagnostics) && parsed.diagnostics.length > 0) ||
+        (Array.isArray(parsed?.advice) && parsed.advice.length > 0) ||
+        (Array.isArray(parsed?.advice_list) && parsed.advice_list.length > 0) ||
+        (Array.isArray(parsed?.instruction) && parsed.instruction.length > 0) ||
+        (Array.isArray(parsed?.instruction_list) && parsed.instruction_list.length > 0) ||
+        (parsed?.summary && String(parsed.summary).trim() !== '') ||
+        (parsed?.followup_note && String(parsed.followup_note).trim() !== '')
+      );
+    } catch (e) {}
+  }
+
+  // A draft is considered active only if:
+  // 1. A local draft exists with actual content and was saved AFTER the last submission
+  // 2. OR no submission has occurred for this appointment, and backend/local draft indicates draft
+  const hasDraft = Boolean(
+    (hasLocalDraft && hasDraftContent && (!submittedAt || draftSavedAt > submittedAt)) ||
+    (!isPrescriptionGenerated && !submittedAt && hasLocalDraft && hasDraftContent) ||
+    (!isPrescriptionGenerated && !submittedAt && !hasLocalDraft && (details?.has_prescription_draft || details?.has_draft))
+  );
 
   const [patientVaccinationSummary, setPatientVaccinationSummary] = useState(null);
   const [vaccinationLoading, setVaccinationLoading] = useState(false);
@@ -588,27 +722,93 @@ function PatientDetails({
 
   const investigationsTrends = formatInvestigationsData(prescriptionHistory);
 
+  const extractCleanNumericIds = (items) => {
+    if (!items) return [];
+    const list = Array.isArray(items) ? items : [items];
+    const ids = [];
+    for (const item of list) {
+      if (item === null || item === undefined) continue;
+      let candidate = null;
+      if (typeof item === 'number') {
+        candidate = item;
+      } else if (typeof item === 'string' && /^\d+$/.test(item.trim())) {
+        candidate = parseInt(item.trim(), 10);
+      } else if (typeof item === 'object') {
+        const val = item.id ?? item.pk ?? item.medicine_id ?? item.drug_id ?? item.backendId;
+        if (typeof val === 'number') candidate = val;
+        else if (typeof val === 'string' && /^\d+$/.test(val.trim())) candidate = parseInt(val.trim(), 10);
+      }
+      if (candidate !== null && Number.isInteger(candidate) && candidate > 0 && candidate < 1000000000) {
+        ids.push(candidate);
+      }
+    }
+    return ids;
+  };
+
   function saveTemplate(value) {
     setTemplateLoading(true);
+
+    let rawDoctor = templateDetails?.doctor || doctorId || details?.doctor;
+    let resolvedDoctorId = null;
+    if (typeof rawDoctor === 'object' && rawDoctor !== null) {
+      resolvedDoctorId = rawDoctor.id ?? rawDoctor.pk ?? rawDoctor.doctor_id;
+    } else if (rawDoctor) {
+      resolvedDoctorId = rawDoctor;
+    }
+    if (!resolvedDoctorId) {
+      resolvedDoctorId = localStorage.getItem('doctor_id') || localStorage.getItem('selectedDoctor');
+    }
+    const finalDoctor = parseInt(resolvedDoctorId, 10);
+
+    let pObj = templateDetails?.prescription;
+    if (typeof pObj === 'string') {
+      try { pObj = JSON.parse(pObj); } catch (e) { pObj = {}; }
+    }
+    if (!pObj && templateDetails?.prescription_data) {
+      pObj = typeof templateDetails.prescription_data === 'string' ? JSON.parse(templateDetails.prescription_data) : templateDetails.prescription_data;
+    }
+
+    const medIds = extractCleanNumericIds(
+      pObj?.prescription || pObj?.medicines || templateDetails?.medicine || templateDetails?.medicines
+    );
+    const symptomIds = extractCleanNumericIds(
+      pObj?.symptom_ids || pObj?.symptoms || templateDetails?.symptoms
+    );
+    const diagnosisIds = extractCleanNumericIds(
+      pObj?.diagnosis_ids || pObj?.diagnosis || templateDetails?.diagnosis
+    );
+    const labTestIds = extractCleanNumericIds(
+      pObj?.lab_test || templateDetails?.lab_test
+    );
+
+    const rawAdvice = pObj?.advice || templateDetails?.advice;
+    const adviceStr = Array.isArray(rawAdvice) ? rawAdvice.join(', ') : (rawAdvice ? String(rawAdvice) : '');
+
+    const rawInstruction = pObj?.instruction || templateDetails?.instruction;
+    const instructionStr = Array.isArray(rawInstruction) ? rawInstruction.join(', ') : (rawInstruction ? String(rawInstruction) : '');
+
+    let observationArr = [];
+    const rawObs = pObj?.observation || pObj?.findings || pObj?.observations || templateDetails?.observation || templateDetails?.findings;
+    if (Array.isArray(rawObs)) {
+      observationArr = rawObs
+        .map((f) => (typeof f === 'object' && f !== null ? (f.label || f.name || f.value || '') : String(f || '')))
+        .filter(Boolean);
+    } else if (rawObs && typeof rawObs === 'string' && rawObs.trim()) {
+      observationArr = [rawObs.trim()];
+    }
+
     const formData = {
       template_name: value?.title,
-      doctor: templateDetails?.doctor,
-      medicine: templateDetails?.prescription?.prescription?.map(
-        (each) => each?.id
-      ),
-      symptoms: templateDetails?.prescription?.symptom_ids,
-      diagnosis: templateDetails?.prescription?.diagnosis_ids,
-      summary: templateDetails?.prescription?.summary?.toString(),
-      lab_test: templateDetails?.prescription?.lab_test?.map(
-        (each) => each?.id
-      ),
-      advice: templateDetails?.prescription?.advice?.toString(),
-      instruction: templateDetails?.prescription?.instruction?.toString(),
-      observation_str:
-        templateDetails?.prescription?.observation?.length > 0
-          ? [templateDetails?.prescription?.observation]
-          : [],
+      doctor: !isNaN(finalDoctor) && finalDoctor > 0 ? finalDoctor : resolvedDoctorId,
+      medicine: medIds,
+      symptoms: symptomIds,
+      diagnosis: diagnosisIds,
+      lab_test: labTestIds,
+      advice: adviceStr,
+      instruction: instructionStr,
+      observation_str: observationArr,
     };
+
     axios
       .post(`/apiV1/prescription-template/`, formData)
       .then(() => {
@@ -618,7 +818,21 @@ function PatientDetails({
         form.resetFields();
       })
       .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
+        console.error("Error saving template from PatientDetails:", err);
+        const errData = err?.response?.data;
+        let errMsg = "Failed to save template";
+        if (typeof errData === 'string') {
+          errMsg = errData;
+        } else if (errData && typeof errData === 'object') {
+          if (errData.message) errMsg = errData.message;
+          else if (errData.detail) errMsg = errData.detail;
+          else {
+            const fieldErrors = Object.entries(errData)
+              .map(([k, val]) => `${k}: ${Array.isArray(val) ? val.join(', ') : JSON.stringify(val)}`);
+            if (fieldErrors.length > 0) errMsg = fieldErrors.join(' | ');
+          }
+        }
+        message.error(errMsg);
       })
       .finally(() => {
         setTemplateLoading(false);
@@ -630,7 +844,13 @@ function PatientDetails({
       message.error('No previous prescription history found');
       return;
     }
-    handleNewCase(null, { isNewCase: true, source: 'last-case' });
+    const lastVisit = prescriptionHistory[0];
+    try {
+      sessionStorage.setItem("lastCaseData", JSON.stringify(lastVisit));
+    } catch (e) {
+      console.warn("Failed to store lastCaseData in sessionStorage:", e);
+    }
+    handleNewCase(null, { isNewCase: true, source: 'last-case', lastVisit });
   }
   const handleCardDragOver = (e) => {
     e.preventDefault();
@@ -912,14 +1132,7 @@ function PatientDetails({
   const handleCaseStudyAction = (e) => {
     e.preventDefault();
     if (hasDraft) {
-      if (settings?.prescription_type === "analog") {
-        handleCanvas({
-          analogImage: settings?.analogImage,
-          analogDetails: settings?.analogDetails,
-        });
-      } else {
-        handleNewCase(null, { isNewCase: false });
-      }
+      handleNewCase(null, { isNewCase: false });
       return;
     }
 
@@ -928,24 +1141,14 @@ function PatientDetails({
       setSkipOption({
         skip: true,
         skipCallback: () => {
-          if (settings?.prescription_type === "analog") {
-            handleCanvas({
-              analogImage: settings?.analogImage,
-              analogDetails: settings?.analogDetails,
-            });
-          } else handleNewCase(undefined, { isNewCase: true });
+          handleNewCase(undefined, { isNewCase: true });
         },
       });
       return notification.error({
         message: "Please pay to proceed!",
       });
     } else {
-      if (settings?.prescription_type === "analog") {
-        handleCanvas({
-          analogImage: settings?.analogImage,
-          analogDetails: settings?.analogDetails,
-        });
-      } else handleNewCase(undefined, { isNewCase: true });
+      handleNewCase(undefined, { isNewCase: true });
     }
   };
 
@@ -1419,6 +1622,7 @@ function PatientDetails({
                 letterSpacing: "-0.02em",
                 textAlign: "center"
               }}>Check last record</h6>
+<<<<<<< HEAD
               {prescriptionHistory?.length > 0 && (
                 <div style={{
                   color: "#64748B",
@@ -1432,6 +1636,44 @@ function PatientDetails({
                   {dayjs(prescriptionHistory[0]?.created_at).format("D/M/YYYY")}
                 </div>
               )}
+=======
+              {prescriptionHistory?.length > 0 && (() => {
+                const latestRx = prescriptionHistory[0];
+                const latestDateRaw =
+                  latestRx?.submitted_at ||
+                  latestRx?.created_at ||
+                  latestRx?.date ||
+                  latestRx?.created ||
+                  latestRx?.prescription?.created_at ||
+                  (submittedAt > 0 ? new Date(submittedAt).toISOString() : null);
+
+                const hasValidDate = Boolean(latestDateRaw && dayjs(latestDateRaw).isValid());
+                const hasTime = typeof latestDateRaw === 'string' && (latestDateRaw.includes(':') || latestDateRaw.includes('T'));
+
+                return (
+                  <div style={{ 
+                    color: "#64748B", 
+                    fontSize: "14px", 
+                    fontWeight: "500", 
+                    fontFamily: "Roboto",
+                    lineHeight: "100%",
+                    letterSpacing: "-0.02em",
+                    marginTop: "8px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: "6px",
+                  }}>
+                    <span>{hasValidDate ? dayjs(latestDateRaw).format("D/M/YYYY") : "--"}</span>
+                    {hasValidDate && hasTime && (
+                      <span style={{ color: "#2563EB", fontWeight: "600", fontSize: "12px" }}>
+                        • {dayjs(latestDateRaw).format("h:mm A")}
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
+>>>>>>> daa702d79dfb9155643aded59ce46309c6e1f7c5
             </div>
 
             {prescriptionHistory?.length > 0 ? (
@@ -1457,10 +1699,10 @@ function PatientDetails({
                 {/* Rx Header */}
                 <div style={{ borderBottom: "2px solid #0ea5e9", padding: "12px", backgroundColor: "#fafafa" }}>
                   <div style={{ fontWeight: "700", fontSize: "13px", color: "#1e3a8a" }}>
-                    Dr. {prescriptionHistory?.prescription?.doctor_name || "Doctor"}
+                    Dr. {prescriptionHistory[0]?.prescription?.doctor_name || prescriptionHistory[0]?.doctor?.name || "Doctor"}
                   </div>
                   <div style={{ fontSize: "10px", color: "#64748b" }}>
-                    REG NO: {prescriptionHistory?.prescription?.doctor_reg_no || "N/A"}
+                    REG NO: {prescriptionHistory[0]?.prescription?.doctor_reg_no || "N/A"}
                   </div>
                 </div>
 
@@ -1469,8 +1711,20 @@ function PatientDetails({
                   <table style={{ width: "100%", borderCollapse: "collapse" }}>
                     <tbody>
                       <tr>
-                        <td style={{ color: "#64748b", width: "70px", padding: "2px 0" }}>Date</td>
-                        <td style={{ color: "#0f172a", fontWeight: "500" }}>: {dayjs(prescriptionHistory[0]?.created_at).format("DD MMM YYYY")}</td>
+                        <td style={{ color: "#64748b", width: "70px", padding: "2px 0" }}>Date & Time</td>
+                        <td style={{ color: "#0f172a", fontWeight: "500" }}>: {(() => {
+                          const latestRx = prescriptionHistory[0];
+                          const latestDateRaw =
+                            latestRx?.submitted_at ||
+                            latestRx?.created_at ||
+                            latestRx?.date ||
+                            latestRx?.created ||
+                            latestRx?.prescription?.created_at ||
+                            (submittedAt > 0 ? new Date(submittedAt).toISOString() : null);
+                          if (!latestDateRaw || !dayjs(latestDateRaw).isValid()) return "--";
+                          const hasTime = typeof latestDateRaw === 'string' && (latestDateRaw.includes(':') || latestDateRaw.includes('T'));
+                          return hasTime ? dayjs(latestDateRaw).format("DD MMM YYYY, h:mm A") : dayjs(latestDateRaw).format("DD MMM YYYY");
+                        })()}</td>
                       </tr>
                       <tr>
                         <td style={{ color: "#64748b", padding: "2px 0" }}>Diagnosis</td>
@@ -2233,6 +2487,28 @@ function PatientDetails({
 
 
           </div>
+        </div>
+
+        {/* Growth Chart Card */}
+        <div
+          style={{
+            gridColumn:
+              viewLayout === "auto" ? "1/span 2"
+              : viewLayout === "tiled" ? "3"
+              : viewLayout === "spotlight" ? "1 / span 2"
+              : viewLayout === "sidebar" ? "2"
+              : undefined,
+            gridRow:
+              viewLayout === "auto" ? "4"
+              : viewLayout === "tiled" ? "3"
+              : viewLayout === "spotlight" ? "5"
+              : viewLayout === "sidebar" ? "4"
+              : undefined,
+            width: "100%",
+            alignSelf: "stretch",
+          }}
+        >
+          <GrowthChartCard patientId={patientId || details?.patient} patientDetails={{ ...details, ...vitals }} />
         </div>
 
       </div>

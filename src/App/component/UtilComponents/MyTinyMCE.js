@@ -21,7 +21,6 @@ const MyTinyEditor = ({
       onEditorChange={handleEditorChange}
       apiKey={TINYMCE_API_KEY}
       init={{
-        selector: "textarea#myTextArea",
         placeholder: placeholder,
         menubar: false,
         paste_data_images: true,
@@ -34,7 +33,9 @@ const MyTinyEditor = ({
           editor.ui.registry.addButton("customInsertButton", {
             text: "Finish",
             onAction: function (_) {
-              setOpenEditor(false);
+              if (typeof setOpenEditor === "function") {
+                setOpenEditor(false);
+              }
             },
           });
         },

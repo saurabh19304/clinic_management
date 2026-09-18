@@ -12,7 +12,7 @@ const AbhaLinkedBadge = ({ patient }) => {
 
   useEffect(() => {
     if (patient?.id) {
-      axios.get('/apiV1/prescription/', { params: { patient: patient?.id } })
+      axios.get('/apiV1/prescription/', { params: { patient: patient?.id, limit: 1 } })
         .then(res => {
           if (Array.isArray(res.data)) {
             setPrescriptionCount(res.data.length);
@@ -77,8 +77,7 @@ const AbhaLinkedBadge = ({ patient }) => {
       open={open}
       onOpenChange={handleOpenChange}
       placement="bottom"
-      overlayStyle={{ borderRadius: '16px' }}
-      overlayInnerStyle={{ borderRadius: '16px', padding: '16px' }}
+      styles={{ body: { borderRadius: '16px', padding: '16px' } }}
     >
       <div style={{ flexShrink: 0, display: "flex", alignItems: "center" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "10px", height: "30px", background: "linear-gradient(90deg, #9DF2C7 0%, #FDF4A6 100%)", borderRadius: "8px", padding: "4px 12px", boxSizing: "border-box", cursor: "pointer" }}>

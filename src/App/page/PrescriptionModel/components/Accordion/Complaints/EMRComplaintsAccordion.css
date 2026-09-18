@@ -189,6 +189,9 @@
 
 .complaints-group-dropdown--header .emr-group-dropdown-trigger {
   height: 32px;
+  min-width: 120px;
+  width: auto;
+  max-width: 180px;
   border-radius: 8px;
   border: 1px solid #bfdbfe;
   background: #ffffff;
@@ -324,30 +327,13 @@
 
 .complaints-collapsed-chips {
   display: flex;
-  flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
   padding: 8px 12px;
   gap: 8px;
   flex: 1;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scroll-behavior: smooth;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: #bfdbfe transparent;
-}
-
-.complaints-collapsed-chips::-webkit-scrollbar {
-  height: 4px;
-}
-
-.complaints-collapsed-chips::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.complaints-collapsed-chips::-webkit-scrollbar-thumb {
-  background: #bfdbfe;
-  border-radius: 2px;
+  overflow-x: visible;
+  overflow-y: visible;
 }
 
 .complaints-collapsed-chip {
@@ -493,4 +479,14 @@
 .complaints-accordion .accordion-collapsed-content {
   position: relative;
   z-index: 1;
+}
+
+.complaints-suggestion-badge {
+  font-size: 11px;
+  color: #64748b;
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 500;
+  flex-shrink: 0;
 }

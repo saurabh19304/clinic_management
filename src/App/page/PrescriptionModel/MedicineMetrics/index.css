@@ -1,0 +1,97 @@
+
+/* .option-delete-popover,
+.option-delete-popover .ant-popover-inner {
+  animation: none !important;
+  transition: none !important;
+} */
+
+.emr-group-more-btn {
+  width: 16px;
+  height: 20px;
+  border: none;
+  background: transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  color: #64748b;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.emr-group-more-btn:hover {
+  background: #e2e8f0;
+  color: #334155;
+}
+.emr-group-delete-confirm-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid #fca5a5;
+  border-radius: 6px;
+  background: #fff5f5;
+  color: #ef4444;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.emr-group-delete-confirm-btn:hover {
+  background: #fee2e2;
+  border-color: #f87171;
+}
+/* Actions area: reserve a very small space (16px) on the right, transparent by default, visible on hover */
+.emr-group-actions {
+  flex-shrink: 0;
+  width: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.ant-select-item-option:hover .emr-group-actions,
+.emr-group-row:hover .emr-group-actions,
+.emr-group-actions.is-active {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+.emr-group-actions.is-active {
+  width: auto !important;
+}
+
+/* Selected option highlight in dropdowns */
+.emr-group-row.is-selected-option,
+.is-selected-option {
+  background-color: #f0f9ff !important;
+  color: #0369a1 !important;
+  font-weight: 600 !important;
+  border-radius: 4px;
+}
+
+.ant-select-item-option-selected .emr-group-row {
+  background-color: #f0f9ff;
+  color: #0369a1;
+  font-weight: 600;
+}
+
+/* Highlighted search match text: bold black, clean transparent background */
+.highlight-text {
+  font-weight: 700 !important;
+  color: #000000 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  display: inline !important;
+}
+

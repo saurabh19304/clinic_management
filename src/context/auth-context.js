@@ -100,7 +100,28 @@ const AuthProvider = ({ children }) => {
   const clearAuthState = useCallback(() => {
     setToken("");
     setCurrUser(null);
-    localStorage.clear();
+    try {
+      // Preserve doctor prescription configuration across logout/login cycles
+      const preservedSettings = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (
+          k &&
+          (k.startsWith("rx_settings_") ||
+            k.startsWith("doctor_rx_settings_") ||
+            k === "rx_settings_default" ||
+            k === "settings")
+        ) {
+          preservedSettings.push({ key: k, value: localStorage.getItem(k) });
+        }
+      }
+      localStorage.clear();
+      preservedSettings.forEach(({ key, value }) => {
+        if (value) localStorage.setItem(key, value);
+      });
+    } catch (e) {
+      localStorage.clear();
+    }
     document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax;";
     document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=None; secure;";
   }, []);

@@ -11,22 +11,58 @@ import printPrescription from "../../../utils/printPrescription";
 import { translateHandler } from "../../../utils/getTranslations";
 
 import { initialSetting, pageSizeMarginPresets } from "./constants";
+import {
+  cleanDoctorId,
+  normalizeRxFormat,
+  formatToBackend,
+  extractMasterSettingsData,
+  buildNormalizedSettingsObj,
+  saveRxSettingsLocally,
+  loadRxSettingsLocally,
+} from "../../../utils/rxSettingsStorage";
 
 function Prescription() {
   const dataValue = useData();
   const [dummyPrescriptionData, setDummyPrescriptionData] = useState(dummyData);
   const { selectedDoctorDetails, selectedBranchDetails, selectedDoctor } =
-    dataValue?.dataState;
+    dataValue?.dataState || {};
   const printRef = useRef();
   const [loading, setLoading] = useState(true);
   const [submitLoading, setSubmitLoading] = useState(false);
-  const [settings, setSettings] = useState(initialSetting);
-  const [originalSetting, setOriginalSetting] = useState(initialSetting);
+
+  const getDoctorId = () => {
+    return cleanDoctorId(
+      selectedDoctorDetails?.id ||
+      (typeof selectedDoctor === "object" ? selectedDoctor?.id : selectedDoctor) ||
+      localStorage.getItem("selectedDoctor") ||
+      ""
+    );
+  };
+
+  const activeDoctorId = getDoctorId();
+
+  const getCachedSettings = () => {
+    return loadRxSettingsLocally(activeDoctorId, dataValue?.dataState?.settings || initialSetting);
+  };
+
+  const persistSettingsLocally = (settingsToSave) => {
+    saveRxSettingsLocally(settingsToSave, activeDoctorId, dataValue?.dispatch);
+  };
+
+  const [settings, setSettings] = useState(getCachedSettings);
+  const [originalSetting, setOriginalSetting] = useState(getCachedSettings);
   const [hasChanges, setHasChanges] = useState(false);
 
   useEffect(() => {
-    fetchMasterSetting({ doctor: selectedDoctor });
-  }, []);
+    const cached = getCachedSettings();
+    setSettings(cached);
+    setOriginalSetting(cached);
+    if (activeDoctorId) {
+      fetchMasterSetting({ doctor: activeDoctorId });
+    } else {
+      fetchMasterSetting();
+    }
+  }, [activeDoctorId]);
 
   useEffect(() => {
     checkForChanges();
@@ -43,13 +79,18 @@ function Prescription() {
 
   const triggerTestPrint = () => {
     printPrescription({
-      appointment_number: dummyPrescriptionData?.patient?.appointment_number,
+      appointment_number: dummyPrescriptionData?.patient?.appointment_number || "WELL-DUMMY-1",
       patient: dummyPrescriptionData?.patient,
       prescriptionDetails: {
         ...dummyPrescriptionData,
         prescription: dummyPrescriptionData?.prescription,
         advice: dummyPrescriptionData?.advice,
         instruction: dummyPrescriptionData?.instruction,
+        medical_history: dummyPrescriptionData?.medical_history || dummyPrescriptionData?.medicalHistory || ["Hypertension"],
+        findings: dummyPrescriptionData?.findings || dummyPrescriptionData?.observation || ["Normal Renal Doppler"],
+        diagnosis: dummyPrescriptionData?.diagnosis || ["Diabetic Nephropathy"],
+        vital_sign: dummyPrescriptionData?.vital_sign,
+        tests: dummyPrescriptionData?.tests,
       },
       date: new Date().toLocaleDateString("en-GB", {
         day: "numeric",
@@ -58,14 +99,41 @@ function Prescription() {
       }),
       selectedDoctorDetails: selectedDoctorDetails,
       selectedBranchDetails: selectedBranchDetails,
-      settings: settings,
+      settings: {
+        ...settings,
+        signature: settings?.signature
+          ? typeof settings?.signature === "object" && typeof window !== "undefined" && window.URL
+            ? window.URL.createObjectURL(settings?.signature)
+            : settings?.signature
+          : null,
+        backgroundGraphics: settings?.backgroundGraphics
+          ? typeof settings?.backgroundGraphics === "object" && typeof window !== "undefined" && window.URL
+            ? window.URL.createObjectURL(settings?.backgroundGraphics)
+            : settings?.backgroundGraphics
+          : null,
+        headerImage: settings?.headerImage
+          ? typeof settings?.headerImage === "object" && typeof window !== "undefined" && window.URL
+            ? window.URL.createObjectURL(settings?.headerImage)
+            : settings?.headerImage
+          : null,
+        footerImage: settings?.footerImage
+          ? typeof settings?.footerImage === "object" && typeof window !== "undefined" && window.URL
+            ? window.URL.createObjectURL(settings?.footerImage)
+            : settings?.footerImage
+          : null,
+        analog_image: (settings?.analog_image || settings?.analogImage)
+          ? typeof (settings?.analog_image || settings?.analogImage) === "object" && typeof window !== "undefined" && window.URL
+            ? window.URL.createObjectURL(settings?.analog_image || settings?.analogImage)
+            : (settings?.analog_image || settings?.analogImage)
+          : null,
+      },
     });
   };
 
-  const handleSave = (options = { skipPrint: false }) => {
+  const handleSave = async (options = { skipPrint: false }) => {
     const skipPrint = options?.skipPrint === true;
     setSubmitLoading(true);
-    const formData = new FormData();
+
     const {
       fontSize,
       customLayout,
@@ -92,174 +160,218 @@ function Prescription() {
       useCustomWatermark,
     } = settings;
 
-    formData.append("doctor", selectedDoctor);
-    formData.append("font_size", fontSize);
-    formData.append("custom_layout", customLayout);
-    formData.append("page_size_type", pageSize);
-    formData.append("top_margin", topMargin);
-    formData.append("bottom_margin", bottomMargin);
-    formData.append("left_margin", leftMargin);
-    formData.append("right_margin", rightMargin);
-    formData.append("prescription_format", format);
-    formData.append("communication_language", communicationLanguage);
-    formData.append("show_background", showBackground);
-    formData.append("prescription_type", prescription_type);
-    formData.append("header_height", headerHeight ?? 0);
-    formData.append("use_header_height", useHeaderHeight ?? false);
-    formData.append("footer_height", footerHeight ?? 0);
-    formData.append("use_footer_height", useFooterHeight ?? false);
-    formData.append("watermark_intensity", watermarkIntensity ?? 50);
-    formData.append("use_custom_watermark", useCustomWatermark ?? true);
+    const normalizedFmt = normalizeRxFormat(format) || "template1";
 
-    if (analogImage && typeof analogImage === "object") {
-      formData.append("analog_image", analogImage, analogImage?.name);
-      formData.append("analog_details", JSON.stringify(analogDetails));
-    }
-
-    if (headerImage && typeof headerImage === "object") {
-      formData.append("header_image", headerImage, headerImage?.name);
-    } else if (headerImage == null) {
-      formData.append("header_image", "");
-    }
-
-    if (footerImage && typeof footerImage === "object") {
-      formData.append("footer_image", footerImage, footerImage?.name);
-    } else if (footerImage == null) {
-      formData.append("footer_image", "");
-    }
-
-    if (backgroundGraphics && typeof backgroundGraphics === "object") {
-      formData.append(
-        "background_graphics",
-        backgroundGraphics,
-        backgroundGraphics?.name
-      );
-    } else if (backgroundGraphics == null) {
-      formData.append("background_graphics", "");
-    }
-
-    if (signature && typeof signature === "object") {
-      formData.append("signature", signature, signature?.name);
-    } else if (signature == null) {
-      formData.append("signature", "");
-    }
-
-    if (settings?.id) {
+    const buildFormData = (includeExtendedFields = true) => {
+      const fd = new FormData();
+      const docId = activeDoctorId || getDoctorId();
+      if (docId) fd.append("doctor", docId);
+      fd.append("font_size", Math.min(25, Math.max(8, Number(fontSize) || 14)));
+      // Support both new & legacy backend model keys
+      fd.append("custom_layout", customLayout ? "true" : "false");
+      fd.append("hide_header_footer", customLayout ? "true" : "false");
+      fd.append("page_size_type", pageSize || "A4");
+      fd.append("top_margin", Number(topMargin) || 0);
+      fd.append("bottom_margin", Number(bottomMargin) || 0);
+      fd.append("left_margin", Number(leftMargin) || 0);
+      fd.append("right_margin", Number(rightMargin) || 0);
       
-      axios
-        .put(`/apiV1/master-settings/${settings?.id}/`, formData)
-        .then((response) => {
-          if (response?.status == 200) {
-            message?.success("Settings updated successfully!");
-            fetchMasterSetting({ doctor: selectedDoctor });
-            if (!skipPrint) triggerTestPrint();
-          }
-          setSubmitLoading(false);
-        })
-        .catch((error) => {
-          if (error?.response?.status === 404) {
-            axios
-              .post("/apiV1/master-settings/", formData)
-              .then((response) => {
-                message?.success("Settings updated successfully!");
-                fetchMasterSetting({ doctor: selectedDoctor });
-                if (!skipPrint) triggerTestPrint();
-               
-              })
-              .catch((err) =>
-                message.error(
-                  err?.response?.data?.message ?? "Something went wrong!"
-                )
-              )
-              .finally(() => {
-                setSubmitLoading(false);
-              });
-          } else {
-            message.error(
-              error?.response?.data?.message ?? "Something went wrong!"
-            );
-            setSubmitLoading(false);
-          }
+      // Map UI template ("template1".."template4") to Django model choices ("classic", "modern", "clinical", "premium")
+      const backendFormat = formatToBackend(format);
+      fd.append("prescription_format", backendFormat);
+      fd.append("prescription_formate", backendFormat);
+      fd.append("presciption_formate", backendFormat);
+
+      fd.append("communication_language", communicationLanguage || "en");
+      fd.append("show_background", showBackground ? "true" : "false");
+      fd.append("prescription_type", prescription_type || "digital");
+
+      if (includeExtendedFields) {
+        fd.append("header_height", Number(headerHeight) || 0);
+        fd.append("use_header_height", useHeaderHeight ? "true" : "false");
+        fd.append("footer_height", Number(footerHeight) || 0);
+        fd.append("use_footer_height", useFooterHeight ? "true" : "false");
+        fd.append("watermark_intensity", Number(watermarkIntensity) || 50);
+        fd.append("use_custom_watermark", useCustomWatermark ? "true" : "false");
+
+        if (analogDetails) {
+          fd.append(
+            "analog_details",
+            typeof analogDetails === "string"
+              ? analogDetails
+              : JSON.stringify(analogDetails)
+          );
+        }
+      }
+
+      const isFile = (val) =>
+        val instanceof Blob ||
+        val instanceof File ||
+        (val && typeof val === "object" && typeof val.name === "string" && val.size > 0);
+
+      if (isFile(analogImage)) {
+        fd.append("analog_image", analogImage, analogImage?.name);
+      }
+      if (isFile(headerImage)) {
+        fd.append("header_image", headerImage, headerImage?.name);
+      }
+      if (isFile(footerImage)) {
+        fd.append("footer_image", footerImage, footerImage?.name);
+      }
+      if (isFile(backgroundGraphics)) {
+        fd.append("background_graphics", backgroundGraphics, backgroundGraphics?.name);
+      }
+      if (isFile(signature)) {
+        fd.append("signature", signature, signature?.name);
+      }
+
+      return fd;
+    };
+
+    // Determine target ID: check settings.id or query backend for doctor
+    const docId = activeDoctorId || getDoctorId();
+    let activeId = settings?.id;
+    if (!activeId && docId) {
+      try {
+        const checkRes = await axios.get("/apiV1/master-settings/", {
+          params: { doctor: docId },
         });
-    } else {
-      axios
-        .post("/apiV1/master-settings/", formData)
-        .then((response) => {
-          message?.success("Added successfully");
-          fetchMasterSetting({ doctor: selectedDoctor });
-          if (!skipPrint) triggerTestPrint();
-        })
-        .catch((error) =>
-          message.error(
-            error?.response?.data?.message ?? "Something went wrong!"
-          )
-        )
-        .finally(() => {
-          setSubmitLoading(false);
+        const found = extractMasterSettingsData(checkRes?.data);
+        if (found?.id) {
+          activeId = found.id;
+        }
+      } catch (checkErr) {
+        console.warn("Could not check existing master-settings ID:", checkErr);
+      }
+    }
+
+    let success = false;
+    let savedData = null;
+
+    // Persist full settings locally immediately so no UI configurations are lost
+    persistSettingsLocally(settings);
+
+    const performSave = async (fd) => {
+      if (activeId) {
+        try {
+          const res = await axios.patch(`/apiV1/master-settings/${activeId}/`, fd, {
+            headers: { "Content-Type": "multipart/form-data" },
+          });
+          return res;
+        } catch (patchErr) {
+          const res = await axios.put(`/apiV1/master-settings/${activeId}/`, fd, {
+            headers: { "Content-Type": "multipart/form-data" },
+          });
+          return res;
+        }
+      } else {
+        const res = await axios.post("/apiV1/master-settings/", fd, {
+          headers: { "Content-Type": "multipart/form-data" },
         });
+        return res;
+      }
+    };
+
+    try {
+      const res = await performSave(buildFormData(true));
+      if (res?.status >= 200 && res?.status < 300) {
+        success = true;
+        savedData = res?.data;
+      }
+    } catch (firstErr) {
+      console.warn("Primary master-settings save failed, trying fallback:", firstErr);
+
+      // If POST failed because record already exists, query existing ID
+      if (!activeId && docId) {
+        try {
+          const checkRes = await axios.get("/apiV1/master-settings/", {
+            params: { doctor: docId },
+          });
+          const found = extractMasterSettingsData(checkRes?.data);
+          if (found?.id) {
+            activeId = found.id;
+          }
+        } catch (e) {}
+      }
+
+      try {
+        const res2 = await performSave(buildFormData(false));
+        if (res2?.status >= 200 && res2?.status < 300) {
+          success = true;
+          savedData = res2?.data;
+        }
+      } catch (finalErr) {
+        console.error("All master-settings save attempts failed:", finalErr);
+        message.error(
+          finalErr?.response?.data?.prescription_format?.[0] ||
+            finalErr?.response?.data?.message ||
+            firstErr?.response?.data?.prescription_format?.[0] ||
+            firstErr?.response?.data?.message ||
+            "Settings saved locally. Backend sync will retry."
+        );
+      }
+    }
+
+    // Always persist to localStorage and Context
+    const effectiveId = savedData?.id || activeId || settings?.id;
+    const settingsObjToSave = buildNormalizedSettingsObj(
+      savedData || {
+        ...settings,
+        id: effectiveId,
+        format: normalizedFmt,
+        topMargin: Number(topMargin) || 0,
+        bottomMargin: Number(bottomMargin) || 0,
+        leftMargin: Number(leftMargin) || 0,
+        rightMargin: Number(rightMargin) || 0,
+      },
+      settings
+    );
+
+    saveRxSettingsLocally(settingsObjToSave, docId, dataValue?.dispatch);
+    setSettings(settingsObjToSave);
+    setOriginalSetting(settingsObjToSave);
+
+    if (success) {
+      message.success("Settings updated successfully!");
+      fetchMasterSetting({ doctor: activeDoctorId });
+    }
+
+    setSubmitLoading(false);
+    if (!skipPrint) {
+      triggerTestPrint();
     }
   };
 
   const fetchMasterSetting = (params = {}) => {
     setLoading(true);
+    const doctorParam = cleanDoctorId(params?.doctor || activeDoctorId);
+    const queryParams = doctorParam ? { ...params, doctor: doctorParam } : { ...params };
+
     axios
-      .get("/apiV1/master-settings/", { params: { ...params } })
+      .get("/apiV1/master-settings/", { params: queryParams })
       .then((res) => {
-        if (res?.data?.length > 0) {
-          const data = res?.data[0];
-          const boundedFontSize = Math.min(
-            18,
-            Math.max(8, Number(data?.font_size) || 14)
-          );
-          const settingsObj = {
-            id: data?.id,
-            fontSize: boundedFontSize,
-            customLayout: data?.custom_layout,
-            pageSize: data?.page_size_type,
-            topMargin: data?.top_margin,
-            bottomMargin: data?.bottom_margin,
-            leftMargin: data?.left_margin,
-            rightMargin: data?.right_margin,
-            format: data?.prescription_format || "classic",
-            language: data?.communication_language,
-            showBackground: data?.show_background,
-            headerImage: data?.header_image,
-            footerImage: data?.footer_image,
-            backgroundGraphics: data?.background_graphics,
-            signature: data?.signature,
-            communicationLanguage: data?.communication_language,
-            prescription_type: data?.prescription_type,
-            analogImage: data?.analog_image,
-            analogDetails: data?.analog_details ?? {
-              height: 2000,
-              width: 1414,
-            },
-            headerHeight: data?.header_height,
-            useHeaderHeight: data?.use_header_height ?? false,
-            footerHeight: data?.footer_height,
-            useFooterHeight: data?.use_footer_height ?? false,
-            watermarkIntensity: data?.watermark_intensity ?? 50,
-            useCustomWatermark: data?.use_custom_watermark ?? true,
-          };
-          if (data?.communication_language !== "en") {
-            translate(data?.communication_language, "en");
+        const data = extractMasterSettingsData(res?.data);
+        if (data) {
+          const cached = getCachedSettings();
+          const settingsObj = buildNormalizedSettingsObj(data, cached);
+
+          if (settingsObj?.communicationLanguage && settingsObj?.communicationLanguage !== "en") {
+            translate(settingsObj.communicationLanguage, "en");
           }
-          setSettings({
-            ...settingsObj,
-          });
-          setOriginalSetting({
-            ...settingsObj,
-          });
-          dataValue.dispatch({
-            type: "SET_STATE",
-            payload: {
-              key: "settings",
-              value: settingsObj,
-            },
-          });
+          setSettings(settingsObj);
+          setOriginalSetting(settingsObj);
+          saveRxSettingsLocally(settingsObj, doctorParam, dataValue?.dispatch);
         }
       })
-      .catch((err) => console.log(err, "err of master setting"))
+      .catch((err) => {
+        console.log(err, "err of master setting");
+        // Fallback to cached settings if offline or error
+        const cached = loadRxSettingsLocally(doctorParam);
+        if (cached) {
+          setSettings(cached);
+          setOriginalSetting(cached);
+        }
+      })
       .finally(() => {
         setLoading(false);
       });
@@ -269,7 +381,7 @@ function Prescription() {
     if (name === "communicationLanguage") {
       translate(value, settings?.communicationLanguage);
     } else if (name === "fontSize") {
-      const boundedFontSize = Math.min(18, Math.max(8, Number(value) || 14));
+      const boundedFontSize = Math.min(25, Math.max(8, Number(value) || 14));
       setSettings((prev) => ({
         ...prev,
         [name]: boundedFontSize,
@@ -703,6 +815,9 @@ function Prescription() {
                     doctor={selectedDoctorDetails}
                     vitalSigns={dummyPrescriptionData?.vital_sign}
                     diagnosis={dummyPrescriptionData?.diagnosis}
+                    medicalHistory={dummyPrescriptionData?.medical_history || dummyPrescriptionData?.medicalHistory}
+                    findings={dummyPrescriptionData?.findings || dummyPrescriptionData?.observation}
+                    investigations={dummyPrescriptionData?.investigations || []}
                     summary={dummyPrescriptionData?.summary}
                     prescription={dummyPrescriptionData?.prescription}
                     clinicDetails={selectedBranchDetails}

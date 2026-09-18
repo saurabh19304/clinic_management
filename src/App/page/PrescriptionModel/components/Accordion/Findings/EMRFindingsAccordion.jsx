@@ -6,6 +6,7 @@ import {
   PlusOutlined,
   SearchOutlined,
   LoadingOutlined,
+  CloseOutlined,
 } from "@ant-design/icons";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
@@ -33,10 +34,12 @@ const EMRFindingsAccordion = forwardRef(({
   synonymsLoading = false,
   isSynonymMode = false,
   selectedGroup,
+  selectedGroups,
   onSearchFocus,
   onGroupChange,
   onGroupDropdownOpen,
   groupOptions,
+  onDeleteGroup,
   selectedFindings,
   onFindingToggle,
   findingOptions,
@@ -139,8 +142,9 @@ const EMRFindingsAccordion = forwardRef(({
       </Button>
       <EMRGroupDropdown
         options={groupOptions}
-        selectedGroups={selectedGroup ? [selectedGroup] : []}
-        onGroupChange={(groups) => onGroupChange(groups[0] || null)}
+        selectedGroups={selectedGroups || (selectedGroup ? [selectedGroup] : [])}
+        onGroupChange={(groups) => onGroupChange?.(groups)}
+        onDeleteGroup={onDeleteGroup}
         placeholder="Select Group"
         className="findings-group-dropdown findings-group-dropdown--header"
         onOpen={onGroupDropdownOpen}
@@ -165,6 +169,8 @@ const EMRFindingsAccordion = forwardRef(({
     <div className="findings-collapsed-content">
       <div className="findings-collapsed-chips">
         {selectedFindings?.map((finding, index) => {
+          const findingLabel = typeof finding === 'string' ? finding : (finding?.label || finding?.name || finding?.finding || finding?.value || '');
+          if (!findingLabel) return null;
           return (
             <span
               key={index}
@@ -173,7 +179,7 @@ const EMRFindingsAccordion = forwardRef(({
               onMouseLeave={() => setHoveredChip(null)}
               onClick={(e) => e.stopPropagation()}
             >
-              {finding}
+              {findingLabel}
               {hoveredChip === index && (
                 <i
                   className="fas fa-times chip-delete-icon"
@@ -225,17 +231,27 @@ const EMRFindingsAccordion = forwardRef(({
             <div className="findings-section-label">Selected</div>
             <div className="findings-chips-container">
               <div className="findings-chips-row">
-                {selectedFindings?.map((finding, index) => (
-                  <button
-                    key={`selected-${index}`}
-                    className="findings-chip is-selected"
-                    onClick={() => onFindingToggle(finding)}
-                    type="button"
-                    title="Click to deselect"
-                  >
-                    {finding}
-                  </button>
-                ))}
+                {selectedFindings?.map((finding, index) => {
+                  const findingLabel = typeof finding === 'string' ? finding : (finding?.label || finding?.name || finding?.finding || finding?.value || '');
+                  if (!findingLabel) return null;
+                  return (
+                    <span
+                      key={`selected-${index}`}
+                      className="findings-chip is-selected"
+                      style={{ cursor: "default" }}
+                    >
+                      <span>{findingLabel}</span>
+                      <CloseOutlined
+                        style={{ fontSize: 11, marginLeft: 6, cursor: "pointer" }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onFindingToggle(finding);
+                        }}
+                        title="Delete"
+                      />
+                    </span>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -334,6 +350,7 @@ const EMRFindingsAccordion = forwardRef(({
                     key={index}
                     className="findings-suggestion-item"
                     style={{ backgroundColor: highlightedIndex === index ? '#f0f5ff' : undefined }}
+                    onMouseEnter={() => setHighlightedIndex(index)}
                     onClick={() => { onSearchSelect?.(option.value, option); setShowSuggestions(false); }}
                   >
                     <span className="findings-suggestion-text">
@@ -401,15 +418,16 @@ EMRFindingsAccordion.propTypes = {
   synonymsLoading: PropTypes.bool,
   isSynonymMode: PropTypes.bool,
   selectedGroup: PropTypes.string,
+  selectedGroups: PropTypes.array,
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
+  onDeleteGroup: PropTypes.func,
   selectedFindings: PropTypes.array,
   onFindingToggle: PropTypes.func,
   findingOptions: PropTypes.array,
   onPastFindings: PropTypes.func,
   onCreateGroup: PropTypes.func,
   createGroupButtonRef: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
-  onClearAll: PropTypes.func,
   onClearAll: PropTypes.func,
   emrSuggestions: PropTypes.array,
   onSearchFocus: PropTypes.func,

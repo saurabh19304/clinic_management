@@ -6,7 +6,8 @@ import {
   HistoryOutlined,
   PlusOutlined,
   SearchOutlined,
-  DeleteOutlined
+  DeleteOutlined,
+  CloseOutlined,
 } from "@ant-design/icons";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
@@ -32,6 +33,7 @@ const EMRComplaintsAccordion = forwardRef(({
   onSearchSelect,
   searchOptions,
   selectedGroup,
+  selectedGroups,
   onGroupChange,
   groupOptions,
   onDeleteGroup,
@@ -142,8 +144,9 @@ const EMRComplaintsAccordion = forwardRef(({
       </Button>
       <EMRGroupDropdown
         options={groupOptions}
-        selectedGroups={selectedGroup ? [selectedGroup] : []}
-        onGroupChange={(groups) => onGroupChange(groups[0] || null)}
+        selectedGroups={selectedGroups || (selectedGroup ? [selectedGroup] : [])}
+        onGroupChange={(groups) => onGroupChange?.(groups)}
+        onDeleteGroup={onDeleteGroup}
         placeholder="Select Group"
         className="complaints-group-dropdown complaints-group-dropdown--header"
         onOpen={onGroupDropdownOpen}
@@ -168,6 +171,8 @@ const EMRComplaintsAccordion = forwardRef(({
     <div className="complaints-collapsed-content">
       <div className="complaints-collapsed-chips">
         {selectedComplaints?.map((complaint, index) => {
+          const complaintLabel = typeof complaint === 'string' ? complaint : (complaint?.symptomes || complaint?.label || complaint?.name || '');
+          if (!complaintLabel) return null;
           return (
             <span
               key={index}
@@ -176,7 +181,7 @@ const EMRComplaintsAccordion = forwardRef(({
               onMouseLeave={() => setHoveredChip(null)}
               onClick={(e) => e.stopPropagation()}
             >
-              {complaint}
+              {complaintLabel}
               {hoveredChip === index && (
                 <i
                   className="fas fa-times chip-delete-icon"
@@ -227,17 +232,27 @@ const EMRComplaintsAccordion = forwardRef(({
             <div className="complaints-section-label">Selected</div>
             <div className="complaints-chips-container">
               <div className="complaints-chips-row">
-                {selectedComplaints?.map((complaint, index) => (
-                  <button
-                    key={`selected-${index}`}
-                    className="complaints-chip is-selected"
-                    onClick={() => onComplaintToggle(complaint)}
-                    type="button"
-                    title="Click to deselect"
-                  >
-                    {complaint}
-                  </button>
-                ))}
+                {selectedComplaints?.map((complaint, index) => {
+                  const complaintLabel = typeof complaint === 'string' ? complaint : (complaint?.symptomes || complaint?.label || complaint?.name || '');
+                  if (!complaintLabel) return null;
+                  return (
+                    <span
+                      key={`selected-${index}`}
+                      className="complaints-chip is-selected"
+                      style={{ cursor: "default" }}
+                    >
+                      <span>{complaintLabel}</span>
+                      <CloseOutlined
+                        style={{ fontSize: 11, marginLeft: 6, cursor: "pointer" }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onComplaintToggle(complaint);
+                        }}
+                        title="Delete"
+                      />
+                    </span>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -304,9 +319,9 @@ const EMRComplaintsAccordion = forwardRef(({
                 </div>
               )}
               {searchOptions.map((option, index) => {
-                const confidence = option.data?.confidence ?? option.confidence;
-                const confPercent = confidence !== undefined && confidence !== null && !isNaN(confidence)
-                  ? `${Math.round(confidence > 1 ? confidence : confidence * 100)}%`
+                const rawConfidence = option.data?.confidence ?? option.confidence ?? option.data?.relevance_score ?? option.relevance_score;
+                const confPercent = (rawConfidence !== undefined && rawConfidence !== null && !isNaN(Number(rawConfidence)))
+                  ? `${Math.round(Number(rawConfidence) > 1 ? Number(rawConfidence) : Number(rawConfidence) * 100)}%`
                   : null;
                 const usageCount = option.data?.usage_count ?? option.usage_count;
                 const isPopular = usageCount && usageCount >= 30;
@@ -315,6 +330,7 @@ const EMRComplaintsAccordion = forwardRef(({
                     key={index}
                     className="complaints-suggestion-item"
                     style={{ backgroundColor: highlightedIndex === index ? '#f0f5ff' : undefined }}
+                    onMouseEnter={() => setHighlightedIndex(index)}
                     onClick={() => { onSearchSelect?.(option.value, option); setShowSuggestions(false); }}
                   >
                     <span className="complaints-suggestion-text">
@@ -328,9 +344,14 @@ const EMRComplaintsAccordion = forwardRef(({
                         Popular
                       </span>
                     )}
-                    {confPercent && (
-                      <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: '10px' }}>
+                    {confPercent !== null && (
+                      <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: option.isSelected ? '8px' : '10px' }}>
                         {confPercent}
+                      </span>
+                    )}
+                    {option.isSelected && (
+                      <span className="complaints-suggestion-badge" style={confPercent ? {} : { marginLeft: 'auto' }}>
+                        Added
                       </span>
                     )}
                   </div>
@@ -388,12 +409,13 @@ EMRComplaintsAccordion.propTypes = {
   onSearchSelect: PropTypes.func,
   searchOptions: PropTypes.array,
   selectedGroup: PropTypes.string,
+  selectedGroups: PropTypes.array,
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
+  onDeleteGroup: PropTypes.func,
   onPastComplaints: PropTypes.func,
   onCreateGroup: PropTypes.func,
   createGroupButtonRef: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
-  onClearAll: PropTypes.func,
   onClearAll: PropTypes.func,
   emrSuggestions: PropTypes.array,
   onSearchFocus: PropTypes.func,

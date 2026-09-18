@@ -20,29 +20,33 @@
  * @param {number} encephalopathyScore - 1, 2, or 3
  */
 export const calculateChildPugh = (bilirubin, albumin, inr, ascitesScore = 1, encephalopathyScore = 1) => {
-  if (!bilirubin || !albumin || !inr || bilirubin <= 0 || albumin <= 0 || inr <= 0) {
-    return null;
+  const b = parseFloat(bilirubin);
+  const a = parseFloat(albumin);
+  const i = parseFloat(inr);
+
+  let bilirubinScore = 1;
+  if (!isNaN(b) && b > 0) {
+    if (b < 2) bilirubinScore = 1;
+    else if (b <= 3) bilirubinScore = 2;
+    else bilirubinScore = 3;
   }
 
-  // Calculate individual scores
-  let bilirubinScore;
-  if (bilirubin < 2) bilirubinScore = 1;
-  else if (bilirubin <= 3) bilirubinScore = 2;
-  else bilirubinScore = 3;
+  let albuminScore = 1;
+  if (!isNaN(a) && a > 0) {
+    if (a > 3.5) albuminScore = 1;
+    else if (a >= 2.8) albuminScore = 2;
+    else albuminScore = 3;
+  }
 
-  let albuminScore;
-  if (albumin > 3.5) albuminScore = 1;
-  else if (albumin >= 2.8) albuminScore = 2;
-  else albuminScore = 3;
+  let inrScore = 1;
+  if (!isNaN(i) && i > 0) {
+    if (i < 1.7) inrScore = 1;
+    else if (i <= 2.3) inrScore = 2;
+    else inrScore = 3;
+  }
 
-  let inrScore;
-  if (inr < 1.7) inrScore = 1;
-  else if (inr <= 2.3) inrScore = 2;
-  else inrScore = 3;
-
-  // Ensure ascites and encephalopathy scores are valid
-  const validAscites = Math.max(1, Math.min(3, ascitesScore || 1));
-  const validEncephalopathy = Math.max(1, Math.min(3, encephalopathyScore || 1));
+  const validAscites = Math.max(1, Math.min(3, parseInt(ascitesScore, 10) || 1));
+  const validEncephalopathy = Math.max(1, Math.min(3, parseInt(encephalopathyScore, 10) || 1));
 
   const totalScore = bilirubinScore + albuminScore + inrScore + validAscites + validEncephalopathy;
 

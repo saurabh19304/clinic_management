@@ -19,10 +19,7 @@ const PURPOSE_OPTIONS = [
     { text: 'Self Requested', code: 'PATRQT' },
 ];
 
-const STATUS_MAP = {
-    pending: 'pending', approved: 'approved', rejected: 'rejected',
-    revoked: 'revoked', expired: 'expired', failed: 'failed',
-};
+
 
 function getAuthHeader() {
     const token = localStorage.getItem('access_token') || localStorage.getItem('token');
@@ -55,56 +52,179 @@ function RequestConsentTab({ facilityId }) {
         }));
     };
 
+  
+
     const handleSubmit = async () => {
-        if (!form.patient || !form.fromDate || !form.toDate || !form.dataEraseAt || !form.requesterName || form.hiTypes.length === 0) {
-            setAlert({ type: 'error', msg: 'Please fill all required fields.' });
-            return;
-        }
-        setLoading(true);
-        setAlert(null);
-        try {
-            const purpose = PURPOSE_OPTIONS.find(p => p.code === form.purposeCode);
-            await axios.post(
-                `${BASE_URL}apiV1/abdm/consent/request/init/`,
-                {
-                    patient: form.patient,
-                    purpose: {
-                        text: purpose.text,
-                        code: purpose.code,
-                        refUri: 'http://terminology.hl7.org/CodeSystem/v3-ActReason',
-                    },
-                    hiTypes: form.hiTypes,
-                    hiu: form.hiu,
-                    hip: form.hip,
-                    careContexts: [],
-                    requester: {
-                        name: form.requesterName,
-                        identifier: {
-                            type: 'REGNO',
-                            value: form.requesterRegNo || 'NA',
-                            system: 'https://www.mciindia.org',
-                        },
-                    },
-                    permission: {
-                        accessMode: 'VIEW',
-                        dateRange: {
-                            from_field: new Date(form.fromDate).toISOString(),
-                            to: new Date(form.toDate).toISOString(),
-                        },
-                        dataEraseAt: new Date(form.dataEraseAt).toISOString(),
-                        frequency: { unit: 'HOUR', value: 1, repeats: 0 },
-                    },
+    console.log("Send Consent Request clicked");
+    console.log("Form data:", form);
+
+    if (!form.patient.trim()) {
+        setAlert({
+            type: 'error',
+            msg: 'Please enter Patient ABHA Address.'
+        });
+        return;
+    }
+
+    if (!form.fromDate) {
+        setAlert({
+            type: 'error',
+            msg: 'Please select Records From date.'
+        });
+        return;
+    }
+
+    if (!form.toDate) {
+        setAlert({
+            type: 'error',
+            msg: 'Please select Records To date.'
+        });
+        return;
+    }
+
+    if (!form.dataEraseAt) {
+        setAlert({
+            type: 'error',
+            msg: 'Please select Data Erase At date.'
+        });
+        return;
+    }
+
+    if (!form.requesterName.trim()) {
+        setAlert({
+            type: 'error',
+            msg: 'Please enter Requester Name.'
+        });
+        return;
+    }
+
+    if (!form.hip.trim()) {
+        setAlert({
+            type: 'error',
+            msg: 'Please enter HIP ID.'
+        });
+        return;
+    }
+
+    if (!form.hiu.trim()) {
+        setAlert({
+            type: 'error',
+            msg: 'Please enter HIU ID.'
+        });
+        return;
+    }
+
+    if (form.hiTypes.length === 0) {
+        setAlert({
+            type: 'error',
+            msg: 'Please select at least one Health Information Type.'
+        });
+        return;
+    }
+
+    setLoading(true);
+    setAlert(null);
+
+    try {
+        const purpose = PURPOSE_OPTIONS.find(
+            p => p.code === form.purposeCode
+        );
+
+
+
+
+const payload = {
+    patient: form.patient.trim(),
+
+    purpose: {
+        text: purpose?.text,
+        code: purpose?.code,
+        refUri: 'http://terminology.hl7.org/CodeSystem/v3-ActReason',
+    },
+
+    hiTypes: form.hiTypes,
+
+    hiu: form.hiu.trim(),
+    hip: form.hip.trim(),
+
+    careContexts: [],
+
+    requester: {
+        name: form.requesterName.trim(),
+        identifier: {
+            type: 'REGNO',
+            value: form.requesterRegNo.trim() || 'NA',
+            system: 'https://www.mciindia.org',
+        },
+    },
+
+    permission: {
+        accessMode: 'VIEW',
+
+        dateRange: {
+            from_field: new Date(`${form.fromDate}T00:00:00.000Z`).toISOString(),
+            to: new Date(`${form.toDate}T00:00:00.000Z`).toISOString(),
+        },
+
+        dataEraseAt: new Date(
+            `${form.dataEraseAt}T00:00:00.000Z`
+        ).toISOString(),
+
+        frequency: {
+            unit: 'HOUR',
+            value: 1,
+            repeats: 0,
+        },
+    },
+};
+
+        console.log("Consent API URL:");
+        console.log(`${BASE_URL}apiV1/abdm/consent/request/init/`);
+
+        // console.log("Consent API payload:");
+        // console.log(payload);
+
+       
+
+        const response = await axios.post(
+            `${BASE_URL}apiV1/abdm/consent/request/init/`,
+            payload,
+            {
+                headers: {
+                    ...getAuthHeader(),
+                    'Content-Type': 'application/json',
                 },
-                { headers: getAuthHeader() }
-            );
-            setAlert({ type: 'success', msg: 'Consent request sent successfully! Patient will receive a notification.' });
-        } catch (err) {
-            const msg = err?.response?.data?.error || err?.response?.data?.detail || 'Request failed.';
-            setAlert({ type: 'error', msg: String(msg) });
-        } finally {
-            setLoading(false);
-        }
-    };
+            }
+        );
+
+        console.log("Consent API response:");
+        console.log(response.data);
+
+        setAlert({
+            type: 'success',
+            msg: 'Consent request sent successfully!'
+        });
+
+    } catch (err) {
+        console.error("Consent request failed:", err);
+        console.error("Response:", err.response?.data);
+        console.error("Status:", err.response?.status);
+
+        const msg =
+            err?.response?.data?.error ||
+            err?.response?.data?.detail ||
+            err?.response?.data?.message ||
+            'Request failed. Check console/network tab.';
+
+        setAlert({
+            type: 'error',
+            msg: String(msg),
+        });
+
+    } finally {
+        setLoading(false);
+    }
+};
 
     return (
         <div className="consent-card">
@@ -131,7 +251,8 @@ function RequestConsentTab({ facilityId }) {
 
             <div className="form-row">
                 <div className="form-group">
-                    <label>Requester Name <span>*</span></label>
+                    {/* <label>Requester Name <span>*</span></label> */}
+                     <label>Requester Name <span>*</span></label>
                     <input
                         placeholder="Doctor name"
                         value={form.requesterName}
@@ -214,8 +335,10 @@ function ConsentStatusTab() {
         setAlert(null);
         setResult(null);
         try {
+            // const res = await axios.post(
+            //     `apiV1/abdm/consent/request/status/`,
             const res = await axios.post(
-                `apiV1/abdm/consent/request/status/`,
+              `${BASE_URL}apiV1/abdm/consent/request/status/`,
                 { consentRequestId },
                 { headers: getAuthHeader() }
             );
@@ -289,8 +412,10 @@ function HealthRecordsTab() {
         try {
             const params = { consent_request_id: consentRequestId };
             if (patientId) params.patient_id = patientId;
-            const res = await axios.get(
-                `apiV1/abdm/health-records/`,
+            // const res = await axios.get(
+            //     `apiV1/abdm/health-records/`,
+                const res = await axios.get(
+                  `${BASE_URL}apiV1/abdm/health-records/`,
                 { params, headers: getAuthHeader() }
             );
             setRecords(res.data);
@@ -369,8 +494,10 @@ function CareContextsTab() {
         setAlert(null);
         setData(null);
         try {
+            // const res = await axios.get(
+            //     `apiV1/abdm/consent/care-context/list/`,
             const res = await axios.get(
-                `apiV1/abdm/consent/care-context/list/`,
+               `${BASE_URL}apiV1/abdm/consent/care-context/list/`,
                 { params: { patient_id: patientId }, headers: getAuthHeader() }
             );
             setData(res.data);
@@ -452,11 +579,14 @@ function CareContextsTab() {
 // ─── Main Page ────────────────────────────────────────────────────────────────
 const TABS = ['Request Consent', 'Consent Status', 'Health Records', 'Care Contexts'];
 
+
 export default function ConsentManagement({ facilityId, onBack }) {
     const [activeTab, setActiveTab] = useState(0);
+    const [refreshKey, setRefreshKey] = useState(0);
 
     return (
         <div className="consent-management">
+
             <div className="consent-header">
                 {onBack && (
                     <button className="back-btn" onClick={onBack}>
@@ -464,8 +594,14 @@ export default function ConsentManagement({ facilityId, onBack }) {
                         Back
                     </button>
                 )}
+
                 <h1>Consent Management</h1>
-                <button className="refresh-btn" onClick={() => setActiveTab(t => t)}>
+
+                <button
+                    className="refresh-btn"
+                    onClick={() => setRefreshKey(prev => prev + 1)}
+                    title="Refresh"
+                >
                     <RefreshCw size={16} />
                 </button>
             </div>
@@ -474,7 +610,9 @@ export default function ConsentManagement({ facilityId, onBack }) {
                 {TABS.map((tab, i) => (
                     <button
                         key={tab}
-                        className={`consent-tab ${activeTab === i ? 'active' : ''}`}
+                        className={`consent-tab ${
+                            activeTab === i ? 'active' : ''
+                        }`}
                         onClick={() => setActiveTab(i)}
                     >
                         {tab}
@@ -483,11 +621,26 @@ export default function ConsentManagement({ facilityId, onBack }) {
             </div>
 
             <div className="consent-content">
-                {activeTab === 0 && <RequestConsentTab facilityId={facilityId} />}
-                {activeTab === 1 && <ConsentStatusTab />}
-                {activeTab === 2 && <HealthRecordsTab />}
-                {activeTab === 3 && <CareContextsTab />}
+                {activeTab === 0 && (
+                    <RequestConsentTab
+                        key={refreshKey}
+                        facilityId={facilityId}
+                    />
+                )}
+
+                {activeTab === 1 && (
+                    <ConsentStatusTab key={refreshKey} />
+                )}
+
+                {activeTab === 2 && (
+                    <HealthRecordsTab key={refreshKey} />
+                )}
+
+                {activeTab === 3 && (
+                    <CareContextsTab key={refreshKey} />
+                )}
             </div>
+
         </div>
     );
 }

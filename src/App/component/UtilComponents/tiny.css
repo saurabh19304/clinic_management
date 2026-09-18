@@ -70,18 +70,11 @@
 .tox-tbtn--select {
   border-radius: 10px;
 }
-.tox-tbtn:nth-last-child(1) {
-  background: transparent !important;
-  padding: 10px 20px !important;
-  border-radius: 10px !important;
-  cursor: pointer !important;
-}
-.descriptiveAnswerEditor .tox-tbtn:nth-last-child(1) {
-  background: white !important;
-  padding: 0px !important;
-  border-radius: 5px !important;
-  cursor: pointer !important;
-}
+/* Removed: unscoped `.tox-tbtn:nth-last-child(1)` rule that was meant to
+   style a "Finish" button (customInsertButton) back when that button was
+   the last item in the toolbar. It isn't in the toolbar anymore, so this
+   rule was instead hijacking whichever real button (e.g. numlist)
+   happened to be last, blowing up its padding/size and hiding its icon. */
 .tox-tbtn__select-label:nth-last-child(1) {
   color: #014b73 !important;
   cursor: pointer !important;

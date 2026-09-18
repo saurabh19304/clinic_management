@@ -25,6 +25,7 @@ import MyDesktop from '../../component/UtilComponents/MyDesktop';
 import { YoutubeFilled } from '@ant-design/icons';
 import Logo from '../../assest/images/welldone.png';
 import { BASE_URL } from '../../utils/apiConfig';
+import ForgotPasswordModal from './ForgotPasswordModal';
 
 const MOBILE_LOGIN_VERIFIED_CONTACT_KEY = 'mobileLoginVerifiedContact';
 
@@ -133,6 +134,7 @@ const LoginPage = () => {
 
   const [loginOTP, setLoginOTP] = useState(false);
   const [loginOTPReceived, setLoginOTPReceived] = useState(false);
+  const [forgotPasswordVisible, setForgotPasswordVisible] = useState(false);
   const [loginContact, setLoginContact] = useState('');
   const [loginForm] = Form.useForm();
 
@@ -824,13 +826,38 @@ const LoginPage = () => {
     );
   };
 
-  const handleLoginContactChange = (e) => {
-    const contact = e.target.value;
-    handleFormFieldChange('contact', contact);
-    if (!register && !loginOTP) {
-      setLoginContactToCheck(contact);
-    }
-  };
+  
+//   const handleLoginContactChange = (e) => {
+//   // Sirf digits allow karo, aur max 10 tak hi rakho
+//   const sanitizedContact = e.target.value.replace(/\D/g, '').slice(0, 10);
+//   handleFormFieldChange('contact', sanitizedContact);
+//   if (!register && !loginOTP) {
+//     setLoginContactToCheck(sanitizedContact);
+//   }
+// };
+
+
+const handleLoginContactChange = (e) => {
+  const rawValue = e.target.value;
+  const hasNonDigitChars = /[^\d]/.test(rawValue);
+  const sanitizedContact = rawValue.replace(/\D/g, '').slice(0, 10);
+
+  handleFormFieldChange('contact', sanitizedContact);
+
+  if (hasNonDigitChars) {
+    // manually show the red error text below the field
+    loginForm.setFields([
+      {
+        name: 'contact',
+        errors: ['Please enter a valid 10-digit number'],
+      },
+    ]);
+  }
+
+  if (!register && !loginOTP) {
+    setLoginContactToCheck(sanitizedContact);
+  }
+};
 
   const sendLoginOTP = (contact) => {
     setLoading(true);
@@ -1294,6 +1321,7 @@ const LoginPage = () => {
   ];
 
   return (
+    <>
     <Row
       className='bg-white'
       style={{
@@ -1379,54 +1407,85 @@ const LoginPage = () => {
                     },
                   ]}
                 >
+                
                   <Input
-                    disabled={loginOTPReceived}
-                    onChange={handleLoginContactChange}
-                    suffix={
-                      loginUserCheckLoading ? <span>Checking...</span> : null
-                    }
-                    inputMode='numeric'
-                    pattern='[0-9]*'
-                    style={{
-                      fontSize: '16px',
-                      minHeight: '44px', // iOS minimum touch target
+                     disabled={loginOTPReceived}
+                     onChange={handleLoginContactChange}
+                     maxLength={10}
+                     suffix={
+                     loginUserCheckLoading ? <span>Checking...</span> : null
+                         }
+                     inputMode='numeric'
+                     pattern='[0-9]*'
+                     style={{
+                     fontSize: '16px',
+                     minHeight: '44px',
                     }}
-                  />
+                   />
                 </Form.Item>
 
                 {!loginOTP ? (
+
                   <Form.Item
-                    label='Password'
-                    name='password'
-                    rules={[
-                      {
-                        required: true,
-                        message: 'Please input your password!',
-                        validator: (_, value) => {
-                          if (!value || value.trim() === '') {
-                            return Promise.reject(
-                              'Please input your password!',
-                            );
-                          }
-                          return Promise.resolve();
-                        },
-                      },
-                    ]}
-                  >
+                     label='Password'
+                     name='password'
+                     rules={[
+                    { required: true, message: 'Please input your password!' },
+                 {
+                     validator: (_, value) => {
+                     if (!value) {
+                     return Promise.resolve(); // required rule already handles empty
+                   }
+                     if (/\s/.test(value)) {
+                     return Promise.reject('Password cannot contain spaces.');
+                 }
+                     return Promise.resolve();
+                 },
+                 },
+                 ]}
+                     >
+                      
+
                     <Input.Password
                       style={{
-                        fontSize: '16px',
-                        minHeight: '44px', // iOS minimum touch target
-                      }}
+                      fontSize: '16px',
+                      minHeight: '44px',
+                    }}
                       value={loginData.password}
-                      onChange={(e) => {
-                        handleFormFieldChange('password', e.target.value);
-                      }}
-                      onBlur={() => {
+                      onKeyDown={(e) => {
+                      if (e.key === ' ') {
+                      e.preventDefault();
+                      loginForm.setFields([
+                   {
+                      name: 'password',
+                      errors: ['Password cannot contain spaces.'],
+                   },
+                 ]);
+                  }
+                 }}
+                     onChange={(e) => {
+                     const noSpaces = e.target.value.replace(/\s/g, '');
+                     handleFormFieldChange('password', noSpaces);
+                 }}
+                     onBlur={() => {
+                     loginForm.validateFields(['password']);
+                }}
+             />
 
-                        loginForm.validateFields(['password']);
+                  <div style={{ textAlign: 'right', marginTop: '4px' }}>
+                    <a
+                      className="th-pointer"
+                      data-touchable="true"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setForgotPasswordVisible(true);
                       }}
-                    />
+                      style={{ fontSize: '13px', fontWeight: 500 }}
+                    >
+                      Forgot password?
+                    </a>
+                  </div>
+
                   </Form.Item>
                 ) : loginOTPReceived ? (
                   <Form.Item
@@ -1849,6 +1908,16 @@ const LoginPage = () => {
         </Col>
       </MyDesktop>
     </Row>
+
+    <ForgotPasswordModal
+      open={forgotPasswordVisible}
+      onClose={() => setForgotPasswordVisible(false)}
+      onSuccess={(contact) => {
+        // Prefill the login form with the phone number they just reset the password for.
+        handleFormFieldChange('contact', contact);
+      }}
+    />
+    </>
   );
 };
 

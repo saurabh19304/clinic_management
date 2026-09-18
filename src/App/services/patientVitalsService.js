@@ -113,7 +113,7 @@ export const savePatientVitals = async (patientId, vitalsData, _doctorName) => {
       : errorData?.detail
         ? (typeof errorData.detail === 'string' ? errorData.detail : JSON.stringify(errorData.detail))
         : errorData?.message || (errorData && typeof errorData === 'object' ? JSON.stringify(errorData) : 'Unknown error');
-    return { error: true, status, message: errMsg };
+    return { error: true, status, message: errMsg, data: errorData };
   }
 };
 
