@@ -721,6 +721,7 @@ const PatientGrid = () => {
             backgroundColor: "#F1F5F9",
             padding: "4px",
             borderRadius: "100px",
+          }}>
             <SegmentItem 
               label="All" 
               value="All" 
