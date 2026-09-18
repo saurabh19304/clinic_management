@@ -895,6 +895,201 @@ const unpackMedicalHistoryForDisplay = (data) => {
   return [];
 };
 
+// Global drug composition cache helpers so medicines always have their composition
+// preserved and accessible in the Last 5 Visits table and timeline
+const saveDrugCompositionToCache = (drugName, composition) => {
+  if (!drugName || !composition) return;
+  try {
+    const cleanDrug = String(drugName).trim().toLowerCase();
+    const compStr = String(composition).trim();
+    if (!cleanDrug || !compStr || compStr === 'null' || compStr === 'undefined' || compStr === '[object Object]') return;
+    const cacheKey = 'emr_drug_compositions';
+    const map = JSON.parse(localStorage.getItem(cacheKey) || '{}');
+    map[cleanDrug] = compStr;
+    const strippedDrug = cleanDrug
+      .replace(/\b(tab|tabs|tablet|tablets|cap|caps|capsule|capsules|syp|syrup|inj|injection|drops|drop|cream|gel|susp|suspension|oint|ointment|solution|soln|infusion|spray|pdr|powder|liq|liquid)\b/gi, '')
+      .replace(/[^a-z0-9]/g, '')
+      .trim();
+    if (strippedDrug) {
+      map[strippedDrug] = compStr;
+    }
+    localStorage.setItem(cacheKey, JSON.stringify(map));
+  } catch (_e) {}
+};
+
+const extractMedicineComposition = (med) => {
+  if (!med) return '';
+  if (typeof med === 'string') {
+    try {
+      const clean = med.trim().toLowerCase();
+      const map = JSON.parse(localStorage.getItem('emr_drug_compositions') || '{}');
+      return map[clean] || '';
+    } catch (_e) {
+      return '';
+    }
+  }
+
+  // 1. Direct string candidates
+  const directCandidates = [
+    med.composition_name,
+    med.composition,
+    med.generic_name,
+    med.salt,
+    med.drug_composition,
+    med.salt_composition,
+    med.generic,
+    med.active_ingredient,
+    med.formula,
+    med.composition_title,
+    med.data?.composition_name,
+    med.data?.composition,
+    med.data?.generic_name,
+    med.data?.salt,
+    med.data?.drug_composition,
+    med.additional?.composition_name,
+    med.additional?.composition,
+    med.additional?.generic_name,
+    med.additional?.salt,
+    med.raw?.composition_name,
+    med.raw?.composition,
+    med.raw?.generic_name,
+    med.raw?.salt,
+    med.medicine?.composition_name,
+    med.medicine?.composition,
+    med.medicine?.generic_name,
+    med.medicine_data?.composition_name,
+    med.medicine_data?.composition,
+    med.item?.composition,
+    med.item?.composition_name,
+    med.product?.composition,
+    med.product?.composition_name,
+  ];
+
+  for (const c of directCandidates) {
+    if (typeof c === 'string' && c.trim() && c.trim() !== 'null' && c.trim() !== 'undefined' && c.trim() !== '[object Object]') {
+      return c.trim();
+    }
+  }
+
+  // 2. Objects or arrays (e.g. composition_details, composition object)
+  const complexCandidates = [
+    med.composition_details,
+    med.composition_name,
+    med.composition,
+    med.data?.composition_details,
+    med.raw?.composition_details,
+    med.medicine?.composition_details,
+  ];
+
+  for (const compObj of complexCandidates) {
+    if (Array.isArray(compObj) && compObj.length > 0) {
+      const parts = compObj.map(item => {
+        if (typeof item === 'string') return item.trim();
+        if (item && typeof item === 'object') {
+          return item.name || item.composition_name || item.composition || item.salt || item.generic_name || '';
+        }
+        return '';
+      }).filter(Boolean);
+      if (parts.length > 0) return parts.join(' + ');
+    } else if (compObj && typeof compObj === 'object') {
+      const name = compObj.name || compObj.composition_name || compObj.composition || compObj.title || compObj.generic_name;
+      if (typeof name === 'string' && name.trim()) return name.trim();
+    }
+  }
+
+  // 3. Fallback: Lookup by medicine name in persistent emr_drug_compositions
+  const drugName = med.drug_name || med.name || med.product_name || '';
+  if (drugName) {
+    try {
+      const cleanName = String(drugName).trim().toLowerCase();
+      const map = JSON.parse(localStorage.getItem('emr_drug_compositions') || '{}');
+      if (map[cleanName]) return map[cleanName];
+      const stripped = cleanName
+        .replace(/\b(tab|tabs|tablet|tablets|cap|caps|capsule|capsules|syp|syrup|inj|injection|drops|drop|cream|gel|susp|suspension|oint|ointment|solution|soln|infusion|spray|pdr|powder|liq|liquid)\b/gi, '')
+        .replace(/[^a-z0-9]/g, '')
+        .trim();
+      if (map[stripped]) return map[stripped];
+    } catch (_e) {}
+  }
+
+  return '';
+};
+
+const getCanonicalInvestigationKey = (param) => {
+  if (!param) return '';
+  const lower = String(param).trim().toLowerCase();
+  const bracketMatch = lower.match(/\(([^)]+)\)/);
+  if (bracketMatch && bracketMatch[1]?.trim()) {
+    const abbr = bracketMatch[1].trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (abbr) return abbr;
+  }
+  const stripped = lower.replace(/\([^)]+\)/g, '').replace(/[^a-z0-9]/g, '').trim();
+  const aliasMap = {
+    fastingbloodsugar: 'fbs',
+    bloodsugarfasting: 'fbs',
+    randombloodsugar: 'rbs',
+    bloodsugarrandom: 'rbs',
+    postprandialbloodsugar: 'ppbs',
+    completebloodcount: 'cbc',
+    completehemogram: 'cbc',
+    kidneyfunctiontest: 'kft',
+    kidneyfunctiontests: 'kft',
+    renalfunctiontest: 'kft',
+    liverfunctiontest: 'lft',
+    liverfunctiontests: 'lft',
+    thyroidprofile: 'tsh',
+    thyroidstimulatinghormone: 'tsh',
+    glycatedhemoglobin: 'hba1c',
+  };
+  return aliasMap[stripped] || stripped || lower;
+};
+
+
+const saveDoctorInvestigationDefaultToStorage = (paramName, unit, refRange, docId) => {
+  if (!paramName) return;
+  const cleanParam = String(paramName).trim().toLowerCase();
+  const origParam = String(paramName).trim();
+  const canonKey = getCanonicalInvestigationKey(cleanParam);
+  const bracketMatch = cleanParam.match(/\(([^)]+)\)/);
+  const bracketAbbr = bracketMatch ? bracketMatch[1].trim().toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+  const stripped = cleanParam.replace(/\([^)]+\)/g, '').replace(/[^a-z0-9]/g, '').trim();
+
+  try {
+    const updatedUnit = unit !== undefined && unit !== null ? String(unit).trim() : '';
+    const updatedRefRange = refRange !== undefined && refRange !== null ? String(refRange).trim() : '';
+    if (!updatedUnit && !updatedRefRange) return;
+
+    const record = {
+      parameter: origParam,
+      unit: updatedUnit,
+      ref_range: updatedRefRange,
+      updated_at: new Date().toISOString()
+    };
+
+    if (docId) {
+      const storageKey = `doctor_inv_defaults_${docId}`;
+      const map = JSON.parse(localStorage.getItem(storageKey) || '{}');
+      map[cleanParam] = record;
+      if (canonKey) map[canonKey] = record;
+      if (bracketAbbr) map[bracketAbbr] = record;
+      if (stripped) map[stripped] = record;
+      localStorage.setItem(storageKey, JSON.stringify(map));
+    }
+
+    const emrKey = 'emr_investigation_defaults';
+    const emrMap = JSON.parse(localStorage.getItem(emrKey) || '{}');
+    emrMap[cleanParam] = record;
+    if (canonKey) emrMap[canonKey] = record;
+    if (bracketAbbr) emrMap[bracketAbbr] = record;
+    if (stripped) emrMap[stripped] = record;
+    localStorage.setItem(emrKey, JSON.stringify(emrMap));
+  } catch (_e) {}
+};
+
+function saveDoctorInvestigationDefault(paramName, unit, refRange, docId) {
+  saveDoctorInvestigationDefaultToStorage(paramName, unit, refRange, docId);
+}
+
 /** Normalize a medicine row before POST /apiV1/prescription/ (staging requires frequency + duration). */
 function sanitizeMedicineRowForSubmit(med) {
   const sanitizedMed = { ...med };
@@ -1050,22 +1245,12 @@ function sanitizeMedicineRowForSubmit(med) {
     }
   }
 
-  const comp = String(
-    sanitizedMed.composition_name ||
-    sanitizedMed.composition ||
-    sanitizedMed.generic_name ||
-    sanitizedMed.salt ||
-    sanitizedMed.drug_composition ||
-    sanitizedMed.data?.composition_name ||
-    sanitizedMed.data?.composition ||
-    sanitizedMed.data?.generic_name ||
-    sanitizedMed.data?.salt ||
-    sanitizedMed.additional?.composition_name ||
-    sanitizedMed.additional?.composition ||
-    ""
-  ).trim();
+  const comp = extractMedicineComposition(sanitizedMed);
   sanitizedMed.composition_name = comp;
   sanitizedMed.composition = comp;
+  if (sanitizedMed.drug_name && comp) {
+    saveDrugCompositionToCache(sanitizedMed.drug_name, comp);
+  }
 
   sanitizedMed.dosage_frequency = sanitizedMed.frequency === undefined ? '' : sanitizedMed.frequency;
   sanitizedMed.instructions = sanitizedMed.Intake === undefined ? '' : sanitizedMed.Intake;
@@ -1804,21 +1989,11 @@ function PrescriptionModel() {
     }
     const medicines = (Array.isArray(rawMedicines) ? rawMedicines : []).map(med => {
       if (!med || typeof med !== 'object') return med;
-      const comp = String(
-        med.composition_name ||
-        med.composition ||
-        med.generic_name ||
-        med.salt ||
-        med.drug_composition ||
-        med.data?.composition_name ||
-        med.data?.composition ||
-        med.data?.generic_name ||
-        med.data?.salt ||
-        med.additional?.composition_name ||
-        med.additional?.composition ||
-        med.composition_details ||
-        ""
-      ).trim();
+      const comp = extractMedicineComposition(med);
+      const dName = med.drug_name || med.name || med.product_name || '';
+      if (dName && comp) {
+        saveDrugCompositionToCache(dName, comp);
+      }
       const dNum = med.durationNumber ?? med.duration_number ?? (
         med.duration && String(med.duration).match(/^\d+/) ? parseInt(String(med.duration).match(/^\d+/)[0], 10) : ''
       );
@@ -2073,6 +2248,40 @@ function PrescriptionModel() {
         localCached = safeJsonParse(localStorage.getItem(`patient_submitted_visits_${patientId}`)) || [];
       } catch (_e) { }
 
+      // Auto-index investigations and medicines from past visits so defaults and compositions are known
+      try {
+        visits.forEach(v => {
+          (v.investigations || []).forEach(inv => {
+            const p = inv?.parameter || inv?.name;
+            if (p && (inv?.unit || inv?.ref_range)) {
+              saveDoctorInvestigationDefault(p, inv.unit, inv.ref_range);
+            }
+          });
+          (v.medicines || []).forEach(m => {
+            const dName = m?.drug_name || m?.name || m?.product_name;
+            const comp = extractMedicineComposition(m);
+            if (dName && comp) {
+              saveDrugCompositionToCache(dName, comp);
+            }
+          });
+        });
+        localCached.forEach(loc => {
+          (loc.investigations || []).forEach(inv => {
+            const p = inv?.parameter || inv?.name;
+            if (p && (inv?.unit || inv?.ref_range)) {
+              saveDoctorInvestigationDefault(p, inv.unit, inv.ref_range);
+            }
+          });
+          (loc.medicines || []).forEach(m => {
+            const dName = m?.drug_name || m?.name || m?.product_name;
+            const comp = extractMedicineComposition(m);
+            if (dName && comp) {
+              saveDrugCompositionToCache(dName, comp);
+            }
+          });
+        });
+      } catch (_idxErr) {}
+
       const combinedMap = new Map();
       visits.forEach(v => {
         if (v && v.id) combinedMap.set(String(v.id), v);
@@ -2276,20 +2485,10 @@ function PrescriptionModel() {
         else durationType = 'days';
       }
 
-      const comp = String(
-        med?.composition_name ||
-        med?.composition ||
-        med?.generic_name ||
-        med?.salt ||
-        med?.drug_composition ||
-        med?.data?.composition_name ||
-        med?.data?.composition ||
-        med?.data?.generic_name ||
-        med?.data?.salt ||
-        med?.additional?.composition_name ||
-        med?.additional?.composition ||
-        ''
-      ).trim();
+      const comp = extractMedicineComposition(med);
+      if (drug_name && comp) {
+        saveDrugCompositionToCache(drug_name, comp);
+      }
 
       return {
         id: med?.id || med?.medicine_id || `med-copy-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -5087,9 +5286,186 @@ function PrescriptionModel() {
   }, [patient?.id]);
 
   const [allInvestigationTemplates, setAllInvestigationTemplates] = useState([]);
+
+  const loadAllInvestigationTemplates = useCallback(async () => {
+    try {
+      const branchId = dataValue?.dataState?.selectedBranch;
+      if (!branchId) {
+        setAllInvestigationTemplates([]);
+        return;
+      }
+
+      const response = await axios.get('/apiV1/investigation-catalog/', {
+        params: {
+          branch: branchId
+        }
+      });
+
+      if (response.data && Array.isArray(response.data)) {
+        const capitalizedTemplates = response.data
+          .map(template => {
+            const parameter = getInvestigationParameterName(template);
+            return parameter ? {
+              ...template,
+              parameter: capitalizeFirstLetter(parameter)
+            } : null;
+          })
+          .filter(Boolean);
+        setAllInvestigationTemplates(capitalizedTemplates);
+      } else {
+        setAllInvestigationTemplates([]);
+      }
+    } catch (error) {
+      setAllInvestigationTemplates([]);
+    }
+  }, [dataValue?.dataState?.selectedBranch]);
+
   const [investigationOptions, setInvestigationOptions] = useState([]);
   const [investigationSearchInput, setInvestigationSearchInput] = useState('');
   const investigationSearchDebounceRef = useRef(null);
+
+  const findExistingTemplate = useCallback((parameterName) => {
+    const normalizedParameterName = (parameterName || "").toString().toLowerCase();
+    return allInvestigationTemplates.find(template =>
+      getInvestigationParameterName(template).toLowerCase() === normalizedParameterName
+    );
+  }, [allInvestigationTemplates]);
+
+  const invSaveTimersRef = useRef(new Map());
+
+  const getDoctorInvestigationDefault = useCallback((paramName) => {
+    if (!paramName) return null;
+    const cleanParam = String(paramName).trim().toLowerCase();
+    const canonKey = getCanonicalInvestigationKey(cleanParam);
+    const bracketMatch = cleanParam.match(/\(([^)]+)\)/);
+    const bracketAbbr = bracketMatch ? bracketMatch[1].trim().toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+    const stripped = cleanParam.replace(/\([^)]+\)/g, '').replace(/[^a-z0-9]/g, '').trim();
+
+    const lookupInMap = (map) => {
+      if (!map || typeof map !== 'object') return null;
+      // 1. Exact clean match
+      if (map[cleanParam] && (map[cleanParam].unit || map[cleanParam].ref_range)) return map[cleanParam];
+      // 2. Canonical key
+      if (canonKey && map[canonKey] && (map[canonKey].unit || map[canonKey].ref_range)) return map[canonKey];
+      // 3. Bracket abbreviation
+      if (bracketAbbr && map[bracketAbbr] && (map[bracketAbbr].unit || map[bracketAbbr].ref_range)) return map[bracketAbbr];
+      // 4. Stripped key
+      if (stripped && map[stripped] && (map[stripped].unit || map[stripped].ref_range)) return map[stripped];
+      // 5. Reverse / alias search across keys
+      const keys = Object.keys(map);
+      for (const k of keys) {
+        const item = map[k];
+        if (!item || (!item.unit && !item.ref_range)) continue;
+        const kCanon = getCanonicalInvestigationKey(k);
+        if (canonKey && kCanon === canonKey) return item;
+        if (bracketAbbr && (kCanon === bracketAbbr || k.includes(`(${bracketAbbr})`))) return item;
+        if (cleanParam === 'fbs' && (k.includes('fasting') || k.includes('fbs'))) return item;
+        if (cleanParam === 'rbs' && (k.includes('random') || k.includes('rbs'))) return item;
+        if (cleanParam === 'cbc' && (k.includes('hemogram') || k.includes('complete blood count') || k.includes('cbc'))) return item;
+        if (cleanParam.length >= 3 && (k.includes(cleanParam) || cleanParam.includes(k))) return item;
+      }
+      return null;
+    };
+
+    try {
+      // 1. Doctor-specific storage
+      if (doctorId) {
+        const storageKey = `doctor_inv_defaults_${doctorId}`;
+        const map = JSON.parse(localStorage.getItem(storageKey) || '{}');
+        const found = lookupInMap(map);
+        if (found) return found;
+      }
+      // 2. Global EMR investigation defaults
+      const emrMap = JSON.parse(localStorage.getItem('emr_investigation_defaults') || '{}');
+      const foundGlobal = lookupInMap(emrMap);
+      if (foundGlobal) return foundGlobal;
+
+      // 3. Catalog templates in memory
+      if (Array.isArray(allInvestigationTemplates) && allInvestigationTemplates.length > 0) {
+        const t = allInvestigationTemplates.find(tpl => {
+          const p = (tpl.parameter || tpl.name || '').toLowerCase();
+          return p === cleanParam || getCanonicalInvestigationKey(p) === canonKey;
+        });
+        if (t && (t.unit || t.ref_range)) {
+          return { unit: t.unit || '', ref_range: t.ref_range || '' };
+        }
+      }
+      return null;
+    } catch (e) {
+      return null;
+    }
+  }, [doctorId, allInvestigationTemplates]);
+
+  const saveDoctorInvestigationDefault = useCallback((paramName, unit, refRange) => {
+    if (!paramName) return;
+    const cleanParam = String(paramName).trim().toLowerCase();
+    const origParam = String(paramName).trim();
+    const canonKey = getCanonicalInvestigationKey(cleanParam);
+    const bracketMatch = cleanParam.match(/\(([^)]+)\)/);
+    const bracketAbbr = bracketMatch ? bracketMatch[1].trim().toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+    const stripped = cleanParam.replace(/\([^)]+\)/g, '').replace(/[^a-z0-9]/g, '').trim();
+
+    try {
+      const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch || 1;
+      const updatedUnit = unit !== undefined && unit !== null ? String(unit).trim() : '';
+      const updatedRefRange = refRange !== undefined && refRange !== null ? String(refRange).trim() : '';
+
+      if (!updatedUnit && !updatedRefRange) return;
+
+      const record = {
+        parameter: origParam,
+        unit: updatedUnit,
+        ref_range: updatedRefRange,
+        updated_at: new Date().toISOString()
+      };
+
+      // 1. Save to doctor-specific cache
+      if (doctorId) {
+        const storageKey = `doctor_inv_defaults_${doctorId}`;
+        const map = JSON.parse(localStorage.getItem(storageKey) || '{}');
+        map[cleanParam] = record;
+        if (canonKey) map[canonKey] = record;
+        if (bracketAbbr) map[bracketAbbr] = record;
+        if (stripped) map[stripped] = record;
+        localStorage.setItem(storageKey, JSON.stringify(map));
+      }
+
+      // 2. Save to global EMR defaults cache
+      const emrKey = 'emr_investigation_defaults';
+      const emrMap = JSON.parse(localStorage.getItem(emrKey) || '{}');
+      emrMap[cleanParam] = record;
+      if (canonKey) emrMap[canonKey] = record;
+      if (bracketAbbr) emrMap[bracketAbbr] = record;
+      if (stripped) emrMap[stripped] = record;
+      localStorage.setItem(emrKey, JSON.stringify(emrMap));
+
+      // 3. Debounced non-blocking persistence to backend
+      if (invSaveTimersRef.current.has(cleanParam)) {
+        clearTimeout(invSaveTimersRef.current.get(cleanParam));
+      }
+      const timer = setTimeout(() => {
+        // Save to investigation-catalog
+        axios.post('/apiV1/investigation-catalog/', [{
+          parameter: capitalizeFirstLetter(origParam),
+          unit: updatedUnit,
+          ref_range: updatedRefRange,
+          branch: parseInt(branchId, 10) || 1,
+        }], {
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }
+        }).catch(() => {});
+
+        // Save to EMR training data
+        addEmrTrainingData('investigations', origParam).catch(() => {});
+
+        invSaveTimersRef.current.delete(cleanParam);
+      }, 400);
+
+      invSaveTimersRef.current.set(cleanParam, timer);
+    } catch (e) {
+      console.warn('[Doctor Investigation Default] Save error:', e);
+    }
+  }, [doctorId, dataValue?.dataState?.selectedBranch]);
+
 
   // Cleanup debounce timer on unmount to prevent memory leaks
   useEffect(() => {
@@ -7019,7 +7395,7 @@ function PrescriptionModel() {
     setVitalSettingsModalOpen(false);
   }, [vitalSettingsDraftRows, vitalSettingRows, selectedDoctor, calculatorConfigs]);
 
-  const AI_FEATURES_ENABLED = true;
+  const AI_FEATURES_ENABLED = process.env.REACT_APP_ENABLE_AI_FEATURES === 'true';
 
   const fetchSmartSuggestions = useCallback(() => {
     if (!AI_FEATURES_ENABLED) return;
@@ -8575,9 +8951,25 @@ function PrescriptionModel() {
       }
     }, (p) => saveMedicalHistorySectionStateApi(String(selectedDoctor), p));
 
+    const vitalValues = Object.entries(vitalSign || {})
+      .filter(([k, v]) => v !== undefined && v !== null && v !== '' && !k.endsWith('_unit') && k !== 'notes')
+      .map(([k, v]) => ({
+        vital_sign_id: k,
+        label: k.replace(/_/g, ' '),
+        value: String(v),
+        unit: (vitalSign || {})[`${k}_unit`] || '',
+        is_abnormal: false,
+        measured_at: new Date().toISOString(),
+      }));
+
     queueSectionSave('vital-signs', 'vital-signs', {
       ...base,
-      vital_signs_data: vitalSign || {},
+      vital_signs_data: {
+        values: vitalValues,
+        measurement_method: 'manual',
+        measured_at: new Date().toISOString(),
+        notes: (vitalSign || {}).notes || '',
+      },
     }, (p) => saveVitalSignsSectionState(String(selectedDoctor), p));
 
     queueSectionSave('advice', 'advice', {
@@ -12360,33 +12752,33 @@ function PrescriptionModel() {
   }, [dataValue?.dataState?.selectedDoctorDetails, patient, referredDoctor]);
 
   const saveNewInvestigationsToCatalog = useCallback(async () => {
-    const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
-    if (!branchId) {
-      console.error('Ã¢ÂÅ’ No branch ID found for saving investigations');
-      return;
-    }
+    const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch || 1;
 
-    const newInvestigations = investigations
+    const validInvs = (investigations || [])
       .filter(inv =>
-        inv.isNewParameter &&
         inv.parameter?.trim() &&
-        inv.unit?.trim() &&
-        inv.ref_range?.trim()
-      )
-      .map(inv => ({
-        parameter: capitalizeFirstLetter(inv.parameter),
-        unit: inv.unit,
-        ref_range: inv.ref_range,
-        branch: parseInt(branchId),
-        result: inv.result || ""
-      }));
+        (inv.unit?.trim() || inv.ref_range?.trim())
+      );
 
-    if (newInvestigations.length === 0) return;
+    if (validInvs.length === 0) return;
+
+    // Immediately persist each investigation default for doctor and EMR
+    validInvs.forEach(inv => {
+      saveDoctorInvestigationDefault(inv.parameter, inv.unit, inv.ref_range);
+    });
+
+    const catalogPayload = validInvs.map(inv => ({
+      parameter: capitalizeFirstLetter(inv.parameter),
+      unit: inv.unit || '',
+      ref_range: inv.ref_range || '',
+      branch: parseInt(branchId, 10) || 1,
+      result: inv.result || ""
+    }));
 
     try {
       const response = await axios.post(
         '/apiV1/investigation-catalog/',
-        newInvestigations,
+        catalogPayload,
         {
           headers: {
             'Content-Type': 'application/json',
@@ -12398,14 +12790,9 @@ function PrescriptionModel() {
       loadAllInvestigationTemplates().catch(() => {});
       return response.data;
     } catch (error) {
-      console.error('Failed to save investigations:', {
-        status: error.response?.status,
-        data: error.response?.data,
-        message: error.message
-      });
-      throw error;
+      console.warn('Catalog save notice:', error?.message);
     }
-  }, [investigations, dataValue?.dataState?.selectedBranch]);
+  }, [investigations, dataValue?.dataState?.selectedBranch, saveDoctorInvestigationDefault, loadAllInvestigationTemplates]);
 
   const _savePatientInvestigation = useCallback(async (investigation) => {
     if (!patient?.id || !investigation?.parameter?.trim()) {
@@ -13456,39 +13843,6 @@ function PrescriptionModel() {
     }
   }, [selectedDoctor, prescriptionIds]);
 
-  const loadAllInvestigationTemplates = useCallback(async () => {
-    try {
-      const branchId = dataValue?.dataState?.selectedBranch;
-      if (!branchId) {
-        setAllInvestigationTemplates([]);
-        return;
-      }
-
-      const response = await axios.get('/apiV1/investigation-catalog/', {
-        params: {
-          branch: branchId
-        }
-      });
-
-      if (response.data && Array.isArray(response.data)) {
-        const capitalizedTemplates = response.data
-          .map(template => {
-            const parameter = getInvestigationParameterName(template);
-            return parameter ? {
-              ...template,
-              parameter: capitalizeFirstLetter(parameter)
-            } : null;
-          })
-          .filter(Boolean);
-        setAllInvestigationTemplates(capitalizedTemplates);
-      } else {
-        setAllInvestigationTemplates([]);
-      }
-    } catch (error) {
-      setAllInvestigationTemplates([]);
-    }
-  }, [dataValue?.dataState?.selectedBranch]);
-
   const searchInvestigationTemplates = useCallback(async (searchTerm) => {
     // Clear any existing debounce timer
     if (investigationSearchDebounceRef.current) {
@@ -13674,105 +14028,65 @@ function PrescriptionModel() {
     }, 150);
   }, [dataValue?.dataState?.selectedBranch, allInvestigationTemplates, selectedDoctor, diagnosis, selectedSymptoms, patient]);
 
-  const findExistingTemplate = useCallback((parameterName) => {
-    const normalizedParameterName = (parameterName || "").toString().toLowerCase();
-    return allInvestigationTemplates.find(template =>
-      getInvestigationParameterName(template).toLowerCase() === normalizedParameterName
-    );
-  }, [allInvestigationTemplates]);
-
-  const invSaveTimersRef = useRef(new Map());
-
   const loadDoctorInvestigationDefaults = useCallback(async () => {
-    if (!doctorId) return;
     try {
-      const res = await axios.get('/apiV1/doctor-investigation-defaults/', {
-        params: { doctor: doctorId }
-      });
-      const items = res?.data?.results || res?.data || [];
-      if (Array.isArray(items)) {
-        const storageKey = `doctor_inv_defaults_${doctorId}`;
-        const existingMap = JSON.parse(localStorage.getItem(storageKey) || '{}');
-        items.forEach(item => {
-          if (item?.parameter) {
-            const cleanKey = String(item.parameter).trim().toLowerCase();
-            existingMap[cleanKey] = {
-              unit: item.unit != null ? String(item.unit) : '',
-              ref_range: item.ref_range != null ? String(item.ref_range) : '',
-              updated_at: item.updated_at || new Date().toISOString()
-            };
+      // 1. Scan patient submitted visits for any previously recorded investigations & medicines
+      try {
+        const pId = patient?.id;
+        if (pId) {
+          const locVisits = safeJsonParse(localStorage.getItem(`patient_submitted_visits_${pId}`)) || [];
+          locVisits.forEach(v => {
+            (v.investigations || []).forEach(inv => {
+              const p = inv?.parameter || inv?.name;
+              if (p && (inv?.unit || inv?.ref_range)) {
+                saveDoctorInvestigationDefault(p, inv.unit, inv.ref_range);
+              }
+            });
+            (v.medicines || []).forEach(m => {
+              const dName = m?.drug_name || m?.name || m?.product_name;
+              const comp = extractMedicineComposition(m);
+              if (dName && comp) {
+                saveDrugCompositionToCache(dName, comp);
+              }
+            });
+          });
+        }
+      } catch (_e) {}
+
+      // 2. Scan catalog templates
+      if (Array.isArray(allInvestigationTemplates)) {
+        allInvestigationTemplates.forEach(t => {
+          const p = t.parameter || t.name;
+          if (p && (t.unit || t.ref_range)) {
+            saveDoctorInvestigationDefault(p, t.unit, t.ref_range);
           }
         });
-        localStorage.setItem(storageKey, JSON.stringify(existingMap));
+      }
+
+      // 3. Backend endpoint
+      if (doctorId) {
+        try {
+          const res = await axios.get(`/apiV1/investigations/${doctorId}/defaults`);
+          const items = res?.data?.results || res?.data?.investigations || res?.data || [];
+          if (Array.isArray(items)) {
+            items.forEach(item => {
+              if (item?.parameter && (item?.unit || item?.ref_range)) {
+                saveDoctorInvestigationDefault(item.parameter, item.unit, item.ref_range);
+              }
+            });
+          }
+        } catch (_err) {
+          // Gracefully fallback to catalog templates and localStorage cache
+        }
       }
     } catch (e) {
-      console.warn('[Doctor Investigation Defaults] Load failed:', e?.message);
+      // Graceful fallback
     }
-  }, [doctorId]);
+  }, [doctorId, patient?.id, allInvestigationTemplates, saveDoctorInvestigationDefault]);
 
   useEffect(() => {
     loadDoctorInvestigationDefaults();
   }, [doctorId, loadDoctorInvestigationDefaults]);
-
-  const getDoctorInvestigationDefault = useCallback((paramName) => {
-    if (!doctorId || !paramName) return null;
-    const cleanParam = String(paramName).trim().toLowerCase();
-    try {
-      const storageKey = `doctor_inv_defaults_${doctorId}`;
-      const map = JSON.parse(localStorage.getItem(storageKey) || '{}');
-      return map[cleanParam] || null;
-    } catch (e) {
-      return null;
-    }
-  }, [doctorId]);
-
-  const saveDoctorInvestigationDefault = useCallback((paramName, unit, refRange) => {
-    if (!doctorId || !paramName) return;
-    const cleanParam = String(paramName).trim().toLowerCase();
-    const origParam = String(paramName).trim();
-    try {
-      const storageKey = `doctor_inv_defaults_${doctorId}`;
-      const map = JSON.parse(localStorage.getItem(storageKey) || '{}');
-      const updatedUnit = unit !== undefined ? String(unit || '') : (map[cleanParam]?.unit || '');
-      const updatedRefRange = refRange !== undefined ? String(refRange || '') : (map[cleanParam]?.ref_range || '');
-      map[cleanParam] = {
-        unit: updatedUnit,
-        ref_range: updatedRefRange,
-        updated_at: new Date().toISOString()
-      };
-      localStorage.setItem(storageKey, JSON.stringify(map));
-
-      // Debounced non-blocking upsert to backend endpoint
-      if (invSaveTimersRef.current.has(cleanParam)) {
-        clearTimeout(invSaveTimersRef.current.get(cleanParam));
-      }
-      const timer = setTimeout(() => {
-        axios.post('/apiV1/doctor-investigation-defaults/', {
-          doctor: Number(doctorId),
-          parameter: origParam,
-          unit: updatedUnit,
-          ref_range: updatedRefRange,
-        }).then(res => {
-          if (res?.data?.updated_at) {
-            try {
-              const curMap = JSON.parse(localStorage.getItem(storageKey) || '{}');
-              if (curMap[cleanParam]) {
-                curMap[cleanParam].updated_at = res.data.updated_at;
-                localStorage.setItem(storageKey, JSON.stringify(curMap));
-              }
-            } catch (_e) {}
-          }
-        }).catch(err => {
-          console.warn('[Doctor Investigation Default] Post failed:', err?.message);
-        });
-        invSaveTimersRef.current.delete(cleanParam);
-      }, 400);
-
-      invSaveTimersRef.current.set(cleanParam, timer);
-    } catch (e) {
-      console.warn('[Doctor Investigation Default] Save error:', e);
-    }
-  }, [doctorId]);
 
   const updateInvestigation = useCallback((id, field, value) => {
     let safeValue = (value ?? "").toString();
@@ -13829,29 +14143,8 @@ function PrescriptionModel() {
           templateId: existingTemplate?.id || null
         };
       }));
-
-      // In addition, query backend exact match parameter endpoint if not in local cache
-      if (!docDefault && doctorId) {
-        axios.get('/apiV1/doctor-investigation-defaults/', {
-          params: { doctor: doctorId, parameter: paramTrimmed }
-        }).then(res => {
-          const list = res?.data?.results || res?.data || [];
-          const match = Array.isArray(list) ? list.find(it => String(it.parameter).trim().toLowerCase() === paramTrimmed.toLowerCase()) || list[0] : null;
-          if (match && (match.unit || match.ref_range)) {
-            saveDoctorInvestigationDefault(match.parameter || paramTrimmed, match.unit, match.ref_range);
-            setInvestigations(prev => prev.map(inv =>
-              inv.id === id && (!inv.unit || !inv.ref_range) ? {
-                ...inv,
-                unit: inv.unit || match.unit || '',
-                ref_range: inv.ref_range || match.ref_range || '',
-              } : inv
-            ));
-          }
-        }).catch(() => {});
-      }
     }
-
-  }, [doctorId, findExistingTemplate, getDoctorInvestigationDefault, saveDoctorInvestigationDefault]);
+  }, [findExistingTemplate, getDoctorInvestigationDefault]);
 
   const handleInvestigationEnterKey = useCallback(async (currentId, currentParameter) => {
     if (!currentParameter || !currentParameter.trim()) return currentId;
@@ -13906,28 +14199,8 @@ function PrescriptionModel() {
       } : inv
     ));
 
-    // Also check backend parameter exact endpoint if not in local cache
-    if (!docDefault && doctorId && paramName) {
-      axios.get('/apiV1/doctor-investigation-defaults/', {
-        params: { doctor: doctorId, parameter: paramName.trim() }
-      }).then(res => {
-        const list = res?.data?.results || res?.data || [];
-        const match = Array.isArray(list) ? list.find(it => String(it.parameter).trim().toLowerCase() === paramName.trim().toLowerCase()) || list[0] : null;
-        if (match && (match.unit || match.ref_range)) {
-          saveDoctorInvestigationDefault(match.parameter || paramName, match.unit, match.ref_range);
-          setInvestigations(prev => prev.map(inv =>
-            inv.id === investigationId && (!inv.unit || !inv.ref_range) ? {
-              ...inv,
-              unit: inv.unit || match.unit || '',
-              ref_range: inv.ref_range || match.ref_range || '',
-            } : inv
-          ));
-        }
-      }).catch(() => {});
-    }
-
     message.success(`Loaded template: ${paramName}`);
-  }, [doctorId, getDoctorInvestigationDefault, saveDoctorInvestigationDefault]);
+  }, [getDoctorInvestigationDefault]);
 
   const handlePastDateChange = useCallback((colId, date) => {
     if (!date) return;
@@ -13983,6 +14256,13 @@ function PrescriptionModel() {
     let finalUnit = templateData?.unit || '';
     let finalRefRange = templateData?.ref_range || '';
 
+    // Check doctor investigation defaults first
+    const docDefault = getDoctorInvestigationDefault(paramName);
+    if (docDefault) {
+      if (!finalUnit && docDefault.unit) finalUnit = docDefault.unit;
+      if (!finalRefRange && docDefault.ref_range) finalRefRange = docDefault.ref_range;
+    }
+
     // Only fetch from catalog if we DON'T already have unit/ref_range AND have a parameter
     if (!finalUnit && !finalRefRange && paramName) {
       try {
@@ -14037,7 +14317,7 @@ function PrescriptionModel() {
       content: `Added investigation: ${capitalizeFirstLetter(paramName)}`,
       key: "inv-add",
     });
-  }, [pastDateColumns, dataValue?.dataState?.selectedBranch]);
+  }, [pastDateColumns, dataValue?.dataState?.selectedBranch, getDoctorInvestigationDefault]);
 
   const removeInvestigation = useCallback((id) => {
     setInvestigations(prev => {
@@ -18341,6 +18621,7 @@ function PrescriptionModel() {
                           }
                           const exists = investigations.some(inv => (inv?.parameter || inv?.name || inv?.label || '').toLowerCase() === trimmed.toLowerCase());
                           if (!exists) {
+                            const docDefault = getDoctorInvestigationDefault(trimmed);
                             setInvestigations(prev => {
                               const nonEmptyRows = prev.filter(inv =>
                                 (inv.parameter && inv.parameter.trim() !== '') ||
@@ -18354,8 +18635,8 @@ function PrescriptionModel() {
                                   id: generateId(),
                                   parameter: capitalizeFirstLetter(trimmed),
                                   result: '',
-                                  unit: '',
-                                  ref_range: '',
+                                  unit: docDefault?.unit || '',
+                                  ref_range: docDefault?.ref_range || '',
                                   isNewParameter: true,
                                   templateId: null,
                                   backendId: null,
@@ -19765,19 +20046,7 @@ function PrescriptionModel() {
                                                 }
                                               }
                                               const drugName = med.drug_name || med.name || (typeof med === 'string' ? med : '-');
-                                              const compStr = String(
-                                                med.composition_name ||
-                                                med.composition ||
-                                                med.generic_name ||
-                                                med.salt ||
-                                                med.drug_composition ||
-                                                med.data?.composition_name ||
-                                                med.data?.composition ||
-                                                med.additional?.composition_name ||
-                                                med.additional?.composition ||
-                                                med.composition_details ||
-                                                ''
-                                              ).trim();
+                                              const compStr = extractMedicineComposition(med);
 
                                               const taperSteps = (Array.isArray(med.taperingSteps) && med.taperingSteps.length > 0) ? med.taperingSteps : (Array.isArray(med.taper_schedule) && med.taper_schedule.length > 0) ? med.taper_schedule : (Array.isArray(med.taperSteps) && med.taperSteps.length > 0) ? med.taperSteps : (Array.isArray(med.steps) && med.steps.length > 0) ? med.steps : ((med.isTapering || med.is_tapering) && Array.isArray(med.taperingSteps || med.taper_schedule || med.taperSteps || med.steps) ? (med.taperingSteps || med.taper_schedule || med.taperSteps || med.steps) : []);
                                               return (
@@ -19787,14 +20056,16 @@ function PrescriptionModel() {
                                                     <td style={{ padding: '10px 8px', color: '#111827', verticalAlign: 'top' }}>{med.type || med.drug_form || 'Tab'}</td>
                                                     <td style={{ padding: '10px 8px', color: '#111827', verticalAlign: 'top' }}>
                                                       <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                                                           <span style={{ fontWeight: 600, color: '#0F172A' }}>{drugName}</span>
                                                           {(med.isTapering || med.is_tapering) && (
                                                             <Tag color="warning" style={{ fontSize: '10px', margin: 0, padding: '0 4px', lineHeight: '16px' }}>Tapering</Tag>
                                                           )}
                                                         </div>
                                                         {compStr && (
-                                                          <div style={{ fontSize: '11px', fontWeight: 600, color: '#334155', lineHeight: '14px' }}>{compStr}</div>
+                                                          <div style={{ fontSize: '12px', fontWeight: 500, color: '#475569', lineHeight: '16px', marginTop: '1px' }}>
+                                                            {compStr}
+                                                          </div>
                                                         )}
                                                         {(med.quantity || med.unit) && (
                                                           <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginTop: '2px' }}>
@@ -20354,7 +20625,13 @@ function PrescriptionModel() {
                               <tr key={mIdx} style={{ background: alreadyAdded ? '#F0FDF4' : undefined }}>
                                 <td>{med.type || '—'}</td>
                                 <td className="past-meds-modal__drug-name">
-                                  {med.drug_name || med.product_name || '—'}
+                                  <div style={{ fontWeight: 600, color: '#0F172A' }}>{med.drug_name || med.product_name || '—'}</div>
+                                  {(() => {
+                                    const modalComp = extractMedicineComposition(med);
+                                    return modalComp ? (
+                                      <div style={{ fontSize: '11px', fontWeight: 500, color: '#475569', marginTop: '2px' }}>{modalComp}</div>
+                                    ) : null;
+                                  })()}
                                 </td>
                                 <td>{med.dosage_frequency || med.frequency || '—'}</td>
                                 <td>{med.instructions || med.Intake || med.instruction || '—'}</td>

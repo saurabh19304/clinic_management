@@ -304,6 +304,13 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
           open={modalVisible}
           destroyOnClose
           closable={null}
+          mask={true}
+          maskClosable={false}
+          maskStyle={{
+            backgroundColor: 'rgba(0, 0, 0, 0.65)',
+            backdropFilter: 'blur(2px)',
+          }}
+          zIndex={1100}
           style={{
             top: '20px',
           }}

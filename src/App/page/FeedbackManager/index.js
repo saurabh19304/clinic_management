@@ -139,7 +139,7 @@
 //       if (apiAvailable) {
 //         try {
 //           const response = await axios.get(
-//             `https://staging-api.welldonehealth.in/apiV1/feedback-manager/comprehensive/?doctor=${selectedDoctor}`,
+//             `https://apidemo.welldonehealth.in/apiV1/feedback-manager/comprehensive/?doctor=${selectedDoctor}`,
 //             {
 //               headers: {
 //                 Authorization: `Bearer ${auth?.token}`,
@@ -211,7 +211,7 @@
 
 //         try {
 //           const response = await axios.get(
-//             `https://staging-api.welldonehealth.in/apiV1/feedback-manager/?doctor=${selectedDoctor}`,
+//             `https://apidemo.welldonehealth.in/apiV1/feedback-manager/?doctor=${selectedDoctor}`,
 //             {
 //               headers: {
 //                 Authorization: `Bearer ${auth?.token}`,

@@ -12,10 +12,14 @@
 const getApiEndpoints = () => {
   // 1. Explicit environment variable set at build time (e.g., Amplify Console or .env)
   if (process.env.REACT_APP_API_URL) {
-    const base = process.env.REACT_APP_API_URL.endsWith('/')
-      ? process.env.REACT_APP_API_URL
-      : `${process.env.REACT_APP_API_URL}/`;
-    const ws = process.env.REACT_APP_WS_URL || base.replace(/^http/, 'ws').replace(/\/$/, '') + '/ws';
+    let base = process.env.REACT_APP_API_URL.trim();
+    // Safety safeguard: neutralize any legacy staging-api endpoint to apidemo
+    base = base.replace(/staging-api\.welldonehealth\.in/gi, 'apidemo.welldonehealth.in');
+    if (!base.endsWith('/')) {
+      base = `${base}/`;
+    }
+    let ws = process.env.REACT_APP_WS_URL ? process.env.REACT_APP_WS_URL.trim() : base.replace(/^http/, 'ws').replace(/\/$/, '') + '/ws';
+    ws = ws.replace(/staging-api\.welldonehealth\.in/gi, 'apidemo.welldonehealth.in');
     return { baseUrl: base, wsUrl: ws };
   }
 
@@ -29,8 +33,8 @@ const getApiEndpoints = () => {
   }
   if (awsBranch === 'testing' || awsBranch === 'staging' || awsBranch === 'test' || awsBranch === 'development') {
     return {
-      baseUrl: 'https://staging-api.welldonehealth.in/',
-      wsUrl: 'wss://staging-api.welldonehealth.in/ws',
+      baseUrl: 'https://apidemo.welldonehealth.in/',
+      wsUrl: 'wss://apidemo.welldonehealth.in/ws',
     };
   }
 
@@ -44,20 +48,21 @@ const getApiEndpoints = () => {
       host.includes('testing') ||
       host.includes('test-') ||
       host.includes('dev.') ||
-      host.includes('demo.');
+      host.includes('demo.') ||
+      host.includes('test');
 
     if (isTesting) {
       return {
-        baseUrl: 'https://staging-api.welldonehealth.in/',
-        wsUrl: 'wss://staging-api.welldonehealth.in/ws',
+        baseUrl: 'https://apidemo.welldonehealth.in/',
+        wsUrl: 'wss://apidemo.welldonehealth.in/ws',
       };
     }
 
     // Localhost development
     if (host === 'localhost' || host === '127.0.0.1') {
       return {
-        baseUrl: 'https://staging-api.welldonehealth.in/',
-        wsUrl: 'wss://staging-api.welldonehealth.in/ws',
+        baseUrl: 'https://apidemo.welldonehealth.in/',
+        wsUrl: 'wss://apidemo.welldonehealth.in/ws',
       };
     }
 
@@ -73,8 +78,8 @@ const getApiEndpoints = () => {
 
   // Default fallback
   return {
-    baseUrl: 'https://staging-api.welldonehealth.in/',
-    wsUrl: 'wss://staging-api.welldonehealth.in/ws',
+    baseUrl: 'https://apidemo.welldonehealth.in/',
+    wsUrl: 'wss://apidemo.welldonehealth.in/ws',
   };
 };
 

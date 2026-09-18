@@ -56,6 +56,8 @@ export const SECTION_TO_ML_TAB_MAP = {
 let lastPredictAllFailTime = 0;
 const PREDICT_ALL_BACKOFF_MS = 60000;
 
+let isMlPredictAllSupported = process.env.REACT_APP_ENABLE_AI_FEATURES === 'true';
+
 /**
  * Fetch suggestions for all tabs at once using the global predict-all API.
  */
@@ -68,7 +70,7 @@ export const fetchEMRPredictAll = async ({
   vitals = {},
   limit = 20,
 }) => {
-  if (!patientId) return {};
+  if (!patientId || !isMlPredictAllSupported) return {};
 
   // If endpoint previously failed (e.g. 500 on staging), wait 60s before retrying to prevent spamming
   if (Date.now() - lastPredictAllFailTime < PREDICT_ALL_BACKOFF_MS) {
@@ -109,8 +111,12 @@ export const fetchEMRPredictAll = async ({
     }
     return {};
   } catch (error) {
-    lastPredictAllFailTime = Date.now();
-    console.warn("[EMR ML Client] Predict All unavailable (cooling down 60s):", error?.message || error);
+    if (error?.response?.status === 404) {
+      isMlPredictAllSupported = false;
+    } else {
+      lastPredictAllFailTime = Date.now();
+      console.warn("[EMR ML Client] Predict All unavailable (cooling down 60s):", error?.message || error);
+    }
     return {};
   }
 };

@@ -35,15 +35,46 @@ export const saveVitalSignsSectionState = async (
   doctorId: string,
   data: SaveSectionStateRequest
 ): Promise<{ success: boolean; message: string }> => {
+  if (!doctorId || !data) return { success: false, message: 'Missing parameters' };
+
+  // Ensure vital_signs_data is properly structured with a valid values array
+  const rawVitals = data.vital_signs_data;
+  const values = Array.isArray(rawVitals?.values)
+    ? rawVitals.values
+    : (typeof rawVitals === 'object' && rawVitals !== null
+        ? Object.entries(rawVitals)
+            .filter(([k, v]) => v !== undefined && v !== null && v !== '' && !k.endsWith('_unit') && k !== 'notes' && k !== 'values' && k !== 'measurement_method' && k !== 'measured_at')
+            .map(([k, v]) => ({
+              vital_sign_id: k,
+              label: k.replace(/_/g, ' '),
+              value: String(v),
+              unit: (rawVitals as any)[`${k}_unit`] || '',
+              is_abnormal: false,
+              measured_at: new Date().toISOString(),
+            }))
+        : []);
+
+  const formattedPayload = {
+    ...data,
+    vital_signs_data: {
+      measurement_method: (rawVitals as any)?.measurement_method || 'manual',
+      measured_at: (rawVitals as any)?.measured_at || new Date().toISOString(),
+      notes: (rawVitals as any)?.notes || '',
+      values,
+    },
+  };
+
   try {
     const response = await api.post(
-      `/vital-signs/${doctorId}/save-section-state`,
-      data
+      `/vital-signs/${doctorId}/save-section-state/`,
+      formattedPayload
     );
     return response.data;
-  } catch (error) {
-    console.error('Error saving vital signs:', error);
-    throw error;
+  } catch (error: any) {
+    if (error?.response?.status !== 400 && error?.response?.status !== 404) {
+      console.warn('Vital signs section state notice:', error?.message);
+    }
+    return { success: false, message: error?.message || 'Section state sync skipped' };
   }
 };
 

@@ -176,7 +176,7 @@ const EMRInvestigationAccordion = forwardRef(({
               </div>
             ))}
           </div>
-          {previewInvestigations.slice(0, 3).map((inv, i) => (
+          {previewInvestigations.map((inv, i) => (
             <div key={inv.id || i} className="investigation-collapsed-table-row">
               <div className="investigation-collapsed-table-cell"><HolderOutlined style={{ color: '#9CA3AF' }} /></div>
               <div className="investigation-collapsed-table-cell">{inv.parameter || inv.name || 'Test'}</div>

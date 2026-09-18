@@ -34,9 +34,13 @@ const SECTION_ENDPOINTS = {
   instructions: (id) => `/apiV1/instructions/${id}/on-section-open/`,
 };
 
+// /apiV1/cross-recommend/${doctorId}/ is not implemented on the backend
+let isCrossRecommendSupported = process.env.REACT_APP_ENABLE_CROSS_RECOMMEND === 'true';
+const unsupportedSections = new Set();
+
 /** Global: one call → recommendations for all sections */
 export const fetchCrossRecommend = async (doctorId, { selected = {}, limit = 10 } = {}) => {
-  if (!doctorId) return {};
+  if (!doctorId || !isCrossRecommendSupported) return {};
   try {
     const { data } = await axios.post(`/apiV1/cross-recommend/${doctorId}/`, { selected, limit });
     const recs = data?.recommendations;
@@ -49,13 +53,18 @@ export const fetchCrossRecommend = async (doctorId, { selected = {}, limit = 10 
     });
     return out;
   } catch (err) {
-    console.warn("[CrossRecommend] global fetch failed:", err?.message || err);
+    if (err?.response?.status === 404) {
+      isCrossRecommendSupported = false;
+    } else {
+      console.warn("[CrossRecommend] global fetch failed:", err?.message || err);
+    }
     return {};
   }
 };
 
 /** Section-specific: on-section-open / contextual-suggestions with selected */
 export const fetchSectionRecommendations = async (section, doctorId, payload = {}) => {
+  if (unsupportedSections.has(section)) return { recommended: [], others: [] };
   const getUrl = SECTION_ENDPOINTS[section];
   if (!doctorId || !getUrl) return { recommended: [], others: [] };
 
@@ -63,7 +72,11 @@ export const fetchSectionRecommendations = async (section, doctorId, payload = {
     const { data } = await axios.post(getUrl(doctorId), payload);
     return normalizePair(data?.data || data);
   } catch (err) {
-    console.warn(`[CrossRecommend] ${section} fetch failed:`, err?.message || err);
+    if (err?.response?.status === 404) {
+      unsupportedSections.add(section);
+    } else {
+      console.warn(`[CrossRecommend] ${section} fetch failed:`, err?.message || err);
+    }
     return { recommended: [], others: [] };
   }
 };

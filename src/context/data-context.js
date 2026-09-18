@@ -10,9 +10,7 @@ const initialData = {
   openEqueueModal: false,
   todaysEqueueCreated:
     JSON.parse(localStorage.getItem("todaysEqueueCreated")) ?? false,
-  openAppointmentModal: localStorage.getItem("openAppointmentModal")
-    ? JSON.parse(localStorage.getItem("openAppointmentModal")) ?? false
-    : false,
+  openAppointmentModal: false,
   currentAddress: JSON.parse(localStorage.getItem("currentAddress")),
   selectedBranch: JSON.parse(localStorage.getItem("selectedBranch")),
   selectedDoctor: JSON.parse(localStorage.getItem("selectedDoctor")),
@@ -40,7 +38,7 @@ const dataReducer = (state, action) => {
     case "SET_STATE": {
       const { payload } = action;
       if (!payload.skipPersist) {
-        if (payload.key !== "openEqueueModal") {
+        if (payload.key !== "openEqueueModal" && payload.key !== "openAppointmentModal") {
           localStorage.setItem(payload.key, JSON.stringify(payload.value));
         }
       }

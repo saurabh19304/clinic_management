@@ -3,7 +3,7 @@ import { check } from "k6"
 
 function generateLoginOTP() {
     try {
-        const url = "https://staging-api.welldonehealth.in/apiV1/generate-otp/"
+        const url = "https://apidemo.welldonehealth.in/apiV1/generate-otp/"
         const payload = JSON.stringify({
             contact: 7425949833
         })
