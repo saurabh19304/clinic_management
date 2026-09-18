@@ -91,6 +91,9 @@ export const Template3 = ({
         clinicDetails={clinicDetails}
         fs={fs}
         templateVariant="template3"
+        leftMargin={leftMargin}
+        rightMargin={rightMargin}
+        topMargin={topMargin}
       />
 
       <div
@@ -99,8 +102,8 @@ export const Template3 = ({
           flex: 1,
           display: "flex",
           flexDirection: "column",
-          paddingTop: `${topMargin ?? 0}cm`,
-          paddingBottom: `${bottomMargin ?? 0}cm`,
+          paddingTop: hasUploadedHeader && headerImage ? 0 : `${topMargin ?? 0}cm`,
+          paddingBottom: hasUploadedFooter && footerImage ? 0 : `${bottomMargin ?? 0}cm`,
           paddingLeft: `${leftMargin ?? 1.0}cm`,
           paddingRight: `${rightMargin ?? 1.0}cm`,
           boxSizing: "border-box",
@@ -487,6 +490,9 @@ export const Template3 = ({
         clinicPhone={clinicPhone}
         clinicNote={clinicNote}
         fs={fs}
+        leftMargin={leftMargin}
+        rightMargin={rightMargin}
+        bottomMargin={bottomMargin}
       />
     </div>
   );
