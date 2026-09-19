@@ -55,8 +55,8 @@ function printPrescription({
 
   const topMargin = effectiveSettings?.topMargin ?? 0;
   const bottomMargin = effectiveSettings?.bottomMargin ?? 0;
-  const rightMargin = 0;
-  const leftMargin = 0;
+  const rightMargin = effectiveSettings?.rightMargin ?? 1;
+  const leftMargin = effectiveSettings?.leftMargin ?? 1;
   // Extract all stylesheets and links from the parent head dynamically
   const headElements = Array.from(window.document.head.querySelectorAll("style, link"))
     .map(el => el.outerHTML)
@@ -208,6 +208,12 @@ function printPrescription({
         .classic-rx-container:not(:last-child) {
           page-break-after: always !important;
         }
+        tr,
+        .template2-rx-container div[style*="grid"],
+        .emr-rx-med-row {
+          page-break-inside: avoid !important;
+          break-inside: avoid !important;
+        }
         .container {
           width: 100%;
           font-family: 'Inter', sans-serif;
@@ -331,9 +337,13 @@ function printPrescription({
         followupNote={prescriptionDetails?.followup_note || prescriptionDetails?.followupNote}
         medicinalNote={prescriptionDetails?.medicinalNote || prescriptionDetails?.medicinal_note}
         date={date}
-        format={settings?.format || settings?.selectedFormat || settings?.prescriptionFormat || "classic"}
+        format={settings?.format || settings?.selectedFormat || settings?.prescriptionFormat || effectiveSettings?.format || "template1"}
         barcodeDataUrl={generatedBarcodeUrl}
         {...sanitizedSettings}
+        leftMargin={leftMargin}
+        rightMargin={rightMargin}
+        topMargin={topMargin}
+        bottomMargin={bottomMargin}
         pageSize="A4"
         isPrint={true}
         language={language || settings?.language || 'en'}

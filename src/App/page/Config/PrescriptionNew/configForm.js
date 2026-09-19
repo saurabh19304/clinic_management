@@ -60,8 +60,8 @@ function ConfigForm({ settings, handleChangeSettings }) {
     showBackground,
     topMargin,
     bottomMargin,
-    leftMargin = 1.5,
-    rightMargin = 1.5,
+    leftMargin = 1,
+    rightMargin = 1,
     format,
     fontSize,
     headerImage = null,
@@ -221,7 +221,7 @@ function ConfigForm({ settings, handleChangeSettings }) {
                   style={{ width: '100%', borderRadius: '10px' }}
                   value={leftMargin}
                   onChange={(v) => handleChangeSettings("leftMargin", v)}
-                  placeholder={`e.g. ${(pageSizeMarginPresets || {})[pageSize || "A4"]?.leftMargin ?? 1.5}`}
+                  placeholder={`e.g. ${(pageSizeMarginPresets || {})[pageSize || "A4"]?.leftMargin ?? 1}`}
                   step={0.1}
                 />
               </Form.Item>
@@ -233,7 +233,7 @@ function ConfigForm({ settings, handleChangeSettings }) {
                   style={{ width: '100%', borderRadius: '10px' }}
                   value={rightMargin}
                   onChange={(v) => handleChangeSettings("rightMargin", v)}
-                  placeholder={`e.g. ${(pageSizeMarginPresets || {})[pageSize || "A4"]?.rightMargin ?? 1.5}`}
+                  placeholder={`e.g. ${(pageSizeMarginPresets || {})[pageSize || "A4"]?.rightMargin ?? 1}`}
                   step={0.1}
                 />
               </Form.Item>

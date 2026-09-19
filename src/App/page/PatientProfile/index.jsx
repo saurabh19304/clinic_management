@@ -770,9 +770,12 @@ function PatientProfile() {
         >
           <p style={{ fontSize: 15, color: "#94a3b8" }}>
             No patient selected. Go back to{" "}
-            <a href="/patient-profile/patients" style={{ color: "#01549A" }}>
+            <span
+              onClick={() => navigate("/patient-profile/patients")}
+              style={{ color: "#01549A", cursor: "pointer", textDecoration: "underline" }}
+            >
               Patient List
-            </a>{" "}
+            </span>{" "}
             to select a patient.
           </p>
         </div>

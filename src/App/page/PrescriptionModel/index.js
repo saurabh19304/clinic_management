@@ -2568,9 +2568,9 @@ function PrescriptionModel() {
 
     // 4. Findings / Observations
     if (v.findings && v.findings.length > 0) {
-      const fItems = v.findings.map(f => typeof f === 'object' ? f : { label: f, name: f, value: f });
+      const fItems = v.findings.map(f => typeof f === 'object' && f !== null ? (f.label || f.name || f.value || f.finding || '') : String(f || '').trim()).filter(Boolean);
       setFindings(fItems);
-      setFindingsTagList(v.findings);
+      setFindingsTagList(fItems);
     }
 
     // 5. Diagnosis
@@ -2732,9 +2732,9 @@ function PrescriptionModel() {
     // 4. Findings
     const rawFindings = pBlob.findings || v.findings || visitData.findings || rawObj.findings || rawObj.observations || [];
     if (Array.isArray(rawFindings) && rawFindings.length > 0) {
-      const fItems = rawFindings.map(f => typeof f === 'object' ? f : { label: String(f).trim(), name: String(f).trim(), value: String(f).trim() });
+      const fItems = rawFindings.map(f => typeof f === 'object' && f !== null ? (f.label || f.name || f.value || f.finding || '') : String(f || '').trim()).filter(Boolean);
       setFindings(fItems);
-      setFindingsTagList(rawFindings.map(f => typeof f === 'string' ? f.trim() : (f?.label || f?.name || f?.findings || f?.value || '')).filter(Boolean));
+      setFindingsTagList(fItems);
     }
 
     // 5. Diagnosis
@@ -10912,7 +10912,8 @@ function PrescriptionModel() {
     }
     setSelectedSymptoms([...selectedSymptoms, ...symptomValues]);
     setSymptomSeverityData(symptom_severity_data);
-    setFindings([...findings, ...observationValues]);
+    const sanitizedObs = observationValues.map(f => typeof f === 'object' && f !== null ? (f.label || f.name || f.value || f.finding || '') : String(f || '').trim()).filter(Boolean);
+    setFindings([...findings, ...sanitizedObs]);
     setSelectedDiagnosis([...diagnosisValues]);
     if (template?.advice?.trim()?.length > 0) {
       setAdvice([...advice, template?.advice]);
@@ -13685,7 +13686,7 @@ function PrescriptionModel() {
       }
 
       if (Array.isArray(presData?.findings)) {
-        setFindings(presData.findings);
+        setFindings(presData.findings.map(f => typeof f === 'object' && f !== null ? (f.label || f.name || f.value || f.finding || f.findings || '') : String(f || '').trim()).filter(Boolean));
       }
 
       if (Array.isArray(presData?.lab_test_data)) {
@@ -16459,6 +16460,14 @@ function PrescriptionModel() {
       });
   }, [investigations, pastDateColumns]);
 
+  const renderPastItemText = (val) => {
+    if (val == null) return '';
+    if (typeof val === 'object') {
+      return val.label || val.name || val.symptomes || val.finding || val.diagnosis || val.test || val.value || '';
+    }
+    return String(val);
+  };
+
   return (
     <div
       className={
@@ -16485,7 +16494,7 @@ function PrescriptionModel() {
           instruction={instruction}
           tests={(labTest || []).map((each) => typeof each === 'string' ? each : (each?.name || each?.label || '')).filter(Boolean)}
           investigations={previewInvestigations}
-          findings={findings || []}
+          findings={(findings || []).map(f => typeof f === 'object' && f !== null ? (f.label || f.name || f.value || f.finding || '') : String(f || '').trim()).filter(Boolean)}
           observations={[]}
           medicalHistory={(selectedMedicalHistoryMostUsed || []).map((item) => typeof item === 'string' ? item : (item?.label || item?.name || item?.medicalHistory || '')).filter(Boolean)}
           medicinalNote={medicinalNote?.note || (typeof medicinalNote === 'string' ? medicinalNote : null)}
@@ -19936,9 +19945,9 @@ function PrescriptionModel() {
                                             <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Findings & Observations</Typography.Text>
                                           </div>
                                           <Button icon={<CopyOutlined />} onClick={() => {
-                                            const combinedItems = combined.map(f => typeof f === 'object' ? f : { label: f, name: f, value: f });
+                                            const combinedItems = combined.map(f => typeof f === 'object' && f !== null ? (f.label || f.name || f.value || f.finding || f.findings || '') : String(f || '').trim()).filter(Boolean);
                                             setFindings(combinedItems);
-                                            setFindingsTagList(combined);
+                                            setFindingsTagList(combinedItems);
                                             message.success('Findings & observations copied');
                                           }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
                                         </div>
@@ -20734,27 +20743,33 @@ function PrescriptionModel() {
                         onClick={() => {
                           const toAdd = record.items.filter(c => !selectedSymptoms.some(s => (s?.symptomes || s?.label || s?.name) === c));
                           if (!toAdd.length) { message.info('All complaints already added'); return; }
-                          setSelectedSymptoms(prev => [...prev, ...toAdd.map(c => ({ symptomes: c, label: c, name: c }))]);
+                          setSelectedSymptoms(prev => [...prev, ...toAdd.map(c => {
+                            const val = renderPastItemText(c);
+                            return { symptomes: val, label: val, name: val };
+                          })]);
                           message.success(`Copied ${toAdd.length} complaint(s)`);
                         }}
                       >Copy All</Button>
                     </div>
                     <div className="preview-tags" style={{ marginTop: 8 }}>
-                      {record.items.map((c, i) => (
-                        <span
-                          key={i}
-                          className="preview-tag"
-                          style={{ cursor: 'pointer' }}
-                          onClick={() => {
-                            if (!selectedSymptoms.some(s => (s?.symptomes || s?.label || s?.name) === c)) {
-                              setSelectedSymptoms(prev => [...prev, { symptomes: c, label: c, name: c }]);
-                              message.success(`Added: ${c}`);
-                            } else {
-                              message.info('Already added');
-                            }
-                          }}
-                        >{c}</span>
-                      ))}
+                      {record.items.map((c, i) => {
+                        const val = renderPastItemText(c);
+                        return (
+                          <span
+                            key={i}
+                            className="preview-tag"
+                            style={{ cursor: 'pointer' }}
+                            onClick={() => {
+                              if (!selectedSymptoms.some(s => (s?.symptomes || s?.label || s?.name) === val)) {
+                                setSelectedSymptoms(prev => [...prev, { symptomes: val, label: val, name: val }]);
+                                message.success(`Added: ${val}`);
+                              } else {
+                                message.info('Already added');
+                              }
+                            }}
+                          >{val}</span>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -20768,29 +20783,38 @@ function PrescriptionModel() {
                         className="past-meds-modal__copy-btn"
                         icon={<CopyOutlined />}
                         onClick={() => {
-                          const toAdd = record.items.filter(d => !selectedDiagnosis.some(s => (s?.symptomes || s?.label || s?.name) === d));
+                          const toAdd = record.items.filter(d => {
+                            const val = renderPastItemText(d);
+                            return !selectedDiagnosis.some(s => (s?.symptomes || s?.label || s?.name) === val);
+                          });
                           if (!toAdd.length) { message.info('All diagnosis already added'); return; }
-                          setSelectedDiagnosis(prev => [...prev, ...toAdd.map(d => ({ symptomes: d, label: d, name: d }))]);
+                          setSelectedDiagnosis(prev => [...prev, ...toAdd.map(d => {
+                            const val = renderPastItemText(d);
+                            return { symptomes: val, label: val, name: val };
+                          })]);
                           message.success(`Copied ${toAdd.length} diagnosis item(s)`);
                         }}
                       >Copy All</Button>
                     </div>
                     <div className="preview-tags" style={{ marginTop: 8 }}>
-                      {record.items.map((d, i) => (
-                        <span
-                          key={i}
-                          className="preview-tag diagnosis"
-                          style={{ cursor: 'pointer' }}
-                          onClick={() => {
-                            if (!selectedDiagnosis.some(s => (s?.symptomes || s?.label || s?.name) === d)) {
-                              setSelectedDiagnosis(prev => [...prev, { symptomes: d, label: d, name: d }]);
-                              message.success(`Added: ${d}`);
-                            } else {
-                              message.info('Already added');
-                            }
-                          }}
-                        >{d}</span>
-                      ))}
+                      {record.items.map((d, i) => {
+                        const val = renderPastItemText(d);
+                        return (
+                          <span
+                            key={i}
+                            className="preview-tag diagnosis"
+                            style={{ cursor: 'pointer' }}
+                            onClick={() => {
+                              if (!selectedDiagnosis.some(s => (s?.symptomes || s?.label || s?.name) === val)) {
+                                setSelectedDiagnosis(prev => [...prev, { symptomes: val, label: val, name: val }]);
+                                message.success(`Added: ${val}`);
+                              } else {
+                                message.info('Already added');
+                              }
+                            }}
+                          >{val}</span>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -20804,7 +20828,7 @@ function PrescriptionModel() {
                         className="past-meds-modal__copy-btn"
                         icon={<CopyOutlined />}
                         onClick={() => {
-                          const toAdd = record.items.filter(a => !advice.includes(a));
+                          const toAdd = record.items.map(a => renderPastItemText(a)).filter(a => a && !advice.includes(a));
                           if (!toAdd.length) { message.info('All advice already added'); return; }
                           setAdvice(prev => [...prev, ...toAdd]);
                           message.success(`Copied ${toAdd.length} advice item(s)`);
@@ -20812,21 +20836,24 @@ function PrescriptionModel() {
                       >Copy All</Button>
                     </div>
                     <div className="preview-tags" style={{ marginTop: 8 }}>
-                      {record.items.map((a, i) => (
-                        <span
-                          key={i}
-                          className="preview-tag"
-                          style={{ cursor: 'pointer' }}
-                          onClick={() => {
-                            if (!advice.includes(a)) {
-                              setAdvice(prev => [...prev, a]);
-                              message.success(`Added: ${a}`);
-                            } else {
-                              message.info('Already added');
-                            }
-                          }}
-                        >{a}</span>
-                      ))}
+                      {record.items.map((a, i) => {
+                        const val = renderPastItemText(a);
+                        return (
+                          <span
+                            key={i}
+                            className="preview-tag"
+                            style={{ cursor: 'pointer' }}
+                            onClick={() => {
+                              if (!advice.includes(val)) {
+                                setAdvice(prev => [...prev, val]);
+                                message.success(`Added: ${val}`);
+                              } else {
+                                message.info('Already added');
+                              }
+                            }}
+                          >{val}</span>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -20840,7 +20867,7 @@ function PrescriptionModel() {
                         className="past-meds-modal__copy-btn"
                         icon={<CopyOutlined />}
                         onClick={() => {
-                          const toAdd = record.items.filter(ins => !instruction.includes(ins));
+                          const toAdd = record.items.map(ins => renderPastItemText(ins)).filter(ins => ins && !instruction.includes(ins));
                           if (!toAdd.length) { message.info('All instructions already added'); return; }
                           setInstruction(prev => [...prev, ...toAdd]);
                           message.success(`Copied ${toAdd.length} instruction(s)`);
@@ -20848,21 +20875,24 @@ function PrescriptionModel() {
                       >Copy All</Button>
                     </div>
                     <div className="preview-tags" style={{ marginTop: 8 }}>
-                      {record.items.map((ins, i) => (
-                        <span
-                          key={i}
-                          className="preview-tag"
-                          style={{ cursor: 'pointer' }}
-                          onClick={() => {
-                            if (!instruction.includes(ins)) {
-                              setInstruction(prev => [...prev, ins]);
-                              message.success(`Added: ${ins}`);
-                            } else {
-                              message.info('Already added');
-                            }
-                          }}
-                        >{ins}</span>
-                      ))}
+                      {record.items.map((ins, i) => {
+                        const val = renderPastItemText(ins);
+                        return (
+                          <span
+                            key={i}
+                            className="preview-tag"
+                            style={{ cursor: 'pointer' }}
+                            onClick={() => {
+                              if (!instruction.includes(val)) {
+                                setInstruction(prev => [...prev, val]);
+                                message.success(`Added: ${val}`);
+                              } else {
+                                message.info('Already added');
+                              }
+                            }}
+                          >{val}</span>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -20876,7 +20906,7 @@ function PrescriptionModel() {
                         className="past-meds-modal__copy-btn"
                         icon={<CopyOutlined />}
                         onClick={() => {
-                          const toAdd = record.items.filter(f => !findings.includes(f));
+                          const toAdd = record.items.map(f => renderPastItemText(f)).filter(f => f && !findings.includes(f));
                           if (!toAdd.length) { message.info('All findings already added'); return; }
                           setFindings(prev => [...prev, ...toAdd]);
                           message.success(`Copied ${toAdd.length} finding(s)`);
@@ -20884,21 +20914,24 @@ function PrescriptionModel() {
                       >Copy All</Button>
                     </div>
                     <div className="preview-tags" style={{ marginTop: 8 }}>
-                      {record.items.map((f, i) => (
-                        <span
-                          key={i}
-                          className="preview-tag"
-                          style={{ cursor: 'pointer' }}
-                          onClick={() => {
-                            if (!findings.includes(f)) {
-                              setFindings(prev => [...prev, f]);
-                              message.success(`Added: ${f}`);
-                            } else {
-                              message.info('Already added');
-                            }
-                          }}
-                        >{f}</span>
-                      ))}
+                      {record.items.map((f, i) => {
+                        const val = renderPastItemText(f);
+                        return (
+                          <span
+                            key={i}
+                            className="preview-tag"
+                            style={{ cursor: 'pointer' }}
+                            onClick={() => {
+                              if (!findings.includes(val)) {
+                                setFindings(prev => [...prev, val]);
+                                message.success(`Added: ${val}`);
+                              } else {
+                                message.info('Already added');
+                              }
+                            }}
+                          >{val}</span>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -21013,9 +21046,15 @@ function PrescriptionModel() {
                         icon={<CopyOutlined />}
                         onClick={() => {
                           const existing = new Set(selectedMedicalHistoryMostUsed.map(m => m?.id || m?.label || m?.name || m));
-                          const toAdd = record.items.filter(item => !existing.has(item));
+                          const toAdd = record.items.filter(item => {
+                            const val = renderPastItemText(item);
+                            return !existing.has(val) && !existing.has(item);
+                          });
                           if (!toAdd.length) { message.info('All items already added'); return; }
-                          const mapped = toAdd.map((item, idx) => ({ id: `past_${Date.now()}_${idx}`, label: item, name: item }));
+                          const mapped = toAdd.map((item, idx) => {
+                            const val = renderPastItemText(item);
+                            return { id: `past_${Date.now()}_${idx}`, label: val, name: val };
+                          });
                           setSelectedMedicalHistoryMostUsed(prev => [...prev, ...mapped]);
                           setSavedMedicalHistoryMostUsed(prev => [...prev, ...mapped]);
                           message.success(`Copied ${toAdd.length} item(s)`);
@@ -21023,24 +21062,27 @@ function PrescriptionModel() {
                       >Copy All</Button>
                     </div>
                     <div className="preview-tags" style={{ marginTop: 8 }}>
-                      {record.items.map((item, i) => (
-                        <span
-                          key={i}
-                          className="preview-tag"
-                          style={{ cursor: 'pointer' }}
-                          onClick={() => {
-                            const existing = new Set(selectedMedicalHistoryMostUsed.map(m => m?.id || m?.label || m?.name || m));
-                            if (!existing.has(item)) {
-                              const newItem = { id: `past_${Date.now()}_${i}`, label: item, name: item };
-                              setSelectedMedicalHistoryMostUsed(prev => [...prev, newItem]);
-                              setSavedMedicalHistoryMostUsed(prev => [...prev, newItem]);
-                              message.success(`Added: ${item}`);
-                            } else {
-                              message.info('Already added');
-                            }
-                          }}
-                        >{item}</span>
-                      ))}
+                      {record.items.map((item, i) => {
+                        const val = renderPastItemText(item);
+                        return (
+                          <span
+                            key={i}
+                            className="preview-tag"
+                            style={{ cursor: 'pointer' }}
+                            onClick={() => {
+                              const existing = new Set(selectedMedicalHistoryMostUsed.map(m => m?.id || m?.label || m?.name || m));
+                              if (!existing.has(val) && !existing.has(item)) {
+                                const newItem = { id: `past_${Date.now()}_${i}`, label: val, name: val };
+                                setSelectedMedicalHistoryMostUsed(prev => [...prev, newItem]);
+                                setSavedMedicalHistoryMostUsed(prev => [...prev, newItem]);
+                                message.success(`Added: ${val}`);
+                              } else {
+                                message.info('Already added');
+                              }
+                            }}
+                          >{val}</span>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -21055,30 +21097,36 @@ function PrescriptionModel() {
                         icon={<CopyOutlined />}
                         onClick={() => {
                           const existing = new Set(labTest.map(t => t?.name || t));
-                          const toAdd = record.items.filter(t => !existing.has(t));
+                          const toAdd = record.items.filter(t => {
+                            const val = renderPastItemText(t);
+                            return !existing.has(val) && !existing.has(t);
+                          });
                           if (!toAdd.length) { message.info('All tests already added'); return; }
-                          setLabTest(prev => [...prev, ...toAdd.map(t => ({ name: t }))]);
+                          setLabTest(prev => [...prev, ...toAdd.map(t => ({ name: renderPastItemText(t) }))]);
                           message.success(`Copied ${toAdd.length} test(s)`);
                         }}
                       >Copy All</Button>
                     </div>
                     <div className="preview-tags" style={{ marginTop: 8 }}>
-                      {record.items.map((test, i) => (
-                        <span
-                          key={i}
-                          className="preview-tag"
-                          style={{ cursor: 'pointer' }}
-                          onClick={() => {
-                            const existing = new Set(labTest.map(t => t?.name || t));
-                            if (!existing.has(test)) {
-                              setLabTest(prev => [...prev, { name: test }]);
-                              message.success(`Added: ${test}`);
-                            } else {
-                              message.info('Already added');
-                            }
-                          }}
-                        >{test}</span>
-                      ))}
+                      {record.items.map((test, i) => {
+                        const val = renderPastItemText(test);
+                        return (
+                          <span
+                            key={i}
+                            className="preview-tag"
+                            style={{ cursor: 'pointer' }}
+                            onClick={() => {
+                              const existing = new Set(labTest.map(t => t?.name || t));
+                              if (!existing.has(val) && !existing.has(test)) {
+                                setLabTest(prev => [...prev, { name: val }]);
+                                message.success(`Added: ${val}`);
+                              } else {
+                                message.info('Already added');
+                              }
+                            }}
+                          >{val}</span>
+                        );
+                      })}
                     </div>
                   </div>
                 )}

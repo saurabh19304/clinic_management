@@ -1165,7 +1165,7 @@ console.log(showPrescriptionHistory);
           <div
             onClick={() => {
               sessionStorage.removeItem("appointmentDetails");
-              window.location.href = "/patient-profile/patients";
+              navigate("/patient-profile/patients");
             }}
             onMouseEnter={e => {
               e.currentTarget.style.backgroundColor = '#eff6ff';

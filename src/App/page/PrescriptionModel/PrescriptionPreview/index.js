@@ -771,8 +771,8 @@ function PrescriptionPreview({
   customLayout,
   topMargin = 0,
   bottomMargin = 0,
-  leftMargin = 1.5,
-  rightMargin = 1.5,
+  leftMargin = 1,
+  rightMargin = 1,
   symptoms: propSymptoms,
   observations: propObservations,
   findings: propFindings,
@@ -1562,8 +1562,8 @@ function PrescriptionPreview({
 
   const resolvedTopMargin = topMargin !== undefined && topMargin !== 0 ? topMargin : (settings?.topMargin ?? topMargin);
   const resolvedBottomMargin = bottomMargin !== undefined && bottomMargin !== 0 ? bottomMargin : (settings?.bottomMargin ?? bottomMargin);
-  const resolvedLeftMargin = leftMargin !== undefined && leftMargin !== 1.5 ? leftMargin : (settings?.leftMargin ?? leftMargin);
-  const resolvedRightMargin = rightMargin !== undefined && rightMargin !== 1.5 ? rightMargin : (settings?.rightMargin ?? rightMargin);
+  const resolvedLeftMargin = leftMargin !== undefined && leftMargin !== 1 ? leftMargin : (settings?.leftMargin ?? (leftMargin ?? 1));
+  const resolvedRightMargin = rightMargin !== undefined && rightMargin !== 1 ? rightMargin : (settings?.rightMargin ?? (rightMargin ?? 1));
 
   const fs = (n) => `${n * fontScale}px`;
 
@@ -1771,7 +1771,7 @@ function PrescriptionPreview({
   const findingsText = (Array.isArray(findings) ? findings : [findings])
     .map((f) =>
       typeof f === "object" && f !== null
-        ? f.name || f.finding || f.label || ""
+        ? f.label || f.name || f.value || f.finding || ""
         : String(f || "").trim()
     )
     .filter(Boolean)
@@ -1853,13 +1853,13 @@ function PrescriptionPreview({
       type,
       name,
       composition,
-      dosagePart: dosagePart || "—",
+      dosagePart: (dosagePart && dosagePart !== "—") ? dosagePart : "",
       schedulePart,
       instruction: instruction && instruction !== "—" ? instruction : "",
-      timing: timing || "",
+      timing: (timing && timing !== "—") ? timing : "",
       notes,
       route,
-      duration: duration || "—",
+      duration: (duration && duration !== "—") ? duration : "",
       isTapering: Boolean(
         med.isTapering ||
           med.is_tapering ||
@@ -1919,13 +1919,13 @@ function PrescriptionPreview({
         return {
           ...step,
           doseLabel: `Dose ${sIdx + 2}`,
-          dosagePart: stepDosagePart || "—",
+          dosagePart: (stepDosagePart && stepDosagePart !== "—") ? stepDosagePart : "",
           schedulePart: stepSchedulePart,
           instruction: stepInstruction && stepInstruction !== "—" ? stepInstruction : "",
-          timing: stepTiming || "",
+          timing: (stepTiming && stepTiming !== "—") ? stepTiming : "",
           notes: stepNotes,
           route: stepRoute,
-          duration: stepDuration || "—",
+          duration: (stepDuration && stepDuration !== "—") ? stepDuration : "",
         };
       }),
     };
@@ -2161,7 +2161,7 @@ const UnifiedPatientHeader = ({
   const getFindingsStr = () => {
     if (!findings || (Array.isArray(findings) && findings.length === 0)) return "";
     return (Array.isArray(findings) ? findings : [findings])
-      .map((f) => typeof f === "object" && f !== null ? (f.name || f.finding || f.label || "") : String(f || "").trim())
+      .map((f) => typeof f === "object" && f !== null ? (f.label || f.name || f.value || f.finding || "") : String(f || "").trim())
       .filter(Boolean)
       .join(", ");
   };

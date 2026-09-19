@@ -1319,7 +1319,8 @@ export const formatDurationWithLanguage = (rawNum, rawDur, language = "en") => {
     normalizedKey = lowerUnit;
   }
 
-  if (!num && !normalizedKey) return "—";
+  if (!num) return "";
+  if (!num && !normalizedKey) return "";
   if (!normalizedKey) {
     normalizedKey = !isNaN(count) && count === 1 ? "day" : "days";
   }
@@ -1505,7 +1506,7 @@ export const translateClinicalText = (input, language = "en") => {
  * @returns {string} The unified instruction string to display in the Instructions column
  */
 export const getMedicineInstruction = (med, language = "en") => {
-  if (!med) return "—";
+  if (!med) return "";
 
   const isNonEn = Boolean(language && language !== "en");
 
@@ -1591,7 +1592,7 @@ export const getMedicineInstruction = (med, language = "en") => {
     }
   }
 
-  if (uniqueDisplay.length === 0) return "—";
+  if (uniqueDisplay.length === 0) return "";
   if (uniqueDisplay.length === 1) return uniqueDisplay[0];
 
   // If two parts (e.g. "Before Food" and "2 Spoon In Water" -> "Before Food (2 Spoon In Water)")
@@ -2464,7 +2465,7 @@ export const translateDosageText = (dosageStr, language = "en") => {
 };
 
 export const getMedicineDosage = (med, language = "en") => {
-  if (!med) return "—";
+  if (!med) return "";
   const freq = String(
     med.dosage ||
     med.dosage_frequency ||
@@ -2495,7 +2496,7 @@ export const getMedicineDosage = (med, language = "en") => {
   while (open > close) { clean += ")"; close++; }
   while (close > open) { clean = "(" + clean; open++; }
 
-  if (!clean) return "—";
+  if (!clean) return "";
   if (language && language !== "en") {
     return translateDosageText(clean, language);
   }

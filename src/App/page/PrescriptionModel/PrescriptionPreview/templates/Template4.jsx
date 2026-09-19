@@ -508,7 +508,7 @@ export const Template4 = ({
                           color: "#000000",
                         }}
                       >
-                        {med.duration}
+                        {med.duration && med.duration !== "—" ? med.duration : ""}
                       </td>
                     </tr>
 
@@ -551,7 +551,7 @@ export const Template4 = ({
                             )}
                           </td>
                           <td style={{ padding: "4px 8px", textAlign: "right", fontWeight: 700, color: "#0F2547" }}>
-                            {step.duration || "—"}
+                            {step.duration && step.duration !== "—" ? step.duration : ""}
                           </td>
                         </tr>
                       ))}
