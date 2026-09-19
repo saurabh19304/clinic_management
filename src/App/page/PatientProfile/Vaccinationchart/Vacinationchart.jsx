@@ -259,6 +259,7 @@ const PatientInfoHeader = ({
   gender = "Male",
   age = "22 yrs",
   doctorName = "Dr. Yash Chopra",
+  stats = null,
   onPrintPreview,
   onAddVaccination,
   filterContent,
@@ -348,6 +349,24 @@ const PatientInfoHeader = ({
         </div>
       </div>
 
+      {/* Middle Stats Badges from Backend V3 */}
+      {stats && (
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <div style={{ padding: "4px 10px", borderRadius: 6, background: "#C8F7DC", color: "#065F46", fontSize: 12, fontWeight: 600 }}>
+            Vaccinated: {stats.vaccinated ?? 0}
+          </div>
+          <div style={{ padding: "4px 10px", borderRadius: 6, background: "#FFE7CF", color: "#C2650A", fontSize: 12, fontWeight: 600 }}>
+            Due: {stats.due ?? 0}
+          </div>
+          <div style={{ padding: "4px 10px", borderRadius: 6, background: "#FFD9D9", color: "#C22B2B", fontSize: 12, fontWeight: 600 }}>
+            Overdue: {stats.overdue ?? 0}
+          </div>
+          <div style={{ padding: "4px 10px", borderRadius: 6, background: "#EFF6FF", color: "#1D4ED8", fontSize: 12, fontWeight: 600 }}>
+            Not Started: {stats.not_started ?? 0}
+          </div>
+        </div>
+      )}
+
       {/* Right Action Buttons */}
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         {/* 1. Filter */}
@@ -426,6 +445,7 @@ export const DEFAULT_AGE_MILESTONES = [
   "6 Weeks",
   "10 weeks",
   "14 weeks",
+  "6 months",
   "9-12 months",
   "16-24 months",
   "5-6 years",
@@ -446,21 +466,23 @@ export const resolveMilestoneColumn = (dose, masterDose) => {
   const ageValue = dose.age_value !== undefined ? dose.age_value : masterDose?.age_value;
 
   if (ageType) {
-    const at = String(ageType).toLowerCase();
+    const at = String(ageType).toLowerCase().trim();
     const val = Number(ageValue);
-    if (at === "birth" || val === 0) return "Birth";
-    if (at === "week") {
+    if (at === "birth" || (at.startsWith("day") && val === 0) || val === 0) return "Birth";
+    if (at.startsWith("day")) return `${val} days`;
+    if (at.startsWith("week")) {
       if (val === 6) return "6 Weeks";
       if (val === 10) return "10 weeks";
       if (val === 14) return "14 weeks";
       return `${val} weeks`;
     }
-    if (at === "month") {
+    if (at.startsWith("month")) {
+      if (val === 6) return "6 months";
       if (val >= 9 && val <= 12) return "9-12 months";
       if (val >= 16 && val <= 24) return "16-24 months";
       return `${val} months`;
     }
-    if (at === "year") {
+    if (at.startsWith("year")) {
       if (val === 5 || val === 6) return "5-6 years";
       if (val >= 9 && val <= 14) return "9-14 years";
       if (val === 10) return "10 years";
@@ -476,6 +498,7 @@ export const resolveMilestoneColumn = (dose, masterDose) => {
   if (dName.includes("6 week") || dName.includes("6-week")) return "6 Weeks";
   if (dName.includes("10 week")) return "10 weeks";
   if (dName.includes("14 week")) return "14 weeks";
+  if (dName.includes("6 month")) return "6 months";
   if (dName.includes("9-12") || dName.includes("9 month") || dName.includes("12 month")) return "9-12 months";
   if (dName.includes("16-24") || dName.includes("16 month") || dName.includes("24 month")) return "16-24 months";
   if (dName.includes("5-6") || dName.includes("5 year") || dName.includes("6 year")) return "5-6 years";
@@ -511,129 +534,6 @@ const statusLabel = (status) => {
 };
 
 /**
- * Standard National Immunization Schedule (NIS) baseline catalog.
- * Guarantees that all standard pediatric vaccines and their full schedules
- * are always present in the matrix table even if not yet recorded in the DB.
- */
-export const NIS_STANDARD_VACCINES = [
-  {
-    name: "BCG",
-    short_name: "BCG",
-    aliases: ["bcg"],
-    doses: [
-      { dose_name: "BCG Dose 1", sequence: 1, age_value: 0, age_type: "birth", route: "ID", site: "left_arm" }
-    ]
-  },
-  {
-    name: "Hepatitis B Vaccine",
-    short_name: "HepB",
-    aliases: ["hepb", "hepatitis b", "hepatitis b vaccine"],
-    doses: [
-      { dose_name: "HepB Birth Dose", sequence: 1, age_value: 0, age_type: "birth", route: "IM", site: "left_thigh" },
-      { dose_name: "HepB Dose 1", sequence: 2, age_value: 6, age_type: "week", route: "IM", site: "left_thigh" },
-      { dose_name: "HepB Dose 2", sequence: 3, age_value: 10, age_type: "week", route: "IM", site: "left_thigh" },
-      { dose_name: "HepB Dose 3", sequence: 4, age_value: 14, age_type: "week", route: "IM", site: "left_thigh" },
-    ]
-  },
-  {
-    name: "Oral Polio Vaccine",
-    short_name: "OPV",
-    aliases: ["opv", "oral polio", "oral polio vaccine"],
-    doses: [
-      { dose_name: "OPV 0 Dose", sequence: 1, age_value: 0, age_type: "birth", route: "ORAL", site: "mouth" },
-      { dose_name: "OPV Dose 1", sequence: 2, age_value: 6, age_type: "week", route: "ORAL", site: "mouth" },
-      { dose_name: "OPV Dose 2", sequence: 3, age_value: 10, age_type: "week", route: "ORAL", site: "mouth" },
-      { dose_name: "OPV Dose 3", sequence: 4, age_value: 14, age_type: "week", route: "ORAL", site: "mouth" },
-      { dose_name: "OPV Booster", sequence: 5, age_value: 16, age_type: "month", route: "ORAL", site: "mouth" },
-    ]
-  },
-  {
-    name: "Pentavalent Vaccine",
-    short_name: "Penta",
-    aliases: ["penta", "pentavalent", "pentavalent vaccine"],
-    doses: [
-      { dose_name: "Pentavalent Dose 1", sequence: 1, age_value: 6, age_type: "week", route: "IM", site: "left_thigh" },
-      { dose_name: "Pentavalent Dose 2", sequence: 2, age_value: 10, age_type: "week", route: "IM", site: "left_thigh" },
-      { dose_name: "Pentavalent Dose 3", sequence: 3, age_value: 14, age_type: "week", route: "IM", site: "left_thigh" },
-    ]
-  },
-  {
-    name: "Rotavirus Vaccine",
-    short_name: "RV",
-    aliases: ["rv", "rotavirus", "rotavirus vaccine", "rotavac"],
-    doses: [
-      { dose_name: "Rotavirus Dose 1", sequence: 1, age_value: 6, age_type: "week", route: "ORAL", site: "mouth" },
-      { dose_name: "Rotavirus Dose 2", sequence: 2, age_value: 10, age_type: "week", route: "ORAL", site: "mouth" },
-      { dose_name: "Rotavirus Dose 3", sequence: 3, age_value: 14, age_type: "week", route: "ORAL", site: "mouth" },
-    ]
-  },
-  {
-    name: "Inactivated Polio Vaccine",
-    short_name: "IPV",
-    aliases: ["ipv", "inactivated polio", "inactivated polio vaccine"],
-    doses: [
-      { dose_name: "IPV Dose 1", sequence: 1, age_value: 6, age_type: "week", route: "ID", site: "right_arm" },
-      { dose_name: "IPV Dose 2", sequence: 2, age_value: 14, age_type: "week", route: "ID", site: "right_arm" },
-    ]
-  },
-  {
-    name: "Pneumococcal Conjugate Vaccine",
-    short_name: "PCV",
-    aliases: ["pcv", "pneumococcal", "pneumococcal conjugate vaccine"],
-    doses: [
-      { dose_name: "PCV Dose 1", sequence: 1, age_value: 6, age_type: "week", route: "IM", site: "right_thigh" },
-      { dose_name: "PCV Dose 2", sequence: 2, age_value: 14, age_type: "week", route: "IM", site: "right_thigh" },
-      { dose_name: "PCV Booster", sequence: 3, age_value: 9, age_type: "month", route: "IM", site: "right_thigh" },
-    ]
-  },
-  {
-    name: "Measles & Rubella Vaccine",
-    short_name: "MR",
-    aliases: ["mr", "measles", "rubella", "measles & rubella"],
-    doses: [
-      { dose_name: "MR Dose 1", sequence: 1, age_value: 9, age_type: "month", route: "SC", site: "right_arm" },
-      { dose_name: "MR Dose 2", sequence: 2, age_value: 16, age_type: "month", route: "SC", site: "right_arm" },
-    ]
-  },
-  {
-    name: "Japanese Encephalitis Vaccine",
-    short_name: "JE",
-    aliases: ["je", "japanese encephalitis", "japanese encephalitis vaccine"],
-    doses: [
-      { dose_name: "JE Dose 1", sequence: 1, age_value: 9, age_type: "month", route: "SC", site: "left_arm" },
-      { dose_name: "JE Dose 2", sequence: 2, age_value: 16, age_type: "month", route: "SC", site: "left_arm" },
-    ]
-  },
-  {
-    name: "DPT Vaccine",
-    short_name: "DPT",
-    aliases: ["dpt", "dpt booster", "dpt vaccine"],
-    doses: [
-      { dose_name: "DPT Booster 1", sequence: 1, age_value: 16, age_type: "month", route: "IM", site: "left_thigh" },
-      { dose_name: "DPT Booster 2", sequence: 2, age_value: 5, age_type: "year", route: "IM", site: "left_arm" },
-    ]
-  },
-  {
-    name: "Tetanus & adult Diphtheria",
-    short_name: "TD",
-    aliases: ["td", "tetanus", "tetanus toxoid"],
-    doses: [
-      { dose_name: "TD Dose 1", sequence: 1, age_value: 10, age_type: "year", route: "IM", site: "left_arm" },
-      { dose_name: "TD Dose 2", sequence: 2, age_value: 16, age_type: "year", route: "IM", site: "left_arm" },
-    ]
-  },
-  {
-    name: "Vitamin A",
-    short_name: "VitA",
-    aliases: ["vita", "vitamin a", "vit a"],
-    doses: [
-      { dose_name: "Vitamin A Dose 1", sequence: 1, age_value: 9, age_type: "month", route: "ORAL", site: "mouth" },
-      { dose_name: "Vitamin A Dose 2", sequence: 2, age_value: 16, age_type: "month", route: "ORAL", site: "mouth" },
-    ]
-  },
-];
-
-/**
  * Computes scheduled due date from patient date of birth and dose age rule
  */
 export const computeDueDateFromDob = (dob, ageType, ageValue) => {
@@ -641,22 +541,22 @@ export const computeDueDateFromDob = (dob, ageType, ageValue) => {
   const birthDate = dayjs(dob);
   if (!birthDate.isValid()) return null;
 
-  const at = String(ageType || "").toLowerCase();
+  const at = String(ageType || "").toLowerCase().trim();
   const val = Number(ageValue) || 0;
 
-  if (at === "birth" || val === 0) {
+  if (at === "birth" || (at.startsWith("day") && val === 0) || val === 0) {
     return birthDate.format("YYYY-MM-DD");
   }
-  if (at === "day" || at === "days") {
+  if (at.startsWith("day")) {
     return birthDate.add(val, "day").format("YYYY-MM-DD");
   }
-  if (at === "week" || at === "weeks") {
+  if (at.startsWith("week")) {
     return birthDate.add(val, "week").format("YYYY-MM-DD");
   }
-  if (at === "month" || at === "months") {
+  if (at.startsWith("month")) {
     return birthDate.add(val, "month").format("YYYY-MM-DD");
   }
-  if (at === "year" || at === "years") {
+  if (at.startsWith("year")) {
     return birthDate.add(val, "year").format("YYYY-MM-DD");
   }
   return birthDate.format("YYYY-MM-DD");
@@ -707,6 +607,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
   const [vitalLoading, setVitalLoading] = useState(false);
   const [chartError, setChartError] = useState("");
 
+  const [chartStats, setChartStats] = useState(null);
   const [patientdata, setPatientData] = useState({
     first_name: "",
     last_name: "",
@@ -818,6 +719,10 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
         recordsData = recordsRes.value?.data?.data || recordsRes.value?.data?.results || recordsRes.value?.data || [];
         if (!Array.isArray(recordsData) && recordsData.results) recordsData = recordsData.results;
         const patientInfo = recordsRes.value?.data?.patient;
+        const apiStats = recordsRes.value?.data?.stats;
+        if (apiStats) {
+          setChartStats(apiStats);
+        }
         if (patientInfo) {
           patientDob = patientInfo.dob || patientDob;
           setPatientData((prev) => ({
@@ -835,39 +740,181 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
 
     try {
       const allMilestones = new Set(DEFAULT_AGE_MILESTONES);
-      const rows = [];
+      const unifiedVaccineMap = new Map();
 
-      // Create a fast lookup for master doses to map sequence/dose_name to milestone age rules
-      const masterDoseLookup = new Map();
-      masterDoses.forEach((md) => {
-        const mdVacId = typeof md.vaccine === "object" && md.vaccine !== null ? md.vaccine.id : (md.vaccine ?? md.vaccine_id);
-        const seq = Number(md.sequence) || 1;
-        if (mdVacId) {
-          masterDoseLookup.set(`${mdVacId}_${seq}`, md);
-        }
-        if (md.dose_name) {
-          masterDoseLookup.set(String(md.dose_name).toLowerCase().trim(), md);
-        }
+      // Check if any master vaccine has missing doses in masterDoses
+      // (e.g. backend /doses/ didn't return them or only returned a subset)
+      const missingDoseVaccines = masterVaccines.filter((mVac) => {
+        return !masterDoses.some((d) => {
+          let dVacId = typeof d.vaccine === "object" && d.vaccine !== null ? d.vaccine.id : (d.vaccine ?? d.vaccine_id);
+          if (!dVacId && typeof d.id === "string" && d.id.includes("-")) dVacId = d.id.split("-")[0];
+          if (dVacId && String(dVacId) === String(mVac.id)) return true;
+          const dName = (d.dose_name || "").toLowerCase().trim();
+          const vName = (mVac.name || "").toLowerCase().trim();
+          return vName && dName.includes(vName);
+        });
       });
 
-      // Step 1: Iterate directly through the patient records groups returned by GET /records/
+      if (missingDoseVaccines.length > 0) {
+        try {
+          const detailResponses = await Promise.allSettled(
+            missingDoseVaccines.map((mVac) => axios.get(`/apiV1/vaccination/vaccines/${mVac.id}/`))
+          );
+          detailResponses.forEach((res) => {
+            if (res.status === "fulfilled") {
+              const vData = res.value?.data?.data || res.value?.data;
+              const extraDoses = vData?.doses || [];
+              if (Array.isArray(extraDoses) && extraDoses.length > 0) {
+                masterDoses = [...masterDoses, ...extraDoses];
+              }
+            }
+          });
+        } catch (detailErr) {
+          console.warn("Could not fetch detail for missing master vaccines:", detailErr);
+        }
+      }
+
+      // Step 1: Initialize matrix rows using pure backend Master Vaccines from GET /vaccines/
+      masterVaccines.forEach((mVac) => {
+        const vId = Number(mVac.id) || mVac.id;
+        const vacDoses = masterDoses
+          .filter((d) => {
+            let dVacId = typeof d.vaccine === "object" && d.vaccine !== null ? d.vaccine.id : (d.vaccine ?? d.vaccine_id);
+            if (!dVacId && typeof d.id === "string" && d.id.includes("-")) {
+              dVacId = d.id.split("-")[0];
+            }
+            if (dVacId && String(dVacId) === String(mVac.id)) return true;
+
+            const dName = (d.dose_name || "").toLowerCase().trim();
+            const vName = (mVac.name || "").toLowerCase().trim();
+            const sName = (mVac.short_name || "").toLowerCase().trim();
+            if (vName && dName.includes(vName)) return true;
+            if (sName && sName.length >= 2 && dName.includes(sName)) return true;
+            if (d.vaccine_name && d.vaccine_name.toLowerCase().trim() === vName) return true;
+
+            return false;
+          })
+          .sort((a, b) => {
+            const seqA = Number(a.sequence) || (typeof a.id === "string" && a.id.includes("-") ? Number(a.id.split("-")[1]) : 0);
+            const seqB = Number(b.sequence) || (typeof b.id === "string" && b.id.includes("-") ? Number(b.id.split("-")[1]) : 0);
+            return seqA - seqB;
+          });
+
+        unifiedVaccineMap.set(String(vId), {
+          key: String(vId),
+          vaccineId: !isNaN(Number(vId)) ? Number(vId) : vId,
+          name: mVac.name,
+          short_name: mVac.short_name || (mVac.name || "").substring(0, 8),
+          brand_name: "",
+          brand_id: null,
+          manufacturer_name: "",
+          manufacturer_id: null,
+          doses: vacDoses.map((d) => {
+            const seq = Number(d.sequence) || (typeof d.id === "string" && d.id.includes("-") ? Number(d.id.split("-")[1]) : 1);
+            const scheduledDueDate = patientDob ? computeDueDateFromDob(patientDob, d.age_type, d.age_value) : null;
+            return {
+              id: null,
+              patientVaccineId: null,
+              doseId: d.id,
+              dose_name: d.dose_name || `${mVac.name} Dose ${seq}`,
+              sequence: seq,
+              age_value: d.age_value,
+              age_type: d.age_type,
+              route: d.route || "IM",
+              site: d.site || "left_arm",
+              status: "not_started",
+              due_date: scheduledDueDate,
+              is_custom: false,
+              record: null,
+            };
+          }),
+        });
+      });
+
+      // Step 2: Overlay live Patient records from GET /patient/<id>/records/ using exact integer IDs
       recordsData.forEach((recGroup) => {
-        const vId = recGroup.vaccine_id;
-        const vName = recGroup.vaccine_name || "Vaccine";
-        const vShort = recGroup.short_name || vName.substring(0, 8);
+        const vId = recGroup.vaccine_id !== undefined && recGroup.vaccine_id !== null ? String(recGroup.vaccine_id) : null;
+        let matchedRow = vId ? unifiedVaccineMap.get(vId) : null;
+        if (!matchedRow && recGroup.vaccine_name) {
+          for (const row of unifiedVaccineMap.values()) {
+            if (row.name && row.name.toLowerCase().trim() === recGroup.vaccine_name.toLowerCase().trim()) {
+              matchedRow = row;
+              break;
+            }
+          }
+        }
+
+        if (!matchedRow) {
+          // Custom vaccine created specifically for this patient
+          matchedRow = {
+            key: String(vId || recGroup.vaccine_name),
+            vaccineId: vId,
+            name: recGroup.vaccine_name || "Vaccine",
+            short_name: recGroup.short_name || (recGroup.vaccine_name || "").substring(0, 8),
+            brand_name: recGroup.brand_name || "",
+            brand_id: recGroup.brand_id || null,
+            manufacturer_name: recGroup.manufacturer_name || "",
+            manufacturer_id: recGroup.manufacturer_id || null,
+            doses: [],
+          };
+          unifiedVaccineMap.set(matchedRow.key, matchedRow);
+        } else {
+          if (recGroup.brand_name) matchedRow.brand_name = recGroup.brand_name;
+          if (recGroup.brand_id) matchedRow.brand_id = recGroup.brand_id;
+          if (recGroup.manufacturer_name) matchedRow.manufacturer_name = recGroup.manufacturer_name;
+          if (recGroup.manufacturer_id) matchedRow.manufacturer_id = recGroup.manufacturer_id;
+        }
+
+        (recGroup.doses || []).forEach((rDose) => {
+          const rSeq = Number(rDose.sequence) || 1;
+          let targetDose = matchedRow.doses.find(
+            (d) => Number(d.sequence) === rSeq || 
+                   (rDose.id && d.id && String(d.id) === String(rDose.id)) ||
+                   (rDose.dose_name && d.dose_name && rDose.dose_name.toLowerCase().trim() === d.dose_name.toLowerCase().trim())
+          );
+
+          if (targetDose) {
+            targetDose.id = Number(rDose.id) || rDose.id;
+            targetDose.patientVaccineId = Number(rDose.id) || rDose.id;
+            targetDose.status = rDose.status || "not_started";
+            if (rDose.due_date) targetDose.due_date = rDose.due_date;
+            targetDose.record = rDose.record || null;
+            targetDose.remarks = rDose.remarks || "";
+            targetDose.is_custom = rDose.is_custom || false;
+            if (rDose.dose_name) targetDose.dose_name = rDose.dose_name;
+          } else {
+            matchedRow.doses.push({
+              id: Number(rDose.id) || rDose.id,
+              patientVaccineId: Number(rDose.id) || rDose.id,
+              doseId: null,
+              dose_name: rDose.dose_name,
+              sequence: rSeq,
+              age_value: rDose.age_value,
+              age_type: rDose.age_type,
+              route: rDose.record?.route || "IM",
+              site: rDose.record?.site || "left_arm",
+              status: rDose.status || "not_started",
+              due_date: rDose.due_date || null,
+              is_custom: rDose.is_custom || false,
+              record: rDose.record || null,
+              remarks: rDose.remarks || "",
+            });
+          }
+        });
+      });
+
+      // Step 3: Transform into table rows
+      const rows = Array.from(unifiedVaccineMap.values()).map((vEntry) => {
+        const vId = vEntry.vaccineId;
         const dosesMap = {};
 
-        const sortedDoses = [...(recGroup.doses || [])].sort(
+        const sortedDoses = [...vEntry.doses].sort(
           (a, b) => (Number(a.sequence) || 0) - (Number(b.sequence) || 0)
         );
 
         sortedDoses.forEach((dose) => {
           const doseSeq = Number(dose.sequence) || 1;
-          const matchedMasterDose =
-            (vId ? masterDoseLookup.get(`${vId}_${doseSeq}`) : null) ||
-            masterDoseLookup.get(String(dose.dose_name).toLowerCase().trim());
-
-          let milestone = resolveMilestoneColumn(dose, matchedMasterDose);
+          let milestone = resolveMilestoneColumn(dose, dose);
           if (dosesMap[milestone]) {
             milestone = `${milestone} (Dose ${doseSeq})`;
           }
@@ -879,48 +926,51 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
             ? (adminDate ? dayjs(adminDate).format("DD MMM YYYY") : dayjs().format("DD MMM YYYY"))
             : (dose.due_date ? dayjs(dose.due_date).format("DD MMM YYYY") : "");
 
-          const realPatientVaccineId = (dose.id && !isNaN(Number(dose.id))) ? Number(dose.id) : null;
-          const realDosePk = (matchedMasterDose?.id && !isNaN(Number(matchedMasterDose.id))) ? Number(matchedMasterDose.id) : null;
+          const realPatientVaccineId = (dose.patientVaccineId && !isNaN(Number(dose.patientVaccineId)))
+            ? Number(dose.patientVaccineId)
+            : ((dose.id && !isNaN(Number(dose.id))) ? Number(dose.id) : null);
+
+          const realDosePk = (dose.doseId && !isNaN(Number(dose.doseId))) ? Number(dose.doseId) : dose.doseId;
 
           dosesMap[milestone] = {
-            id: realPatientVaccineId,
+            id: realPatientVaccineId || realDosePk || `${vId}_${doseSeq}`,
             patientVaccineId: realPatientVaccineId,
             doseId: realDosePk,
-            label: dose.dose_name || `${vName} Dose ${doseSeq}`,
+            label: dose.dose_name || `${vEntry.name} Dose ${doseSeq}`,
             dueDate: dose.due_date || null,
             date: dateDisplay,
             completed: isVaccinated,
             status: dose.status || "not_started",
-            brand: dose.record?.brand_name || recGroup.brand_name || "",
-            brand_id: dose.record?.brand_id || recGroup.brand_id || null,
-            batch: dose.record?.batch_number || recGroup.batch_number || "",
-            manufacturer: dose.record?.manufacturer_name || recGroup.manufacturer_name || "",
-            manufacturer_id: dose.record?.manufacturer_id || recGroup.manufacturer_id || null,
-            route: dose.record?.route || recGroup.route || "IM",
-            site: dose.record?.site || recGroup.site || "left_arm",
+            brand: dose.record?.brand_name || vEntry.brand_name || "",
+            brand_id: dose.record?.brand_id || vEntry.brand_id || null,
+            batch: dose.record?.batch_number || "",
+            manufacturer: dose.record?.manufacturer_name || vEntry.manufacturer_name || "",
+            manufacturer_id: dose.record?.manufacturer_id || vEntry.manufacturer_id || null,
+            route: dose.record?.route || dose.route || "IM",
+            site: dose.record?.site || dose.site || "left_arm",
             notes: dose.record?.notes || dose.remarks || "",
             vaccineId: vId ? Number(vId) : null,
-            vaccineName: vName,
+            vaccineName: vEntry.name,
             sequence: doseSeq,
-            age_value: dose.age_value !== undefined ? dose.age_value : matchedMasterDose?.age_value,
-            age_type: dose.age_type || matchedMasterDose?.age_type,
+            age_value: dose.age_value,
+            age_type: dose.age_type,
             is_custom: dose.is_custom || false,
             record: dose.record || null,
           };
         });
 
-        rows.push({
-          key: String(vId || vName),
+        return {
+          key: String(vId || vEntry.name),
           vaccineId: vId ? Number(vId) : null,
-          name: vName,
-          short_name: vShort,
+          name: vEntry.name,
+          short_name: vEntry.short_name,
           totalDoses: Math.max(sortedDoses.length, Object.keys(dosesMap).length, 1),
           doses: dosesMap,
-          brand_name: recGroup.brand_name || "",
-          brand_id: recGroup.brand_id || null,
-          manufacturer_name: recGroup.manufacturer_name || "",
-          manufacturer_id: recGroup.manufacturer_id || null,
-        });
+          brand_name: vEntry.brand_name || "",
+          brand_id: vEntry.brand_id || null,
+          manufacturer_name: vEntry.manufacturer_name || "",
+          manufacturer_id: vEntry.manufacturer_id || null,
+        };
       });
 
       const sortedColumns = sortMilestones([...allMilestones]);
@@ -1153,10 +1203,11 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
           const { status, doseDate, brand, batch, manufacturer, route, site, notes } = values;
 
           const administeredDay = doseDate ? dayjs(doseDate) : dayjs();
-          const patientVaccinePk = dose?.patientVaccineId ? Number(dose.patientVaccineId) : null;
+          const patientVaccinePk = (dose?.patientVaccineId && !isNaN(Number(dose.patientVaccineId))) ? Number(dose.patientVaccineId) : null;
+          const masterDosePk = (!isNaN(Number(dose?.doseId)) && dose?.doseId !== null && dose?.doseId !== "") ? Number(dose.doseId) : (dose?.doseId || null);
 
-          if (!patientVaccinePk) {
-            message.error("Patient vaccine ID missing. Please refresh the chart.");
+          if (!patientVaccinePk && !masterDosePk && !dose?.vaccineId) {
+            message.error("Vaccine dose identifier missing. Please refresh the chart.");
             setUpdateLoading(false);
             return;
           }
@@ -1195,7 +1246,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
           if (status === "vaccinated") {
             try {
               let res;
-              if (dose.completed) {
+              if (dose.completed && patientVaccinePk) {
                 // Dose was already administered -> update details via PATCH /apiV1/vaccination/patient-vaccine/<id>/
                 const patchPayload = {
                   status: "vaccinated",
@@ -1209,8 +1260,8 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
                 if (resolvedMfrPk) patchPayload.manufacturer = resolvedMfrPk;
 
                 res = await axios.patch(`/apiV1/vaccination/patient-vaccine/${patientVaccinePk}/`, patchPayload);
-              } else {
-                // Administering dose for the first time via POST /apiV1/vaccination/update/ (Option 1)
+              } else if (patientVaccinePk) {
+                // Administering scheduled dose via POST /apiV1/vaccination/update/ (Option 1)
                 const postPayload = {
                   patient_vaccine: patientVaccinePk,
                   batch_number: batchStr,
@@ -1242,6 +1293,31 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
                     throw updateErr;
                   }
                 }
+              } else {
+                // Administering master dose not yet linked to patient via POST /apiV1/vaccination/update/ (Option 2)
+                const postPayload = {
+                  patient: Number(effectivePatientId),
+                  batch_number: batchStr,
+                  route: routeStr,
+                  site: siteStr,
+                  administered_on: administeredDateStr,
+                  notes: notesStr,
+                };
+                if (masterDosePk && !isNaN(Number(masterDosePk))) {
+                  postPayload.dose = Number(masterDosePk);
+                } else if (masterDosePk) {
+                  postPayload.dose = masterDosePk;
+                }
+                if (dose?.vaccineId && !isNaN(Number(dose.vaccineId))) {
+                  postPayload.vaccine = Number(dose.vaccineId);
+                }
+                if (dose?.sequence) {
+                  postPayload.sequence = Number(dose.sequence);
+                }
+                if (resolvedBrandPk) postPayload.brand = resolvedBrandPk;
+                if (resolvedMfrPk) postPayload.manufacturer = resolvedMfrPk;
+
+                res = await axios.post(`/apiV1/vaccination/update/`, postPayload);
               }
 
               message.success(res?.data?.message || "Vaccination recorded successfully!");
@@ -1636,7 +1712,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
                 lineHeight: 1.3,
               }}
             >
-              {name}
+              {name || record?.name || "Vaccine"}
             </span>
             <DoseDots
               total={record.totalDoses || 4}
@@ -1859,6 +1935,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
           gender={patientdata.gender || "Male"}
           age={`${patientdata.age ? Math.trunc(patientdata.age) : 22} yrs`}
           doctorName={doctorName}
+          stats={chartStats}
           onPrintPreview={openPrintPreview}
           onAddVaccination={() => setOpen(true)}
           filterContent={filterContent}
