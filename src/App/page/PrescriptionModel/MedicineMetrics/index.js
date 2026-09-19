@@ -762,7 +762,8 @@ function MedicineMetrics({
     return globalMedicineChoicesRegistry.subscribe(() => setGlobalStoreVersion((v) => v + 1));
   }, []);
 
-  const [routeText, setRouteText] = useState(false);
+  const [routeText, setRouteText] = useState("");
+  const routeSearchInput = typeof routeText === "string" ? routeText : "";
   const [routeChoices, setRouteChoices] = useState([]);
   const [instructionChoices, setInstructionChoices] = useState([]);
   const [dosageChoices, setDosageChoices] = useState([]);
