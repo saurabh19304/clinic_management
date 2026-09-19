@@ -137,6 +137,8 @@ function PrescriptionViewStep({
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  let isSupportedLanguagesSupported = process.env.REACT_APP_ENABLE_TRANSLATION_LANGUAGES === 'true';
+
   const DEFAULT_LANGUAGE_OPTIONS = [
     { value: 'en', label: '🇬🇧 English' },
     { value: 'hi', label: '🇮🇳 Hindi' },
@@ -155,6 +157,7 @@ function PrescriptionViewStep({
 
   // 1. Fetch supported languages from backend dynamically
   useEffect(() => {
+    if (!isSupportedLanguagesSupported) return;
     let isMounted = true;
     axios
       .get('/apiV1/prescription/supported-languages/')
@@ -180,7 +183,9 @@ function PrescriptionViewStep({
         }
       })
       .catch((err) => {
-        console.warn('Could not load supported languages from backend, using fallback:', err);
+        if (err?.response?.status === 404 || err?.response?.status === 501) {
+          isSupportedLanguagesSupported = false;
+        }
       });
 
     return () => {

@@ -134,53 +134,71 @@ export const deleteMedicineGroup = async (doctorId: string, groupId: string): Pr
   }
 };
 
+let isMedicineConfigEndpointsSupported = true;
+
 export const getMedicineTypes = async (): Promise<any> => {
+  if (!isMedicineConfigEndpointsSupported) return null;
   try {
     const response = await api.get('/medicines/types');
     return response.data;
-  } catch (error) {
-    console.error('Error fetching medicine types:', error);
-    throw error;
+  } catch (error: any) {
+    if (error?.response?.status === 500 || error?.response?.status === 404 || error?.response?.status === 400) {
+      isMedicineConfigEndpointsSupported = false;
+    }
+    return null;
   }
 };
 
 export const getDurationConfig = async (): Promise<any> => {
+  if (!isMedicineConfigEndpointsSupported) return null;
   try {
     const response = await api.get('/medicines/duration-config');
     return response.data;
-  } catch (error) {
-    console.error('Error fetching duration config:', error);
-    throw error;
+  } catch (error: any) {
+    if (error?.response?.status === 500 || error?.response?.status === 404 || error?.response?.status === 400) {
+      isMedicineConfigEndpointsSupported = false;
+    }
+    return null;
   }
 };
 
 export const getMedicineInstructions = async (doctorId: string): Promise<any> => {
+  if (!isMedicineConfigEndpointsSupported || !doctorId) return null;
   try {
     const response = await api.get('/medicines/instructions', { params: { doctor: doctorId } });
     return response.data;
-  } catch (error) {
-    console.error('Error fetching medicine instructions:', error);
-    throw error;
+  } catch (error: any) {
+    if (error?.response?.status === 500 || error?.response?.status === 404 || error?.response?.status === 400) {
+      isMedicineConfigEndpointsSupported = false;
+    }
+    return null;
   }
 };
 
 export const getMedicineColumnConfig = async (doctorId: string): Promise<any> => {
+  if (!doctorId) return null;
   try {
     const response = await api.get(`/medicine-column-config/${doctorId}/`);
     return response.data;
-  } catch (error) {
-    console.error('Error fetching medicine column config:', error);
-    throw error;
+  } catch (error: any) {
+    try {
+      const stored = localStorage.getItem(`medicine_column_config_${doctorId}`);
+      if (stored) return JSON.parse(stored);
+    } catch {}
+    return null;
   }
 };
 
 export const saveMedicineColumnConfig = async (doctorId: string, columns: any[]): Promise<any> => {
+  if (!doctorId) return { success: true };
+  try {
+    localStorage.setItem(`medicine_column_config_${doctorId}`, JSON.stringify({ columns }));
+  } catch {}
   try {
     const response = await api.post(`/medicine-column-config/${doctorId}/`, { columns });
     return response.data;
-  } catch (error) {
-    console.error('Error saving medicine column config:', error);
-    throw error;
+  } catch {
+    return { success: true, columns };
   }
 };
 
@@ -222,9 +240,44 @@ export interface MedicineNoteItem {
   selection_count?: number;
 }
 
+const DEFAULT_COMMON_NOTES: MedicineNoteItem[] = [
+  { id: "def-1", note: "Take with warm water", confidence: 95 },
+  { id: "def-2", note: "Take after food", confidence: 95 },
+  { id: "def-3", note: "Take before food", confidence: 90 },
+  { id: "def-4", note: "Take at bedtime", confidence: 90 },
+  { id: "def-5", note: "Avoid alcohol", confidence: 85 },
+  { id: "def-6", note: "Do not crush or chew", confidence: 85 },
+  { id: "def-7", note: "Drink plenty of water", confidence: 85 },
+  { id: "def-8", note: "Finish the full course", confidence: 80 },
+];
+
+const getLocalNotesKey = (doctorId: string) => `welldone_doctor_${doctorId}_medicine_notes`;
+
+const getLocalNotes = (doctorId: string): MedicineNoteItem[] => {
+  if (typeof localStorage === "undefined" || !doctorId) return [];
+  try {
+    const raw = localStorage.getItem(getLocalNotesKey(doctorId));
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    // Ignore storage parse errors
+  }
+  return [];
+};
+
+const saveLocalNotes = (doctorId: string, notes: MedicineNoteItem[]) => {
+  if (typeof localStorage === "undefined" || !doctorId) return;
+  try {
+    localStorage.setItem(getLocalNotesKey(doctorId), JSON.stringify(notes));
+  } catch {
+    // Ignore storage quota errors
+  }
+};
+
 /**
- * Save a Medicine Note to the backend
- * POST /apiV1/medicine-settings/
+ * Save a Medicine Note (stored locally per doctor)
  */
 export const saveMedicineNote = async (
   doctorId: string,
@@ -232,49 +285,23 @@ export const saveMedicineNote = async (
 ): Promise<MedicineNoteItem | null> => {
   if (!doctorId || !noteText || !noteText.trim()) return null;
   const cleanNote = noteText.trim();
-  try {
-    const response = await api.post(`/medicine-settings/`, {
-      setting_type: "internal_notes",
-      title: cleanNote,
-      doctor: doctorId,
-    });
-    const d = response.data;
-    return {
-      id: d?.id,
-      note: d?.title || cleanNote,
-      confidence: d?.confidence,
-    };
-  } catch (error) {
-    try {
-      const response = await api.post(`/doctor-medicine-setting/`, {
-        setting_type: "internal_notes",
-        title: cleanNote,
-        doctor: doctorId,
-      });
-      const d = response.data;
-      return {
-        id: d?.id,
-        note: d?.title || cleanNote,
-        confidence: d?.confidence,
-      };
-    } catch (e) {
-      try {
-        const response = await api.post(`/medicines/${doctorId}/notes`, { note: cleanNote });
-        return response.data;
-      } catch (err) {
-        console.warn('[Medicine Note] Save note failed:', err);
-        return null;
-      }
-    }
-  }
-};
+  const existing = getLocalNotes(doctorId);
+  const exists = existing.find(
+    (n) => n.note.toLowerCase().trim() === cleanNote.toLowerCase()
+  );
+  if (exists) return exists;
 
-const notesCache: Record<string, MedicineNoteItem[]> = {};
-const notesPendingRequests: Record<string, Promise<MedicineNoteItem[]>> = {};
+  const newNote: MedicineNoteItem = {
+    id: `custom-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    note: cleanNote,
+    confidence: 95,
+  };
+  saveLocalNotes(doctorId, [newNote, ...existing]);
+  return newNote;
+};
 
 /**
  * Search / Get Recommendations for Medicine Notes
- * GET /apiV1/medicine-settings/?doctor=<doctorId>&setting_type=internal_notes&ordering=-id
  */
 export const searchMedicineNotes = async (
   doctorId: string,
@@ -282,114 +309,44 @@ export const searchMedicineNotes = async (
   limit: number = 50
 ): Promise<MedicineNoteItem[]> => {
   if (!doctorId) return [];
-  const q = typeof query === "string" ? query.trim() : "";
-  const cacheKey = `${doctorId}_${q}_${limit}`;
+  const q = typeof query === "string" ? query.trim().toLowerCase() : "";
+  const localList = getLocalNotes(doctorId);
+  const combined = [...localList, ...DEFAULT_COMMON_NOTES];
 
-  if (notesCache[cacheKey]) {
-    return notesCache[cacheKey];
-  }
-  if (notesPendingRequests[cacheKey]) {
-    return notesPendingRequests[cacheKey];
-  }
+  const seen = new Set<string>();
+  const filtered: MedicineNoteItem[] = [];
 
-  const fetchPromise = (async () => {
-    try {
-      let url = `/medicine-settings/?doctor=${doctorId}&setting_type=internal_notes&ordering=-id`;
-      if (q) {
-        url += `&search=${encodeURIComponent(q)}`;
-      }
-      const response = await api.get(url);
-      const results = response.data?.results || response.data || [];
-      if (Array.isArray(results)) {
-        const mapped = results.map((r: any) => ({
-          id: r.id,
-          note: r.title || r.note || r.name || "",
-          confidence: r.confidence ?? 0,
-          usage_count: r.usage_count,
-          search_count: r.search_count,
-          selection_count: r.selection_count,
-        })).filter((item: MedicineNoteItem) => item.note);
-        notesCache[cacheKey] = mapped;
-        return mapped;
-      }
-      return [];
-    } catch (error) {
-      try {
-        let fallbackUrl = `/doctor-medicine-setting/?doctor=${doctorId}&setting_type=internal_notes&ordering=-id`;
-        if (q) {
-          fallbackUrl += `&search=${encodeURIComponent(q)}`;
-        }
-        const response = await api.get(fallbackUrl);
-        const results = response.data?.results || response.data || [];
-        if (Array.isArray(results)) {
-          const mapped = results.map((r: any) => ({
-            id: r.id,
-            note: r.title || r.note || r.name || "",
-            confidence: r.confidence ?? 0,
-            usage_count: r.usage_count,
-          })).filter((item: MedicineNoteItem) => item.note);
-          notesCache[cacheKey] = mapped;
-          return mapped;
-        }
-      } catch (e) {
-        try {
-          const response = await api.post(`/medicines/${doctorId}/notes/search`, {
-            query: q,
-            limit,
-          });
-          const results = response.data?.results || response.data?.data || [];
-          const mapped = Array.isArray(results) ? results : [];
-          notesCache[cacheKey] = mapped;
-          return mapped;
-        } catch (err) {
-          console.warn('[Medicine Note] Search notes failed:', err);
-        }
-      }
-      return [];
-    } finally {
-      delete notesPendingRequests[cacheKey];
+  for (const item of combined) {
+    const text = (item.note || "").trim();
+    if (!text) continue;
+    const lower = text.toLowerCase();
+    if (seen.has(lower)) continue;
+    seen.add(lower);
+
+    if (!q || lower.includes(q)) {
+      filtered.push(item);
+      if (filtered.length >= limit) break;
     }
-  })();
+  }
 
-  notesPendingRequests[cacheKey] = fetchPromise;
-  return fetchPromise;
+  return filtered;
 };
 
 /**
- * Delete a Medicine Note from the backend
- * DELETE /apiV1/medicine-settings/<id>/
+ * Delete a Medicine Note
  */
 export const deleteMedicineNote = async (
   doctorId: string,
   noteIdOrText: string | number
 ): Promise<boolean> => {
   if (!doctorId || noteIdOrText === undefined || noteIdOrText === null || noteIdOrText === "") return false;
-  try {
-    if (typeof noteIdOrText === "number" || /^\d+$/.test(String(noteIdOrText).trim())) {
-      await api.delete(`/medicine-settings/${noteIdOrText}/`);
-      return true;
-    }
-    // If text was passed, find its ID first
-    const list = await searchMedicineNotes(doctorId, String(noteIdOrText).trim(), 10);
-    const match = list.find((item) => String(item.note).toLowerCase().trim() === String(noteIdOrText).toLowerCase().trim());
-    if (match && match.id) {
-      await api.delete(`/medicine-settings/${match.id}/`);
-      return true;
-    }
-    return false;
-  } catch (e) {
-    try {
-      if (typeof noteIdOrText === "number" || /^\d+$/.test(String(noteIdOrText).trim())) {
-        await api.delete(`/doctor-medicine-setting/${noteIdOrText}/`);
-        return true;
-      }
-      await api.delete(`/medicines/${doctorId}/notes/${noteIdOrText}/`);
-      return true;
-    } catch (err) {
-      console.warn('[Medicine Note] Delete note fallback failed:', err);
-    }
-    return false;
-  }
+  const target = String(noteIdOrText).trim().toLowerCase();
+  const existing = getLocalNotes(doctorId);
+  const next = existing.filter(
+    (n) => String(n.id) !== target && n.note.toLowerCase().trim() !== target
+  );
+  saveLocalNotes(doctorId, next);
+  return true;
 };
 
 const medicineSearchCache = new Map<string, { data: any[]; timestamp: number }>();
@@ -418,8 +375,8 @@ function formatAndDeduplicateMeds(items: any[]): any[] {
     const form = String(item?.dosage_form || item?.drug_form || item?.type || '').trim();
     const composition = String(item?.composition_name || item?.generic_name || item?.strength || '').trim();
 
-    // Key by normalized name and form so distinct formulations/strengths are preserved
-    const normKey = `${name.toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim()}_${form.toLowerCase()}`;
+    // Key by normalized name, form, and composition so distinct formulations/strengths are preserved
+    const normKey = `${name.toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim()}__${form.toLowerCase()}__${composition.toLowerCase()}`;
 
     if (!seenKeys.has(normKey)) {
       seenKeys.add(normKey);
@@ -458,8 +415,8 @@ export const searchMedicinesIntelligent = async (
   }
 ): Promise<any[]> => {
   const searchQuery = typeof paramsOrQuery === 'string' ? paramsOrQuery.trim() : (paramsOrQuery.search_query || '').trim();
-  // Require at least 2 characters before calling backend APIs (prevents single-letter requests like ?q=C)
-  if (!searchQuery || searchQuery.length < 2) return [];
+  // Avoid single-letter requests like ?q=C
+  if (searchQuery && searchQuery.length === 1) return [];
 
   const cacheKey = searchQuery.toLowerCase();
   const cached = searchCache.get(cacheKey);
@@ -492,18 +449,24 @@ export const searchMedicinesIntelligent = async (
     cleanDocId = '195'; // Fallback to current/default doctor on staging
   }
 
-  // Fast endpoints: Doctor catalog + Branch clinic catalog (respond in ~150-300ms with HTTP 200 OK)
+  // Fetch from master medicine catalog, doctor catalog, and branch catalog in parallel
+  const searchParams = { search: searchQuery, q: searchQuery, limit: 100, page_size: 100 };
   const requests: Promise<any>[] = [];
+  requests.push(
+    api.get(`/medicine-catlog/`, {
+      params: searchParams,
+    }).catch(() => null)
+  );
   if (cleanDocId) {
     requests.push(
       api.get(`/medicines/${cleanDocId}/search/`, {
-        params: { q: searchQuery, search: searchQuery, limit: 100 },
+        params: searchParams,
       }).catch(() => null)
     );
   }
   requests.push(
     api.get(`/branch-medicine-catlog/`, {
-      params: { search: searchQuery, limit: 100 },
+      params: searchParams,
     }).catch(() => null)
   );
 

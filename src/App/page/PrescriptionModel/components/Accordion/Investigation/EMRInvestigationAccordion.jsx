@@ -251,7 +251,7 @@ const EMRInvestigationAccordion = forwardRef(({
                   // Only past dates (including today) are selectable
                   disabledDate={(current) => current && current > dayjs().endOf('day')}
                   className="investigation-datepicker-custom"
-                  popupClassName="investigation-datepicker-popup"
+                  classNames={{ popup: { root: 'investigation-datepicker-popup' } }}
                   placeholder="Select past date"
                   style={{
                     background: 'transparent',

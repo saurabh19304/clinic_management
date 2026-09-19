@@ -750,14 +750,9 @@ const rankSearchOptions = (options, searchText, defaultOptions = []) => {
     const form = opt.data?.drug_form || opt.data?.type || opt.data?.dosage_form || '';
     const comp = opt.data?.composition_name || opt.data?.generic_name || opt.data?.strength || '';
 
-    // Canonical key to prevent duplicate medicines (e.g. Nurus Plus vs Nurus Plus Tab)
-    const canonMedKey = String(key || '')
-      .toLowerCase()
-      .replace(/\b(tab|tabs|tablet|tablets|cap|caps|capsule|capsules|syp|syrup|inj|injection|drops|drop|cream|gel|susp|suspension|oint|ointment|solution|soln|infusion|spray)\b/gi, '')
-      .replace(/[^a-z0-9]/g, '')
-      .trim();
-
-    const uniqueKey = canonMedKey || (optId ? `id_${optId}` : `${key}_${form}_${comp}`.toLowerCase());
+    const formClean = String(form || '').trim().toLowerCase();
+    const compClean = String(comp || '').trim().toLowerCase();
+    const uniqueKey = optId ? `id_${optId}` : `${key.toLowerCase().trim()}__${formClean}__${compClean}`;
 
     if (optionsMap.has(uniqueKey)) return;
 
@@ -3466,8 +3461,13 @@ function PrescriptionModel() {
         } catch { }
       }
 
-      const response = await axios.get(`/apiV1/calculator-config/${selectedDoctor}/`);
-      if (response.data?.calculators && Array.isArray(response.data.calculators)) {
+      let response = null;
+      try {
+        response = await axios.get(`/apiV1/calculator-config/${selectedDoctor}/`);
+      } catch (calcErr) {
+        // Expected if calculator config endpoint is not present
+      }
+      if (response && response.data?.calculators && Array.isArray(response.data.calculators)) {
         const mergedConfigs = DEFAULT_CALCULATOR_CONFIGS.map(defaultCalc => {
           const savedCalc = response.data.calculators.find(c => c.id === defaultCalc.id);
           if (savedCalc && savedCalc.visible !== undefined) {
@@ -11035,23 +11035,42 @@ function PrescriptionModel() {
   };
 
   // Load ML medicine suggestions on focus (when search bar is empty)
-  const loadMedicineOnFocus = useCallback(() => {
+  const loadMedicineOnFocus = useCallback(async () => {
     if (value?.length > 0) return;
-    const { crossRecommendations: recs, prescription: currentRx } = searchContextRef.current;
+    const { crossRecommendations: recs, prescription: currentRx, doctorId } = searchContextRef.current;
     const medRecs = recs?.['medicines']?.recommended || [];
-    if (medRecs.length === 0) return;
     const existingNames = new Set((currentRx || []).map(m => (m?.drug_name || m?.product_name || '').toLowerCase()));
-    const opts = medRecs
-      .filter(r => (r.label || '') && !existingNames.has((r.label || '').toLowerCase()))
+
+    let sourceItems = [];
+    if (medRecs.length > 0) {
+      sourceItems = medRecs.map(r => ({ ...r, label: r.label || r.name, confidence: r.confidence }));
+    } else if (allMedicinesCacheRef.current.size > 0) {
+      sourceItems = Array.from(allMedicinesCacheRef.current.values()).map(v => v.data);
+    } else if (doctorId) {
+      try {
+        const topMeds = await searchMedicinesApi(doctorId, '', { limit: 20 });
+        if (Array.isArray(topMeds) && topMeds.length > 0) {
+          sourceItems = topMeds;
+        }
+      } catch {}
+    }
+
+    if (!sourceItems.length) return;
+
+    const opts = sourceItems
+      .filter(r => {
+        const name = r.label || r.product_name || r.drug_name || '';
+        return name && !existingNames.has(name.toLowerCase());
+      })
       .sort((a, b) => {
         const confA = Number(a.confidence ?? a.confidence_score ?? a.relevance_score ?? a.score ?? 0);
         const confB = Number(b.confidence ?? b.confidence_score ?? b.relevance_score ?? b.score ?? 0);
         return confB - confA;
       })
-      .slice(0, 15)
+      .slice(0, 20)
       .map(r => {
-        const pName = r.label || '';
-        const finalConf = r.confidence;
+        const pName = r.label || r.product_name || r.drug_name || '';
+        const finalConf = r.confidence ?? 0.9;
         const scoreVal = (finalConf !== undefined && finalConf !== null && !isNaN(finalConf))
           ? Math.round(finalConf > 1 ? finalConf : finalConf * 100)
           : 0;
@@ -11135,29 +11154,38 @@ function PrescriptionModel() {
         const medConfMap = {};
         medRecs.forEach(r => { medConfMap[(r.label || '').toLowerCase()] = r.confidence; });
 
-        // STRICT filtering: only medicines matching search query
+        // Match search query across medicine name, composition, generic name, brand
         const searchTerms = cleanSearch.toLowerCase().split(/\s+/).filter(Boolean);
-        const matchesSearch = (text) => {
-          const lower = String(text || '').toLowerCase();
-          return searchTerms.every(term => lower.includes(term));
+        const matchesSearch = (item) => {
+          if (!searchTerms.length) return true;
+          const searchable = [
+            item?.product_name,
+            item?.drug_name,
+            item?.label,
+            item?.name,
+            item?.medicine_name,
+            item?.brand_name,
+            item?.composition_name,
+            item?.generic_name,
+            item?.dosage_form,
+            item?.drug_form,
+            item?.strength,
+          ].filter(Boolean).join(' ').toLowerCase();
+          return searchTerms.every(term => searchable.includes(term)) || searchTerms.some(term => searchable.includes(term));
         };
 
         const combinedList = [];
         const seenKeys = new Set();
 
-        const getCanonMedKey = (name) => {
-          return String(name || '')
-            .toLowerCase()
-            .replace(/\b(tab|tabs|tablet|tablets|cap|caps|capsule|capsules|syp|syrup|inj|injection|drops|drop|cream|gel|susp|suspension|oint|ointment|solution|soln|infusion|spray)\b/gi, '')
-            .replace(/[^a-z0-9]/g, '')
-            .trim();
-        };
-
-        // Add matching API results - all results returned from the backend search query are preserved, deduplicated by medicine name
+        // Add matching API results - all results returned from the backend search query are preserved
         (rawList || []).forEach(r => {
           const pName = r?.product_name || r?.label || r?.drug_name || r?.name || r?.medicine_name || r?.brand_name || '';
-          if (!pName || !matchesSearch(pName)) return;
-          const canonKey = getCanonMedKey(pName) || pName.toLowerCase().trim();
+          if (!pName) return;
+          if (cleanSearch && !matchesSearch(r)) return;
+          const rForm = (r?.drug_form || r?.dosage_form || r?.type || '').trim().toLowerCase();
+          const rComp = (r?.composition_name || r?.generic_name || r?.strength || '').trim().toLowerCase();
+          const optId = r?.id;
+          const canonKey = optId ? `id_${optId}` : `${pName.toLowerCase().trim()}__${rForm}__${rComp}`;
           if (!seenKeys.has(canonKey)) {
             seenKeys.add(canonKey);
             combinedList.push({
@@ -11172,8 +11200,10 @@ function PrescriptionModel() {
         // Add matching cross-recommendations
         medRecs.forEach(rec => {
           const rName = rec?.label || '';
-          if (!rName || !matchesSearch(rName)) return;
-          const canonKey = getCanonMedKey(rName) || rName.toLowerCase().trim();
+          if (!rName) return;
+          if (cleanSearch && !matchesSearch(rec)) return;
+          const rForm = (rec?.drug_form || rec?.dosage_form || rec?.type || '').trim().toLowerCase();
+          const canonKey = rec?.id ? `id_${rec.id}` : `${rName.toLowerCase().trim()}__${rForm}`;
           if (!seenKeys.has(canonKey)) {
             seenKeys.add(canonKey);
             combinedList.push({ ...rec, product_name: rec.label, confidence: rec.confidence });
@@ -18288,18 +18318,8 @@ function PrescriptionModel() {
                                       setValue(clean);
                                       if (!dropdownOpen) setDropdownOpen(true);
                                       if (!clean) {
-                                        loadMedicineOnFocus();
-                                      } else {
-                                        // Instantly filter options on keystroke so non-matching items disappear immediately
-                                        const searchTerms = clean.toLowerCase().split(/\s+/).filter(Boolean);
-                                        setOptions((prev) => {
-                                          if (!prev || prev.length === 0) return prev;
-                                          return prev.filter(opt => {
-                                            const text = String(opt.value || opt.label || opt.data?.product_name || opt.data?.drug_name || '').toLowerCase();
-                                            return searchTerms.every(term => text.includes(term));
-                                          });
-                                        });
-                                      }
+                                         loadMedicineOnFocus();
+                                       }
                                     }}
                                     onKeyDown={(e) => {
                                       if ((e.key === "Tab" || e.key === "ArrowRight") && firstSuggestion && value && value.length > 0) {

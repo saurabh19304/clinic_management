@@ -4,7 +4,7 @@ import PropTypes from 'prop-types';
 const HighlightedText = ({ text = '', highlight = '' }) => {
   if (!text) return null;
   const strText = String(text);
-  const cleanHighlight = (highlight || '').trim();
+  const cleanHighlight = (typeof highlight === 'string' ? highlight : (typeof highlight === 'boolean' ? '' : String(highlight || ''))).trim();
 
   if (!cleanHighlight) {
     return <span>{strText}</span>;
@@ -45,7 +45,7 @@ const HighlightedText = ({ text = '', highlight = '' }) => {
 
 HighlightedText.propTypes = {
   text: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-  highlight: PropTypes.string,
+  highlight: PropTypes.oneOfType([PropTypes.string, PropTypes.number, PropTypes.bool]),
 };
 
 export default HighlightedText;

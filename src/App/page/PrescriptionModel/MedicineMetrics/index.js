@@ -4755,7 +4755,7 @@ const renderDeletableOption = (
                       >
                         {score || 0}%
                       </Tag>,
-                      routeText,
+                      routeSearchInput,
                       isSelected
                     )}
                   </Option>

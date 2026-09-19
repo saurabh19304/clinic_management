@@ -201,13 +201,15 @@ export const fetchEMRContextUpdate = async ({
  * @param {number} params.appointmentId - Optional
  * @returns {object|null} Dosage fields or null if ML unavailable
  */
+let isMlDosageSupported = process.env.REACT_APP_ENABLE_AI_FEATURES === 'true';
+
 export const fetchEMRDosagePrediction = async ({
   patientId,
   productName   = "",
   composition   = "",
   appointmentId = null,
 }) => {
-  if (!patientId || (!productName && !composition)) return null;
+  if (!isMlDosageSupported || !patientId || (!productName && !composition)) return null;
 
   try {
     const payload = {
@@ -238,7 +240,11 @@ export const fetchEMRDosagePrediction = async ({
       note: d.note || "ML suggested dosage — please review before saving.",
     };
   } catch (error) {
-    console.warn("[EMR ML] dosage prediction failed:", error?.message || error);
+    if (error?.response?.status === 404 || error?.response?.status === 501 || error?.response?.status === 400) {
+      isMlDosageSupported = false;
+    } else {
+      console.warn("[EMR ML] dosage prediction failed:", error?.message || error);
+    }
     return null;
   }
 };
