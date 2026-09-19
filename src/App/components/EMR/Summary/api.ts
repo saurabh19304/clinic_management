@@ -91,19 +91,37 @@ export const finalizeAppointment = async (
   }
 };
 
+let isDualSummarySupported = true;
+
+const EMPTY_DUAL_SUMMARY: GenerateDualSummaryResponse = {
+  success: false,
+  data: {
+    manual_summary: null,
+    ml_summary: '',
+    quality_score: 0,
+    selected_sections: [],
+    generated_at: '',
+  },
+};
+
 export const generateDualSummary = async (
   doctorId: string,
   data: GenerateDualSummaryRequest
 ): Promise<GenerateDualSummaryResponse> => {
+  if (!isDualSummarySupported) {
+    return EMPTY_DUAL_SUMMARY;
+  }
   try {
     const response = await api.post<GenerateDualSummaryResponse>(
       `/summary/${doctorId}/generate-dual-summary/`,
       data
     );
     return response.data;
-  } catch (error) {
-    console.error('Error generating dual summary:', error);
-    throw error;
+  } catch (error: any) {
+    if (error?.response?.status === 404 || error?.response?.status === 500) {
+      isDualSummarySupported = false;
+    }
+    return EMPTY_DUAL_SUMMARY;
   }
 };
 

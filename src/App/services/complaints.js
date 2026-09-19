@@ -996,17 +996,26 @@ export async function predictMedicineUsage(drugName, context = {}) {
 
 // ─── Backend-Aligned Investigations Functions (Phase 1) ─────────────────────────────────────
 
+let isInvestigationMasterSupported = true;
+let isInvestigationDefaultsSupported = true;
+let isInvestigationMostUsedSupported = true;
+let isInvestigationCategoriesSupported = true;
+let isInvestigationsByCategorySupported = true;
+
 /**
  * Get investigation master catalog
  * @returns {Promise<Object>} Investigation catalog object
  */
 export async function getInvestigationMasterCatalog() {
+  if (!isInvestigationMasterSupported) return { success: false, data: { investigations: [] } };
   try {
     const response = await axios.get('/apiV1/investigations/master-catalog');
     return response.data;
   } catch (err) {
-    console.error('[API Error] Backend request failed:', err.message || err);
-    throw err;
+    if (err?.response?.status >= 400) {
+      isInvestigationMasterSupported = false;
+    }
+    return { success: false, data: { investigations: [] } };
   }
 }
 
@@ -1016,14 +1025,16 @@ export async function getInvestigationMasterCatalog() {
  * @returns {Promise<Object>} Investigation defaults object
  */
 export async function getInvestigationDefaults(doctor) {
-  if (!doctor) return { success: false, error: 'Doctor ID required' };
+  if (!doctor || !isInvestigationDefaultsSupported) return { success: false, data: { defaults: [] } };
 
   try {
     const response = await axios.get(`/apiV1/investigations/${doctor}/defaults`);
     return response.data;
   } catch (err) {
-    console.error('[API Error] Backend request failed:', err.message || err);
-    throw err;
+    if (err?.response?.status >= 400) {
+      isInvestigationDefaultsSupported = false;
+    }
+    return { success: false, data: { defaults: [] } };
   }
 }
 
@@ -1033,14 +1044,16 @@ export async function getInvestigationDefaults(doctor) {
  * @returns {Promise<Object>} Most used investigations object
  */
 export async function getMostUsedInvestigations(doctor) {
-  if (!doctor) return { success: false, error: 'Doctor ID required' };
+  if (!doctor || !isInvestigationMostUsedSupported) return { success: false, data: { investigations: [] } };
 
   try {
     const response = await axios.get(`/apiV1/investigations/${doctor}/most-used`);
     return response.data;
   } catch (err) {
-    console.error('[API Error] Backend request failed:', err.message || err);
-    throw err;
+    if (err?.response?.status >= 400) {
+      isInvestigationMostUsedSupported = false;
+    }
+    return { success: false, data: { investigations: [] } };
   }
 }
 
@@ -1049,12 +1062,15 @@ export async function getMostUsedInvestigations(doctor) {
  * @returns {Promise<Object>} Investigation categories object
  */
 export async function getInvestigationCategories() {
+  if (!isInvestigationCategoriesSupported) return { success: false, data: { categories: [] } };
   try {
     const response = await axios.get('/apiV1/investigations/categories');
     return response.data;
   } catch (err) {
-    console.error('[API Error] Backend request failed:', err.message || err);
-    throw err;
+    if (err?.response?.status >= 400) {
+      isInvestigationCategoriesSupported = false;
+    }
+    return { success: false, data: { categories: [] } };
   }
 }
 
@@ -1066,7 +1082,7 @@ export async function getInvestigationCategories() {
  * @returns {Promise<Object>} Category investigations object
  */
 export async function getInvestigationsByCategory(doctor, categoryId, options = {}) {
-  if (!doctor) return { success: false, error: 'Doctor ID required' };
+  if (!doctor || !isInvestigationsByCategorySupported) return { success: false, data: { investigations: [] } };
 
   try {
     const response = await axios.get(`/apiV1/investigations/${doctor}/category/${categoryId}`, {
@@ -1074,8 +1090,10 @@ export async function getInvestigationsByCategory(doctor, categoryId, options = 
     });
     return response.data;
   } catch (err) {
-    console.error('[API Error] Backend request failed:', err.message || err);
-    throw err;
+    if (err?.response?.status >= 400) {
+      isInvestigationsByCategorySupported = false;
+    }
+    return { success: false, data: { investigations: [] } };
   }
 }
 

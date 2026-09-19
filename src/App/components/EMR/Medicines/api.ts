@@ -415,8 +415,8 @@ export const searchMedicinesIntelligent = async (
   }
 ): Promise<any[]> => {
   const searchQuery = typeof paramsOrQuery === 'string' ? paramsOrQuery.trim() : (paramsOrQuery.search_query || '').trim();
-  // Avoid single-letter requests like ?q=C
-  if (searchQuery && searchQuery.length === 1) return [];
+  // Require at least 2 characters before calling backend APIs (prevents empty/single-letter requests)
+  if (!searchQuery || searchQuery.length < 2) return [];
 
   const cacheKey = searchQuery.toLowerCase();
   const cached = searchCache.get(cacheKey);
@@ -450,23 +450,24 @@ export const searchMedicinesIntelligent = async (
   }
 
   // Fetch from master medicine catalog, doctor catalog, and branch catalog in parallel
-  const searchParams = { search: searchQuery, q: searchQuery, limit: 100, page_size: 100 };
+  const catalogParams = { search: searchQuery };
+  const doctorParams = { search: searchQuery, q: searchQuery, limit: 100 };
   const requests: Promise<any>[] = [];
   requests.push(
     api.get(`/medicine-catlog/`, {
-      params: searchParams,
+      params: catalogParams,
     }).catch(() => null)
   );
   if (cleanDocId) {
     requests.push(
       api.get(`/medicines/${cleanDocId}/search/`, {
-        params: searchParams,
+        params: doctorParams,
       }).catch(() => null)
     );
   }
   requests.push(
     api.get(`/branch-medicine-catlog/`, {
-      params: searchParams,
+      params: catalogParams,
     }).catch(() => null)
   );
 
