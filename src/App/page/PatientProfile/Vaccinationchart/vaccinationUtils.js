@@ -158,3 +158,139 @@ export const VACCINATION_SITES = [
   { label: "Mouth", value: "mouth" },
 ];
 
+/**
+ * Standard 12 Indian National Immunization Schedule (NIS) Vaccines
+ * Provides complete baseline doses, sequence, milestone rules, routes, and sites.
+ */
+export const STANDARD_NIS_VACCINES_CATALOG = [
+  {
+    id: 1,
+    name: "BCG Vaccine",
+    short_name: "BCG",
+    aliases: ["bcg", "bacillus calmette-guerin"],
+    doses: [
+      { sequence: 1, dose_name: "BCG Dose 1", age_type: "birth", age_value: 0, route: "ID", site: "left_arm" },
+    ],
+  },
+  {
+    id: 2,
+    name: "Hepatitis B Vaccine",
+    short_name: "HepB",
+    aliases: ["hepb", "hepatitis b", "hep b"],
+    doses: [
+      { sequence: 1, dose_name: "HepB Birth Dose", age_type: "birth", age_value: 0, route: "IM", site: "left_thigh" },
+      { sequence: 2, dose_name: "HepB Dose 1", age_type: "week", age_value: 6, route: "IM", site: "left_thigh" },
+      { sequence: 3, dose_name: "HepB Dose 2", age_type: "week", age_value: 10, route: "IM", site: "left_thigh" },
+      { sequence: 4, dose_name: "HepB Dose 3", age_type: "week", age_value: 14, route: "IM", site: "left_thigh" },
+    ],
+  },
+  {
+    id: 3,
+    name: "Oral Polio Vaccine",
+    short_name: "OPV",
+    aliases: ["opv", "oral polio"],
+    doses: [
+      { sequence: 1, dose_name: "OPV 0 (Birth)", age_type: "birth", age_value: 0, route: "ORAL", site: "mouth" },
+      { sequence: 2, dose_name: "OPV Dose 1", age_type: "week", age_value: 6, route: "ORAL", site: "mouth" },
+      { sequence: 3, dose_name: "OPV Dose 2", age_type: "week", age_value: 10, route: "ORAL", site: "mouth" },
+      { sequence: 4, dose_name: "OPV Dose 3", age_type: "week", age_value: 14, route: "ORAL", site: "mouth" },
+      { sequence: 5, dose_name: "OPV Booster", age_type: "month", age_value: 16, route: "ORAL", site: "mouth" },
+    ],
+  },
+  {
+    id: 4,
+    name: "Pentavalent Vaccine",
+    short_name: "Penta",
+    aliases: ["pentavalent", "penta", "dtpwphibhep"],
+    doses: [
+      { sequence: 1, dose_name: "Pentavalent Dose 1", age_type: "week", age_value: 6, route: "IM", site: "left_thigh" },
+      { sequence: 2, dose_name: "Pentavalent Dose 2", age_type: "week", age_value: 10, route: "IM", site: "left_thigh" },
+      { sequence: 3, dose_name: "Pentavalent Dose 3", age_type: "week", age_value: 14, route: "IM", site: "left_thigh" },
+    ],
+  },
+  {
+    id: 5,
+    name: "Rotavirus Vaccine",
+    short_name: "RV",
+    aliases: ["rotavirus", "rv", "rota"],
+    doses: [
+      { sequence: 1, dose_name: "Rotavirus Dose 1", age_type: "week", age_value: 6, route: "ORAL", site: "mouth" },
+      { sequence: 2, dose_name: "Rotavirus Dose 2", age_type: "week", age_value: 10, route: "ORAL", site: "mouth" },
+      { sequence: 3, dose_name: "Rotavirus Dose 3", age_type: "week", age_value: 14, route: "ORAL", site: "mouth" },
+    ],
+  },
+  {
+    id: 6,
+    name: "Fractional Inactivated Polio Vaccine",
+    short_name: "fIPV",
+    aliases: ["fipv", "ipv", "inactivated polio"],
+    doses: [
+      { sequence: 1, dose_name: "fIPV Dose 1", age_type: "week", age_value: 6, route: "ID", site: "right_arm" },
+      { sequence: 2, dose_name: "fIPV Dose 2", age_type: "week", age_value: 14, route: "ID", site: "right_arm" },
+    ],
+  },
+  {
+    id: 7,
+    name: "Pneumococcal Conjugate Vaccine",
+    short_name: "PCV",
+    aliases: ["pcv", "pneumococcal"],
+    doses: [
+      { sequence: 1, dose_name: "PCV Dose 1", age_type: "week", age_value: 6, route: "IM", site: "right_thigh" },
+      { sequence: 2, dose_name: "PCV Dose 2", age_type: "week", age_value: 14, route: "IM", site: "right_thigh" },
+      { sequence: 3, dose_name: "PCV Booster", age_type: "month", age_value: 9, route: "IM", site: "right_thigh" },
+    ],
+  },
+  {
+    id: 8,
+    name: "Measles & Rubella Vaccine",
+    short_name: "MR",
+    aliases: ["mr", "measles", "rubella", "mmr"],
+    doses: [
+      { sequence: 1, dose_name: "MR Dose 1", age_type: "month", age_value: 9, route: "SC", site: "right_arm" },
+      { sequence: 2, dose_name: "MR Dose 2", age_type: "month", age_value: 16, route: "SC", site: "right_arm" },
+    ],
+  },
+  {
+    id: 9,
+    name: "Japanese Encephalitis Vaccine",
+    short_name: "JE",
+    aliases: ["je", "japanese encephalitis"],
+    doses: [
+      { sequence: 1, dose_name: "JE Dose 1", age_type: "month", age_value: 9, route: "SC", site: "left_arm" },
+      { sequence: 2, dose_name: "JE Dose 2", age_type: "month", age_value: 16, route: "SC", site: "left_arm" },
+    ],
+  },
+  {
+    id: 10,
+    name: "DPT Vaccine",
+    short_name: "DPT",
+    aliases: ["dpt", "dpt booster", "triple antigen"],
+    doses: [
+      { sequence: 1, dose_name: "DPT Booster 1", age_type: "month", age_value: 16, route: "IM", site: "left_arm" },
+      { sequence: 2, dose_name: "DPT Booster 2", age_type: "year", age_value: 5, route: "IM", site: "left_arm" },
+    ],
+  },
+  {
+    id: 11,
+    name: "Tetanus & Adult Diphtheria",
+    short_name: "Td",
+    aliases: ["td", "tetanus", "tt", "tetanus toxoid"],
+    doses: [
+      { sequence: 1, dose_name: "Td Dose 1", age_type: "year", age_value: 10, route: "IM", site: "left_arm" },
+      { sequence: 2, dose_name: "Td Dose 2", age_type: "year", age_value: 16, route: "IM", site: "left_arm" },
+      { sequence: 3, dose_name: "Td (Carrying Mother)", age_type: "year", age_value: 18, route: "IM", site: "left_arm" },
+    ],
+  },
+  {
+    id: 12,
+    name: "HPV Vaccine",
+    short_name: "HPV",
+    aliases: ["hpv", "human papillomavirus", "vitamin a", "gardasil", "cervavac"],
+    doses: [
+      { sequence: 1, dose_name: "HPV Dose 1", age_type: "year", age_value: 9, route: "IM", site: "left_arm" },
+      { sequence: 2, dose_name: "HPV Dose 2", age_type: "year", age_value: 10, route: "IM", site: "left_arm" },
+    ],
+  },
+];
+
+

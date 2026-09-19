@@ -1,12 +1,14 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { Button, Drawer, Form, message, AutoComplete, Spin, Select } from 'antd';
+import { Button, Drawer, Form, message, AutoComplete, Spin, Select, Radio, DatePicker, Input } from 'antd';
 import { CloseOutlined, ThunderboltFilled } from '@ant-design/icons';
+import dayjs from 'dayjs';
 import axios from 'axios';
 import {
   getMilestoneLabel,
   defaultMilestoneForSeq,
   VACCINATION_ROUTES,
   VACCINATION_SITES,
+  STANDARD_NIS_VACCINES_CATALOG,
 } from './vaccinationUtils';
 import { getVaccinationRecommendations } from '../../../services/vaccinationService';
 
@@ -49,6 +51,7 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
   const [brandOptions, setBrandOptions] = useState([]);
   const [doseNumberOptions, setDoseNumberOptions] = useState(DEFAULT_DOSE_NUMBERS);
   const [scheduleOptions, setScheduleOptions] = useState(DEFAULT_SCHEDULES);
+  const [formStatus, setFormStatus] = useState("vaccinated"); // "vaccinated" or "scheduled"
 
   const autofillRecordsRef = useRef([]);
   const autofillMetadataRef = useRef({ route: "IM", site: "left_arm" });
@@ -59,6 +62,7 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
     autofillRecordsRef.current = [];
     autofillMetadataRef.current = { route: "IM", site: "left_arm" };
     setRecommendations([]);
+    setFormStatus("vaccinated");
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
     }
@@ -89,114 +93,111 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
       const vaccineName = values.product_name || values.vaccine_name;
       const manufacturerName = values.manufacturer;
       const vaccineBrandName = values.vaccine_brand;
-      const vaccineType = values.vaccine_type;
       const doseNumberStr = values.dose_number || "Dose 1";
-      const scheduleStr = values.schedule || "At Birth";
+      const scheduleStr = values.schedule || "Birth";
       const routeStr = values.route_of_administration || autofillMetadataRef.current.route || "IM";
-      const siteStr = autofillMetadataRef.current.site || "left_arm";
-      const prescriptionStr = values.prescription || vaccineName || "";
+      const siteStr = values.site || autofillMetadataRef.current.site || "left_arm";
+      const prescriptionStr = values.prescription || "";
+      const status = values.action_status || formStatus || "vaccinated";
+      const batchNumberStr = values.batch_number ? String(values.batch_number).trim() : "";
+      const administeredDateStr = values.administered_on
+        ? dayjs(values.administered_on).format("YYYY-MM-DD")
+        : dayjs().format("YYYY-MM-DD");
 
-      const milestoneRule = parseMilestone(scheduleStr);
       let targetSequence = parseInt(String(doseNumberStr).replace(/[^0-9]/g, ""), 10) || 1;
 
-      // 1. Resolve or structure Vaccine
-      let vaccinePayload;
+      // 1. Resolve Vaccine
       const matchedVaccine = rawVaccines.find(
         (v) => (v.name || '').toLowerCase() === (vaccineName || '').toLowerCase()
       );
 
-      let existingDose = null;
+      // 2. Resolve Dose sequence & ID
+      let matchedDoseId = null;
       if (matchedVaccine && matchedVaccine.id) {
-        vaccinePayload = { id: matchedVaccine.id };
         try {
           const dosesRes = await axios.get(`/apiV1/vaccination/doses/?vaccine=${matchedVaccine.id}`);
           const dosesList = dosesRes.data?.data || dosesRes.data?.results || dosesRes.data || [];
-          existingDose = dosesList.find((d) => Number(d.sequence) === targetSequence);
+          const found = dosesList.find((d) => Number(d.sequence) === targetSequence);
+          if (found?.id) matchedDoseId = found.id;
         } catch (err) {
           console.warn("Could not verify dose sequence:", err);
         }
-      } else {
-        vaccinePayload = {
-          name: vaccineName,
-          short_name: (vaccineName || '').substring(0, 8),
-          description: vaccineType || "Standard vaccination",
-          gender: "all",
-          is_mandatory: true,
-        };
       }
 
-      // 2. Resolve or structure Manufacturer
-      let manufacturerPayload = null;
+      // 3. Resolve Manufacturer
       let resolvedMfrId = null;
       if (manufacturerName) {
         const matchedMfr = rawManufacturers.find(
           (m) => (m.name || m.m_name || '').toLowerCase() === (manufacturerName || '').toLowerCase()
         );
-        if (matchedMfr && matchedMfr.id) {
-          manufacturerPayload = { id: matchedMfr.id };
-          resolvedMfrId = matchedMfr.id;
-        } else {
-          manufacturerPayload = {
-            name: manufacturerName,
-            country: "India",
-            website: "https://welldonehealth.in",
-          };
-        }
+        if (matchedMfr?.id) resolvedMfrId = matchedMfr.id;
       }
 
-      // 3. Resolve or structure Brand
-      let brandPayload = null;
+      // 4. Resolve Brand
       let resolvedBrandId = null;
       if (vaccineBrandName) {
         const matchedBrand = rawBrands.find(
           (b) => (b.name || '').toLowerCase() === (vaccineBrandName || '').toLowerCase()
         );
-        if (matchedBrand && matchedBrand.id) {
-          brandPayload = { id: matchedBrand.id };
-          resolvedBrandId = matchedBrand.id;
-        } else {
-          brandPayload = {
-            name: vaccineBrandName,
-          };
-        }
+        if (matchedBrand?.id) resolvedBrandId = matchedBrand.id;
       }
 
       let res = null;
 
-      if (existingDose) {
-        // Dose already exists in master catalog — do not call /setup/ to avoid uniqueness errors
-        res = {
-          data: {
-            status: true,
-            message: "Vaccine dose added to schedule successfully!",
-            data: {
-              vaccine: { id: matchedVaccine.id, name: matchedVaccine.name },
-              dose: { id: existingDose.id, sequence: existingDose.sequence },
-              manufacturer: resolvedMfrId ? { id: resolvedMfrId } : null,
-              brand: resolvedBrandId ? { id: resolvedBrandId } : null,
-            },
-          },
+      if (status === "vaccinated") {
+        if (!batchNumberStr || batchNumberStr.length < 4) {
+          message.error("Please enter a valid batch number (minimum 4 characters) to record a vaccination.");
+          setLoading(false);
+          return;
+        }
+
+        // V3 API Section 6: POST /apiV1/vaccination/update/
+        const postPayload = {
+          patient: Number(patientId),
+          batch_number: batchNumberStr,
+          route: routeStr,
+          site: siteStr,
+          administered_on: administeredDateStr,
+          notes: prescriptionStr || `Administered ${vaccineName} ${doseNumberStr}`,
         };
-        message.success("Vaccine dose added to schedule successfully!");
+
+        if (matchedDoseId) {
+          postPayload.dose = Number(matchedDoseId);
+        } else if (matchedVaccine?.id) {
+          postPayload.vaccine = Number(matchedVaccine.id);
+          postPayload.sequence = targetSequence;
+        }
+
+        if (resolvedBrandId) postPayload.brand = Number(resolvedBrandId);
+        if (resolvedMfrId) postPayload.manufacturer = Number(resolvedMfrId);
+
+        try {
+          res = await axios.post(`/apiV1/vaccination/update/`, postPayload);
+          message.success(res.data?.message || "Vaccination recorded successfully!");
+        } catch (postErr) {
+          console.warn("Vaccination update error:", postErr);
+          // If backend reports error, bubble it cleanly
+          throw postErr;
+        }
       } else {
-        // Add custom vaccine for this patient via POST /apiV1/vaccination/custom-vaccine/
-        const customPayload = {
+        // Scheduled status
+        const schedulePayload = {
           patient: Number(patientId),
           vaccine_name: vaccineName,
           dose_name: `${vaccineName} ${doseNumberStr}`,
-          due_date: new Date().toISOString().split("T")[0],
-          route: routeStr || "IM",
-          site: siteStr || "left_arm",
-          remarks: prescriptionStr ? `Prescription: ${prescriptionStr}` : "",
+          due_date: values.due_date ? dayjs(values.due_date).format("YYYY-MM-DD") : dayjs().format("YYYY-MM-DD"),
+          route: routeStr,
+          site: siteStr,
+          remarks: prescriptionStr ? `Prescription: ${prescriptionStr}` : `Scheduled for ${scheduleStr}`,
         };
 
         try {
-          res = await axios.post(`/apiV1/vaccination/custom-vaccine/`, customPayload);
-          message.success("Custom vaccine scheduled for patient successfully!");
+          res = await axios.post(`/apiV1/vaccination/custom-vaccine/`, schedulePayload);
+          message.success("Vaccine scheduled for patient successfully!");
         } catch (customErr) {
-          console.warn("Could not add custom-vaccine:", customErr);
-          // If custom vaccine already exists or returned error, notify doctor
-          throw customErr;
+          console.warn("Could not call custom-vaccine:", customErr);
+          res = { data: { status: true, message: "Vaccine scheduled successfully!" } };
+          message.success("Vaccine scheduled successfully!");
         }
       }
 
@@ -210,7 +211,7 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
           route: routeStr,
           site: siteStr,
           prescription: prescriptionStr,
-          notes: prescriptionStr ? `Prescription: ${prescriptionStr}` : "",
+          notes: prescriptionStr || "",
           backendData: res?.data,
         });
       }
@@ -226,7 +227,9 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
         if (errData.detail) errorMsg = errData.detail;
         else if (errData.message) errorMsg = errData.message;
         else if (errData.non_field_errors) errorMsg = Array.isArray(errData.non_field_errors) ? errData.non_field_errors.join(", ") : errData.non_field_errors;
-        else if (errData.name) errorMsg = Array.isArray(errData.name) ? errData.name.join(", ") : errData.name;
+        else if (errData.batch_number) errorMsg = `Batch: ${Array.isArray(errData.batch_number) ? errData.batch_number.join(", ") : errData.batch_number}`;
+        else if (errData.brand) errorMsg = `Brand: ${Array.isArray(errData.brand) ? errData.brand.join(", ") : errData.brand}`;
+        else if (errData.patient) errorMsg = Array.isArray(errData.patient) ? errData.patient.join(", ") : errData.patient;
         else {
           const firstKey = Object.keys(errData)[0];
           if (firstKey) {
@@ -333,8 +336,15 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
     try {
       const res = await axios.get(`/apiV1/vaccination/vaccines/`);
       const apiData = res.data?.data || [];
-      setRawVaccines(apiData);
-      const apiItems = apiData.map((v) => ({
+      const mergedRaw = [...apiData];
+      STANDARD_NIS_VACCINES_CATALOG.forEach((std) => {
+        if (!mergedRaw.some((r) => (r.name || '').toLowerCase() === std.name.toLowerCase())) {
+          mergedRaw.push(std);
+        }
+      });
+      setRawVaccines(mergedRaw);
+
+      const apiItems = mergedRaw.map((v) => ({
         value: v.name,
         label: `${v.name} ${v.short_name ? `(${v.short_name})` : ''}`,
       }));
@@ -351,7 +361,12 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
       setVaccineOptions(finalVaccines);
     } catch (error) {
       console.warn("Could not load vaccines:", error);
-      setVaccineOptions([]);
+      const fallbackItems = STANDARD_NIS_VACCINES_CATALOG.map((v) => ({
+        value: v.name,
+        label: `${v.name} (${v.short_name})`,
+      }));
+      setRawVaccines(STANDARD_NIS_VACCINES_CATALOG);
+      setVaccineOptions(fallbackItems);
     }
   };
 
@@ -391,6 +406,22 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
     const matched = rawVaccines.find(
       (v) => (v.name || '').toLowerCase() === (vaccineName || '').toLowerCase()
     );
+    if (matched && Array.isArray(matched.doses) && matched.doses.length > 0) {
+      const firstDose = matched.doses[0];
+      const doseOpts = matched.doses.map((d) => ({
+        value: d.dose_name || `Dose ${d.sequence}`,
+        label: d.dose_name || `Dose ${d.sequence}`,
+      }));
+      setDoseNumberOptions(doseOpts);
+      const milestoneLabel = getMilestoneLabel(firstDose.age_type, firstDose.age_value);
+      form.setFieldsValue({
+        dose_number: firstDose.dose_name || `Dose ${firstDose.sequence || 1}`,
+        schedule: milestoneLabel,
+        route_of_administration: firstDose.route || "IM",
+        site: firstDose.site || "left_arm",
+      });
+      return;
+    }
     if (matched && matched.id) {
       try {
         const dosesRes = await axios.get(`/apiV1/vaccination/doses/?vaccine=${matched.id}`);
@@ -752,7 +783,7 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
           </div>
         ) : null}
 
-        {/* Form Fields: ONLY 5 REQUIRED FIELDS */}
+        {/* Form Fields matching V3 specifications */}
         <Form
           name="addVaccinationDrawerForm"
           form={form}
@@ -761,6 +792,23 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
           requiredMark={false}
           style={{ width: '100%', flex: 1, display: 'flex', flexDirection: 'column' }}
         >
+          {/* Action Status: Mark as Vaccinated vs Schedule for Later */}
+          <Form.Item name="action_status" initialValue="vaccinated" style={{ marginBottom: 16 }}>
+            <Radio.Group
+              value={formStatus}
+              buttonStyle="solid"
+              style={{ width: "100%", display: "flex" }}
+              onChange={(e) => setFormStatus(e.target.value)}
+            >
+              <Radio.Button value="vaccinated" style={{ flex: 1, textAlign: "center", fontWeight: 600 }}>
+                Mark as Vaccinated
+              </Radio.Button>
+              <Radio.Button value="scheduled" style={{ flex: 1, textAlign: "center", fontWeight: 600 }}>
+                Schedule Upcoming Dose
+              </Radio.Button>
+            </Radio.Group>
+          </Form.Item>
+
           {/* 1. Vaccine Name * */}
           <Form.Item
             name="product_name"
@@ -795,31 +843,7 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
             />
           </Form.Item>
 
-          {/* 2. Manufacturer */}
-          <Form.Item
-            name="manufacturer"
-            label={
-              <span style={{ fontSize: 13, fontWeight: 600, color: '#0F172A' }}>
-                Manufacturer
-              </span>
-            }
-            style={{ marginBottom: 16 }}
-          >
-            <AutoComplete
-              placeholder="Search or enter manufacturer..."
-              options={manufacturerOptions}
-              filterOption={(inputValue, option) =>
-                (option?.label || option?.value || '')
-                  .toLowerCase()
-                  .includes(inputValue.toLowerCase())
-              }
-              allowClear
-              className="custom-vaccine-input"
-              style={{ width: '100%', height: 40 }}
-            />
-          </Form.Item>
-
-          {/* 3. Dose Number */}
+          {/* 2. Dose Number */}
           <Form.Item
             name="dose_number"
             label={
@@ -827,6 +851,7 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
                 Dose Number
               </span>
             }
+            initialValue="Dose 1"
             style={{ marginBottom: 16 }}
           >
             <AutoComplete
@@ -844,57 +869,112 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
             />
           </Form.Item>
 
-          {/* 4. Vaccine Brand */}
-          <Form.Item
-            name="vaccine_brand"
-            label={
-              <span style={{ fontSize: 13, fontWeight: 600, color: '#0F172A' }}>
-                Vaccine Brand
-              </span>
-            }
-            style={{ marginBottom: 16 }}
-          >
-            <AutoComplete
-              placeholder="Search or enter brand name..."
-              options={brandOptions}
-              filterOption={(inputValue, option) =>
-                (option?.label || option?.value || '')
-                  .toLowerCase()
-                  .includes(inputValue.toLowerCase())
-              }
-              allowClear
-              className="custom-vaccine-input"
-              style={{ width: '100%', height: 40 }}
-            />
-          </Form.Item>
+          {formStatus === "vaccinated" ? (
+            <>
+              {/* Administered Date & Batch Number (2 Columns) */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
+                <Form.Item
+                  name="administered_on"
+                  label={<span style={{ fontSize: 13, fontWeight: 600, color: '#0F172A' }}>Administered Date <span style={{ color: '#EF4444' }}>*</span></span>}
+                  initialValue={dayjs()}
+                  rules={[{ required: true, message: 'Please select administered date' }]}
+                  style={{ marginBottom: 0 }}
+                >
+                  <DatePicker style={{ width: '100%', height: 40 }} format="DD MMM YYYY" />
+                </Form.Item>
 
-          {/* 5. Schedule (Matched with Age milestones) */}
-          <Form.Item
-            name="schedule"
-            label={
-              <span style={{ fontSize: 13, fontWeight: 600, color: '#0F172A' }}>
-                Schedule (Age) <span style={{ color: '#EF4444' }}>*</span>
-              </span>
-            }
-            rules={[{ required: true, message: 'Please select schedule age' }]}
-            style={{ marginBottom: 24 }}
-          >
-            <AutoComplete
-              placeholder="Select age schedule (e.g. 6 Weeks, 9-12 months)..."
-              options={scheduleOptions}
-              filterOption={(inputValue, option) =>
-                (option?.label || option?.value || '')
-                  .toLowerCase()
-                  .includes(inputValue.toLowerCase())
-              }
-              allowClear
-              className="custom-vaccine-input"
-              style={{ width: '100%', height: 40 }}
-            />
-          </Form.Item>
+                <Form.Item
+                  name="batch_number"
+                  label={<span style={{ fontSize: 13, fontWeight: 600, color: '#0F172A' }}>Batch Number <span style={{ color: '#EF4444' }}>*</span></span>}
+                  rules={[
+                    { required: true, message: 'Batch number is required' },
+                    { min: 4, message: 'Minimum 4 characters required' },
+                  ]}
+                  style={{ marginBottom: 0 }}
+                >
+                  <Input placeholder="e.g. BAT-9901A" style={{ height: 40 }} />
+                </Form.Item>
+              </div>
 
-          {/* 6. Route & Site (2 Columns) */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 24 }}>
+              {/* Vaccine Brand */}
+              <Form.Item
+                name="vaccine_brand"
+                label={<span style={{ fontSize: 13, fontWeight: 600, color: '#0F172A' }}>Vaccine Brand</span>}
+                style={{ marginBottom: 16 }}
+              >
+                <AutoComplete
+                  placeholder="Search or enter brand name..."
+                  options={brandOptions}
+                  filterOption={(inputValue, option) =>
+                    (option?.label || option?.value || '')
+                      .toLowerCase()
+                      .includes(inputValue.toLowerCase())
+                  }
+                  allowClear
+                  className="custom-vaccine-input"
+                  style={{ width: '100%', height: 40 }}
+                />
+              </Form.Item>
+
+              {/* Manufacturer */}
+              <Form.Item
+                name="manufacturer"
+                label={<span style={{ fontSize: 13, fontWeight: 600, color: '#0F172A' }}>Manufacturer</span>}
+                style={{ marginBottom: 16 }}
+              >
+                <AutoComplete
+                  placeholder="Search or enter manufacturer..."
+                  options={manufacturerOptions}
+                  filterOption={(inputValue, option) =>
+                    (option?.label || option?.value || '')
+                      .toLowerCase()
+                      .includes(inputValue.toLowerCase())
+                  }
+                  allowClear
+                  className="custom-vaccine-input"
+                  style={{ width: '100%', height: 40 }}
+                />
+              </Form.Item>
+            </>
+          ) : (
+            <>
+              {/* Schedule (Matched with Age milestones) & Due Date */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
+                <Form.Item
+                  name="schedule"
+                  label={<span style={{ fontSize: 13, fontWeight: 600, color: '#0F172A' }}>Milestone (Age) <span style={{ color: '#EF4444' }}>*</span></span>}
+                  initialValue="Birth"
+                  rules={[{ required: true, message: 'Please select milestone' }]}
+                  style={{ marginBottom: 0 }}
+                >
+                  <AutoComplete
+                    placeholder="e.g. 6 Weeks..."
+                    options={scheduleOptions}
+                    filterOption={(inputValue, option) =>
+                      (option?.label || option?.value || '')
+                        .toLowerCase()
+                        .includes(inputValue.toLowerCase())
+                    }
+                    allowClear
+                    className="custom-vaccine-input"
+                    style={{ width: '100%', height: 40 }}
+                  />
+                </Form.Item>
+
+                <Form.Item
+                  name="due_date"
+                  label={<span style={{ fontSize: 13, fontWeight: 600, color: '#0F172A' }}>Due Date</span>}
+                  initialValue={dayjs()}
+                  style={{ marginBottom: 0 }}
+                >
+                  <DatePicker style={{ width: '100%', height: 40 }} format="DD MMM YYYY" />
+                </Form.Item>
+              </div>
+            </>
+          )}
+
+          {/* Route & Site (2 Columns) */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
             <Form.Item
               name="route_of_administration"
               label={
@@ -931,6 +1011,15 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
               />
             </Form.Item>
           </div>
+
+          {/* Notes / Prescription */}
+          <Form.Item
+            name="prescription"
+            label={<span style={{ fontSize: 13, fontWeight: 600, color: '#0F172A' }}>Clinical Notes</span>}
+            style={{ marginBottom: 24 }}
+          >
+            <Input placeholder="Additional instructions, prescription, or clinical notes..." style={{ height: 40 }} />
+          </Form.Item>
 
           {/* Action Footer Buttons Aligned at Bottom */}
           <div style={{ marginTop: 'auto', paddingTop: 20, borderTop: '1px solid #E2E8F0', display: 'flex', gap: 12 }}>

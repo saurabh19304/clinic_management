@@ -2458,8 +2458,13 @@ function PatientDetails({
                 icon={<HistoryOutlined />}
                 onClick={() => {
                   const targetPatientId = details?.patient || patientId;
+                  const targetAppointmentId = details?.id || details?.appointment_id || details?.appointment || appointmentId;
                   if (targetPatientId) {
-                    navigate(`/patient-profile/details/vaccination?patientId=${targetPatientId}`);
+                    navigate(
+                      `/patient-profile/details/vaccination?patientId=${targetPatientId}${
+                        targetAppointmentId ? `&appointmentId=${targetAppointmentId}` : ""
+                      }`
+                    );
                   }
                 }}
                 style={{ borderRadius: "8px", fontWeight: "600", fontSize: "13px", height: "38px", marginTop: "auto" }}
