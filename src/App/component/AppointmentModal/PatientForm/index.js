@@ -1535,13 +1535,24 @@ export default function PatientForm({
                                 {[each?.first_name, each?.middle_name, each?.last_name].filter(Boolean).join(' ') || 'UNNAMED PATIENT'}
                               </span>
                               {(() => {
-                                const genderChar = each?.gender
-                                  ? (each.gender.length === 1 ? each.gender.toUpperCase() : each.gender.charAt(0).toUpperCase())
+                                const rawGender = each?.gender ? String(each.gender).trim().toLowerCase() : '';
+                                const genderFull = rawGender === 'f' || rawGender.startsWith('fem')
+                                  ? 'Female'
+                                  : rawGender === 'm' || rawGender.startsWith('mal')
+                                  ? 'Male'
+                                  : rawGender
+                                  ? (rawGender.charAt(0).toUpperCase() + rawGender.slice(1))
                                   : null;
-                                const ageVal = (each?.age !== undefined && each?.age !== null && each?.age !== '' && !isNaN(each?.age))
-                                  ? `${each.age} Y`
-                                  : (each?.dob ? `${dayjs().diff(dayjs(each.dob), 'year')} Y` : null);
-                                const sexAgeStr = [genderChar, ageVal].filter(Boolean).join(', ');
+
+                                const numericAge = (each?.age !== undefined && each?.age !== null && each?.age !== '' && !isNaN(each?.age))
+                                  ? Number(each.age)
+                                  : (each?.dob ? dayjs().diff(dayjs(each.dob), 'year') : null);
+
+                                const ageFull = (numericAge !== null && numericAge !== undefined && !isNaN(numericAge))
+                                  ? `${numericAge} ${numericAge === 1 ? 'year' : 'years'}`
+                                  : null;
+
+                                const sexAgeStr = [genderFull, ageFull].filter(Boolean).join(', ');
                                 if (!sexAgeStr) return null;
                                 return (
                                   <span className='patient-gender' style={{ fontWeight: 600, color: '#1F2328' }}>
