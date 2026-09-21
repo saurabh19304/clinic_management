@@ -1,19 +1,22 @@
 /**
- * Global API & WebSocket Configuration
- * Fixed to https://apidemo.welldonehealth.in/ for all servers (production, testing, and local).
+ * =============================================================================
+ * SINGLE POINT OF CONFIGURATION FOR BACKEND API & WEBSOCKET
+ * 
+ * To change the backend URL for the entire application across all environments
+ * (Local, Testing, Production / Main), change this single URL:
+ * =============================================================================
  */
+export const API_BASE_URL = "https://apidemo.welldonehealth.in";
 
-const getApiEndpoints = () => {
-  return {
-    baseUrl: 'https://apidemo.welldonehealth.in/',
-    wsUrl: 'wss://apidemo.welldonehealth.in/ws',
-  };
-};
+// Ensure trailing slash for axios and API clients
+export const BASE_URL = API_BASE_URL.endsWith("/") ? API_BASE_URL : `${API_BASE_URL}/`;
 
-const { baseUrl: BASE_URL, wsUrl: WEB_SOCKET_URL } = getApiEndpoints();
+// Derived WebSocket URL (e.g., wss://apidemo.welldonehealth.in/ws)
+export const WEB_SOCKET_URL = BASE_URL.replace(/^http/, "ws").replace(/\/$/, "") + "/ws";
 
-export { BASE_URL, WEB_SOCKET_URL, getApiEndpoints };
+export const getApiEndpoints = () => ({
+  baseUrl: BASE_URL,
+  wsUrl: WEB_SOCKET_URL,
+});
 
-
-
-
+export default BASE_URL;

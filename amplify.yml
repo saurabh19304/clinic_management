@@ -5,11 +5,7 @@ frontend:
       commands:
         - npm ci --cache .npm
         - npm run build:clean
-        - |
-          echo "Configuring environment (apidemo.welldonehealth.in)..."
-          echo "REACT_APP_API_URL=https://apidemo.welldonehealth.in/" > .env.production
-          echo "REACT_APP_WS_URL=wss://apidemo.welldonehealth.in/ws" >> .env.production
-          echo "REACT_APP_AWS_BRANCH=$AWS_BRANCH" >> .env.production
+
     build:
       commands:
         - npm run build

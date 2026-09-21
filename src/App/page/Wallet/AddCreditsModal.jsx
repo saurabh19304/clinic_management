@@ -126,7 +126,7 @@
 //   const fetchBillingDetails = async () => {
 //     setLoadingBillingDetails(true);
 //     try {
-//       const { data } = await axios.get('https://apidemo.welldonehealth.in/apiV1/government/');
+//       const { data } = await axios.get('/apiV1/government/');
 //       if (data && data.length > 0) {
 //         setBillingDetails(data[0]);
 //         form.setFieldsValue({
@@ -149,7 +149,7 @@
 //     setLoadingBankDetails(true);
 //     setBankDetailsError(null);
 //     try {
-//       const { data } = await axios.get('https://apidemo.welldonehealth.in/apiV1/bank-account/?branch=212');
+//       const { data } = await axios.get('/apiV1/bank-account/?branch=212');
 //       if (data && data.length > 0) {
 //         setBankDetails(data[0]);
 //         setBankDetailsError(null);
@@ -659,7 +659,7 @@
 //   const fetchBillingDetails = async () => {
 //     setLoadingBillingDetails(true);
 //     try {
-//       const { data } = await axios.get('https://apidemo.welldonehealth.in/apiV1/government/');
+//       const { data } = await axios.get('/apiV1/government/');
 //       if (data && data.length > 0) {
 //         setBillingDetails(data[0]);
 
@@ -689,7 +689,7 @@
 //     setLoadingBankDetails(true);
 //     setBankDetailsError(null);
 //     try {
-//       const { data } = await axios.get('https://apidemo.welldonehealth.in/apiV1/bank-account/?branch=212');
+//       const { data } = await axios.get('/apiV1/bank-account/?branch=212');
 //       if (data && data.length > 0) {
 //         setBankDetails(data[0]);
 //         setBankDetailsError(null);
@@ -708,7 +708,7 @@
 
 //   const fetchStates = async () => {
 //     try {
-//       const { data } = await axios.get("https://apidemo.welldonehealth.in/apiV1/state/");
+//       const { data } = await axios.get("/apiV1/state/");
 //       setAllStates(data); // Store all states including inactive
 //       setStates(data.filter(st => st.status)); // Store only active states for dropdown
 //     } catch (err) {

@@ -9,9 +9,7 @@ phases:
   pre_build:
     commands:
       - npm run build:clean
-      - |
-        echo "REACT_APP_API_URL=https://apidemo.welldonehealth.in/" > .env.production
-        echo "REACT_APP_WS_URL=wss://apidemo.welldonehealth.in/ws" >> .env.production
+
   build:
     commands:
       - npm run build
