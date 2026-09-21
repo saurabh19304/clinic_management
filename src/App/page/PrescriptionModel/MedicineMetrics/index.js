@@ -3791,6 +3791,11 @@ const renderDeletableOption = (
         return;
       }
 
+      if (totalInMemory < 30) {
+        setDropdownHasMoreBackend((prev) => ({ ...prev, [field]: false }));
+        return;
+      }
+
       if (settingType && dropdownHasMoreBackend[field] && doctorId) {
         const nextPage = (dropdownBackendPages[field] || 1) + 1;
         setDropdownLoadingMore((prev) => ({ ...prev, [field]: true }));

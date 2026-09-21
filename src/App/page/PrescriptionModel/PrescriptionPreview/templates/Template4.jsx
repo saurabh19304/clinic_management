@@ -328,8 +328,8 @@ export const Template4 = ({
           </div>
         ) : null}
 
-        {/* 3. Stacked Clinical Info: SYMPTOMS, SUMMARY matching PDF 3 */}
-        {(symptomsText || findingsText || observationsText || summaryText) && (
+        {/* 3. Stacked Clinical Info: SYMPTOMS, FINDINGS, DIAGNOSIS, SUMMARY */}
+        {(symptomsText || findingsText || observationsText || diagnosisText || summaryText) && (
           <div
             style={{
               display: "grid",
@@ -346,6 +346,24 @@ export const Template4 = ({
                   {getRxHeader("SYMPTOMS", "SYMPTOMS", language)}
                 </div>
                 <div style={{ color: "#000000", lineHeight: 1.25 }}>{symptomsText}</div>
+              </div>
+            )}
+            {(findingsText || observationsText) && (
+              <div>
+                <div style={{ fontWeight: 700, color: "#000000", textTransform: "uppercase", marginBottom: "2px" }}>
+                  {getRxHeader("FINDINGS & OBSERVATIONS", "FINDINGS & OBSERVATIONS", language)}
+                </div>
+                <div style={{ color: "#000000", lineHeight: 1.25 }}>
+                  {[findingsText, observationsText].filter(Boolean).join(", ")}
+                </div>
+              </div>
+            )}
+            {diagnosisText && (
+              <div>
+                <div style={{ fontWeight: 700, color: "#000000", textTransform: "uppercase", marginBottom: "2px" }}>
+                  {getRxHeader("DIAGNOSIS", "DIAGNOSIS", language)}
+                </div>
+                <div style={{ color: "#000000", lineHeight: 1.25 }}>{diagnosisText}</div>
               </div>
             )}
             {summaryText && (

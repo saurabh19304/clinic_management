@@ -483,7 +483,6 @@ export const RxBottomSection = ({
     resolvedFollowup ||
     adviceText ||
     instructionText ||
-    diagnosisText ||
     resolvedDiagTests
   );
 
@@ -611,8 +610,8 @@ export const RxBottomSection = ({
                 </tr>
               )}
 
-              {/* 5. Diagnosis */}
-              {(diagnosisText || resolvedDiagTests) && (
+              {/* 5. Diagnostic Tests */}
+              {resolvedDiagTests && (
                 <tr style={{ verticalAlign: "top" }}>
                   <td
                     style={{
@@ -625,10 +624,10 @@ export const RxBottomSection = ({
                       border: "none",
                     }}
                   >
-                    {getRxHeader("DIAGNOSIS", "DIAGNOSIS", language)}:
+                    {getRxHeader("DIAGNOSTIC TEST", getRxHeader("DIAGNOSTIC TESTS", "DIAGNOSTIC TEST", language), language)}:
                   </td>
                   <td style={{ padding: "3px 0", color: "#000000", fontWeight: 400, border: "none" }}>
-                    {[diagnosisText, resolvedDiagTests].filter(Boolean).join(", ")}
+                    {resolvedDiagTests}
                   </td>
                 </tr>
               )}

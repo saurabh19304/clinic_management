@@ -65,14 +65,8 @@ export const fetchMedicineSettingCached = (
 
   const promise = axios.get(url)
     .catch((err) => {
-      let fallbackUrl = `/apiV1/medicine-settings/?doctor=${selectedDoctor}&setting_type=${settingType}&ordering=-id`;
-      if (searchText) {
-        fallbackUrl += `&search=${encodeURIComponent(searchText)}`;
-      }
-      if (page) {
-        fallbackUrl += `&page=${page}&page_size=${pageSize}`;
-      }
-      return axios.get(fallbackUrl).catch(() => ({ data: [] }));
+      // If 404 or any error during pagination, return empty results structure cleanly
+      return { data: { count: 0, next: null, results: [] } };
     })
     .then(res => {
       let safeRes = res && res.data !== undefined ? res : { data: [] };

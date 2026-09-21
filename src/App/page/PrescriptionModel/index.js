@@ -16556,7 +16556,7 @@ function PrescriptionModel() {
           prescription={visiblePrescription}
           clinicDetails={dataValue?.dataState?.selectedBranchDetails}
           instruction={instruction}
-          tests={(labTest || []).map((each) => typeof each === 'string' ? each : (each?.name || each?.label || '')).filter(Boolean)}
+          tests={labTest || []}
           investigations={previewInvestigations}
           findings={(findings || []).map(f => typeof f === 'object' && f !== null ? (f.label || f.name || f.value || f.finding || '') : String(f || '').trim()).filter(Boolean)}
           observations={[]}
@@ -22656,7 +22656,7 @@ function PrescriptionModel() {
                 advice={selectedVisitForPreview.advice || []}
                 instruction={selectedVisitForPreview.instructions || []}
                 revisit={selectedVisitForPreview.follow_up_date || selectedVisitForPreview.next_follow_up_date || selectedVisitForPreview.next_follow_up || ''}
-                tests={selectedVisitForPreview.tests_for_next_visit || []}
+                tests={selectedVisitForPreview.tests_for_next_visit || selectedVisitForPreview.lab_test || []}
                 followupNote={selectedVisitForPreview.followup_note || ''}
                 medicinalNote={selectedVisitForPreview.medicinal_note || ''}
                 medicalHistory={selectedVisitForPreview.medical_history || []}

@@ -646,6 +646,44 @@ const formatInvestigation = (inv) => {
   return finalRes ? `${name} - ${finalRes}` : name;
 };
 
+const DIAGNOSTIC_TEST_TYPE_LABELS = {
+  requested: "Tests Requested",
+  "tests-requested": "Tests Requested",
+  "tests requested": "Tests Requested",
+  "next-visit": "Test for next visit",
+  "test-for-next-visit": "Test for next visit",
+  "test for next visit": "Test for next visit",
+};
+
+export const formatSingleDiagnosticTest = (t) => {
+  if (!t) return "";
+  if (typeof t === "string") return t.trim();
+  const name = t.name || t.label || t.title || t.value || "";
+  if (!name) return "";
+  const rawType = t.test_type || t.testType || t.type || "";
+  let typeLabel = "";
+  if (rawType) {
+    const lower = String(rawType).toLowerCase().trim();
+    typeLabel = DIAGNOSTIC_TEST_TYPE_LABELS[lower] || rawType;
+  }
+  return typeLabel ? `${name} (${typeLabel})` : name;
+};
+
+export const formatDiagnosticTests = (tests) => {
+  if (!tests) return "";
+  if (Array.isArray(tests)) {
+    return tests
+      .filter(Boolean)
+      .map(formatSingleDiagnosticTest)
+      .filter(Boolean)
+      .join(", ");
+  }
+  if (typeof tests === "object" && tests !== null) {
+    return formatSingleDiagnosticTest(tests);
+  }
+  return String(tests).trim();
+};
+
 const formatText = (data, language = "en") => {
   if (!data) return "";
   let res = "";
@@ -1945,7 +1983,7 @@ function PrescriptionPreview({
   const investigationsText = investigations?.length
     ? investigations.map(formatInvestigation).join(", ")
     : "";
-  const diagnosticTestsText = formatText(tests);
+  const diagnosticTestsText = formatDiagnosticTests(tests);
   const testsText = investigationsText || diagnosticTestsText;
   const adviceText = formatText(advice, "en");
   const instructionText = formatText(instruction, language);

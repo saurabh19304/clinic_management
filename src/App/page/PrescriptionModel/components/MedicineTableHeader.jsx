@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { PlusOutlined, CaretDownOutlined, SearchOutlined } from "@ant-design/icons";
+import { PlusOutlined, CaretDownOutlined, SearchOutlined, DeleteOutlined } from "@ant-design/icons";
 import { Tooltip, Dropdown, Input, Tag, message, DatePicker } from "antd";
 import dayjs from "dayjs";
 import { useData } from "../../../../context/data-context";
@@ -110,6 +110,7 @@ const HeaderSearchDropdown = ({
   colClass = "",
   items = [],
   onSelect,
+  onClear,
   placeholder = "Search...",
   onSearchDb,
 }) => {
@@ -251,6 +252,55 @@ const HeaderSearchDropdown = ({
           ))
         )}
       </div>
+      {onClear && (
+        <div
+          style={{
+            padding: "6px 8px",
+            borderTop: "1px solid #F1F5F9",
+            background: "#F8FAFC",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          <span style={{ fontSize: "11px", color: "#64748B", fontWeight: 500 }}>Column Action</span>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onClear();
+              setOpen(false);
+              setSearch("");
+            }}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "4px",
+              padding: "3px 8px",
+              border: "1px solid #FECDD3",
+              borderRadius: "5px",
+              background: "#FFF1F2",
+              color: "#E11D48",
+              fontSize: "12px",
+              fontWeight: 600,
+              cursor: "pointer",
+              transition: "all 0.15s ease",
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = "#FFE4E6";
+              e.currentTarget.style.borderColor = "#FDA4AF";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = "#FFF1F2";
+              e.currentTarget.style.borderColor = "#FECDD3";
+            }}
+            title="Clear all values in this column"
+          >
+            <DeleteOutlined style={{ fontSize: "11px" }} />
+            Clear Column
+          </button>
+        </div>
+      )}
     </div>
   );
 
@@ -285,6 +335,7 @@ const HeaderDateRangeDropdown = ({
   title = "Date Range",
   colClass = "",
   onSelect,
+  onClear,
 }) => {
   const [open, setOpen] = useState(false);
   const [selectedRange, setSelectedRange] = useState(null);
@@ -374,6 +425,55 @@ const HeaderDateRangeDropdown = ({
           }
         }}
       />
+      {onClear && (
+        <div
+          style={{
+            paddingTop: "10px",
+            marginTop: "10px",
+            borderTop: "1px solid #F1F5F9",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          <span style={{ fontSize: "11px", color: "#64748B", fontWeight: 500 }}>Column Action</span>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onClear();
+              setSelectedRange(null);
+              setOpen(false);
+            }}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "4px",
+              padding: "3px 8px",
+              border: "1px solid #FECDD3",
+              borderRadius: "5px",
+              background: "#FFF1F2",
+              color: "#E11D48",
+              fontSize: "12px",
+              fontWeight: 600,
+              cursor: "pointer",
+              transition: "all 0.15s ease",
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = "#FFE4E6";
+              e.currentTarget.style.borderColor = "#FDA4AF";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = "#FFF1F2";
+              e.currentTarget.style.borderColor = "#FECDD3";
+            }}
+            title="Clear all values in this column"
+          >
+            <DeleteOutlined style={{ fontSize: "12px" }} />
+            Clear Column
+          </button>
+        </div>
+      )}
     </div>
   );
 
@@ -626,6 +726,70 @@ const MedicineTableHeader = ({
     message.success(`Applied Date Range to all rows`);
   };
 
+  const handleTypeClear = () => {
+    updateAllRows("type", "");
+    message.success("Cleared Form for all rows");
+  };
+
+  const handleFrequencyClear = () => {
+    updateAllRows("frequency", "", {
+      frequency_obj: () => null,
+    });
+    message.success("Cleared Frequency for all rows");
+  };
+
+  const handleIntakeClear = () => {
+    updateAllRows("Intake", "", {
+      Intake_obj: () => null,
+      instruction: () => "",
+      instructions: () => "",
+    });
+    message.success("Cleared Instructions for all rows");
+  };
+
+  const handleDurationTypeClear = () => {
+    updateAllRows("durationType", "", {
+      duration: (med) => (med.durationNumber ? `${med.durationNumber}` : ""),
+    });
+    message.success("Cleared Duration Type for all rows");
+  };
+
+  const handleDurationNumberClear = () => {
+    updateAllRows("durationNumber", "", {
+      duration: () => "",
+    });
+    message.success("Cleared Duration for all rows");
+  };
+
+  const handleQuantityClear = () => {
+    updateAllRows("quantity", "");
+    message.success("Cleared Quantity for all rows");
+  };
+
+  const handleRouteClear = () => {
+    updateAllRows("route_of_administration", "", {
+      route_obj: () => null,
+    });
+    message.success("Cleared Route for all rows");
+  };
+
+  const handleInternalNotesClear = () => {
+    updateAllRows("internal_notes", "");
+    message.success("Cleared Notes for all rows");
+  };
+
+  const handleUnitClear = () => {
+    updateAllRows("unit", "");
+    message.success("Cleared Unit for all rows");
+  };
+
+  const handleDateRangeClear = () => {
+    updateAllRows("date_range", "", {
+      dateRange: () => "",
+    });
+    message.success("Cleared Date Range for all rows");
+  };
+
   const gridTemplateColumns = [
     "35px",
     "minmax(130px, 1.1fr)",
@@ -866,6 +1030,7 @@ const MedicineTableHeader = ({
         items={typeMenuItems}
         placeholder="Search type..."
         onSelect={handleTypeSelect}
+        onClear={handleTypeClear}
       />
 
       {/* Drug */}
@@ -889,6 +1054,7 @@ const MedicineTableHeader = ({
         items={dosageMenuItems}
         placeholder="Search frequency..."
         onSelect={handleFrequencySelect}
+        onClear={handleFrequencyClear}
       />
 
       {/* Instructions */}
@@ -898,6 +1064,7 @@ const MedicineTableHeader = ({
         items={instructionMenuItems}
         placeholder="Search instructions..."
         onSelect={handleIntakeSelect}
+        onClear={handleIntakeClear}
       />
 
       {/* Duration Type */}
@@ -907,6 +1074,7 @@ const MedicineTableHeader = ({
         items={durationTypeMenuItems}
         placeholder="Search duration type..."
         onSelect={handleDurationTypeSelect}
+        onClear={handleDurationTypeClear}
       />
 
       {/* Duration */}
@@ -916,6 +1084,7 @@ const MedicineTableHeader = ({
         items={durationNumberMenuItems}
         placeholder="Search duration..."
         onSelect={handleDurationNumberSelect}
+        onClear={handleDurationNumberClear}
       />
 
       {/* Optional Columns */}
@@ -929,6 +1098,7 @@ const MedicineTableHeader = ({
               items={quantityMenuItems}
               placeholder="Search quantity..."
               onSelect={handleQuantitySelect}
+              onClear={handleQuantityClear}
             />
           );
         }
@@ -941,6 +1111,7 @@ const MedicineTableHeader = ({
               items={routeMenuItems}
               placeholder="Search route..."
               onSelect={handleRouteSelect}
+              onClear={handleRouteClear}
             />
           );
         }
@@ -953,6 +1124,7 @@ const MedicineTableHeader = ({
               items={internalNotesMenuItems}
               placeholder="Search notes..."
               onSelect={handleInternalNotesSelect}
+              onClear={handleInternalNotesClear}
             />
           );
         }
@@ -965,6 +1137,7 @@ const MedicineTableHeader = ({
               items={unitMenuItems}
               placeholder="Search or enter unit..."
               onSelect={handleUnitSelect}
+              onClear={handleUnitClear}
             />
           );
         }
@@ -975,6 +1148,7 @@ const MedicineTableHeader = ({
               title="Date Range"
               colClass=""
               onSelect={handleDateRangeSelect}
+              onClear={handleDateRangeClear}
             />
           );
         }

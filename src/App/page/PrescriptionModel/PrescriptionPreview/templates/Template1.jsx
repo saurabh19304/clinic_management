@@ -226,8 +226,8 @@ export const Template1 = ({
           </div>
         )}
 
-        {/* 3. Clinical details: Symptoms, Summary */}
-        {(symptomsText || findingsText || observationsText || summaryText) && (
+        {/* 3. Clinical details: Symptoms, Findings, Diagnosis, Summary */}
+        {(symptomsText || findingsText || observationsText || diagnosisText || summaryText) && (
           <div
             style={{
               padding: "4px 0",
@@ -253,6 +253,14 @@ export const Template1 = ({
                   {getRxHeader("FINDINGS & OBSERVATIONS", "FINDINGS & OBSERVATIONS", language)}
                 </span>
                 <span style={{ flex: 1 }}>{[findingsText, observationsText].filter(Boolean).join(", ")}</span>
+              </div>
+            )}
+            {diagnosisText && (
+              <div style={{ display: "flex", width: "100%", gap: "8px", alignItems: "baseline" }}>
+                <span style={{ fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, minWidth: "95px", color: "#000000", textTransform: "uppercase" }}>
+                  {getRxHeader("DIAGNOSIS", "DIAGNOSIS", language)}
+                </span>
+                <span style={{ flex: 1 }}>{diagnosisText}</span>
               </div>
             )}
             {summaryText && (
