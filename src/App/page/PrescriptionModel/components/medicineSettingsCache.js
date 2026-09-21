@@ -1,4 +1,5 @@
 import axios from "axios";
+import { registerDosageFrequencies } from "../../../utils/dosageFrequencyHelper";
 
 const cache = {};
 const pendingRequests = {};
@@ -108,6 +109,11 @@ export const fetchMedicineSettingCached = (
             };
           }
         }
+      }
+
+      if (settingType === "dosage_frequency") {
+        const listToRegister = safeRes?.data?.results || (Array.isArray(safeRes?.data) ? safeRes.data : []);
+        registerDosageFrequencies(listToRegister);
       }
 
       cache[key] = safeRes;

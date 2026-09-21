@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { PlusOutlined, CaretDownOutlined, SearchOutlined, DeleteOutlined } from "@ant-design/icons";
+import { PlusOutlined, CaretDownOutlined, SearchOutlined, DeleteOutlined, CloseOutlined } from "@ant-design/icons";
 import { Tooltip, Dropdown, Input, Tag, message, DatePicker } from "antd";
 import dayjs from "dayjs";
 import { useData } from "../../../../context/data-context";
 import { fetchMedicineSettingCached } from "./medicineSettingsCache";
 import { searchMedicineNotes } from "../../../components/EMR/Medicines/api";
+import { formatFrequencyWithEmDash } from "../../../utils/dosageFrequencyHelper";
 import "./Medicines.css";
 
 const DEFAULT_TYPES = [
@@ -12,7 +13,7 @@ const DEFAULT_TYPES = [
 ];
 
 const DEFAULT_DOSAGE_FREQUENCIES = [
-  "OD", "0-0-1-1", "1-0-0", "TDS", "1-1-1", "0-0-1", "1-0-1", "BD", "HS", "SOS", "STAT",
+  "OD", "0 — 0 — 1 — 1", "1 — 0 — 0", "TDS", "1 — 1 — 1", "0 — 0 — 1", "1 — 0 — 1", "BD", "HS", "SOS", "STAT",
   "Once a day", "Twice a day", "Thrice a day"
 ];
 
@@ -296,7 +297,7 @@ const HeaderSearchDropdown = ({
             }}
             title="Clear all values in this column"
           >
-            <DeleteOutlined style={{ fontSize: "11px" }} />
+            <CloseOutlined style={{ fontSize: "11px" }} />
             Clear Column
           </button>
         </div>
@@ -469,7 +470,7 @@ const HeaderDateRangeDropdown = ({
             }}
             title="Clear all values in this column"
           >
-            <DeleteOutlined style={{ fontSize: "12px" }} />
+            <CloseOutlined style={{ fontSize: "12px" }} />
             Clear Column
           </button>
         </div>
@@ -841,24 +842,28 @@ const MedicineTableHeader = ({
     const items = [];
 
     (dosageChoices || []).forEach((d) => {
-      const title = String(d.title || d.value || d.name || "").trim();
-      if (title && !seen.has(title.toLowerCase())) {
-        seen.add(title.toLowerCase());
+      const rawTitle = String(d.title || d.value || d.name || "").trim();
+      const title = formatFrequencyWithEmDash(rawTitle);
+      const cleanKey = title.toLowerCase().replace(/[\s—–-]+/g, "");
+      if (title && !seen.has(cleanKey)) {
+        seen.add(cleanKey);
         items.push({
           key: title,
           label: title,
-          score: getHeaderConfidence("frequency", title, d.confidence || d.confidence_score),
+          score: getHeaderConfidence("frequency", rawTitle, d.confidence || d.confidence_score) || getHeaderConfidence("frequency", title, d.confidence || d.confidence_score),
         });
       }
     });
 
     DEFAULT_DOSAGE_FREQUENCIES.forEach((defFreq) => {
-      if (!seen.has(defFreq.toLowerCase())) {
-        seen.add(defFreq.toLowerCase());
+      const formatted = formatFrequencyWithEmDash(defFreq);
+      const cleanKey = formatted.toLowerCase().replace(/[\s—–-]+/g, "");
+      if (!seen.has(cleanKey)) {
+        seen.add(cleanKey);
         items.push({
-          key: defFreq,
-          label: defFreq,
-          score: getHeaderConfidence("frequency", defFreq),
+          key: formatted,
+          label: formatted,
+          score: getHeaderConfidence("frequency", formatted),
         });
       }
     });

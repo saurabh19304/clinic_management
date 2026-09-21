@@ -361,8 +361,9 @@ export const RxBarcode = ({ barcodeDataUrl, uhidDisplay, fs }) => {
       style={{
         display: "flex",
         flexDirection: "column",
-        alignItems: "flex-end",
+        alignItems: "center",
         justifyContent: "center",
+        textAlign: "center",
       }}
     >
       {barcodeDataUrl ? (
@@ -374,6 +375,7 @@ export const RxBarcode = ({ barcodeDataUrl, uhidDisplay, fs }) => {
             maxWidth: "180px",
             objectFit: "contain",
             display: "block",
+            margin: "0 auto",
           }}
         />
       ) : (
@@ -388,6 +390,7 @@ export const RxBarcode = ({ barcodeDataUrl, uhidDisplay, fs }) => {
             justifyContent: "center",
             fontSize: fs(9.5),
             color: "#334155",
+            margin: "0 auto",
           }}
         >
           ||||||||||||||||||||||
@@ -401,6 +404,8 @@ export const RxBarcode = ({ barcodeDataUrl, uhidDisplay, fs }) => {
           marginTop: "2px",
           letterSpacing: "0.5px",
           fontFamily: "monospace",
+          textAlign: "center",
+          whiteSpace: "nowrap",
         }}
       >
         ABHA/UHID - {uhidDisplay || "—"}

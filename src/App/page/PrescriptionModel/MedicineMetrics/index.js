@@ -39,6 +39,7 @@ import {
   searchMedicineNotes,
   deleteMedicineNote,
 } from "../../../components/EMR/Medicines/api";
+import { formatFrequencyWithEmDash, resolveDosageFrequency } from "../../../utils/dosageFrequencyHelper";
 
 const { Option } = Select;
 
@@ -159,12 +160,8 @@ const mapPredictedInstruction = (inst, choices) => {
 
 const normalizeDosageFrequencyLabel = (value) => {
   if (!value) return value;
-  return value
-    .toString()
-    .replace(/(\d+)\s*[-–—]\s*(?=\d+)/g, "$1 - ")
-    .replace(/\s*[-–—]\s*/g, " - ")
-    .replace(/(?:\s*-\s*){2,}/g, " - ")
-    .trim();
+  const resolved = resolveDosageFrequency(value);
+  return formatFrequencyWithEmDash(resolved);
 };
 
 const normalizeFrequencyForSearch = (str) => {
@@ -303,22 +300,22 @@ const BASELINE_CONFIDENCE = {
 
 const ML_BASE_FREQUENCY_CATALOG = [
   { id: "ml-base-freq-1", title: "OD", value: "OD", confidence_score: 1.0 },
-  { id: "ml-base-freq-2", title: "0 - 0 - 1 - 1", value: "0 - 0 - 1 - 1", confidence_score: 0.96 },
-  { id: "ml-base-freq-3", title: "1 - 0 - 0", value: "1 - 0 - 0", confidence_score: 0.94 },
+  { id: "ml-base-freq-2", title: "0 — 0 — 1 — 1", value: "0 — 0 — 1 — 1", confidence_score: 0.96 },
+  { id: "ml-base-freq-3", title: "1 — 0 — 0", value: "1 — 0 — 0", confidence_score: 0.94 },
   { id: "ml-base-freq-4", title: "TDS", value: "TDS", confidence_score: 0.92 },
-  { id: "ml-base-freq-5", title: "1 - 1 - 1", value: "1 - 1 - 1", confidence_score: 0.90 },
-  { id: "ml-base-freq-6", title: "0 - 0 - 1", value: "0 - 0 - 1", confidence_score: 0.88 },
-  { id: "ml-base-freq-7", title: "1 - 0 - 1", value: "1 - 0 - 1", confidence_score: 0.86 },
+  { id: "ml-base-freq-5", title: "1 — 1 — 1", value: "1 — 1 — 1", confidence_score: 0.90 },
+  { id: "ml-base-freq-6", title: "0 — 0 — 1", value: "0 — 0 — 1", confidence_score: 0.88 },
+  { id: "ml-base-freq-7", title: "1 — 0 — 1", value: "1 — 0 — 1", confidence_score: 0.86 },
   { id: "ml-base-freq-8", title: "BD", value: "BD", confidence_score: 0.85 },
   { id: "ml-base-freq-9", title: "HS", value: "HS", confidence_score: 0.83 },
   { id: "ml-base-freq-10", title: "SOS", value: "SOS", confidence_score: 0.80 },
-  { id: "ml-base-freq-11", title: "0 - 1 - 0", value: "0 - 1 - 0", confidence_score: 0.78 },
-  { id: "ml-base-freq-12", title: "1 - 1 - 0", value: "1 - 1 - 0", confidence_score: 0.76 },
-  { id: "ml-base-freq-13", title: "0 - 1 - 1", value: "0 - 1 - 1", confidence_score: 0.75 },
+  { id: "ml-base-freq-11", title: "0 — 1 — 0", value: "0 — 1 — 0", confidence_score: 0.78 },
+  { id: "ml-base-freq-12", title: "1 — 1 — 0", value: "1 — 1 — 0", confidence_score: 0.76 },
+  { id: "ml-base-freq-13", title: "0 — 1 — 1", value: "0 — 1 — 1", confidence_score: 0.75 },
   { id: "ml-base-freq-14", title: "QID", value: "QID", confidence_score: 0.73 },
-  { id: "ml-base-freq-15", title: "1 - 0 - 0 - 1", value: "1 - 0 - 0 - 1", confidence_score: 0.71 },
-  { id: "ml-base-freq-16", title: "0 - 1 - 0 - 1", value: "0 - 1 - 0 - 1", confidence_score: 0.70 },
-  { id: "ml-base-freq-17", title: "1 - 1 - 1 - 1", value: "1 - 1 - 1 - 1", confidence_score: 0.68 },
+  { id: "ml-base-freq-15", title: "1 — 0 — 0 — 1", value: "1 — 0 — 0 — 1", confidence_score: 0.71 },
+  { id: "ml-base-freq-16", title: "0 — 1 — 0 — 1", value: "0 — 1 — 0 — 1", confidence_score: 0.70 },
+  { id: "ml-base-freq-17", title: "1 — 1 — 1 — 1", value: "1 — 1 — 1 — 1", confidence_score: 0.68 },
   { id: "ml-base-freq-18", title: "STAT", value: "STAT", confidence_score: 0.67 },
   { id: "ml-base-freq-19", title: "Alternate Day", value: "Alternate Day", confidence_score: 0.65 },
   { id: "ml-base-freq-20", title: "Once a Week", value: "Once a Week", confidence_score: 0.64 },

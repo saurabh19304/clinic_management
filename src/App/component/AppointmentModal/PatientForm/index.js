@@ -11,6 +11,7 @@ import {
   WarningFilled,
   CheckCircleFilled,
   MoreOutlined,
+  EnvironmentOutlined,
 } from '@ant-design/icons';
 import {
   Avatar,
@@ -441,6 +442,77 @@ export default function PatientForm({
     }
   };
 
+  const scorePatientMatch = (patient, rawQuery) => {
+    if (!patient || !rawQuery) return 0;
+    const q = String(rawQuery).trim().toLowerCase();
+    const tokens = q.split(/\s+/).filter(Boolean);
+    if (tokens.length === 0) return 0;
+
+    const firstName = (patient.first_name || '').toLowerCase();
+    const middleName = (patient.middle_name || '').toLowerCase();
+    const lastName = (patient.last_name || '').toLowerCase();
+    const fullName = `${firstName} ${middleName} ${lastName}`.replace(/\s+/g, ' ').trim();
+    const reversedFullName = `${lastName} ${firstName}`.trim();
+    const contact = (patient.contact || '').toLowerCase();
+    const uhid = (patient.uhid || '').toLowerCase().replace(/\D/g, '');
+    const qDigits = q.replace(/\D/g, '');
+
+    let score = 0;
+
+    // Exact full name match (standard or reversed order)
+    if (fullName === q || reversedFullName === q) {
+      score += 1000;
+    } else if (fullName.startsWith(q) || reversedFullName.startsWith(q)) {
+      score += 500;
+    } else if (fullName.includes(q)) {
+      score += 300;
+    }
+
+    // Exact UHID or contact match
+    if (qDigits && (uhid.includes(qDigits) || contact.includes(qDigits))) {
+      score += 400;
+    }
+
+    // Multi-token evaluation (order-independent matching)
+    let matchedTokensCount = 0;
+    tokens.forEach((tok) => {
+      let tokenMatched = false;
+      if (firstName === tok || lastName === tok || middleName === tok) {
+        score += 150;
+        tokenMatched = true;
+      } else if (firstName.startsWith(tok) || lastName.startsWith(tok) || middleName.startsWith(tok)) {
+        score += 100;
+        tokenMatched = true;
+      } else if (fullName.includes(tok)) {
+        score += 50;
+        tokenMatched = true;
+      }
+
+      if (tokenMatched) {
+        matchedTokensCount++;
+      }
+    });
+
+    // Huge relevance bonus if all query tokens are present in patient name
+    if (tokens.length > 1 && matchedTokensCount === tokens.length) {
+      score += 600;
+    } else if (matchedTokensCount > 0) {
+      score += matchedTokensCount * 50;
+    }
+
+    // Character-level overlap with full name
+    let charMatches = 0;
+    const qChars = q.replace(/\s+/g, '');
+    for (let i = 0; i < qChars.length; i++) {
+      if (fullName.includes(qChars[i])) {
+        charMatches++;
+      }
+    }
+    score += (charMatches / Math.max(qChars.length, 1)) * 30;
+
+    return score;
+  };
+
   const handleSearchPatient = (params = {}) => {
     const { skipAutoSelect, ...queryParams } = params;
     // Check if we have at least one search parameter
@@ -472,10 +544,38 @@ export default function PatientForm({
       // Include any additional params passed to the function
       Object.assign(searchParams, queryParams);
 
-      axios
-        .get(`/apiV1/patient-basic-info/`, { params: searchParams })
-        .then((res) => {
-          const results = res?.data?.result || [];
+      const searchStr = searchParams.search ? String(searchParams.search).trim() : '';
+      const nameTokens = searchStr.split(/\s+/).filter((t) => t.length > 0);
+
+      const fetchPromises = [];
+      // Primary search call
+      fetchPromises.push(axios.get(`/apiV1/patient-basic-info/`, { params: searchParams }));
+
+      // If multiple tokens entered (e.g. "Nandre Rakesh"), also search individual tokens in parallel
+      if (nameTokens.length > 1) {
+        nameTokens.forEach((token) => {
+          if (token.length >= 2) {
+            const tokenParams = { ...searchParams, search: token };
+            fetchPromises.push(
+              axios.get(`/apiV1/patient-basic-info/`, { params: tokenParams }).catch(() => ({ data: { result: [] } }))
+            );
+          }
+        });
+      }
+
+      Promise.all(fetchPromises)
+        .then((responses) => {
+          const patientMap = new Map();
+          responses.forEach((res) => {
+            const list = res?.data?.result || [];
+            list.forEach((item) => {
+              if (item && item.id && !patientMap.has(item.id)) {
+                patientMap.set(item.id, item);
+              }
+            });
+          });
+
+          let results = Array.from(patientMap.values());
 
           if (results.length === 0 && searchParams.contact && searchContact?.length === 10) {
             // Fallback: If 10-digit mobile search returned 0 results, try UHID search
@@ -499,19 +599,29 @@ export default function PatientForm({
               .finally(() => {
                 setPatientLoading(false);
               });
-          } else {
-            setPatientList(results);
-
-            // Auto-select patient if we queried by UHID (from a barcode scan) and got exactly one match!
-            if (!skipAutoSelect && searchParams.uhid && results.length === 1) {
-              const singlePatient = results[0];
-              setPatientDetails({
-                id: singlePatient.id,
-                last_appointment: singlePatient.last_appointment,
-              });
-            }
-            setPatientLoading(false);
+            return;
           }
+
+          // Rank results by score so patients with more matching characters/tokens appear on top
+          const queryForScore = searchStr || searchParams.contact || searchParams.uhid || '';
+          if (queryForScore) {
+            results.forEach((p) => {
+              p._matchScore = scorePatientMatch(p, queryForScore);
+            });
+            results.sort((a, b) => (b._matchScore || 0) - (a._matchScore || 0));
+          }
+
+          setPatientList(results);
+
+          // Auto-select patient if we queried by UHID (from a barcode scan) and got exactly one match!
+          if (!skipAutoSelect && searchParams.uhid && results.length === 1) {
+            const singlePatient = results[0];
+            setPatientDetails({
+              id: singlePatient.id,
+              last_appointment: singlePatient.last_appointment,
+            });
+          }
+          setPatientLoading(false);
         })
         .catch((err) => {
           message.error({
@@ -1421,12 +1531,24 @@ export default function PatientForm({
                           <Avatar src={each?.avatar} size={42} style={{ flexShrink: 0 }} />
                           <div className='patient-details' style={{ marginLeft: 12 }}>
                             <div className='patient-name' style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                              <span style={{ fontWeight: 700, fontSize: 14.5 }}>
-                                {each?.first_name ?? ''} {each?.middle_name ?? ''} {each?.last_name ?? ''}
+                              <span style={{ fontWeight: 700, fontSize: 14.5, textTransform: 'uppercase' }}>
+                                {[each?.first_name, each?.middle_name, each?.last_name].filter(Boolean).join(' ') || 'UNNAMED PATIENT'}
                               </span>
-                              <span className='patient-gender' style={{ fontWeight: 600, color: '#1F2328' }}>
-                                ({each?.gender?.substring(0, 1)?.toUpperCase()})
-                              </span>
+                              {(() => {
+                                const genderChar = each?.gender
+                                  ? (each.gender.length === 1 ? each.gender.toUpperCase() : each.gender.charAt(0).toUpperCase())
+                                  : null;
+                                const ageVal = (each?.age !== undefined && each?.age !== null && each?.age !== '' && !isNaN(each?.age))
+                                  ? `${each.age} Y`
+                                  : (each?.dob ? `${dayjs().diff(dayjs(each.dob), 'year')} Y` : null);
+                                const sexAgeStr = [genderChar, ageVal].filter(Boolean).join(', ');
+                                if (!sexAgeStr) return null;
+                                return (
+                                  <span className='patient-gender' style={{ fontWeight: 600, color: '#1F2328' }}>
+                                    ({sexAgeStr})
+                                  </span>
+                                );
+                              })()}
                               {isABHAVerified(each) && (
                                 <Tag color='blue' className='ms-1'>
                                   ABHA
@@ -1499,6 +1621,20 @@ export default function PatientForm({
                                 </span>
                               )}
                             </div>
+
+                            {/* Display Address if present */}
+                            {(() => {
+                              const addr = [each?.address || each?.patient__address, each?.city, each?.district, each?.state].filter(Boolean).join(', ');
+                              if (!addr) return null;
+                              return (
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#5A6572', marginTop: 3 }}>
+                                  <EnvironmentOutlined style={{ color: '#8D97A1', flexShrink: 0, fontSize: 12.5 }} />
+                                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 380 }} title={addr}>
+                                    {addr}
+                                  </span>
+                                </div>
+                              );
+                            })()}
 
                             {each?.last_appointment && (
                               <div style={{ fontSize: 11.5, color: '#8D97A1', marginTop: 2 }}>

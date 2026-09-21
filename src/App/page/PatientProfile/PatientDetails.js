@@ -18,6 +18,7 @@ import {
   PlusOutlined,
   CloseOutlined,
   FullscreenOutlined,
+  DeleteOutlined,
 } from "@ant-design/icons";
 import {
   Avatar,
@@ -356,6 +357,7 @@ console.log(showPrescriptionHistory);
   const [adjustViewPopoverVisible, setAdjustViewPopoverVisible] = useState(false);
   const [exportLoading, setExportLoading] = useState(false);
   const [exportingFileId, setExportingFileId] = useState(null);
+  const [deletingFileId, setDeletingFileId] = useState(null);
   
   const [viewedFiles, setViewedFiles] = useState(new Set());
   const [isCardDragActive, setIsCardDragActive] = useState(false);
@@ -967,6 +969,55 @@ console.log(showPrescriptionHistory);
     } finally {
       setExportLoading(false);
       setExportingFileId(null);
+    }
+  };
+
+  const handleDeleteFile = async (fileItem, fileIndex) => {
+    const fileId = fileItem?.id || fileItem?.file_id;
+    setDeletingFileId(fileId || fileIndex);
+    const hideLoading = message.loading("Deleting document...", 0);
+
+    try {
+      // 1. Attempt dedicated backend file delete endpoint
+      if (extraFileId && fileId) {
+        try {
+          await axios.delete(`/apiV1/electronics-health-record/${extraFileId}/files/${fileId}/`);
+        } catch (_endpointErr) {
+          // Fallback to updating parent record
+        }
+      }
+
+      // 2. Filter file from local arrays and persist to backend
+      const fileHistoryCount = (fileHistory || []).length;
+      const isFromExtra = fileIndex >= fileHistoryCount;
+
+      if (isFromExtra) {
+        const extraIdx = fileIndex - fileHistoryCount;
+        const updatedExtra = (extraFileList || []).filter((_, idx) => idx !== extraIdx);
+        if (extraFileId) {
+          await axios.put(`/apiV1/electronics-health-record/${extraFileId}/`, {
+            files: updatedExtra,
+          });
+        }
+      } else {
+        const updatedHistory = (fileHistory || []).filter((_, idx) => idx !== fileIndex);
+        if (extraFileId) {
+          await axios.put(`/apiV1/electronics-health-record/${extraFileId}/`, {
+            files: updatedHistory,
+          });
+        }
+      }
+
+      message.success("Document deleted successfully");
+      if (typeof fetchExtraFiles === "function") {
+        fetchExtraFiles({ patient: details?.patient });
+      }
+    } catch (err) {
+      console.error("Error deleting document:", err);
+      message.error("Failed to delete document");
+    } finally {
+      hideLoading();
+      setDeletingFileId(null);
     }
   };
 
@@ -1964,27 +2015,69 @@ if (viewLayout === 'sidebar') {
                         <div style={{ color: "#94a3b8", fontSize: "10px" }}>{each.date || dayjs().format("DD/MM/YYYY")} · {getDocTypeLabel()}</div>
                       </div>
                     </div>
-                    {canExport ? (
-                      <Button
-                        size="small"
-                        loading={exportLoading && exportingFileId === (each.id || each.file_id)}
-                        onClick={() => handleExportFile(each)}
-                        style={{ color: "#0ea5e9", fontWeight: "600", borderColor: "#bae6fd", backgroundColor: "#f0f9ff", fontSize: "10px", flexShrink: 0 }}
-                      >
-                        Export
-                      </Button>
-                    ) : (
-                      <Button
-                        size="small"
-                        onClick={() => {
-                          const url = each.file_url || (each.file && each.file.file_url) || (typeof each.file === 'string' ? each.file : null) || (each.file && each.file.url);
-                          if (url) window.open(url, "_blank");
+                    <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
+                      {canExport ? (
+                        <Button
+                          size="small"
+                          loading={exportLoading && exportingFileId === (each.id || each.file_id)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleExportFile(each);
+                          }}
+                          style={{ color: "#0ea5e9", fontWeight: "600", borderColor: "#bae6fd", backgroundColor: "#f0f9ff", fontSize: "10px", flexShrink: 0 }}
+                        >
+                          Export
+                        </Button>
+                      ) : (
+                        <Button
+                          size="small"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const url = each.file_url || (each.file && each.file.file_url) || (typeof each.file === 'string' ? each.file : null) || (each.file && each.file.url);
+                            if (url) window.open(url, "_blank");
+                          }}
+                          style={{ color: "#64748B", fontWeight: "600", borderColor: "#CBD5E1", backgroundColor: "#F1F5F9", fontSize: "10px", flexShrink: 0 }}
+                        >
+                          View
+                        </Button>
+                      )}
+                      <Popconfirm
+                        title="Delete Document"
+                        description="Are you sure you want to delete this document?"
+                        onConfirm={(e) => {
+                          e?.stopPropagation();
+                          handleDeleteFile(each, index);
                         }}
-                        style={{ color: "#64748B", fontWeight: "600", borderColor: "#CBD5E1", backgroundColor: "#F1F5F9", fontSize: "10px", flexShrink: 0 }}
+                        onCancel={(e) => e?.stopPropagation()}
+                        okText="Delete"
+                        cancelText="Cancel"
+                        okButtonProps={{ danger: true }}
                       >
-                        View
-                      </Button>
-                    )}
+                        <Button
+                          size="small"
+                          danger
+                          type="text"
+                          loading={deletingFileId === (each.id || each.file_id || index)}
+                          onClick={(e) => e.stopPropagation()}
+                          icon={<DeleteOutlined style={{ fontSize: "12px", color: "#EF4444" }} />}
+                          style={{
+                            color: "#EF4444",
+                            backgroundColor: "#FEF2F2",
+                            borderColor: "#FECACA",
+                            borderWidth: "1px",
+                            borderStyle: "solid",
+                            fontSize: "11px",
+                            padding: "0 6px",
+                            height: "24px",
+                            borderRadius: "4px",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                          }}
+                          title="Delete document"
+                        />
+                      </Popconfirm>
+                    </div>
                   </div>
                 );
               })}

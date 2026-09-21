@@ -1517,16 +1517,40 @@ function PrescriptionPreview({
     clinicDetails?.clinic_name ||
     "";
   const qrValue = "https://welldonehealth.in";
-  // Barcode value (UHID / ABHA) — raw digits for CODE128 encoding
-  const barcodeRaw = resolvePatientBarcodeRaw(patient);
-  const barcodeValue = hasPatientBarcode(patient) ? barcodeRaw : "0000000000";
-  const barcodeDisplaySource =
+  const formatAbhaForDisplay = (val) => {
+    if (!val) return val;
+    const str = String(val).trim();
+    if (str.includes("-")) return str;
+
+    const digits = str.replace(/\D/g, "");
+    // If purely 14 digits (ABHA), format as 2-4-4-4
+    if (digits.length === 14) {
+      return `${digits.slice(0, 2)}-${digits.slice(2, 6)}-${digits.slice(6, 10)}-${digits.slice(10, 14)}`;
+    }
+    // If purely 10 digits (Standardized UHID), format as 4-3-3 (e.g. 0212030196 -> 0212-030-196)
+    if (digits.length === 10) {
+      return `${digits.slice(0, 4)}-${digits.slice(4, 7)}-${digits.slice(7, 10)}`;
+    }
+    return str;
+  };
+
+  // Barcode value (UHID / ABHA) — reliably resolves actual patient UHID
+  const barcodeRaw =
+    resolvePatientBarcodeRaw(patient) ||
     patient?.uhid ||
+    patient?.patient_uhid ||
     patient?.patient__uhid ||
+    patient?.patient?.uhid ||
+    patient?.details?.uhid ||
+    patient?.appointment?.uhid ||
+    patient?.appointment?.patient?.uhid ||
     patient?.abha_number ||
     patient?.abha ||
-    barcodeRaw ||
-    "0000000000";
+    "";
+  
+  const formattedUhid = formatAbhaForDisplay(barcodeRaw);
+  const barcodeValue = formattedUhid || barcodeRaw;
+  const barcodeDisplaySource = formattedUhid || barcodeRaw || "—";
 
   const generateBarcodeUrl = (val) => {
     if (typeof document !== "undefined" && val) {
@@ -1574,23 +1598,6 @@ function PrescriptionPreview({
       setBarcodeDataUrl("");
     }
   }, [barcodeValue, propBarcodeDataUrl, isModern, pageSize, fontScale, format]);
-
-  const formatAbhaForDisplay = (val) => {
-    if (!val) return val;
-    // If already contains dashes, leave as-is
-    if (val.includes("-")) return val;
-
-    const digits = val.replace(/\D/g, "");
-    // If purely 14 digits (ABHA), format as 2-4-4-4
-    if (digits.length === 14) {
-      return `${digits.slice(0, 2)}-${digits.slice(2, 6)}-${digits.slice(6, 10)}-${digits.slice(10, 14)}`;
-    }
-    // If purely 10 digits (Standardized UHID), format as 4-3-3 (e.g. 0212030196 -> 0212-030-196)
-    if (digits.length === 10) {
-      return `${digits.slice(0, 4)}-${digits.slice(4, 7)}-${digits.slice(7, 10)}`;
-    }
-    return val;
-  };
   const resolvedFormat =
     format ||
     settings?.format ||
@@ -1751,16 +1758,19 @@ function PrescriptionPreview({
       .toLowerCase();
   })();
 
-  const uhidDisplay = formatAbhaForDisplay(
-    String(
-      patient?.appointment_number ||
+  const uhidDisplay =
+    formattedUhid ||
+    formatAbhaForDisplay(
+      String(
         patient?.uhid ||
-        patient?.appointment__appointment_number ||
-        appointment_number ||
-        barcodeValue ||
-        ""
-    )
-  );
+          patient?.patient_uhid ||
+          patient?.patient__uhid ||
+          patient?.patient?.uhid ||
+          barcodeValue ||
+          patient?.appointment_number ||
+          ""
+      )
+    );
 
   // Vitals representations
   const vitalsLine = vitalsBar

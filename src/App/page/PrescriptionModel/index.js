@@ -118,6 +118,7 @@ import { calculateEDO } from "../../utils/calculateEDO";
 import { calculateWaistHipRatio } from "../../utils/calculateWaistHipRatio";
 import { calculateEGFR } from "../../utils/calculateEGFR";
 import { calculateMeld } from "../../utils/calculateMeld";
+import { resolveDosageFrequency, formatFrequencyWithEmDash } from "../../utils/dosageFrequencyHelper";
 import SectionHeader from "./components/SectionHeader";
 import EMRGroupDropdown from "./components/Accordion/GroupDropdown/EMRGroupDropdown";
 import AIAnimationButton from "../../components/EMR/Summary/components/AIAnimationButton";
@@ -2449,13 +2450,9 @@ function PrescriptionModel() {
       const drug_name = med?.drug_name || med?.name || (typeof med === 'string' ? med : '');
       const type = med?.type || med?.drug_form || '';
 
-      let frequency = med?.frequency ?? med?.dosage_frequency ?? '';
-      let frequency_obj = med?.frequency_obj ?? med?.additional?.frequency_obj ?? null;
-      if (frequency_obj && frequency_obj.title) {
-        frequency = frequency_obj.title;
-      } else if (typeof frequency === 'string' && /^\d+$/.test(frequency.trim())) {
-        frequency = parseInt(frequency.trim(), 10);
-      }
+      const rawFrequency = med?.frequency ?? med?.dosage_frequency ?? '';
+      const frequency_obj = med?.frequency_obj ?? med?.additional?.frequency_obj ?? null;
+      let frequency = resolveDosageFrequency(rawFrequency, frequency_obj);
 
       let Intake = med?.Intake ?? med?.instructions ?? '';
       let Intake_obj = med?.Intake_obj ?? med?.additional?.Intake_obj ?? null;
@@ -2531,12 +2528,7 @@ function PrescriptionModel() {
       }
     }
 
-    // 2. Vitals
-    const rawVitals = visitData.vitals || v.vitals || visitData.raw?.vital_sign || visitData.raw?.vitals || visitData.rawPrescriptionBlob?.vital_sign || {};
-    let parsedVitals = rawVitals;
-    if (typeof parsedVitals === 'string') {
-      try { parsedVitals = JSON.parse(parsedVitals); } catch (e) { parsedVitals = {}; }
-    }
+    // 2. Vitals - must NOT be of last case; must be fresh. If there are vitals of that day, use them, otherwise empty.
     const emptyVitals = {
       weight: "", weight_unit: "kg", high_bp: "", low_bp: "", temperature: "", temperature_unit: "°F",
       pulse: "", respiratory_rate: "", height: "", height_unit: "cm", menstrual: "", glucose_level: "",
@@ -2545,19 +2537,24 @@ function PrescriptionModel() {
       bmi: "", bsa: "", waist_hip: "", quicki: "", child: "", meld: "", egfr: "", lmp: null, edo: null,
       medical_history_hindi: "", clinical_examination: "", diet_preferences: "", activity_level: "", notes: "",
     };
-    const newVitals = { ...emptyVitals };
-    if (parsedVitals && typeof parsedVitals === 'object') {
-      Object.keys(parsedVitals).forEach(key => {
-        const val = parsedVitals[key];
-        if (val !== null && val !== undefined && val !== '') {
-          newVitals[key] = val;
-        }
-      });
+
+    const hasTodayVitals = (() => {
+      if (vitalSign && typeof vitalSign === 'object') {
+        const isDateToday = !vitalSign.date || dayjs(vitalSign.date).isSame(dayjs(), 'day');
+        const hasClinicalValues = Boolean(
+          vitalSign.weight || vitalSign.high_bp || vitalSign.low_bp || vitalSign.temperature || vitalSign.pulse || vitalSign.spo2 || vitalSign.glucose_level
+        );
+        return isDateToday && hasClinicalValues;
+      }
+      return false;
+    })();
+
+    if (!hasTodayVitals) {
+      setVitalSign(emptyVitals);
+      try {
+        vitalsForm?.setFieldsValue?.(emptyVitals);
+      } catch (e) {}
     }
-    setVitalSign(prev => ({ ...prev, ...newVitals }));
-    try {
-      vitalsForm?.setFieldsValue?.(newVitals);
-    } catch (e) {}
 
     isPrescriptionSubmittedRef.current = false;
 
@@ -2612,17 +2609,10 @@ function PrescriptionModel() {
       setLabTest(v.tests_for_next_visit.map((t, idx) => typeof t === 'object' ? t : { label: t, name: t, id: `test-${idx}` }));
     }
 
-    // 11. Follow-up & Notes
-    if (v.follow_up_date) {
-      const pDate = dayjs(v.follow_up_date);
-      if (pDate.isValid()) {
-        setSelectedDate(pDate);
-        setSelectedFollowUp(-1);
-      }
-    }
-    if (v.followup_note) {
-      setFollowupNote(v.followup_note);
-    }
+    // 11. Follow-up & Notes - keep fresh / empty (do NOT copy from last visit)
+    setSelectedDate(null);
+    setSelectedFollowUp(null);
+    setFollowupNote("");
     if (v.medicinal_note) {
       setMedicinalNote({ note: v.medicinal_note, show: true });
     }
@@ -13693,7 +13683,10 @@ function PrescriptionModel() {
             composition_name: comp,
             composition: comp,
             number_of_tablets: m?.number_of_tablets ?? null,
-            frequency: m?.frequency ?? m?.additional?.frequency ?? '',
+            frequency: resolveDosageFrequency(
+              m?.frequency ?? m?.dosage_frequency ?? m?.additional?.frequency ?? '',
+              m?.frequency_obj ?? m?.additional?.frequency_obj ?? null
+            ),
             frequency_obj: m?.frequency_obj ?? m?.additional?.frequency_obj ?? null,
             Intake: m?.Intake ?? m?.additional?.Intake ?? '',
             Intake_obj: m?.Intake_obj ?? m?.additional?.Intake_obj ?? null,
@@ -13722,20 +13715,26 @@ function PrescriptionModel() {
         setPrescriptionIds(medicinesList.map(m => m?.id).filter(Boolean));
       }
 
-      // Restore vitals if present in last prescription
-      const lastVitals =
-        presData?.vital_sign ||
-        presData?.vitals ||
-        prescription?.vital_sign ||
-        prescription?.vitals;
-      if (lastVitals && typeof lastVitals === 'object') {
-        setVitalSign(prev => ({
-          ...prev,
-          ...lastVitals,
-          bp: (lastVitals.high_bp && lastVitals.low_bp)
-            ? `${lastVitals.high_bp}/${lastVitals.low_bp}`
-            : (lastVitals.bp || prev?.bp || '')
-        }));
+      // DO NOT restore vitals from last prescription; vitals should be fresh
+      // If there are vitals of that day, keep them; otherwise leave empty
+      const emptyVitals = {
+        weight: "", weight_unit: "kg", high_bp: "", low_bp: "", temperature: "", temperature_unit: "°F",
+        pulse: "", respiratory_rate: "", height: "", height_unit: "cm", menstrual: "", glucose_level: "",
+        blood_group: "", referred_by: "", allergy: "", spo2: "", bp_unit: "mmHg", bp_position: "",
+        head_circumference: "", waist: "", hip: "", head_circumference_unit: "cm", waist_unit: "cm", hip_unit: "cm",
+        bmi: "", bsa: "", waist_hip: "", quicki: "", child: "", meld: "", egfr: "", lmp: null, edo: null,
+        medical_history_hindi: "", clinical_examination: "", diet_preferences: "", activity_level: "", notes: "",
+      };
+      const hasTodayVitals = (() => {
+        if (vitalSign && typeof vitalSign === 'object') {
+          const isDateToday = !vitalSign.date || dayjs(vitalSign.date).isSame(dayjs(), 'day');
+          const hasVals = Boolean(vitalSign.weight || vitalSign.high_bp || vitalSign.low_bp || vitalSign.temperature || vitalSign.pulse || vitalSign.spo2 || vitalSign.glucose_level);
+          return isDateToday && hasVals;
+        }
+        return false;
+      })();
+      if (!hasTodayVitals) {
+        setVitalSign(emptyVitals);
       }
 
       if (Array.isArray(presData?.symptoms_data)) {
@@ -13786,20 +13785,10 @@ function PrescriptionModel() {
         setInvestigations(investigationRows);
       }
 
-      if (presData?.next_follow_up) {
-        const dateMatch = presData.next_follow_up.match(/On\s+(\d+\s+\w+\s+\d+)/);
-        if (dateMatch) {
-          const parsedDate = dayjs(dateMatch[1]);
-          if (parsedDate.isValid()) {
-            setSelectedDate(parsedDate);
-            setSelectedFollowUp(-1);
-          }
-        }
-      }
-
-      if (presData?.followup_note) {
-        setFollowupNote(presData.followup_note);
-      }
+      // Follow-up: keep fresh / empty (do NOT copy from last prescription)
+      setSelectedDate(null);
+      setSelectedFollowUp(null);
+      setFollowupNote("");
 
       if (presData?.medicinalNote) {
         setMedicinalNote({
