@@ -6,17 +6,10 @@ frontend:
         - npm ci --cache .npm
         - npm run build:clean
         - |
-          if [ "$AWS_BRANCH" = "main" ] || [ "$AWS_BRANCH" = "master" ] || [ "$AWS_BRANCH" = "production" ]; then
-            echo "Configuring environment for PRODUCTION ($AWS_BRANCH)..."
-            echo "REACT_APP_API_URL=https://api.welldonehealth.in/" > .env.production
-            echo "REACT_APP_WS_URL=wss://api.welldonehealth.in/ws" >> .env.production
-            echo "REACT_APP_AWS_BRANCH=$AWS_BRANCH" >> .env.production
-          else
-            echo "Configuring environment for TESTING ($AWS_BRANCH)..."
-            echo "REACT_APP_API_URL=https://apidemo.welldonehealth.in/" > .env.production
-            echo "REACT_APP_WS_URL=wss://apidemo.welldonehealth.in/ws" >> .env.production
-            echo "REACT_APP_AWS_BRANCH=$AWS_BRANCH" >> .env.production
-          fi
+          echo "Configuring environment (apidemo.welldonehealth.in)..."
+          echo "REACT_APP_API_URL=https://apidemo.welldonehealth.in/" > .env.production
+          echo "REACT_APP_WS_URL=wss://apidemo.welldonehealth.in/ws" >> .env.production
+          echo "REACT_APP_AWS_BRANCH=$AWS_BRANCH" >> .env.production
     build:
       commands:
         - npm run build
