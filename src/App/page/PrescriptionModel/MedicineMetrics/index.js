@@ -47,22 +47,29 @@ let isDosageRecommendationsSupported = process.env.REACT_APP_ENABLE_DOSAGE_RECOM
 
 const normalizeDurationTypeValue = (val) => {
   if (!val) return undefined;
-  const s = String(val).trim().toLowerCase();
+  let s = String(val).trim();
+  s = s.replace(/\b(\w+)\b(?:\s+\1\b)+/gi, '$1').trim().toLowerCase();
   if (/^\d+$/.test(s)) return undefined;
-  if (s === "days" || s === "day" || s === "daily") return "days";
-  if (s === "weeks" || s === "week" || s === "weekly") return "weeks";
-  if (s === "months" || s === "month" || s === "monthly") return "months";
-  return val;
+  if (s === "days" || s === "day" || s === "daily") return "Days";
+  if (s === "weeks" || s === "week" || s === "weekly") return "Weeks";
+  if (s === "months" || s === "month" || s === "monthly") return "Months";
+  if (s === "years" || s === "year" || s === "yearly") return "Years";
+  if (s === "hours" || s === "hour" || s === "hourly") return "Hours";
+  return val.charAt(0).toUpperCase() + val.slice(1);
 };
 
 const formatDurationLabel = (value) => {
   if (!value) return value;
-  const normalized = value.toString().trim().toLowerCase();
-  if (/^\d+$/.test(normalized)) return "";
-  if (normalized === "days" || normalized === "day" || normalized === "daily") return "Daily";
-  if (normalized === "weeks" || normalized === "week" || normalized === "weekly") return "Weekly";
-  if (normalized === "months" || normalized === "month" || normalized === "monthly") return "Monthly";
-  return value.charAt(0).toUpperCase() + value.slice(1);
+  let normalized = value.toString().trim();
+  normalized = normalized.replace(/\b(\w+)\b(?:\s+\1\b)+/gi, '$1').trim();
+  const lower = normalized.toLowerCase();
+  if (/^\d+$/.test(lower)) return "";
+  if (lower === "days" || lower === "day" || lower === "daily") return "Days";
+  if (lower === "weeks" || lower === "week" || lower === "weekly") return "Weeks";
+  if (lower === "months" || lower === "month" || lower === "monthly") return "Months";
+  if (lower === "years" || lower === "year" || lower === "yearly") return "Years";
+  if (lower === "hours" || lower === "hour" || lower === "hourly") return "Hours";
+  return normalized.charAt(0).toUpperCase() + normalized.slice(1);
 };
 
 const routedata = [
@@ -152,7 +159,21 @@ const mapPredictedInstruction = (inst, choices) => {
 
 const normalizeDosageFrequencyLabel = (value) => {
   if (!value) return value;
-  return value.toString().replace(/[-—]/g, "–").replace(/–{2,}/g, "–");
+  return value
+    .toString()
+    .replace(/(\d+)\s*[-–—]\s*(?=\d+)/g, "$1 - ")
+    .replace(/\s*[-–—]\s*/g, " - ")
+    .replace(/(?:\s*-\s*){2,}/g, " - ")
+    .trim();
+};
+
+const normalizeFrequencyForSearch = (str) => {
+  if (!str) return "";
+  return String(str)
+    .toLowerCase()
+    .replace(/\s*[-–—]\s*/g, "-")
+    .replace(/\s+/g, " ")
+    .trim();
 };
 
 // Global synchronized confidence store across all medicine rows
@@ -282,22 +303,22 @@ const BASELINE_CONFIDENCE = {
 
 const ML_BASE_FREQUENCY_CATALOG = [
   { id: "ml-base-freq-1", title: "OD", value: "OD", confidence_score: 1.0 },
-  { id: "ml-base-freq-2", title: "0–0–1–1", value: "0–0–1–1", confidence_score: 0.96 },
-  { id: "ml-base-freq-3", title: "1–0–0", value: "1–0–0", confidence_score: 0.94 },
+  { id: "ml-base-freq-2", title: "0 - 0 - 1 - 1", value: "0 - 0 - 1 - 1", confidence_score: 0.96 },
+  { id: "ml-base-freq-3", title: "1 - 0 - 0", value: "1 - 0 - 0", confidence_score: 0.94 },
   { id: "ml-base-freq-4", title: "TDS", value: "TDS", confidence_score: 0.92 },
-  { id: "ml-base-freq-5", title: "1–1–1", value: "1–1–1", confidence_score: 0.90 },
-  { id: "ml-base-freq-6", title: "0–0–1", value: "0–0–1", confidence_score: 0.88 },
-  { id: "ml-base-freq-7", title: "1–0–1", value: "1–0–1", confidence_score: 0.86 },
+  { id: "ml-base-freq-5", title: "1 - 1 - 1", value: "1 - 1 - 1", confidence_score: 0.90 },
+  { id: "ml-base-freq-6", title: "0 - 0 - 1", value: "0 - 0 - 1", confidence_score: 0.88 },
+  { id: "ml-base-freq-7", title: "1 - 0 - 1", value: "1 - 0 - 1", confidence_score: 0.86 },
   { id: "ml-base-freq-8", title: "BD", value: "BD", confidence_score: 0.85 },
   { id: "ml-base-freq-9", title: "HS", value: "HS", confidence_score: 0.83 },
   { id: "ml-base-freq-10", title: "SOS", value: "SOS", confidence_score: 0.80 },
-  { id: "ml-base-freq-11", title: "0–1–0", value: "0–1–0", confidence_score: 0.78 },
-  { id: "ml-base-freq-12", title: "1–1–0", value: "1–1–0", confidence_score: 0.76 },
-  { id: "ml-base-freq-13", title: "0–1–1", value: "0–1–1", confidence_score: 0.75 },
+  { id: "ml-base-freq-11", title: "0 - 1 - 0", value: "0 - 1 - 0", confidence_score: 0.78 },
+  { id: "ml-base-freq-12", title: "1 - 1 - 0", value: "1 - 1 - 0", confidence_score: 0.76 },
+  { id: "ml-base-freq-13", title: "0 - 1 - 1", value: "0 - 1 - 1", confidence_score: 0.75 },
   { id: "ml-base-freq-14", title: "QID", value: "QID", confidence_score: 0.73 },
-  { id: "ml-base-freq-15", title: "1–0–0–1", value: "1–0–0–1", confidence_score: 0.71 },
-  { id: "ml-base-freq-16", title: "0–1–0–1", value: "0–1–0–1", confidence_score: 0.70 },
-  { id: "ml-base-freq-17", title: "1–1–1–1", value: "1–1–1–1", confidence_score: 0.68 },
+  { id: "ml-base-freq-15", title: "1 - 0 - 0 - 1", value: "1 - 0 - 0 - 1", confidence_score: 0.71 },
+  { id: "ml-base-freq-16", title: "0 - 1 - 0 - 1", value: "0 - 1 - 0 - 1", confidence_score: 0.70 },
+  { id: "ml-base-freq-17", title: "1 - 1 - 1 - 1", value: "1 - 1 - 1 - 1", confidence_score: 0.68 },
   { id: "ml-base-freq-18", title: "STAT", value: "STAT", confidence_score: 0.67 },
   { id: "ml-base-freq-19", title: "Alternate Day", value: "Alternate Day", confidence_score: 0.65 },
   { id: "ml-base-freq-20", title: "Once a Week", value: "Once a Week", confidence_score: 0.64 },
@@ -313,9 +334,9 @@ const ML_BASE_FREQUENCY_CATALOG = [
   { id: "ml-base-freq-30", title: "At Noon", value: "At Noon", confidence_score: 0.47 },
   { id: "ml-base-freq-31", title: "Weekly Once", value: "Weekly Once", confidence_score: 0.45 },
   { id: "ml-base-freq-32", title: "Monthly Once", value: "Monthly Once", confidence_score: 0.44 },
-  { id: "ml-base-freq-33", title: "1–0–1–0", value: "1–0–1–0", confidence_score: 0.42 },
-  { id: "ml-base-freq-34", title: "0–0–0–1", value: "0–0–0–1", confidence_score: 0.40 },
-  { id: "ml-base-freq-35", title: "2–0–2", value: "2–0–2", confidence_score: 0.38 },
+  { id: "ml-base-freq-33", title: "1 - 0 - 1 - 0", value: "1 - 0 - 1 - 0", confidence_score: 0.42 },
+  { id: "ml-base-freq-34", title: "0 - 0 - 0 - 1", value: "0 - 0 - 0 - 1", confidence_score: 0.40 },
+  { id: "ml-base-freq-35", title: "2 - 0 - 2", value: "2 - 0 - 2", confidence_score: 0.38 },
 ];
 
 const ML_BASE_INSTRUCTION_CATALOG = [
@@ -357,22 +378,19 @@ const ML_BASE_INSTRUCTION_CATALOG = [
 ];
 
 const ML_BASE_DURATION_TYPE_CATALOG = [
-  { id: "ml-base-dtype-1", title: "Days", value: "days", rawValue: "days", confidence_score: 0.98 },
-  { id: "ml-base-dtype-2", title: "Weeks", value: "weeks", rawValue: "weeks", confidence_score: 0.95 },
-  { id: "ml-base-dtype-3", title: "Months", value: "months", rawValue: "months", confidence_score: 0.90 },
-  { id: "ml-base-dtype-4", title: "Years", value: "years", rawValue: "years", confidence_score: 0.85 },
-  { id: "ml-base-dtype-5", title: "Daily", value: "daily", rawValue: "daily", confidence_score: 0.82 },
-  { id: "ml-base-dtype-6", title: "Weekly", value: "weekly", rawValue: "weekly", confidence_score: 0.80 },
-  { id: "ml-base-dtype-7", title: "Monthly", value: "monthly", rawValue: "monthly", confidence_score: 0.77 },
-  { id: "ml-base-dtype-8", title: "Doses", value: "doses", rawValue: "doses", confidence_score: 0.74 },
-  { id: "ml-base-dtype-9", title: "Cycles", value: "cycles", rawValue: "cycles", confidence_score: 0.71 },
-  { id: "ml-base-dtype-10", title: "Hours", value: "hours", rawValue: "hours", confidence_score: 0.68 },
-  { id: "ml-base-dtype-11", title: "Courses", value: "courses", rawValue: "courses", confidence_score: 0.65 },
-  { id: "ml-base-dtype-12", title: "Sessions", value: "sessions", rawValue: "sessions", confidence_score: 0.62 },
-  { id: "ml-base-dtype-13", title: "Times", value: "times", rawValue: "times", confidence_score: 0.60 },
-  { id: "ml-base-dtype-14", title: "Bottles", value: "bottles", rawValue: "bottles", confidence_score: 0.57 },
-  { id: "ml-base-dtype-15", title: "Strips", value: "strips", rawValue: "strips", confidence_score: 0.55 },
-  { id: "ml-base-dtype-16", title: "Packets", value: "packets", rawValue: "packets", confidence_score: 0.52 },
+  { id: "ml-base-dtype-1", title: "Days", value: "Days", rawValue: "Days", confidence_score: 0.98 },
+  { id: "ml-base-dtype-2", title: "Weeks", value: "Weeks", rawValue: "Weeks", confidence_score: 0.95 },
+  { id: "ml-base-dtype-3", title: "Months", value: "Months", rawValue: "Months", confidence_score: 0.90 },
+  { id: "ml-base-dtype-4", title: "Years", value: "Years", rawValue: "Years", confidence_score: 0.85 },
+  { id: "ml-base-dtype-10", title: "Hours", value: "Hours", rawValue: "Hours", confidence_score: 0.68 },
+  { id: "ml-base-dtype-8", title: "Doses", value: "Doses", rawValue: "Doses", confidence_score: 0.74 },
+  { id: "ml-base-dtype-9", title: "Cycles", value: "Cycles", rawValue: "Cycles", confidence_score: 0.71 },
+  { id: "ml-base-dtype-11", title: "Courses", value: "Courses", rawValue: "Courses", confidence_score: 0.65 },
+  { id: "ml-base-dtype-12", title: "Sessions", value: "Sessions", rawValue: "Sessions", confidence_score: 0.62 },
+  { id: "ml-base-dtype-13", title: "Times", value: "Times", rawValue: "Times", confidence_score: 0.60 },
+  { id: "ml-base-dtype-14", title: "Bottles", value: "Bottles", rawValue: "Bottles", confidence_score: 0.57 },
+  { id: "ml-base-dtype-15", title: "Strips", value: "Strips", rawValue: "Strips", confidence_score: 0.55 },
+  { id: "ml-base-dtype-16", title: "Packets", value: "Packets", rawValue: "Packets", confidence_score: 0.52 },
   { id: "ml-base-dtype-17", title: "Tubes", value: "tubes", rawValue: "tubes", confidence_score: 0.50 },
   { id: "ml-base-dtype-18", title: "Ampoules", value: "ampoules", rawValue: "ampoules", confidence_score: 0.47 },
   { id: "ml-base-dtype-19", title: "Vials", value: "vials", rawValue: "vials", confidence_score: 0.44 },
@@ -1023,23 +1041,25 @@ function MedicineMetrics({
                   step["duration"] = "";
                 } else {
                   const lower = String(valueToStore || "").trim().toLowerCase();
-                  if (!/^\d+$/.test(lower)) {
-                    const unitMap = {
-                      days: "Days",
-                      day: "Days",
-                      daily: "Days",
-                      weeks: "Weeks",
-                      week: "Weeks",
-                      weekly: "Weeks",
-                      months: "Months",
-                      month: "Months",
-                      monthly: "Months",
-                    };
-                    step["durationType"] = unitMap[lower]
-                      ? (lower.includes("week") ? "weeks" : lower.includes("month") ? "months" : "days")
-                      : valueToStore;
-                    step["duration"] = unitMap[lower] || "Days";
-                  }
+                  const unitMap = {
+                    days: "Days",
+                    day: "Days",
+                    daily: "Days",
+                    weeks: "Weeks",
+                    week: "Weeks",
+                    weekly: "Weeks",
+                    months: "Months",
+                    month: "Months",
+                    monthly: "Months",
+                    years: "Years",
+                    year: "Years",
+                    yearly: "Years",
+                    hours: "Hours",
+                    hour: "Hours",
+                    hourly: "Hours",
+                  };
+                  step["durationType"] = unitMap[lower] || formatDurationLabel(valueToStore);
+                  step["duration"] = unitMap[lower] || "Days";
                 }
               }
             }
@@ -1070,23 +1090,25 @@ function MedicineMetrics({
                 updatedMed["duration"] = "";
               } else {
                 const lower = String(valueToStore || "").trim().toLowerCase();
-                if (!/^\d+$/.test(lower)) {
-                  const unitMap = {
-                    days: "Days",
-                    day: "Days",
-                    daily: "Days",
-                    weeks: "Weeks",
-                    week: "Weeks",
-                    weekly: "Weeks",
-                    months: "Months",
-                    month: "Months",
-                    monthly: "Months",
-                  };
-                  updatedMed["durationType"] = unitMap[lower]
-                    ? (lower.includes("week") ? "weeks" : lower.includes("month") ? "months" : "days")
-                    : valueToStore;
-                  updatedMed["duration"] = unitMap[lower] || "Days";
-                }
+                const unitMap = {
+                  days: "Days",
+                  day: "Days",
+                  daily: "Days",
+                  weeks: "Weeks",
+                  week: "Weeks",
+                  weekly: "Weeks",
+                  months: "Months",
+                  month: "Months",
+                  monthly: "Months",
+                  years: "Years",
+                  year: "Years",
+                  yearly: "Years",
+                  hours: "Hours",
+                  hour: "Hours",
+                  hourly: "Hours",
+                };
+                updatedMed["durationType"] = unitMap[lower] || formatDurationLabel(valueToStore);
+                updatedMed["duration"] = unitMap[lower] || "Days";
               }
             }
           }
@@ -1647,10 +1669,10 @@ function MedicineMetrics({
     let val = searchValue?.trim();
     if (!val) return;
     if (field === "frequency" && typeof val === "string") {
-      val = val.replace(/[-—]/g, "–");
+      val = normalizeDosageFrequencyLabel(val);
     }
     if (field === "durationType" && (/^\d+$/.test(val) || /^\d/.test(val))) {
-      message.error("Numbers are not valid duration types. Please select Daily, Weekly, or Monthly.");
+      message.error("Numbers are not valid duration types. Please select Days, Weeks, or Months.");
       return;
     }
     if (field === "internal_notes") {
@@ -1659,13 +1681,18 @@ function MedicineMetrics({
       handleAddNew(field, setChoices, propertyName, stepIndex, val);
       return;
     }
-    const exists = choices.some(
-      (c) => String(c.title || c.label || c.value || c.note || '').trim().toLowerCase() === val.toLowerCase(),
-    );
+    const exists = choices.some((c) => {
+      const cStr = String(c.title || c.label || c.value || c.note || '').trim();
+      if (field === "frequency") {
+        return normalizeFrequencyForSearch(cStr) === normalizeFrequencyForSearch(val);
+      }
+      return cStr.toLowerCase() === val.toLowerCase();
+    });
     if (exists) {
       e?.preventDefault?.();
-      handlePropertyChange(index, propertyName, val, null, stepIndex);
-      message.warning(`${val} already exists`);
+      const displayVal = field === "frequency" ? normalizeDosageFrequencyLabel(val) : val;
+      handlePropertyChange(index, propertyName, displayVal, null, stepIndex);
+      message.warning(`${displayVal} already exists`);
       setAddNewInput("");
       setDropdownOpen(field, stepIndex, false);
       return;
@@ -1835,7 +1862,7 @@ const renderDeletableOption = (
 
     if (field === "durationType") {
       if (/^\d+$/.test(value) || /^\d/.test(value)) {
-        message.error("Numbers are not valid duration types. Please select Daily, Weekly, or Monthly.");
+        message.error("Numbers are not valid duration types. Please select Days, Weeks, or Months.");
         return;
       }
     }
@@ -1862,13 +1889,17 @@ const renderDeletableOption = (
     }
 
     const alreadyPresent = currentFieldChoices.some((item) => {
-      const itemTitle = String(item?.title || item?.label || item?.value || item?.note || item || '').trim().toLowerCase();
-      return itemTitle === normValue;
+      const itemTitle = String(item?.title || item?.label || item?.value || item?.note || item || '').trim();
+      if (field === "frequency" || field === "dosage") {
+        return normalizeFrequencyForSearch(itemTitle) === normalizeFrequencyForSearch(value);
+      }
+      return itemTitle.toLowerCase() === normValue;
     });
 
     if (alreadyPresent) {
-      handlePropertyChange(index, propertyName, value, null, stepIndex);
-      message.warning(`${value} already exists`);
+      const displayVal = (field === "frequency" || field === "dosage") ? normalizeDosageFrequencyLabel(value) : value;
+      handlePropertyChange(index, propertyName, displayVal, null, stepIndex);
+      message.warning(`${displayVal} already exists`);
       setAddNewInput("");
       setDropdownOpen(field, stepIndex, false);
       return;
@@ -1931,10 +1962,13 @@ const renderDeletableOption = (
     setAddNewLoading(true);
 
     try {
+      const formattedInputVal = (field === "frequency" || field === "dosage")
+        ? normalizeDosageFrequencyLabel(value)
+        : (field === "duration" || field === "quantity" ? Number(value) : value);
+
       const res = await addDosageFieldValue({
         field,
-        value:
-          field === "duration" || field === "quantity" ? Number(value) : value,
+        value: formattedInputVal,
         doctor: doctorId,
         drug: medicine?.drug_name,
       });
@@ -1963,21 +1997,29 @@ const renderDeletableOption = (
        */
       if (setChoices) {
         setChoices((prev) => {
-          const exists = prev.some(
-            (item) =>
+          const exists = prev.some((item) => {
+            if (field === "frequency" || field === "dosage") {
+              return normalizeFrequencyForSearch(item.title || item.value) === normalizeFrequencyForSearch(res.value);
+            }
+            return (
               String(item.title).trim().toLowerCase() ===
-              String(res.value).trim().toLowerCase(),
-          );
+              String(res.value).trim().toLowerCase()
+            );
+          });
 
           if (exists) {
             return prev;
           }
 
+          const displayTitle = (field === "frequency" || field === "dosage")
+            ? normalizeDosageFrequencyLabel(res.value)
+            : String(res.value);
+
           return [
             ...prev,
             {
               id: res.id,
-              title: String(res.value),
+              title: displayTitle,
             },
           ];
         });
@@ -2415,11 +2457,27 @@ const renderDeletableOption = (
     fetchMedicineSettingCached(selectedDoctor, "duration_type")
       .then((r) => {
         const list = Array.isArray(r?.data?.results) ? r.data.results : (Array.isArray(r?.data) ? r.data : []);
-        const valid = list.filter(
-          (item) => !/^\d+$/.test(String(item?.title || "").trim()),
-        );
-        setDurationTypeChoices(valid);
-        globalMedicineChoicesRegistry.syncChoices("durationType", valid);
+        const valid = list
+          .filter((item) => !/^\d+$/.test(String(item?.title || "").trim()))
+          .map((item) => {
+            const cleanTitle = formatDurationLabel(item?.title || item?.value || item?.name);
+            return {
+              ...item,
+              title: cleanTitle,
+              value: cleanTitle,
+            };
+          });
+        const seen = new Set();
+        const unique = [];
+        valid.forEach((item) => {
+          const key = (item.title || "").toLowerCase();
+          if (key && !seen.has(key)) {
+            seen.add(key);
+            unique.push(item);
+          }
+        });
+        setDurationTypeChoices(unique);
+        globalMedicineChoicesRegistry.syncChoices("durationType", unique);
       })
       .catch((err) => console.warn("duration_type fetch:", err));
 
@@ -2987,20 +3045,29 @@ const renderDeletableOption = (
     const seen = new Set();
     const uniqueList = [];
     list.forEach((item) => {
-      const key = norm(item.title || item.value || '');
+      const rawTitle = typeof item === 'object' ? item.title || item.value || '' : String(item || '');
+      const key = normalizeFrequencyForSearch(rawTitle) || norm(rawTitle);
       if (key && !seen.has(key)) {
         if (!globalMedicineChoicesRegistry.isDeleted('dosage', key) && !globalMedicineChoicesRegistry.isDeleted('dosage', item.title) && !globalMedicineChoicesRegistry.isDeleted('dosage', item.value)) {
           seen.add(key);
-          uniqueList.push(item);
+          const displayTitle = normalizeDosageFrequencyLabel(rawTitle);
+          uniqueList.push(
+            typeof item === 'object'
+              ? { ...item, title: displayTitle, value: displayTitle }
+              : { id: `freq-${key}`, title: displayTitle, value: displayTitle }
+          );
         }
       }
     });
 
-    const q = String(dosageFreqSearchInput || '').trim().toLowerCase();
+    const q = String(dosageFreqSearchInput || '').trim();
+    const qNorm = normalizeFrequencyForSearch(q);
     const sorted = uniqueList
       .filter((item) => {
         if (!q) return true;
-        return String(item.title || item.value || '').toLowerCase().includes(q);
+        const itemRaw = String(item.title || item.value || '').toLowerCase();
+        const itemNorm = normalizeFrequencyForSearch(item.title || item.value || '');
+        return itemNorm.includes(qNorm) || itemRaw.includes(q.toLowerCase());
       })
       .sort((a, b) => {
         const scoreA = getConfidenceForDosage(a);
@@ -3163,7 +3230,11 @@ const renderDeletableOption = (
       if (key && !seen.has(key)) {
         if (!globalMedicineChoicesRegistry.isDeleted('durationType', key) && !globalMedicineChoicesRegistry.isDeleted('durationType', item.title) && !globalMedicineChoicesRegistry.isDeleted('durationType', item.value)) {
           seen.add(key);
-          uniqueList.push(item);
+          uniqueList.push({
+            ...item,
+            title: formatDurationLabel(item.title || item.value || key),
+            value: key,
+          });
         }
       }
     });
@@ -3989,52 +4060,29 @@ const renderDeletableOption = (
                 );
                 return;
               }
-
-              // Prevent typing multiple consecutive dashes and convert regular '-' to long dash '–'
-              if (e.key === "-" || e.key === "–" || e.key === "—") {
-                const input = e.target;
-                const val = input.value || "";
-                const start = input.selectionStart ?? val.length;
-                const prevChar = start > 0 ? val[start - 1] : "";
-
-                // Disallow consecutive dashes
-                if (prevChar === "-" || prevChar === "–" || prevChar === "—") {
-                  e.preventDefault();
-                  return;
-                }
-
-                // If user typed regular '-', insert long dash '–' (en-dash)
-                if (e.key === "-") {
-                  e.preventDefault();
-                  if (!document.execCommand || !document.execCommand("insertText", false, "–")) {
-                    const end = input.selectionEnd ?? val.length;
-                    const nextVal = val.slice(0, start) + "–" + val.slice(end);
-                    input.value = nextVal;
-                    input.setSelectionRange(start + 1, start + 1);
-                    input.dispatchEvent(new Event("input", { bubbles: true }));
-                  }
-                  return;
-                }
-              }
             }}
             onSearch={(value) => {
-              let cleanValue = value ? value.replace(/[-—]/g, "–").replace(/–{2,}/g, "–") : value;
-              setDosageFreqSearchInput(cleanValue);
-              if (!cleanValue) return;
+              setDosageFreqSearchInput(value || "");
+              if (!value || !value.trim()) return;
+              const cleanSearch = normalizeFrequencyForSearch(value);
               fetchMedicineSettingCached(
                 doctorId,
                 "dosage_frequency",
-                cleanValue,
+                cleanSearch,
               ).then((response) => {
                 const results = Array.isArray(response?.data?.results) ? response.data.results : (Array.isArray(response?.data) ? response.data : []);
-                setDosageChoices(results);
+                if (results.length > 0) {
+                  setDosageChoices(results);
+                }
               }).catch(() => {});
             }}
             filterOption={(input, option) => {
               if (!input || !input.trim()) return true;
-              const normInput = input.replace(/[—–-]/g, "-").toLowerCase().trim();
-              const optVal = String(option?.value || option?.label || "").replace(/[—–-]/g, "-").toLowerCase().trim();
-              return optVal.includes(normInput);
+              const normInput = normalizeFrequencyForSearch(input);
+              const optVal = normalizeFrequencyForSearch(option?.value || option?.label || "");
+              const rawOpt = String(option?.value || option?.label || "").toLowerCase();
+              const rawInput = input.toLowerCase().trim();
+              return optVal.includes(normInput) || rawOpt.includes(rawInput);
             }}
             onChange={(value) => {
               if (!value) {
@@ -4043,10 +4091,11 @@ const renderDeletableOption = (
                 return;
               }
               const cleanValue = normalizeDosageFrequencyLabel(value);
+              const cleanNorm = normalizeFrequencyForSearch(cleanValue);
               const selectedObject = effectiveDosageChoices.find(
-                (item) => item.title === cleanValue || item.title === value,
+                (item) => normalizeFrequencyForSearch(item.title || item.value) === cleanNorm || item.title === cleanValue || item.title === value,
               ) || dosageChoices.find(
-                (item) => item.title === cleanValue || item.title === value,
+                (item) => normalizeFrequencyForSearch(item.title || item.value) === cleanNorm || item.title === cleanValue || item.title === value,
               );
               handlePropertyChange(
                 index,

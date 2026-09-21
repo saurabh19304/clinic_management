@@ -12,7 +12,10 @@ const HighlightedText = ({ text = '', highlight = '' }) => {
 
   // Escape string for regex
   const escapeRegExp = (string) => string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const words = cleanHighlight.split(/\s+/).filter(Boolean).map(escapeRegExp);
+  const words = cleanHighlight
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => escapeRegExp(w).replace(/[-–—]/g, '\\s*[-–—]\\s*'));
   if (words.length === 0) {
     return <span>{strText}</span>;
   }

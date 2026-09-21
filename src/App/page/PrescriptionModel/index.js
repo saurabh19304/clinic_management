@@ -538,6 +538,24 @@ const STANDARD_VITAL_FIELDS = [
     sequence: 2,
   },
   {
+    id: "temperature_method",
+    label: "Temperature Method",
+    type: "Select",
+    unit: "",
+    unitOptions: [],
+    mode: "TempMethod",
+    modeOptions: ["TempMethod"],
+    visible: true,
+    sequence: 3,
+    selectOptions: [
+      { value: "axillary", label: "Axillary (Armpit)" },
+      { value: "oral", label: "Oral (Mouth)" },
+      { value: "tympanic", label: "Tympanic (Ear)" },
+      { value: "temporal", label: "Temporal (Head)" },
+      { value: "rectal", label: "Rectal (Anus)" }
+    ]
+  },
+  {
     id: "pulse",
     label: "Pulse",
     type: "Number",
@@ -546,7 +564,7 @@ const STANDARD_VITAL_FIELDS = [
     mode: "HR/P",
     modeOptions: ["HR/P"],
     visible: true,
-    sequence: 3,
+    sequence: 4,
   },
   {
     id: "spo2",
@@ -557,7 +575,7 @@ const STANDARD_VITAL_FIELDS = [
     mode: "SpO2",
     modeOptions: ["SpO2"],
     visible: true,
-    sequence: 4,
+    sequence: 5,
   },
   {
     id: "bp",
@@ -568,7 +586,7 @@ const STANDARD_VITAL_FIELDS = [
     mode: "Bp",
     modeOptions: ["Bp"],
     visible: true,
-    sequence: 5,
+    sequence: 6,
   },
   {
     id: "respiratory_rate",
@@ -579,7 +597,7 @@ const STANDARD_VITAL_FIELDS = [
     mode: "RR",
     modeOptions: ["RR"],
     visible: true,
-    sequence: 6,
+    sequence: 7,
   },
   {
     id: "head_circumference",
@@ -590,7 +608,7 @@ const STANDARD_VITAL_FIELDS = [
     mode: "Hc",
     modeOptions: ["Hc"],
     visible: false, // Only for pediatric patients
-    sequence: 7,
+    sequence: 8,
   },
   {
     id: "blood_glucose",
@@ -601,7 +619,7 @@ const STANDARD_VITAL_FIELDS = [
     mode: "BG",
     modeOptions: ["BG"],
     visible: false, // Optional
-    sequence: 8,
+    sequence: 9,
   },
   {
     id: "waist",
@@ -612,7 +630,7 @@ const STANDARD_VITAL_FIELDS = [
     mode: "Wc",
     modeOptions: ["Wc"],
     visible: false, // Optional
-    sequence: 9,
+    sequence: 10,
   },
   {
     id: "hip",
@@ -623,7 +641,7 @@ const STANDARD_VITAL_FIELDS = [
     mode: "Hc",
     modeOptions: ["Hc"],
     visible: false, // Optional
-    sequence: 10,
+    sequence: 11,
   },
   {
     id: "bmi",
@@ -634,7 +652,7 @@ const STANDARD_VITAL_FIELDS = [
     mode: "Auto",
     modeOptions: ["Auto"],
     visible: true, // Calculated
-    sequence: 11,
+    sequence: 12,
   },
   {
     id: "bsa",
@@ -645,25 +663,7 @@ const STANDARD_VITAL_FIELDS = [
     mode: "Auto",
     modeOptions: ["Auto"],
     visible: true, // Calculated
-    sequence: 12,
-  },
-  {
-    id: "temperature_method",
-    label: "Temperature Method",
-    type: "Select",
-    unit: "",
-    unitOptions: [],
-    mode: "TempMethod",
-    modeOptions: ["TempMethod"],
-    visible: false, // Optional
     sequence: 13,
-    selectOptions: [
-      { value: "axillary", label: "Axillary (Armpit)" },
-      { value: "oral", label: "Oral (Mouth)" },
-      { value: "tympanic", label: "Tympanic (Ear)" },
-      { value: "temporal", label: "Temporal (Head)" },
-      { value: "rectal", label: "Rectal (Anus)" }
-    ]
   },
   {
     id: "menstrual",
@@ -4879,11 +4879,40 @@ function PrescriptionModel() {
         selected_sections: activeSections
       });
 
-      if (res && res.data) {
-        const generatedText = res.data.ml_summary || "";
+      let generatedText = res?.data?.ml_summary || "";
+      if (!generatedText) {
+        const parts = [];
+        if (selectedSymptoms?.length > 0) {
+          const syms = selectedSymptoms.map(s => typeof s === 'string' ? s : (s.name || s.label || s.title)).filter(Boolean).join(", ");
+          if (syms) parts.push(`Chief Complaints: ${syms}`);
+        }
+        if (findings?.length > 0) {
+          const fnds = findings.map(f => typeof f === 'string' ? f : (f.name || f.label || f.title)).filter(Boolean).join(", ");
+          if (fnds) parts.push(`Clinical Findings: ${fnds}`);
+        }
+        if (selectedDiagnosis?.length > 0) {
+          const diags = selectedDiagnosis.map(d => typeof d === 'string' ? d : (d.name || d.label || d.title)).filter(Boolean).join(", ");
+          if (diags) parts.push(`Diagnosis: ${diags}`);
+        }
+        if (prescription?.length > 0) {
+          const meds = prescription.map(m => m.name || m.medicine_name).filter(Boolean).join(", ");
+          if (meds) parts.push(`Prescription: ${meds}`);
+        }
+        if (advice?.length > 0) {
+          const advs = advice.map(a => typeof a === 'string' ? a : (a.name || a.label || a.title)).filter(Boolean).join(", ");
+          if (advs) parts.push(`Advice: ${advs}`);
+        }
+        if (parts.length > 0) {
+          generatedText = parts.join(". ") + ".";
+        }
+      }
+
+      if (generatedText) {
         setSummaryText(generatedText);
         setLastGeneratedMlSummary(generatedText);
         message.success("Summary generated successfully");
+      } else {
+        message.info("No active sections found to generate summary");
       }
     } catch (err) {
       console.error(err);
@@ -5583,6 +5612,16 @@ function PrescriptionModel() {
               merged.push({ ...std });
             }
           });
+          const tempRow = merged.find(r => r.id === 'temperature');
+          const methodRow = merged.find(r => r.id === 'temperature_method');
+          if (tempRow && methodRow) {
+            const isTempVisible = tempRow.visible !== false;
+            tempRow.visible = isTempVisible;
+            methodRow.visible = isTempVisible;
+            if (methodRow.sequence === undefined || methodRow.sequence >= 13) {
+              methodRow.sequence = (tempRow.sequence ?? 2) + 1;
+            }
+          }
           const savedMenstrual = localStorage.getItem('vital_settings_menstrual');
           if (savedMenstrual !== null) {
             const m = merged.find(r => r.id === 'menstrual');
@@ -5631,6 +5670,16 @@ function PrescriptionModel() {
               merged.push({ ...std });
             }
           });
+          const tempRow = merged.find(r => r.id === 'temperature');
+          const methodRow = merged.find(r => r.id === 'temperature_method');
+          if (tempRow && methodRow) {
+            const isTempVisible = tempRow.visible !== false;
+            tempRow.visible = isTempVisible;
+            methodRow.visible = isTempVisible;
+            if (methodRow.sequence === undefined || methodRow.sequence >= 13) {
+              methodRow.sequence = (tempRow.sequence ?? 2) + 1;
+            }
+          }
           const savedMenstrual = localStorage.getItem('vital_settings_menstrual');
           if (savedMenstrual !== null) {
             const m = merged.find(r => r.id === 'menstrual');
@@ -7258,7 +7307,16 @@ function PrescriptionModel() {
   const updateVitalDraftRow = useCallback((rowId, patch) => {
     setVitalSettingsDraftRows((prev) => {
       const current = prev.length ? prev : vitalSettingRows;
-      return current.map((row) => (row.id === rowId ? { ...row, ...patch } : row));
+      const isTempSync = patch.visible !== undefined && (rowId === 'temperature' || rowId === 'temperature_method');
+      return current.map((row) => {
+        if (row.id === rowId) {
+          return { ...row, ...patch };
+        }
+        if (isTempSync && (row.id === 'temperature' || row.id === 'temperature_method')) {
+          return { ...row, visible: patch.visible };
+        }
+        return row;
+      });
     });
   }, [vitalSettingRows]);
 
@@ -7316,12 +7374,18 @@ function PrescriptionModel() {
 
   const saveVitalSettingsDraft = useCallback(async () => {
     // Add sequence based on current array order after drag-and-drop reordering
-    const rowsWithSequence = (vitalSettingsDraftRows.length ? vitalSettingsDraftRows : vitalSettingRows)
+    let rowsWithSequence = (vitalSettingsDraftRows.length ? vitalSettingsDraftRows : vitalSettingRows)
       .map((row, index) => ({
         ...row,
         sequence: index,
         isNew: false
       }));
+
+    const tempRow = rowsWithSequence.find(r => r.id === 'temperature');
+    const methodRow = rowsWithSequence.find(r => r.id === 'temperature_method');
+    if (tempRow && methodRow) {
+      methodRow.visible = tempRow.visible !== false;
+    }
 
     setVitalSettingRows(rowsWithSequence);
 
@@ -16878,7 +16942,16 @@ function PrescriptionModel() {
                         }
                         collapsedContent={
                           (() => {
-                            const isRowVisible = (id) => (vitalSettingRows || []).every(r => r.id !== id || r.visible !== false);
+                            const isRowVisible = (id) => {
+                              if (id === 'temperature_method' || id === 'temperature') {
+                                const tempRow = (vitalSettingRows || []).find(r => r.id === 'temperature');
+                                const methodRow = (vitalSettingRows || []).find(r => r.id === 'temperature_method');
+                                if (tempRow && tempRow.visible === false) return false;
+                                if (methodRow && methodRow.visible === false) return false;
+                                return true;
+                              }
+                              return (vitalSettingRows || []).every(r => r.id !== id || r.visible !== false);
+                            };
 
                             const isValidVital = (field, val) => {
                               return val !== "" && val !== null && val !== undefined && String(val).trim() !== "";
@@ -16897,6 +16970,17 @@ function PrescriptionModel() {
                             if (isRowVisible('temperature') && isValidVital('temperature', vitalSign.temperature)) {
                               const unit = vitalSign.temperature_unit ? ` ${vitalSign.temperature_unit}` : "";
                               chips.push({ label: 'Temperature', value: `${vitalSign.temperature}${unit}` });
+                            }
+                            if ((isRowVisible('temperature_method') || isRowVisible('temperature')) && vitalSign.temperature_method && vitalSign.temperature_method !== "") {
+                              const methodLabels = {
+                                axillary: "Axillary (Armpit)",
+                                oral: "Oral (Mouth)",
+                                tympanic: "Tympanic (Ear)",
+                                temporal: "Temporal (Forehead)",
+                                rectal: "Rectal"
+                              };
+                              const methodKey = String(vitalSign.temperature_method).toLowerCase();
+                              chips.push({ label: 'Temp Method', value: methodLabels[methodKey] || vitalSign.temperature_method });
                             }
                             if (isRowVisible('pulse') && isValidVital('pulse', vitalSign.pulse)) {
                               chips.push({ label: 'Pulse', value: `${vitalSign.pulse} bpm` });
@@ -16944,18 +17028,6 @@ function PrescriptionModel() {
                             if (isRowVisible('hip') && isValidVital('hip', vitalSign.hip)) {
                               const unit = vitalSign.hip_unit ? ` ${vitalSign.hip_unit}` : "";
                               chips.push({ label: 'Hip', value: `${vitalSign.hip}${unit}` });
-                            }
-
-                            if ((isRowVisible('temperature_method') || vitalSign.temperature_method) && vitalSign.temperature_method && vitalSign.temperature_method !== "") {
-                              const methodLabels = {
-                                axillary: "Axillary (Armpit)",
-                                oral: "Oral (Mouth)",
-                                tympanic: "Tympanic (Ear)",
-                                temporal: "Temporal (Forehead)",
-                                rectal: "Rectal"
-                              };
-                              const methodKey = String(vitalSign.temperature_method).toLowerCase();
-                              chips.push({ label: 'Temp Method', value: methodLabels[methodKey] || vitalSign.temperature_method });
                             }
 
                             if (isRowVisible('menstrual') && vitalSign.menstrual !== "" && vitalSign.menstrual != null && vitalSign.menstrual !== 0 && vitalSign.menstrual !== "0") {

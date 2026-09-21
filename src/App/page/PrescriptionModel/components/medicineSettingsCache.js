@@ -75,7 +75,47 @@ export const fetchMedicineSettingCached = (
       return axios.get(fallbackUrl).catch(() => ({ data: [] }));
     })
     .then(res => {
-      const safeRes = res && res.data !== undefined ? res : { data: [] };
+      let safeRes = res && res.data !== undefined ? res : { data: [] };
+      let localData = [];
+      try {
+        const stored = localStorage.getItem(getLocalCustomSettingsKey(selectedDoctor, settingType));
+        if (stored) localData = JSON.parse(stored);
+      } catch (e) {}
+
+      if (localData.length > 0) {
+        if (searchText) {
+          const s = searchText.toLowerCase().replace(/\s*[-–—]\s*/g, '-').trim();
+          localData = localData.filter(item => {
+            const t = String(item.title || item.name || item.value || '').toLowerCase().replace(/\s*[-–—]\s*/g, '-').trim();
+            return t.includes(s);
+          });
+        }
+        const isResultsObj = safeRes?.data && Array.isArray(safeRes.data.results);
+        const serverList = isResultsObj ? safeRes.data.results : (Array.isArray(safeRes?.data) ? safeRes.data : []);
+        const seen = new Set(serverList.map(item => String(item.title || item.name || item.value || '').toLowerCase().trim()));
+        const toAdd = localData.filter(item => {
+          const k = String(item.title || item.name || item.value || '').toLowerCase().trim();
+          return k && !seen.has(k);
+        });
+        if (toAdd.length > 0) {
+          if (isResultsObj) {
+            safeRes = {
+              ...safeRes,
+              data: {
+                ...safeRes.data,
+                results: [...toAdd, ...serverList],
+                count: (safeRes.data.count || serverList.length) + toAdd.length,
+              }
+            };
+          } else {
+            safeRes = {
+              ...safeRes,
+              data: [...toAdd, ...serverList],
+            };
+          }
+        }
+      }
+
       cache[key] = safeRes;
       delete pendingRequests[key];
       return safeRes;

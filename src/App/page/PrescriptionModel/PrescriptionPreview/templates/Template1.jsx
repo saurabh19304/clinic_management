@@ -297,7 +297,7 @@ export const Template1 = ({
                       fontSize: fs(11),
                       fontWeight: 700,
                       color: "#000000",
-                      width: "34%",
+                      width: "38%",
                     }}
                   >
                     {getRxHeader("Drug name", "Drug name", language)}
@@ -321,22 +321,10 @@ export const Template1 = ({
                       fontSize: fs(11),
                       fontWeight: 700,
                       color: "#000000",
-                      width: "24%",
+                      width: "32%",
                     }}
                   >
                     {getRxHeader("Instructions", "Instructions", language)}
-                  </th>
-                  <th
-                    style={{
-                      padding: "8px 8px",
-                      textAlign: "left",
-                      fontSize: fs(11),
-                      fontWeight: 700,
-                      color: "#000000",
-                      width: "14%",
-                    }}
-                  >
-                    {getRxHeader("Timing", "Timing", language)}
                   </th>
                   <th
                     style={{
@@ -345,7 +333,7 @@ export const Template1 = ({
                       fontSize: fs(11),
                       fontWeight: 700,
                       color: "#000000",
-                      width: "12%",
+                      width: "14%",
                     }}
                   >
                     {getRxHeader("Duration", "Duration", language)}
@@ -426,18 +414,6 @@ export const Template1 = ({
                         )}
                       </td>
 
-                      {/* Timing */}
-                      <td
-                        style={{
-                          padding: "8px 8px",
-                          fontSize: fs(10.5),
-                          color: "#1E293B",
-                          fontWeight: 500,
-                        }}
-                      >
-                        {med.timing && med.timing !== "—" ? med.timing : ""}
-                      </td>
-
                       {/* Duration */}
                       <td
                         style={{
@@ -483,9 +459,6 @@ export const Template1 = ({
                                 Route: {step.route}
                               </div>
                             )}
-                          </td>
-                          <td style={{ padding: "4px 8px", color: "#1E293B", fontWeight: 500 }}>
-                            {step.timing && step.timing !== "—" ? step.timing : ""}
                           </td>
                           <td style={{ padding: "4px 8px", textAlign: "right", fontWeight: 700, color: "#0F2547" }}>
                             {step.duration && step.duration !== "—" ? step.duration : ""}

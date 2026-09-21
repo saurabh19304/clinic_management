@@ -6,6 +6,7 @@ import axios from 'axios';
  */
 
 const MEDICAL_HISTORY_BASE_URL = '/apiV1/medical-history';
+let isMedicalHistoryItemsSupported = process.env.REACT_APP_ENABLE_MEDICAL_HISTORY_ITEMS === 'true';
 
 /**
  * Get medical history meta information (lightweight)
@@ -103,10 +104,14 @@ export const getChipsForCategory = async (doctorId, categoryId, options = {}) =>
  * @returns {Promise<Object>} Search results
  */
 export const searchMedicalHistoryItems = async (doctorId, query, options = {}) => {
+  if (!query || typeof query !== 'string' || query.trim().length < 2) {
+    return { success: true, data: { results: [], results_by_category: {} }, results: [] };
+  }
+
   try {
     const params = {
       doctor_id: doctorId,
-      query: query,
+      query: query.trim(),
       limit_per_category: 15,
       ...options
     };
@@ -115,6 +120,9 @@ export const searchMedicalHistoryItems = async (doctorId, query, options = {}) =
     
     return response.data;
   } catch (error) {
+    if (error?.response?.status === 400 || error?.response?.status === 404) {
+      return { success: false, results: [] };
+    }
     console.warn('Failed to search medical history items:', error?.response?.data || error?.message);
     return null;
   }
@@ -127,6 +135,17 @@ export const searchMedicalHistoryItems = async (doctorId, query, options = {}) =
  * @returns {Promise<Object>} Created item
  */
 export const createMedicalHistoryItem = async (doctorId, itemData) => {
+  if (!isMedicalHistoryItemsSupported) {
+    return {
+      success: true,
+      data: {
+        id: `custom-mh-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+        doctor_id: doctorId,
+        ...itemData
+      }
+    };
+  }
+
   try {
     const response = await axios.post(`${MEDICAL_HISTORY_BASE_URL}/items/`, {
       doctor_id: doctorId,
@@ -139,6 +158,17 @@ export const createMedicalHistoryItem = async (doctorId, itemData) => {
       data: response.data
     };
   } catch (error) {
+    if (error?.response?.status === 404) {
+      isMedicalHistoryItemsSupported = false;
+      return {
+        success: true,
+        data: {
+          id: `custom-mh-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+          doctor_id: doctorId,
+          ...itemData
+        }
+      };
+    }
     console.warn('Failed to create medical history item:', error?.response?.data || error?.message);
     return {
       success: false,
@@ -154,6 +184,13 @@ export const createMedicalHistoryItem = async (doctorId, itemData) => {
  * @returns {Promise<Object>} Updated item
  */
 export const updateMedicalHistoryItem = async (itemId, itemData) => {
+  if (!isMedicalHistoryItemsSupported) {
+    return {
+      success: true,
+      data: { id: itemId, ...itemData }
+    };
+  }
+
   try {
     const response = await axios.put(`${MEDICAL_HISTORY_BASE_URL}/items/${itemId}/`, itemData);
     
@@ -162,6 +199,13 @@ export const updateMedicalHistoryItem = async (itemId, itemData) => {
       data: response.data
     };
   } catch (error) {
+    if (error?.response?.status === 404) {
+      isMedicalHistoryItemsSupported = false;
+      return {
+        success: true,
+        data: { id: itemId, ...itemData }
+      };
+    }
     console.warn('Failed to update medical history item:', error?.response?.data || error?.message);
     return {
       success: false,
@@ -176,6 +220,12 @@ export const updateMedicalHistoryItem = async (itemId, itemData) => {
  * @returns {Promise<Object>} Delete response
  */
 export const deleteMedicalHistoryItem = async (itemId) => {
+  if (!isMedicalHistoryItemsSupported) {
+    return {
+      success: true
+    };
+  }
+
   try {
     await axios.delete(`${MEDICAL_HISTORY_BASE_URL}/items/${itemId}/`);
     

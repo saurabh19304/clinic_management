@@ -54,6 +54,9 @@ export const saveMedicalHistorySectionState = async (
   }
 };
 
+let isMedicalHistoryIntelligentSearchSupported =
+  process.env.REACT_APP_ENABLE_AI_FEATURES === 'true';
+
 /**
  * Intelligent Search API - Search medical history items with ML ranking
  */
@@ -61,6 +64,10 @@ export const searchMedicalHistory = async (
   doctorId: string,
   params: IntelligentSearchRequest
 ): Promise<IntelligentSearchResponse> => {
+  if (!isMedicalHistoryIntelligentSearchSupported) {
+    return { success: false, results: [] } as any;
+  }
+
   const docId = String(doctorId || localStorage.getItem('selectedDoctor') || localStorage.getItem('doctorId') || '1');
   const payload = {
     doctor_id: docId,
@@ -76,16 +83,22 @@ export const searchMedicalHistory = async (
       payload
     );
     return response.data;
-  } catch (error) {
+  } catch (error: any) {
+    if (error?.response?.status === 404 || error?.response?.status === 400 || error?.response?.status === 501) {
+      isMedicalHistoryIntelligentSearchSupported = false;
+      return { success: false, results: [] } as any;
+    }
     try {
       const fallbackResponse = await api.post<IntelligentSearchResponse>(
         `/emr-training-data/intelligent-search/`,
         payload
       );
       return fallbackResponse.data;
-    } catch (e) {
-      console.error('Error searching medical history:', error);
-      throw error;
+    } catch (e: any) {
+      if (e?.response?.status === 404 || e?.response?.status === 400 || e?.response?.status === 501) {
+        isMedicalHistoryIntelligentSearchSupported = false;
+      }
+      return { success: false, results: [] } as any;
     }
   }
 };

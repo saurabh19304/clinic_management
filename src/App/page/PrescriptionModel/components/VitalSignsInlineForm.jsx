@@ -730,7 +730,7 @@ export default function VitalSignsInlineForm({
 
 
   const isFieldVisible = useCallback((fieldId) => {
-    return (vitalSettingRows || []).some(row => row.id === fieldId && row.visible !== false);
+    return isVitalFieldVisible(vitalSettingRows, fieldId);
   }, [vitalSettingRows]);
 
 
@@ -947,8 +947,17 @@ export default function VitalSignsInlineForm({
 
   const visibleRows = (vitalSettingRows || [])
     .filter(row => !MEDICAL_HISTORY_IDS.has((row.id || '').toLowerCase()))
-    .filter(row => row.visible !== false)
-    .sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
+    .filter(row => isVitalFieldVisible(vitalSettingRows, row.id))
+    .sort((a, b) => {
+      const getEffectiveSeq = (item) => {
+        if (item.id === 'temperature_method') {
+          const tempRow = (vitalSettingRows || []).find(r => r.id === 'temperature');
+          return (tempRow?.sequence ?? 2) + 0.1;
+        }
+        return item.sequence ?? 0;
+      };
+      return getEffectiveSeq(a) - getEffectiveSeq(b);
+    });
 
   const isEdoConfigured = isVitalCalculatorEnabled(calculatorConfigs, 'edo');
   const isLmpConfigured = (() => {

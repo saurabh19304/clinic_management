@@ -1284,6 +1284,9 @@ export const formatDurationWithLanguage = (rawNum, rawDur, language = "en") => {
   let num = String(rawNum || "").trim();
   let unit = String(rawDur || "").trim();
 
+  // Deduplicate repeated words from unit (e.g. "Days Days" -> "Days")
+  unit = unit.replace(/\b(\w+)\b(?:\s+\1\b)+/gi, '$1').trim();
+
   // If rawDur contains both number and unit (e.g. "8 days", "6 weeks", "45 hourly")
   const match = unit.match(/^(\d+)\s*(.*)$/);
   if (match) {
@@ -1293,6 +1296,7 @@ export const formatDurationWithLanguage = (rawNum, rawDur, language = "en") => {
 
   // Remove leading numbers from unit
   unit = unit.replace(/^\d+\s*/, "");
+  unit = unit.replace(/\b(\w+)\b(?:\s+\1\b)+/gi, '$1').trim();
 
   // If unit is purely numeric, clear it
   const isPureNumber = /^\d+$/.test(unit);
@@ -1319,14 +1323,13 @@ export const formatDurationWithLanguage = (rawNum, rawDur, language = "en") => {
     normalizedKey = lowerUnit;
   }
 
-  if (!num) return "";
   if (!num && !normalizedKey) return "";
   if (!normalizedKey) {
     normalizedKey = !isNaN(count) && count === 1 ? "day" : "days";
   }
 
   // Translation lookup for unit
-  let displayUnit = normalizedKey;
+  let displayUnit = "";
   if (language && language !== "en") {
     const langDict = DURATION_UNIT_TRANSLATIONS[language] || DURATION_UNIT_TRANSLATIONS.hi;
     if (langDict && langDict[normalizedKey]) {
@@ -1334,8 +1337,26 @@ export const formatDurationWithLanguage = (rawNum, rawDur, language = "en") => {
     }
   }
 
+  if (!displayUnit) {
+    // English proper capitalization: Days, Weeks, Months, etc.
+    const capMap = {
+      day: "Day",
+      days: "Days",
+      week: "Week",
+      weeks: "Weeks",
+      month: "Month",
+      months: "Months",
+      year: "Year",
+      years: "Years",
+      hour: "Hour",
+      hours: "Hours",
+    };
+    displayUnit = capMap[normalizedKey] || (normalizedKey.charAt(0).toUpperCase() + normalizedKey.slice(1));
+  }
+
   if (!num) return displayUnit;
-  return `${num} ${displayUnit}`;
+  const out = `${num} ${displayUnit}`.replace(/\b(\w+)\b(?:\s+\1\b)+/gi, '$1').trim();
+  return out;
 };
 
 /**

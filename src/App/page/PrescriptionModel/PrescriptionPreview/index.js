@@ -1000,14 +1000,15 @@ function PrescriptionPreview({
     };
 
     if (key === "temperature") {
-      if (!isVitalVisible("temperature")) return null;
+      if (!isVitalVisible("temperature") && !isVitalVisible("temperature_method")) return null;
       const tUnit = vitalSigns?.temperature_unit || "°F";
       const methodKey = vitalSigns?.temperature_method ? String(vitalSigns.temperature_method).toLowerCase() : "";
       const methodLabel = tempMethodLabels[methodKey] || vitalSigns?.temperature_method || "";
       return `Temperature : ${vitalSigns[key]}${tUnit}${methodLabel ? ` (${methodLabel})` : ""}`;
     }
     if (key === "temperature_method") {
-      if (!isVitalVisible("temperature_method") && !vitalSigns?.temperature_method) return null;
+      if ((!isVitalVisible("temperature_method") && !isVitalVisible("temperature")) || !vitalSigns?.temperature_method) return null;
+      if (vitalSigns?.temperature) return null; // already formatted in Temperature
       const methodKey = String(vitalSigns[key] || "").toLowerCase();
       const methodLabel = tempMethodLabels[methodKey] || vitalSigns[key];
       return `Temperature Method : ${methodLabel}`;
@@ -1284,14 +1285,14 @@ function PrescriptionPreview({
     const tempMethodKey = vitalSigns?.temperature_method ? String(vitalSigns.temperature_method).toLowerCase() : "";
     const tempMethodLabel = tempMethodLabels[tempMethodKey] || vitalSigns?.temperature_method || "";
 
-    if (isVitalVisible("temperature") && hasVal(vitalSigns?.temperature)) {
+    if ((isVitalVisible("temperature") || isVitalVisible("temperature_method")) && hasVal(vitalSigns?.temperature)) {
       const tUnit = vitalSigns?.temperature_unit || "°F";
       rows.push({
         label: "Temp",
-        value: `${vitalSigns.temperature}${tUnit}${tempMethodLabel && !isVitalVisible("temperature_method") ? ` (${tempMethodLabel})` : ""}`,
+        value: `${vitalSigns.temperature}${tUnit}${tempMethodLabel ? ` (${tempMethodLabel})` : ""}`,
       });
     }
-    if (isVitalVisible("temperature_method") && hasVal(vitalSigns?.temperature_method) && !hasVal(vitalSigns?.temperature)) {
+    if ((isVitalVisible("temperature_method") || isVitalVisible("temperature")) && hasVal(vitalSigns?.temperature_method) && !hasVal(vitalSigns?.temperature)) {
       rows.push({
         label: "Temp Method",
         value: tempMethodLabel,
@@ -1827,6 +1828,9 @@ function PrescriptionPreview({
     } else {
       dosagePart = rawFreq || getMedicineDosage(med, language);
     }
+    if (dosagePart) {
+      dosagePart = String(dosagePart).replace(/(\d+)\s*[-–—]\s*(?=\d+)/g, "$1 - ");
+    }
 
     const rawTiming = String(
       med.Intake ||
@@ -1889,6 +1893,9 @@ function PrescriptionPreview({
           stepSchedulePart = stepLeadingParen.schedulePart;
         } else {
           stepDosagePart = rawStepFreq || getMedicineDosage(step, language);
+        }
+        if (stepDosagePart) {
+          stepDosagePart = String(stepDosagePart).replace(/(\d+)\s*[-–—]\s*(?=\d+)/g, "$1 - ");
         }
 
         const rawStepTiming = String(

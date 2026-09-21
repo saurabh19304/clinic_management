@@ -481,11 +481,6 @@ export const Template4 = ({
                           {formatDosageWithParentheses(med.dosagePart)}
                           {med.instruction && med.instruction !== "—" ? med.instruction : ""}
                         </div>
-                        {med.timing && med.timing !== "—" && !isTimingDuplicate(med.instruction, med.dosagePart, med.timing) && (
-                          <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "3px" }}>
-                            Timing - {med.timing}
-                          </div>
-                        )}
                         {med.notes && (
                           <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
                             Note: {med.notes}
@@ -534,11 +529,6 @@ export const Template4 = ({
                               {formatDosageWithParentheses(step.dosagePart)}
                               {step.instruction && step.instruction !== "—" ? step.instruction : ""}
                             </div>
-                            {step.timing && step.timing !== "—" && !isTimingDuplicate(step.instruction, step.dosagePart, step.timing) && (
-                              <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
-                                Timing - {step.timing}
-                              </div>
-                            )}
                             {step.notes && (
                               <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
                                 Note: {step.notes}

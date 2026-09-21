@@ -623,6 +623,61 @@ const finalModalCategories = React.useMemo(() => {
             return;
           }
 
+          // If query is short (1 character), do local search from loaded options/suggestions
+          // Backend /apiV1/medical-history/search/ requires at least 2 characters
+          if (query.trim().length < 2) {
+            const q = query.trim().toLowerCase();
+            const localMatches: any[] = [];
+            const allLocalSources: any[] = [
+              ...commonSuggestionsWithConfidence,
+            ];
+            finalModalCategories.forEach((cat) => {
+              (cat.options || []).forEach((opt: string | any) => {
+                const label = typeof opt === "string" ? opt : opt?.label || opt?.name;
+                if (!label) return;
+                const rawConf = typeof opt === "object" && opt !== null ? opt.confidence : null;
+                allLocalSources.push({
+                  id: `local-${cat.key}-${String(label).toLowerCase().replace(/\s+/g, '_')}`,
+                  label,
+                  confidence: getConsistentConfidence(label, rawConf),
+                  category_id: cat.key,
+                  category_display: TAB_DISPLAY_MAP[cat.key] || cat.label || cat.key,
+                });
+              });
+            });
+
+            const seenKeys = new Set<string>();
+            allLocalSources.forEach((item) => {
+              const lbl = cleanMedicalHistoryLabel(item.label || item.chip_label || "");
+              if (!lbl) return;
+              const k = lbl.toLowerCase();
+              if (k.includes(q) && !seenKeys.has(k) && !selectedLabels.has(k)) {
+                seenKeys.add(k);
+                localMatches.push({
+                  ...item,
+                  label: lbl,
+                  confidence: getConsistentConfidence(lbl, item.confidence),
+                });
+              }
+            });
+
+            localMatches.sort((a, b) => (Number(b.confidence) || 0) - (Number(a.confidence) || 0));
+            const topResults = localMatches.slice(0, 10);
+
+            // Add custom history item prompt if needed
+            topResults.push({
+              id: "custom-history-item",
+              label: query.trim(),
+              isCustom: true,
+              category_id: "medical_problems",
+              category_display: "Custom Item",
+            });
+
+            setSearchResults(topResults);
+            setIsSearching(false);
+            return;
+          }
+
           let res: any = null;
 
           try {
@@ -631,10 +686,7 @@ const finalModalCategories = React.useMemo(() => {
               patient_id: patientIdStr ? Number(patientIdStr) : undefined,
             } as any);
           } catch (mlErr) {
-            console.warn(
-              "ML Medical History search failed, trying database search...",
-              mlErr,
-            );
+            // ML search is optional; proceed to database search
           }
 
           // Fallback: If ML search failed or returned empty results, query the database search API
@@ -649,7 +701,7 @@ const finalModalCategories = React.useMemo(() => {
                 res = dbRes;
               }
             } catch (dbErr) {
-              console.error("Database search fallback failed:", dbErr);
+              // Gracefully continue
             }
           }
 

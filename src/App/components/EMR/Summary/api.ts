@@ -91,7 +91,7 @@ export const finalizeAppointment = async (
   }
 };
 
-let isDualSummarySupported = true;
+let isDualSummarySupported = process.env.REACT_APP_ENABLE_DUAL_SUMMARY === 'true';
 
 const EMPTY_DUAL_SUMMARY: GenerateDualSummaryResponse = {
   success: false,
