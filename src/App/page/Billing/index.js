@@ -7750,9 +7750,9 @@ const StatCard = ({ title, value, icon, highlighted = false, subtitle }) => {
             value={value}
             prefix="₹"
             precision={0}
-            valueStyle={{
-              color: highlighted ? "#ffffff" : "#143a5d",
-            }}
+          valueStyle={{
+  color: "#143a5d",
+}}
           />
         </div>
 
@@ -8531,7 +8531,12 @@ const allPaymentOverview = toArray(
         totalsY
       );
 
-      doc.save(`transactions-${dayjs().format("YYYY-MM-DD")}.pdf`);
+     const reportDate =
+  filteredTransactions.length > 0 && filteredTransactions[0].normalizedDate
+    ? dayjs(filteredTransactions[0].normalizedDate).format("YYYY-MM-DD")
+    : dayjs().format("YYYY-MM-DD");
+
+doc.save(`transactions-${reportDate}.pdf`);
     } catch (error) {
       console.error("Failed to generate PDF:", error);
       message.error("Unable to generate PDF. Please try again.");
