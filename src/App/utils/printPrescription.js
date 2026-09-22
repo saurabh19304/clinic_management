@@ -336,7 +336,8 @@ function printPrescription({
         date={date}
         barcodeDataUrl={generatedBarcodeUrl}
         {...sanitizedSettings}
-        pageSize="A4"
+        settings={sanitizedSettings}
+        pageSize={effectiveSettings?.pageSize || "A4"}
         isPrint={true}
         language={language || settings?.language || 'en'}
         isVaccination={prescriptionDetails?.isVaccination ?? false}

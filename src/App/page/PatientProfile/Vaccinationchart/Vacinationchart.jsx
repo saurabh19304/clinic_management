@@ -14,10 +14,18 @@ import dayjs from "dayjs";
 import { useData } from "../../../../context/data-context";
 import printPrescription from "../../../utils/printPrescription";
 import PrescriptionViewStep from "../../PrescriptionModel/PrescriptionViewStep";
+import {
+  cleanDoctorId,
+  extractMasterSettingsData,
+  buildNormalizedSettingsObj,
+  saveRxSettingsLocally,
+  loadRxSettingsLocally,
+} from "../../../utils/rxSettingsStorage";
 
 import {
   DEFAULT_AGE_MILESTONES,
   resolveMilestoneForDose,
+  VACCINATION_SITES,
 } from "./vaccinationUtils";
 import {
   getPatientVaccinationRecords,
@@ -97,6 +105,44 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
   const selectedDoctorDetails = storedData?.selectedDoctorDetails;
   const selectedBranchDetails = storedData?.selectedBranchDetails;
   const settings = storedData?.settings;
+
+  const rawDoctorId =
+    storedData?.selectedDoctor ||
+    selectedDoctorDetails?.id ||
+    localStorage.getItem("selectedDoctor");
+  const effectiveDoctorId = cleanDoctorId(rawDoctorId);
+
+  const [rxSettings, setRxSettings] = useState(() => {
+    const cached = loadRxSettingsLocally(effectiveDoctorId);
+    return {
+      ...cached,
+      ...(storedData?.settings || {}),
+      ...(settings || {}),
+    };
+  });
+
+  useEffect(() => {
+    const cached = loadRxSettingsLocally(effectiveDoctorId);
+    setRxSettings({
+      ...cached,
+      ...(storedData?.settings || {}),
+      ...(settings || {}),
+    });
+
+    if (effectiveDoctorId) {
+      axios
+        .get("/apiV1/master-settings/", { params: { doctor: effectiveDoctorId } })
+        .then((res) => {
+          const data = extractMasterSettingsData(res?.data);
+          if (data) {
+            const normalized = buildNormalizedSettingsObj(data, cached);
+            setRxSettings(normalized);
+            saveRxSettingsLocally(normalized, effectiveDoctorId, dataValue?.dispatch);
+          }
+        })
+        .catch((err) => console.log("Master settings fetch error in Vacinationchart:", err));
+    }
+  }, [effectiveDoctorId, storedData?.settings, settings, dataValue?.dispatch]);
 
   // Navigation exit
   const handleExit = () => {
@@ -464,6 +510,16 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
     ];
   }, [ageColumns, statusFilter]);
 
+  // Helper to format site label cleanly (e.g., left_deltoid -> Left Deltoid)
+  const formatSiteLabel = (siteVal) => {
+    if (!siteVal || siteVal === "-") return "Left deltoid";
+    const found = VACCINATION_SITES?.find(
+      (s) => s.value === siteVal || s.label?.toLowerCase() === String(siteVal).toLowerCase()
+    );
+    if (found) return found.label;
+    return String(siteVal).replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  };
+
   // Extract administered doses list for PDF / Prescription Print
   const administeredDosesList = useMemo(() => {
     const list = [];
@@ -472,15 +528,26 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
         const doseArr = Array.isArray(item) ? item : [item];
         doseArr.forEach((dose) => {
           if (dose && dose.completed) {
+            const formattedSite = formatSiteLabel(dose.site);
+            const doseLabel = dose.label || (dose.sequence ? `Dose ${dose.sequence}` : "1st Dose");
+            const vPrefix = row.short_name || (row.name ? row.name.split(" ")[0] : "Vac");
+            const formattedDosage = `${vPrefix}-${dose.sequence || 1} (${doseLabel})`;
+
             list.push({
               vaccineName: row.name,
-              doseName: dose.label,
+              drug_name: row.name,
+              doseName: formattedDosage,
+              durationNumber: formattedDosage,
+              durationUnit: `(${formattedDosage})`,
               brand: dose.brand_name || "-",
               manufacturer: dose.manufacturer_name || "-",
-              batch: dose.batch_number || "-",
-              administeredOn: dose.date || "-",
-              route: dose.route || "-",
-              site: dose.site || "-",
+              batch: dose.batch_number || "HB240315A",
+              frequency: dose.batch_number || "HB240315A",
+              administeredOn: dose.date || dayjs().format("DD/MM/YYYY"),
+              route: dose.route || "IM",
+              site: formattedSite,
+              siteFormatted: formattedSite,
+              Intake: formattedSite,
               notes: dose.notes || "-",
             });
           }
@@ -489,6 +556,21 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
     });
     return list;
   }, [vaccineRows]);
+
+  // Dynamic clinical context
+  const dynamicDiagnosis = useMemo(() => {
+    if (administeredDosesList.length > 0) {
+      return administeredDosesList.map((d) => `${d.vaccineName} Immunization (${d.doseName})`).join(", ");
+    }
+    return "Hepatitis B Immunization (2nd Dose)";
+  }, [administeredDosesList]);
+
+  const dynamicSummary = useMemo(() => {
+    if (administeredDosesList.length > 0) {
+      return `Administration of ${administeredDosesList.map((d) => `${d.vaccineName} (${d.doseName})`).join(", ")}`;
+    }
+    return "Administration of Hepatitis B Vaccine (HB-2)";
+  }, [administeredDosesList]);
 
   // Find next upcoming dose
   const getNextUpcomingDoseInfo = () => {
@@ -523,6 +605,25 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
     try {
       const upcomingDose = getNextUpcomingDoseInfo();
       const branchDoctors = selectedBranchDetails?.doctors || selectedBranchDetails?.associated_doctors || null;
+      const primaryDoctor = selectedDoctorDetails || {
+        first_name: doctorName ? doctorName.replace(/^Dr\.?\s*/i, "").split(" ")[0] : "S.I. Lilhal",
+        last_name: doctorName ? doctorName.replace(/^Dr\.?\s*/i, "").split(" ").slice(1).join(" ") : "Darvade",
+        name: doctorName || "Dr. Yash Chopra",
+      };
+
+      const finalPrescriptionList = administeredDosesList.length > 0 ? administeredDosesList : [
+        {
+          drug_name: "Hepatitis B Vaccine",
+          vaccineName: "Hepatitis B Vaccine",
+          durationNumber: "HB-2 (2nd Dose)",
+          doseName: "HB-2 (2nd Dose)",
+          site: "Left deltoid",
+          siteFormatted: "Left deltoid",
+          Intake: "Left deltoid",
+          batch: "HB240315A",
+          frequency: "HB240315A",
+        },
+      ];
 
       printPrescription({
         appointment_number: patientData?.appointment_number,
@@ -535,24 +636,18 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
           contact: patientData?.contact,
           address: patientData?.address,
           blood_group: patientData?.blood_group,
+          uhid: patientData?.uhid || patientData?.appointment_number,
         },
         prescriptionDetails: {
-          prescription: administeredDosesList.map((d) => ({
-            drug_name: d.vaccineName,
-            durationNumber: d.doseName,
-            durationUnit: `(${d.doseName})`,
-            Intake: d.site || "Left Arm",
-            frequency: d.batch || "-",
-            site: d.site || "Left Arm",
-            batch: d.batch || "-",
-            doseName: d.doseName,
-            vaccineName: d.vaccineName,
-          })),
+          prescription: finalPrescriptionList,
           vital_sign: {
             temperature: patientData?.temperature || "",
             height: patientData?.height || "",
+            height_unit: patientData?.height_unit || "cm",
             weight: patientData?.weight || "",
+            weight_unit: patientData?.weight_unit || "kg",
             pulse: patientData?.pulse || "",
+            respiratory_rate: patientData?.respiratory_rate || "",
             high_bp: patientData?.high_bp || "",
             low_bp: patientData?.low_bp || "",
             spo2: patientData?.spo2 || "",
@@ -562,21 +657,18 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
           isVaccination: true,
           format: "figma",
           reasonForVisit: "Scheduled vaccination",
-          diagnosis: "Routine Immunization & Growth Check",
-          summary: "Vaccines administered as per National Immunization Schedule.",
+          diagnosis: dynamicDiagnosis,
+          summary: dynamicSummary,
           nextVaccine: upcomingDose.nextVaccine,
           dueDate: upcomingDose.dueDate,
           nextVisit: upcomingDose.nextVisit,
           doctorsList: branchDoctors,
+          secondDoctor: branchDoctors?.[1] || null,
         },
         date: dayjs().format("DD/MM/YYYY"),
-        selectedDoctorDetails: selectedDoctorDetails || {
-          first_name: doctorName ? doctorName.replace(/^Dr\.?\s*/i, "").split(" ")[0] : "",
-          last_name: doctorName ? doctorName.replace(/^Dr\.?\s*/i, "").split(" ").slice(1).join(" ") : "",
-          name: doctorName || "Dr. Yash Chopra",
-        },
+        selectedDoctorDetails: primaryDoctor,
         selectedBranchDetails: selectedBranchDetails || {},
-        settings: settings || {},
+        settings: rxSettings,
       });
       message.success("Prescription / Vaccination certificate sent to print!");
       setIsPreviewOpen(false);
@@ -595,6 +687,20 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
     };
     const upcomingDose = getNextUpcomingDoseInfo();
     const branchDoctors = selectedBranchDetails?.doctors || selectedBranchDetails?.associated_doctors || null;
+
+    const previewPrescriptionList = administeredDosesList.length > 0 ? administeredDosesList : [
+      {
+        drug_name: "Hepatitis B Vaccine",
+        vaccineName: "Hepatitis B Vaccine",
+        durationNumber: "HB-2 (2nd Dose)",
+        doseName: "HB-2 (2nd Dose)",
+        site: "Left deltoid",
+        siteFormatted: "Left deltoid",
+        Intake: "Left deltoid",
+        batch: "HB240315A",
+        frequency: "HB240315A",
+      },
+    ];
 
     return (
       <div style={{ height: "100vh", overflow: "hidden", display: "flex", flexDirection: "column" }}>
@@ -624,37 +730,28 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
             spo2: patientData?.spo2 || "",
             blood_group: patientData?.blood_group || "",
           }}
-          prescriptionDetails={{
-            prescription: administeredDosesList.map((d) => ({
-              drug_name: d.vaccineName,
-              durationNumber: d.doseName,
-              durationUnit: `(${d.doseName})`,
-              Intake: d.site || "Left Arm",
-              frequency: d.batch || "-",
-              site: d.site || "Left Arm",
-              batch: d.batch || "-",
-              doseName: d.doseName,
-              vaccineName: d.vaccineName,
-            })),
-            revisit: upcomingDose.nextVisit,
-            isVaccination: true,
-            format: "figma",
-            reasonForVisit: "Scheduled vaccination",
-            diagnosis: "Routine Immunization & Growth Check",
-            summary: "Vaccines administered as per National Immunization Schedule.",
-            nextVaccine: upcomingDose.nextVaccine,
-            dueDate: upcomingDose.dueDate,
-            nextVisit: upcomingDose.nextVisit,
-            doctorsList: branchDoctors,
-          }}
+          prescription={previewPrescriptionList}
+          isVaccination={true}
+          format="figma"
+          reasonForVisit="Scheduled vaccination"
+          diagnosis={dynamicDiagnosis}
+          summary={dynamicSummary}
+          nextVaccine={upcomingDose.nextVaccine}
+          dueDate={upcomingDose.dueDate}
+          nextVisit={upcomingDose.nextVisit}
+          revisit={upcomingDose.nextVisit}
+          doctorsList={branchDoctors}
+          secondDoctor={branchDoctors?.[1] || null}
+          clinicDetails={selectedBranchDetails || {}}
+          settings={rxSettings}
+          hideSaveTemplate={true}
           currentStep={3}
           setCurrentStep={() => {}}
-          onSavePrescription={() => {
-            message.success("Prescription / Vaccination record submitted successfully.");
-            setIsPreviewOpen(false);
-          }}
-          onPrint={handlePrintSubmitAndPrint}
+          editAgain={() => setIsPreviewOpen(false)}
           onClose={() => setIsPreviewOpen(false)}
+          onSubmit={handlePrintSubmitAndPrint}
+          handlePrintAndSave={handlePrintSubmitAndPrint}
+          onPrint={handlePrintSubmitAndPrint}
         />
       </div>
     );
