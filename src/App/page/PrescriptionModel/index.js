@@ -18411,7 +18411,6 @@ function PrescriptionModel() {
                                       }
                                     }}
                                   />
-
                                 </div>
                                 <Button
                                   type="button"
