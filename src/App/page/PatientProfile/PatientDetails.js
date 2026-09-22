@@ -1503,10 +1503,19 @@ if (viewLayout === 'sidebar') {
               block 
               size="small"
               className="secondary-outline-btn"
-              style={{ height: "48px", borderRadius: "10px" }}
+              style={{ height: "48px", borderRadius: "10px", marginBottom: "12px" }}
               onClick={()=> scrollToSection(vacinationRef)}
             >
               Vaccination Chart
+            </Button>
+            <Button 
+              block 
+              size="small"
+              className="secondary-outline-btn"
+              style={{ height: "48px", borderRadius: "10px" }}
+              onClick={() => navigate(`/patient-profile/details/dental-chart?patientId=${patientId}`)}
+            >
+              Dental Chart
             </Button>
           </div>
           
