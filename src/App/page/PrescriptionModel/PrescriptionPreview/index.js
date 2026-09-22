@@ -1691,6 +1691,15 @@ function PrescriptionPreview({
     .join(" / ");
 
   const patientAddress = patient?.address || "";
+  const patientPhone =
+    patient?.contact ||
+    patient?.mobile ||
+    patient?.phone ||
+    patient?.phone_number ||
+    patient?.mobile_number ||
+    patient?.contact_no ||
+    patient?.additional_contact ||
+    "";
   const patientReferral =
     vitalSigns?.referred_by ||
     patient?.referred_by ||
@@ -2069,6 +2078,7 @@ function PrescriptionPreview({
     clinicDetails,
     signature,
     patientFullName,
+    patientPhone,
     patientAgeGender,
     patientAgeGenderSlash,
     patientAgeGenderYears,
@@ -2306,6 +2316,11 @@ const UnifiedPatientHeader = ({
                   <strong style={{ textTransform: "uppercase" }}>
                     {patientName || "—"}
                   </strong>
+                  {(patient?.contact || patient?.mobile || patient?.phone) && (
+                    <span style={{ marginLeft: "8px", fontWeight: 600, color: "#334155" }}>
+                      | Mob: {patient?.contact || patient?.mobile || patient?.phone}
+                    </span>
+                  )}
                 </td>
               </tr>
               <tr>

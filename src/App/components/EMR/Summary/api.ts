@@ -65,11 +65,28 @@ export const collectMLFeedback = async (
   data: MLFeedbackRequest
 ): Promise<{ success: boolean; message: string }> => {
   try {
-    const response = await api.post(`/summary/${doctorId}/ml-feedback/`, data);
+    const payload: any = {
+      feedback_type: data.feedback_type,
+      ml_summary_text: data.ml_summary_text || '',
+      rating: data.rating,
+    };
+    if (data.appointment_id) {
+      const num = Number(data.appointment_id);
+      if (!isNaN(num) && num > 0) {
+        payload.appointment_id = num;
+      }
+    }
+    if (data.patient_id) {
+      const num = Number(data.patient_id);
+      if (!isNaN(num) && num > 0) {
+        payload.patient_id = num;
+      }
+    }
+    const response = await api.post(`/summary/${doctorId}/ml-feedback/`, payload);
     return response.data;
   } catch (error) {
-    console.error('Error collecting ML feedback:', error);
-    throw error;
+    console.warn('Error collecting ML feedback (skipped gracefully):', error);
+    return { success: false, message: 'Skipped ML feedback' };
   }
 };
 

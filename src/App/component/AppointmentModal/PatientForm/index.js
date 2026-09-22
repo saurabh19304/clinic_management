@@ -545,37 +545,11 @@ export default function PatientForm({
       Object.assign(searchParams, queryParams);
 
       const searchStr = searchParams.search ? String(searchParams.search).trim() : '';
-      const nameTokens = searchStr.split(/\s+/).filter((t) => t.length > 0);
 
-      const fetchPromises = [];
-      // Primary search call
-      fetchPromises.push(axios.get(`/apiV1/patient-basic-info/`, { params: searchParams }));
-
-      // If multiple tokens entered (e.g. "Nandre Rakesh"), also search individual tokens in parallel
-      if (nameTokens.length > 1) {
-        nameTokens.forEach((token) => {
-          if (token.length >= 2) {
-            const tokenParams = { ...searchParams, search: token };
-            fetchPromises.push(
-              axios.get(`/apiV1/patient-basic-info/`, { params: tokenParams }).catch(() => ({ data: { result: [] } }))
-            );
-          }
-        });
-      }
-
-      Promise.all(fetchPromises)
-        .then((responses) => {
-          const patientMap = new Map();
-          responses.forEach((res) => {
-            const list = res?.data?.result || [];
-            list.forEach((item) => {
-              if (item && item.id && !patientMap.has(item.id)) {
-                patientMap.set(item.id, item);
-              }
-            });
-          });
-
-          let results = Array.from(patientMap.values());
+      axios
+        .get(`/apiV1/patient-basic-info/`, { params: searchParams })
+        .then((res) => {
+          let results = res?.data?.result || [];
 
           if (results.length === 0 && searchParams.contact && searchContact?.length === 10) {
             // Fallback: If 10-digit mobile search returned 0 results, try UHID search
@@ -602,9 +576,10 @@ export default function PatientForm({
             return;
           }
 
-          // Rank results by score so patients with more matching characters/tokens appear on top
-          const queryForScore = searchStr || searchParams.contact || searchParams.uhid || '';
-          if (queryForScore) {
+          // When searching by name/multi-word, backend returns order-independent matches ranked by relevance.
+          // For contact or uhid queries where backend does simple filter, apply client-side score tiebreaker.
+          if (!searchParams.search && (searchParams.contact || searchParams.uhid)) {
+            const queryForScore = searchParams.contact || searchParams.uhid || '';
             results.forEach((p) => {
               p._matchScore = scorePatientMatch(p, queryForScore);
             });

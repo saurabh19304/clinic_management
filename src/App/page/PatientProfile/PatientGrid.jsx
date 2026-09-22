@@ -74,7 +74,7 @@ const PatientCard = ({ patient, onClick, index, searchQuery = "" }) => {
   const dynamicAbha = useDynamicAbha(patient?.patient, patient?.patient__abha_number);
   const abhaNumber = dynamicAbha || "Not Available";
   const isAbhaLinked = Boolean(dynamicAbha);
-  const token = patient?.waiting_no || (index + 1);
+  const token = patient?.equeue_no || patient?.waiting_no || patient?.token_no || "—";
   const visitType = patient?.is_first_visit === false ? "FOLLOW UP" : "GENERAL CONSULTATION";
 
   const age = patient?.patient__age ? calculateAge(patient.patient__age) : "";
@@ -313,7 +313,7 @@ const PatientGrid = () => {
       ].join(" ").toLowerCase();
       const appointmentNumber = (patient?.appointment_number || "").toString().toLowerCase();
       const contactNumber = (patient?.patient__contact || patient?.patient__phone || patient?.patient__mobile || "").toString().toLowerCase();
-      const token = (patient?.waiting_no || patient?.equeue_no || "").toString().toLowerCase();
+      const token = (patient?.equeue_no || patient?.waiting_no || patient?.token_no || "").toString().toLowerCase();
       const uhid = (patient?.patient__uhid || patient?.uhid || "").toString().toLowerCase();
       const abha = (patient?.patient__abha_number || patient?.abha_number || "").toString().toLowerCase();
       const category = (patient?._category || "").toLowerCase();
@@ -522,9 +522,9 @@ const PatientGrid = () => {
     {
       title: 'Token NO',
       key: 'token',
-      render: (_, record, index) => (
+      render: (_, record) => (
         <span style={{ color: "#006cc7", fontWeight: 700, fontSize: "14px" }}>
-          {record.waiting_no || (index + 1)}
+          {record.equeue_no || record.waiting_no || record.token_no || "—"}
         </span>
       ),
       width: '10%'

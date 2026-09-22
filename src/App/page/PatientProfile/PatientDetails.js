@@ -973,48 +973,62 @@ console.log(showPrescriptionHistory);
   };
 
   const handleDeleteFile = async (fileItem, fileIndex) => {
-    const fileId = fileItem?.id || fileItem?.file_id;
-    setDeletingFileId(fileId || fileIndex);
+    const rawFileId = fileItem?.id || fileItem?.file_id;
+    const isNumericId = rawFileId !== undefined && rawFileId !== null && /^\d+$/.test(String(rawFileId).trim());
+    setDeletingFileId(rawFileId || fileIndex);
     const hideLoading = message.loading("Deleting document...", 0);
 
-    try {
-      // 1. Attempt dedicated backend file delete endpoint
-      if (extraFileId && fileId) {
-        try {
-          await axios.delete(`/apiV1/electronics-health-record/${extraFileId}/files/${fileId}/`);
-        } catch (_endpointErr) {
-          // Fallback to updating parent record
-        }
-      }
-
-      // 2. Filter file from local arrays and persist to backend
+    const performPutFallback = async (targetEhrId) => {
       const fileHistoryCount = (fileHistory || []).length;
       const isFromExtra = fileIndex >= fileHistoryCount;
 
       if (isFromExtra) {
         const extraIdx = fileIndex - fileHistoryCount;
         const updatedExtra = (extraFileList || []).filter((_, idx) => idx !== extraIdx);
-        if (extraFileId) {
-          await axios.put(`/apiV1/electronics-health-record/${extraFileId}/`, {
+        if (targetEhrId) {
+          await axios.put(`/apiV1/electronics-health-record/${targetEhrId}/`, {
             files: updatedExtra,
           });
         }
       } else {
         const updatedHistory = (fileHistory || []).filter((_, idx) => idx !== fileIndex);
-        if (extraFileId) {
-          await axios.put(`/apiV1/electronics-health-record/${extraFileId}/`, {
+        if (targetEhrId) {
+          await axios.put(`/apiV1/electronics-health-record/${targetEhrId}/`, {
             files: updatedHistory,
           });
         }
       }
+    };
 
-      message.success("Document deleted successfully");
-      if (typeof fetchExtraFiles === "function") {
+    try {
+      const ehrId = fileItem?.ehr_id || fileItem?.record_id || fileItem?.electronics_health_record || extraFileId;
+
+      let deleteSuccess = false;
+      if (ehrId && isNumericId) {
+        try {
+          const res = await axios.delete(`/apiV1/electronics-health-record/${ehrId}/files/${rawFileId}/`);
+          deleteSuccess = true;
+          message.success(res?.data?.message || "File deleted successfully");
+        } catch (delErr) {
+          console.warn("DELETE /files/ endpoint not allowed or failed (405/404), falling back to record update:", delErr);
+          await performPutFallback(ehrId);
+          deleteSuccess = true;
+          message.success("File deleted successfully");
+        }
+      } else {
+        // String client identifier or record without numeric file ID -> update EHR parent record directly
+        await performPutFallback(ehrId || extraFileId);
+        deleteSuccess = true;
+        message.success("File deleted successfully");
+      }
+
+      if (deleteSuccess && typeof fetchExtraFiles === "function") {
         fetchExtraFiles({ patient: details?.patient });
       }
     } catch (err) {
       console.error("Error deleting document:", err);
-      message.error("Failed to delete document");
+      const errMsg = err?.response?.data?.message || "Failed to delete document";
+      message.error(errMsg);
     } finally {
       hideLoading();
       setDeletingFileId(null);
@@ -2688,7 +2702,7 @@ if (viewLayout === 'sidebar') {
             ].filter(Boolean).join(', ') || details?.patient__address,
             blood_group: details?.patient__blood_group,
             referred_by: details?.patient__referred_by,
-            uhid: details?.patient__uhid,
+            uhid: details?.patient__uhid || details?.uhid || details?.patient?.uhid || details?.patient_uhid || '',
             abha_number: details?.patient__abha_number,
             avatar: details?.patient__avatar,
             prefix: details?.patient__prefix,

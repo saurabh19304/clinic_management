@@ -1,8 +1,8 @@
 import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import PropTypes from "prop-types";
-import { Button } from "antd";
-import { CaretDownOutlined, DeleteOutlined, CloseOutlined } from "@ant-design/icons";
+import { Button, Input } from "antd";
+import { CaretDownOutlined, DeleteOutlined, CloseOutlined, SearchOutlined } from "@ant-design/icons";
 import "./EMRGroupDropdown.css";
 
 const EMRGroupDropdown = ({
@@ -18,6 +18,7 @@ const EMRGroupDropdown = ({
   const [isOpen, setIsOpen] = useState(false);
   const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0, width: 0 });
   const [activeDeleteId, setActiveDeleteId] = useState(null); // which item shows inline delete btn
+  const [searchQuery, setSearchQuery] = useState("");
   const dropdownRef = useRef(null);
   const triggerRef = useRef(null);
   const menuRef = useRef(null);
@@ -67,7 +68,10 @@ const EMRGroupDropdown = ({
     e.stopPropagation();
     setIsOpen((prev) => {
       if (!prev && onOpen) onOpen();
-      if (prev) setActiveDeleteId(null);
+      if (prev) {
+        setActiveDeleteId(null);
+        setSearchQuery("");
+      }
       return !prev;
     });
   }, [onOpen]);
@@ -173,6 +177,7 @@ const EMRGroupDropdown = ({
                 e.stopPropagation();
                 setIsOpen(false);
                 setActiveDeleteId(null);
+                setSearchQuery("");
               }}
               title="Close dropdown"
               style={{
@@ -191,19 +196,56 @@ const EMRGroupDropdown = ({
             </button>
           </div>
 
+          {options.length > 0 && (
+            <div
+              className="emr-group-dropdown-search-wrap"
+              style={{
+                padding: '6px 8px',
+                borderBottom: '1px solid #E2E8F0',
+                background: '#F8FAFC',
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <Input
+                size="small"
+                prefix={<SearchOutlined style={{ color: '#94A3B8', fontSize: 12 }} />}
+                placeholder="Search group..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                allowClear
+                style={{ borderRadius: 6, fontSize: 12 }}
+                autoFocus
+              />
+            </div>
+          )}
+
           <div className="emr-group-dropdown-list">
-            {options.length === 0 ? (
-              <div className="emr-group-dropdown-empty">
-                <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#94A3B8" strokeWidth="1.5">
-                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                  <circle cx="9" cy="7" r="4" />
-                  <line x1="17" y1="8" x2="23" y2="14" />
-                  <line x1="23" y1="8" x2="17" y2="14" />
-                </svg>
-                <p className="emr-group-dropdown-empty-text">No groups found</p>
-              </div>
-            ) : (
-              options.map((option) => {
+            {(() => {
+              const filteredOptions = options.filter((option) => {
+                if (!searchQuery.trim()) return true;
+                const labelStr = typeof option?.label === 'object'
+                  ? (option?.label?.name || option?.label?.label || option?.label?.value || '')
+                  : String(option?.label || option?.value || '');
+                return labelStr.toLowerCase().includes(searchQuery.trim().toLowerCase());
+              });
+
+              if (filteredOptions.length === 0) {
+                return (
+                  <div className="emr-group-dropdown-empty">
+                    <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#94A3B8" strokeWidth="1.5">
+                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                      <circle cx="9" cy="7" r="4" />
+                      <line x1="17" y1="8" x2="23" y2="14" />
+                      <line x1="23" y1="8" x2="17" y2="14" />
+                    </svg>
+                    <p className="emr-group-dropdown-empty-text">
+                      {searchQuery.trim() ? `No group matching "${searchQuery}"` : "No groups found"}
+                    </p>
+                  </div>
+                );
+              }
+
+              return filteredOptions.map((option) => {
                 const isSelected = selectedGroups.some((g) => {
                   const v = typeof g === "string" ? g : (g?.value || g?.name || g?.label || "");
                   return v === option.value;
@@ -272,8 +314,8 @@ const EMRGroupDropdown = ({
                     )}
                   </div>
                 );
-              })
-            )}
+              });
+            })()}
           </div>
         </div>,
         document.body

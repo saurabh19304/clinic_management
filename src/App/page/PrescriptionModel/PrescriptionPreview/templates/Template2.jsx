@@ -27,6 +27,7 @@ export const Template2 = ({
   clinicDetails,
   signature,
   patientFullName,
+  patientPhone,
   patientAgeGenderSlash,
   patientAddress,
   patientReferral,
@@ -129,6 +130,11 @@ export const Template2 = ({
           <div>
             <div style={{ fontWeight: 700, fontSize: fs(12.5), color: "#000000" }}>
               {patientFullName}
+              {patientPhone ? (
+                <span style={{ fontWeight: 600, fontSize: fs(10.5), color: "#334155", marginLeft: "6px" }}>
+                  | Mob: {patientPhone}
+                </span>
+              ) : null}
             </div>
             <div style={{ marginTop: "4px" }}>
               {barcodeDataUrl ? (

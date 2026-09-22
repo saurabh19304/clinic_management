@@ -27,6 +27,7 @@ export const Template1 = ({
   clinicDetails,
   signature,
   patientFullName,
+  patientPhone,
   patientAgeGender,
   patientAddress,
   prescriptionDateTime,
@@ -141,6 +142,7 @@ export const Template1 = ({
               </span>
               <span style={{ fontWeight: 700, color: "#000000" }}>
                 {patientFullName} {patientAgeGender ? `(${patientAgeGender})` : ""}
+                {patientPhone ? ` | Mob: ${patientPhone}` : ""}
               </span>
             </div>
 

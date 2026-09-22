@@ -548,7 +548,6 @@ const [exportScope, setExportScope] = useState("csv");
       }
     };
 
-    window.addEventListener("focus", refreshPatientList);
     window.addEventListener(
       "abhaStatusUpdated",
       refreshPatientList
@@ -556,7 +555,6 @@ const [exportScope, setExportScope] = useState("csv");
     window.addEventListener("storage", storageHandler);
 
     return () => {
-      window.removeEventListener("focus", refreshPatientList);
       window.removeEventListener(
         "abhaStatusUpdated",
         refreshPatientList

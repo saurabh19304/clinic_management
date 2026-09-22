@@ -27,6 +27,7 @@ export const Template3 = ({
   clinicDetails,
   signature,
   patientFullName,
+  patientPhone,
   patientAgeGenderYears,
   patientAddress,
   prescriptionDateOnly,
@@ -130,7 +131,10 @@ export const Template3 = ({
               <span style={{ fontWeight: 600, color: "#000000" }}>
                 {getRxHeader("Patient Name :", "Patient Name :", language)}
               </span>
-              <span style={{ fontWeight: 700, color: "#000000" }}>{patientFullName}</span>
+              <span style={{ fontWeight: 700, color: "#000000" }}>
+                {patientFullName}
+                {patientPhone ? ` | Mob: ${patientPhone}` : ""}
+              </span>
             </div>
 
             <div style={{ display: "flex", gap: "6px" }}>

@@ -1,6 +1,6 @@
 import React, { forwardRef, useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
-import { message, Button, Input, DatePicker, Tooltip } from "antd";
+import { message, Button, Input, DatePicker, Tooltip, Spin } from "antd";
 import dayjs from "dayjs";
 import {
   HistoryOutlined,
@@ -23,6 +23,7 @@ const EMRInvestigationAccordion = forwardRef(({
   isOpen,
   onToggle,
   onClose,
+  searchLoading = false,
   investigations,
   onClearAll,
   searchValue,
@@ -74,18 +75,17 @@ const EMRInvestigationAccordion = forwardRef(({
     const value = searchValue.trim();
     setIsAdding(true);
     try {
-      const res = await addEmrTrainingData('investigations', value);
-      if (res.success) {
-        message.success(res.message || "Added successfully.");
-        // Use the existing selection logic
-        if (onSearchSelect) {
-          // The component expects onSearchSelect(value, option)
-          onSearchSelect(value, { value, label: value });
-          setShowSuggestions(false);
-        }
+      addEmrTrainingData('investigations', value).catch(() => {});
+      if (onSearchSubmit) {
+        onSearchSubmit(value);
+      } else if (onSearchSelect) {
+        onSearchSelect(value, { value, label: value });
       }
+      onSearchChange?.('');
+      setShowSuggestions(false);
+      message.success(`Added "${value}" as new investigation.`);
     } catch (err) {
-      message.error(err.error || 'Couldn\'t save, please try again.');
+      message.error(err?.error || err?.message || 'Couldn\'t save, please try again.');
     } finally {
       setIsAdding(false);
     }
@@ -360,6 +360,7 @@ const EMRInvestigationAccordion = forwardRef(({
             }}
             placeholder="Search & add investigation to table..."
             prefix={<SearchOutlined className="investigation-search-icon" />}
+            suffix={searchLoading ? <Spin size="small" style={{ color: "#0B57D0" }} /> : null}
           />
           {/* Search suggestions dropdown */}
           {showSuggestions && searchOptions?.length > 0 && (
@@ -372,8 +373,8 @@ const EMRInvestigationAccordion = forwardRef(({
                 return (
                   <div
                     key={index}
-                    className="investigation-suggestion-item"
-                    style={{ backgroundColor: highlightedIndex === index ? '#f0f5ff' : undefined }}
+                    className={`investigation-suggestion-item ${option.isSelected ? "is-selected" : ""}`}
+                    style={{ backgroundColor: highlightedIndex === index ? '#f0f5ff' : option.isSelected ? '#f0f9ff' : undefined }}
                     onMouseEnter={() => setHighlightedIndex(index)}
                     onClick={(e) => {
                       const selection = window.getSelection()?.toString()?.trim();
@@ -389,16 +390,39 @@ const EMRInvestigationAccordion = forwardRef(({
                       <HighlightedText text={option.label || option.value} highlight={searchValue} />
                     </span>
                     {confPercent && (
-                      <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: '10px' }}>
+                      <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: option.isSelected ? '8px' : '0' }}>
                         {confPercent}
                       </span>
                     )}
                     {option.isSelected && (
-                      <span className="investigation-suggestion-badge" style={confPercent ? {} : { marginLeft: 'auto' }}>Added</span>
+                      <span className="investigation-suggestion-badge" style={confPercent ? {} : { marginLeft: 'auto' }}>
+                        ✓ Added
+                      </span>
                     )}
                   </div>
                 );
               })}
+              {searchValue?.trim() && (
+                <div
+                  className="investigation-suggestion-item"
+                  style={{
+                    color: '#0B57D0',
+                    cursor: isAdding ? 'not-allowed' : 'pointer',
+                    justifyContent: 'center',
+                    fontWeight: 500,
+                    borderTop: '1px solid #f0f0f0',
+                    opacity: isAdding ? 0.6 : 1
+                  }}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    if (!isAdding) handleAddAsNew();
+                  }}
+                >
+                  <span className="investigation-suggestion-text">
+                    {isAdding ? 'Adding...' : `Add "${searchValue.trim()}" as new`}
+                  </span>
+                </div>
+              )}
             </div>
           )}
           {/* Empty state */}

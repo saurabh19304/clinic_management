@@ -101,6 +101,7 @@ import "../Dashboard/index.css";
 import PrescriptionViewStep from "./PrescriptionViewStep";
 import TemplateDrawer from "../../component/TemplateDrawer";
 import printPrescription from "../../utils/printPrescription";
+import { recordDoctorOptionUsage } from "../../utils/doctorUsageConfidence";
 import getPrescriptionBody from "./getPrescriptionBody";
 import LimitExceedModal from "./LimitExceedModal";
 import PaymentModal from "../../component/PaymentModal";
@@ -731,6 +732,45 @@ const levenshteinDistance = (a, b) => {
     }
   }
   return matrix[b.length][a.length];
+};
+
+export const getDoctorMedicineFrequency = (doctorId) => {
+  if (!doctorId || typeof localStorage === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(`welldone_doc_med_freq_${doctorId}`);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+};
+
+export const recordDoctorMedicinePrescribed = (doctorId, medicineName, details = {}) => {
+  if (!doctorId || !medicineName || typeof localStorage === 'undefined') return;
+  try {
+    const key = `welldone_doc_med_freq_${doctorId}`;
+    const raw = localStorage.getItem(key);
+    const store = raw ? JSON.parse(raw) : {};
+    const norm = String(medicineName).toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!norm) return;
+
+    const current = store[norm] || { count: 0, doses: {}, frequencies: {}, lastUsed: 0 };
+    current.count = (current.count || 0) + 1;
+    current.lastUsed = Date.now();
+
+    if (details.dose) {
+      const dKey = String(details.dose).trim().toLowerCase();
+      current.doses[dKey] = (current.doses[dKey] || 0) + 1;
+    }
+    if (details.frequency) {
+      const fKey = String(details.frequency).trim().toLowerCase();
+      current.frequencies[fKey] = (current.frequencies[fKey] || 0) + 1;
+    }
+
+    store[norm] = current;
+    localStorage.setItem(key, JSON.stringify(store));
+  } catch (e) {
+    console.warn('Failed to record doctor medicine usage:', e);
+  }
 };
 
 const rankSearchOptions = (options, searchText, defaultOptions = []) => {
@@ -4844,8 +4884,10 @@ function PrescriptionModel() {
     setIsGeneratingSummary(true);
     try {
       const docId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
-      const patId = dataValue?.dataState?.selectedPatientDetails?.id || patient?.id || "";
-      const appId = patient?.appointment_id || "";
+      const rawPatId = dataValue?.dataState?.selectedPatientDetails?.id || patient?.id || storedPatientData?.id;
+      const patId = rawPatId ? (parseInt(rawPatId, 10) || null) : null;
+      const rawAppId = patient?.appointment_id || patient?.appointment || storedPatientData?.appointment_id || storedPatientData?.appointment || location?.state?.appointmentDetails?.id || appointmentIdForDraft;
+      const appId = rawAppId ? (parseInt(rawAppId, 10) || null) : null;
 
       if (!docId) {
         message.error("Doctor ID not found");
@@ -4864,8 +4906,8 @@ function PrescriptionModel() {
       if (selectedFollowUp !== undefined && selectedFollowUp !== null || selectedDate !== null) activeSections.push("follow_up");
 
       const res = await generateDualSummary(docId, {
-        patient_id: patId,
-        appointment_id: appId,
+        ...(patId ? { patient_id: patId } : {}),
+        ...(appId ? { appointment_id: appId } : {}),
         selected_sections: activeSections
       });
 
@@ -4915,10 +4957,15 @@ function PrescriptionModel() {
   useEffect(() => {
     if (openSubSections.has("summary") && !summaryText) {
       const docId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
-      const patId = dataValue?.dataState?.selectedPatientDetails?.id || patient?.id || "";
-      const appId = patient?.appointment_id || "";
+      const rawPatId = dataValue?.dataState?.selectedPatientDetails?.id || patient?.id || storedPatientData?.id;
+      const patId = rawPatId ? (parseInt(rawPatId, 10) || null) : null;
+      const rawAppId = patient?.appointment_id || patient?.appointment || storedPatientData?.appointment_id || storedPatientData?.appointment || location?.state?.appointmentDetails?.id || appointmentIdForDraft;
+      const appId = rawAppId ? (parseInt(rawAppId, 10) || null) : null;
       if (docId) {
-        fetchQuickSuggestions(docId, { patient_id: patId, appointment_id: appId })
+        fetchQuickSuggestions(docId, {
+          ...(patId ? { patient_id: patId } : {}),
+          ...(appId ? { appointment_id: appId } : {})
+        })
           .then(res => {
             if (res?.data) {
               setQuickSuggestions(res.data.suggestions || []);
@@ -4936,8 +4983,10 @@ function PrescriptionModel() {
   const handleMLFeedback = async (type) => {
     try {
       const docId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
-      const patId = dataValue?.dataState?.selectedPatientDetails?.id || patient?.id || "";
-      const appId = patient?.appointment_id || "";
+      const rawPatId = dataValue?.dataState?.selectedPatientDetails?.id || patient?.id || storedPatientData?.id;
+      const patId = rawPatId ? (parseInt(rawPatId, 10) || null) : null;
+      const rawAppId = patient?.appointment_id || patient?.appointment || storedPatientData?.appointment_id || storedPatientData?.appointment || location?.state?.appointmentDetails?.id || appointmentIdForDraft;
+      const appId = rawAppId ? (parseInt(rawAppId, 10) || null) : null;
 
       if (type === 'accepted') {
         if (lastGeneratedMlSummary && !summaryText) {
@@ -4965,10 +5014,10 @@ function PrescriptionModel() {
 
       if (docId) {
         await collectMLFeedback(docId, {
-          appointment_id: appId,
-          patient_id: patId,
+          ...(appId ? { appointment_id: appId } : {}),
+          ...(patId ? { patient_id: patId } : {}),
           feedback_type: type,
-          ml_summary_text: summaryText || lastGeneratedMlSummary,
+          ml_summary_text: summaryText || lastGeneratedMlSummary || "",
           rating: type === 'accepted' ? 5 : type === 'modified' ? 3 : 1
         });
       }
@@ -5082,6 +5131,7 @@ function PrescriptionModel() {
   // Medicine search state (for add-new-drug drawer)
   const [medicineSearchResults, setMedicineSearchResults] = useState([]);
   const [medicineSearchLoading, setMedicineSearchLoading] = useState(false);
+  const [investigationSearchLoading, setInvestigationSearchLoading] = useState(false);
 
   // Medical history search
   const [medicalHistorySearch, setMedicalHistorySearch] = useState('');
@@ -8885,7 +8935,7 @@ function PrescriptionModel() {
     const queueSectionSave = (touchedKey, sectionName, payload, apiFunc) => {
       if (!options?.forceAll && !isSectionDirty(sectionName)) return;
       const payloadStr = JSON.stringify(payload);
-      if (!options?.forceAll && lastSavedSectionStatesRef.current[sectionName] === payloadStr) return;
+      if (lastSavedSectionStatesRef.current[sectionName] === payloadStr) return;
 
       sectionRequests.push({
         section: sectionName,
@@ -9222,20 +9272,24 @@ function PrescriptionModel() {
 
       // Save ML Summary State (API 3)
       try {
-        await saveSummarySectionState(payload.doctor, {
-          appointment_id: payload.appointment || "",
-          patient_id: payload.patient || "",
-          summary_data: {
-            manual_summary: {}, // Future-proofing for structured manual summary
-            ml_summary: summaryText || ""
-          }
-        });
+        const summaryHash = `${payload.appointment || ''}_${payload.patient || ''}_${summaryText || ''}`;
+        if (lastSavedSectionStatesRef.current['summary_hash'] !== summaryHash) {
+          await saveSummarySectionState(payload.doctor, {
+            appointment_id: payload.appointment || "",
+            patient_id: payload.patient || "",
+            summary_data: {
+              manual_summary: {}, // Future-proofing for structured manual summary
+              ml_summary: summaryText || ""
+            }
+          });
+          lastSavedSectionStatesRef.current['summary_hash'] = summaryHash;
+        }
       } catch (mlErr) {
         console.warn('Failed to save ML summary state:', mlErr);
       }
 
       try {
-        const sectionSave = await persistAllEmrSectionStates({ forceAll: true });
+        const sectionSave = await persistAllEmrSectionStates();
         if (!sectionSave?.ok) {
           console.warn('[Draft] section-state partial failure', sectionSave);
         }
@@ -9342,22 +9396,18 @@ function PrescriptionModel() {
 
   const saveFindingToBackend = useCallback(async (findingText) => {
     try {
-      const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
-      if (!branchId) {
-        console.error('Branch ID not found in localStorage');
-        return;
-      }
+      const branchId = localStorage.getItem('selectedBranch') || localStorage.getItem('branchId') || localStorage.getItem('branch') || dataValue?.dataState?.selectedBranch || 1;
       try {
         const existingResponse = await axios.get(`/apiV1/symptomes-catlog/`, {
           params: {
-            branch: parseInt(branchId),
+            branch: parseInt(branchId, 10) || 1,
             is_observation: true,
             search: findingText
           }
         });
         if (existingResponse.data && existingResponse.data.length > 0) {
           const exactMatch = existingResponse.data.find(
-            item => item.symptomes.trim().toLowerCase() === findingText.trim().toLowerCase()
+            item => (item.symptomes || item.name || '').trim().toLowerCase() === findingText.trim().toLowerCase()
           );
 
           if (exactMatch) {
@@ -9365,19 +9415,19 @@ function PrescriptionModel() {
           }
         }
       } catch (searchError) {
-        console.error('Error checking for existing finding:', searchError);
+        console.warn('Error checking for existing finding:', searchError);
       }
       const payload = {
         symptomes: findingText,
-        branch: parseInt(branchId),
+        branch: parseInt(branchId, 10) || 1,
         is_observation: true
       };
 
       const response = await axios.post('/apiV1/symptomes-catlog/', payload);
       return response.data;
     } catch (error) {
-      console.error('Failed to save finding to backend:', error);
-      throw error;
+      console.warn('Backend finding catalog save notice:', error);
+      return null;
     }
   }, [dataValue?.dataState?.selectedBranch]);
 
@@ -11198,6 +11248,7 @@ function PrescriptionModel() {
 
     currentSearchQueryRef.current = cleanSearch;
     setMedicineSearchDisplayCount(25);
+    setMedicineSearchLoading(true);
     const { doctorId, patient, crossRecommendations } = searchContextRef.current;
 
     try {
@@ -11265,10 +11316,32 @@ function PrescriptionModel() {
           }
         });
 
+        const activeDocId = doctorId || dataValue?.dataState?.selectedDoctor;
+        const docFreq = getDoctorMedicineFrequency(activeDocId);
+
+        // Pre-build set of medicines previously prescribed to this patient
+        const patientMedNames = new Set();
+        if (patient) {
+          (visiblePatientVisitHistory || []).forEach((v) => {
+            (v?.prescription || v?.medicines || []).forEach((m) => {
+              const n = String(m?.drug_name || m?.product_name || m?.name || '').toLowerCase().trim();
+              if (n) {
+                patientMedNames.add(n);
+                patientMedNames.add(n.replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim());
+              }
+            });
+          });
+        }
+
         const mappedOptions = combinedList.map((each) => {
           const pName = each?.drug_name || each?.product_name || each?.label || each?.brand_name || "";
           const normName = pName.toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
           const pLower = pName.toLowerCase();
+
+          // Doctor-specific and patient-specific usage
+          const docUsage = docFreq[normName]?.count || docFreq[pLower]?.count || Number(each.doctor_usage_count || 0);
+          const globalUsage = Number(each.usage_count || 0);
+          const isPatientPrescribed = patientMedNames.has(normName) || patientMedNames.has(pLower);
 
           // 1. Cross recommendations match
           let scoreVal = null;
@@ -11280,44 +11353,48 @@ function PrescriptionModel() {
             scoreVal = Math.round(c > 1 ? c : c * 100);
           }
 
-          // 2. Explicit backend confidence score
+          // 2. Doctor and Patient Specific Dynamic Confidence Calculation
+          // Infrequently used medicines receive low confidence score (20-30%) and stay at bottom
+          // Frequently prescribed medicines by this doctor receive high confidence (85-98%)
           if (scoreVal === null) {
-            const rawConf = each.confidence ?? each.confidence_score ?? each.relevance_score ?? each.score;
-            if (rawConf !== undefined && rawConf !== null && !isNaN(rawConf) && Number(rawConf) > 0) {
-              const num = Number(rawConf);
-              scoreVal = Math.round(num > 1 ? num : num * 100);
-            }
-          }
-
-          // 3. Dynamic match-based confidence calculation (ensures all medicines have a valid confidence score and never 0%)
-          if (scoreVal === null || scoreVal === 0) {
-            const searchLower = cleanSearch.toLowerCase().trim();
-            let base = 85;
-            if (pLower === searchLower) {
-              base = 98;
-            } else if (pLower.startsWith(searchLower)) {
-              base = 95;
-            } else if (pLower.split(/\s+/).some(w => w.startsWith(searchLower))) {
-              base = 92;
-            } else if (pLower.includes(searchLower)) {
-              base = 88;
+            if (docUsage >= 10) {
+              scoreVal = 92 + Math.min(Math.floor(docUsage / 5), 6); // 92 - 98%
+            } else if (docUsage >= 5) {
+              scoreVal = 82 + (docUsage - 5) * 2; // 82 - 90%
+            } else if (docUsage >= 2) {
+              scoreVal = 68 + (docUsage - 2) * 4; // 68 - 76%
+            } else if (docUsage === 1) {
+              scoreVal = 55;
+            } else if (globalUsage > 25 || each.is_popular) {
+              scoreVal = 46;
+            } else if (globalUsage > 5) {
+              scoreVal = 36;
+            } else {
+              // Infrequent / rarely prescribed: LOW confidence (will NOT come up in top suggestions)
+              scoreVal = 24;
             }
 
-            const usage = Number(each.usage_count ?? each.doctor_usage_count ?? 0);
-            if (usage > 10) base += 3;
-            else if (usage > 0) base += 2;
-            if (each.is_popular) base += 2;
+            // Patient-specific boost: past prescription for this patient
+            if (isPatientPrescribed) {
+              scoreVal = Math.min(scoreVal + 22, 98);
+            }
 
-            scoreVal = Math.min(Math.max(base, 75), 99);
+            // Exact query match slight relevance bump
+            if (pLower === cleanSearch.toLowerCase().trim()) {
+              scoreVal = Math.min(scoreVal + 5, 99);
+            }
+
+            scoreVal = Math.max(15, Math.min(99, scoreVal));
           }
 
           const finalConf = scoreVal / 100;
           const isPopular = Boolean(each.is_popular);
-          const usageCount = each.usage_count ?? each.doctor_usage_count;
 
           const isSelected = (prescription || []).some(
             (med) => (med?.drug_name || med?.name || med?.product_name || '').toLowerCase() === pLower
           );
+
+          const confTagColor = scoreVal >= 80 ? "green" : scoreVal >= 50 ? "gold" : "orange";
 
           const labelNode = (
             <div
@@ -11340,9 +11417,18 @@ function PrescriptionModel() {
                   <CheckCircleFilled style={{ color: '#0284C7', fontSize: 13, flexShrink: 0 }} />
                 )}
                 <HighlightedText text={pName} highlight={cleanSearch} />
-                {isPopular && (
-                  <span style={{ marginLeft: 6, fontSize: 10, padding: '1px 4px', background: '#E0F2FE', color: '#0369A1', borderRadius: 4, fontWeight: 500 }}>
-                    {usageCount ? `Prescribed ${usageCount}x` : 'Popular'}
+                {docUsage > 0 ? (
+                  <span style={{ marginLeft: 6, fontSize: 10, padding: '1px 4px', background: '#E0F2FE', color: '#0369A1', borderRadius: 4, fontWeight: 600 }}>
+                    Prescribed {docUsage}x by you
+                  </span>
+                ) : isPopular ? (
+                  <span style={{ marginLeft: 6, fontSize: 10, padding: '1px 4px', background: '#F3F4F6', color: '#4B5563', borderRadius: 4, fontWeight: 500 }}>
+                    Popular
+                  </span>
+                ) : null}
+                {isPatientPrescribed && (
+                  <span style={{ marginLeft: 6, fontSize: 10, padding: '1px 4px', background: '#FEF3C7', color: '#92400E', borderRadius: 4, fontWeight: 600 }}>
+                    Patient Past Rx
                   </span>
                 )}
                 {isSelected && (
@@ -11352,15 +11438,12 @@ function PrescriptionModel() {
                 )}
               </span>
               <Tag
-                color="green"
+                color={confTagColor}
                 style={{
                   margin: 0,
                   fontSize: '11px',
                   padding: '0 4px',
                   fontWeight: 500,
-                  color: '#237804',
-                  background: '#F6FFED',
-                  border: '1px solid #B7EB8F',
                   flexShrink: 0,
                   marginLeft: 8,
                 }}
@@ -11410,6 +11493,10 @@ function PrescriptionModel() {
       console.warn('[Medicine Search] Error:', err);
       if (currentSearchQueryRef.current === cleanSearch) {
         setOptions([]);
+      }
+    } finally {
+      if (currentSearchQueryRef.current === cleanSearch) {
+        setMedicineSearchLoading(false);
       }
     }
   }, [loadMedicineOnFocus]);
@@ -11593,6 +11680,15 @@ function PrescriptionModel() {
     setValue("");
     setOptions([]);
 
+    // Record doctor prescription frequency for continuous personalization
+    const activeDocId = dataValue?.dataState?.selectedDoctor || searchContextRef.current?.doctorId;
+    if (activeDocId && cleanDrugName) {
+      recordDoctorMedicinePrescribed(activeDocId, cleanDrugName, {
+        dose: newDrug.dose || newDrug.strength,
+        frequency: newDrug.frequency,
+      });
+    }
+
     setOpenSubSections(prev => new Set([...prev, 'investigations']));
     triggerCascadingPredictionRef.current?.('medicines');
 
@@ -11609,13 +11705,6 @@ function PrescriptionModel() {
             if (m.id === selId) {
               return {
                 ...m,
-                frequency: (m._userCleared?.frequency || m._userModified?.frequency) ? m.frequency : (prediction.dosage || m.frequency),
-                Intake: (m._userCleared?.Intake || m._userModified?.Intake) ? m.Intake : (prediction.instruction ? prediction.instruction.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ') : m.Intake),
-                durationNumber: (m._userCleared?.durationNumber || m._userModified?.durationNumber) ? m.durationNumber : (prediction.duration || m.durationNumber),
-                durationType: (m._userCleared?.durationType || m._userModified?.durationType) ? m.durationType : (prediction.duration_type || m.durationType),
-                duration: (m._userCleared?.durationNumber || m._userCleared?.durationType || m._userModified?.durationNumber || m._userModified?.durationType)
-                  ? m.duration
-                  : ((prediction.duration && prediction.duration_type) ? `${prediction.duration} ${prediction.duration_type}` : m.duration),
                 ml_note: prediction.note || ""
               };
             }
@@ -11712,13 +11801,6 @@ function PrescriptionModel() {
               if (m.id === res?.data?.id) {
                 return {
                   ...m,
-                  frequency: m._userCleared?.frequency ? m.frequency : (prediction.dosage || m.frequency),
-                  Intake: m._userCleared?.Intake ? m.Intake : (prediction.instruction ? prediction.instruction.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ') : m.Intake),
-                  durationNumber: m._userCleared?.durationNumber ? m.durationNumber : (prediction.duration || m.durationNumber),
-                  durationType: m._userCleared?.durationType ? m.durationType : (prediction.duration_type || m.durationType),
-                  duration: (m._userCleared?.durationNumber || m._userCleared?.durationType)
-                    ? m.duration
-                    : ((prediction.duration && prediction.duration_type) ? `${prediction.duration} ${prediction.duration_type}` : m.duration),
                   ml_note: prediction.note || ""
                 };
               }
@@ -12073,7 +12155,7 @@ function PrescriptionModel() {
   }, [buildFindingsContextPayload, patient, selectedDoctor, selectedMedicalHistoryMostUsed, selectedSymptoms]);
 
   const saveNewFinding = useCallback(async (inputValue) => {
-    const findingText = (typeof inputValue === 'string' ? inputValue : findingsSearchField).trim();
+    const findingText = (typeof inputValue === 'string' ? inputValue : findingsSearchField).trim().replace(/\s*\(\s*\)$/, '');
     if (!findingText) return;
 
     const isDuplicate = findings.some(
@@ -12091,12 +12173,20 @@ function PrescriptionModel() {
       // Add mode: append new finding to existing list
       setFindings(prev => [...prev, findingText]);
 
+      // Add to search options so it appears immediately when searched
+      setFindingsSearchOptions(prev => [
+        { value: findingText, label: findingText, confidence: 0.95, data: { confidence: 0.95, symptomes: findingText } },
+        ...(prev || [])
+      ]);
+
       setFindingsSearchField("");
-      setFindingsSearchOptions([]);
 
       message.success("Finding saved successfully!");
     } catch (error) {
-      message.error("Failed to save finding");
+      console.warn("Notice in saveNewFinding:", error);
+      setFindings(prev => [...prev, findingText]);
+      setFindingsSearchField("");
+      message.success("Finding added to list");
     }
   }, [findings, findingsSearchField, saveFindingToBackend]);
 
@@ -12961,6 +13051,46 @@ function PrescriptionModel() {
     }
 
     investigationsStateRef.current = investigations;
+
+    // Persist doctor medicine prescription history for personalized future recommendations
+    const activeDocId = dataValue?.dataState?.selectedDoctor || searchContextRef.current?.doctorId;
+    if (activeDocId && Array.isArray(prescription)) {
+      prescription.forEach((med) => {
+        const mName = med?.drug_name || med?.name || med?.product_name;
+        if (mName) {
+          recordDoctorMedicinePrescribed(activeDocId, mName, {
+            dose: med?.dose || med?.strength,
+            frequency: med?.frequency,
+          });
+        }
+        // ONLY record doctor usage for fields explicitly modified/chosen by the doctor (never purely autofilled)
+        const uMod = med?._userModified || {};
+        if (uMod.frequency && med?.frequency) {
+          recordDoctorOptionUsage(activeDocId, "frequency", med.frequency);
+        }
+        if (uMod.Intake && med?.Intake) {
+          recordDoctorOptionUsage(activeDocId, "instruction", med.Intake);
+        }
+        if (uMod.durationType && med?.durationType) {
+          recordDoctorOptionUsage(activeDocId, "durationType", med.durationType);
+        }
+        if (uMod.durationNumber && med?.durationNumber) {
+          recordDoctorOptionUsage(activeDocId, "duration", med.durationNumber);
+        }
+        if (uMod.type && med?.type) {
+          recordDoctorOptionUsage(activeDocId, "type", med.type);
+        }
+        if (uMod.route_of_administration && med?.route_of_administration) {
+          recordDoctorOptionUsage(activeDocId, "route", med.route_of_administration);
+        }
+        if (uMod.quantity && med?.quantity) {
+          recordDoctorOptionUsage(activeDocId, "quantity", med.quantity);
+        }
+        if (uMod.internal_notes && med?.internal_notes) {
+          recordDoctorOptionUsage(activeDocId, "internalNotes", med.internal_notes);
+        }
+      });
+    }
 
     try {
       // Fast synchronous backup to localStorage so nothing is lost if browser disconnects
@@ -13935,11 +14065,13 @@ function PrescriptionModel() {
 
     if (!searchTerm || searchTerm.length < 1) {
       setInvestigationOptions([]);
+      setInvestigationSearchLoading(false);
       return;
     }
 
     // Debounce the search by 150ms
     investigationSearchDebounceRef.current = setTimeout(async () => {
+      setInvestigationSearchLoading(true);
       const branchId = dataValue?.dataState?.selectedBranch;
 
       // Try intelligent / ML search first (needs branchId)
@@ -13996,6 +14128,7 @@ function PrescriptionModel() {
               }).filter(Boolean);
 
               setInvestigationOptions(options);
+              setInvestigationSearchLoading(false);
               return;
             }
           }
@@ -14108,6 +14241,8 @@ function PrescriptionModel() {
         setInvestigationOptions(deduplicatedOptions);
       } catch (err) {
         console.warn('[Investigations Search] DB catalog search failed:', err);
+      } finally {
+        setInvestigationSearchLoading(false);
       }
     }, 150);
   }, [dataValue?.dataState?.selectedBranch, allInvestigationTemplates, selectedDoctor, diagnosis, selectedSymptoms, patient]);
@@ -14123,7 +14258,7 @@ function PrescriptionModel() {
             (v.investigations || []).forEach(inv => {
               const p = inv?.parameter || inv?.name;
               if (p && (inv?.unit || inv?.ref_range)) {
-                saveDoctorInvestigationDefault(p, inv.unit, inv.ref_range);
+                saveDoctorInvestigationDefaultToStorage(p, inv.unit, inv.ref_range, doctorId);
               }
             });
             (v.medicines || []).forEach(m => {
@@ -14142,7 +14277,7 @@ function PrescriptionModel() {
         allInvestigationTemplates.forEach(t => {
           const p = t.parameter || t.name;
           if (p && (t.unit || t.ref_range)) {
-            saveDoctorInvestigationDefault(p, t.unit, t.ref_range);
+            saveDoctorInvestigationDefaultToStorage(p, t.unit, t.ref_range, doctorId);
           }
         });
       }
@@ -14155,7 +14290,7 @@ function PrescriptionModel() {
           if (Array.isArray(items)) {
             items.forEach(item => {
               if (item?.parameter && (item?.unit || item?.ref_range)) {
-                saveDoctorInvestigationDefault(item.parameter, item.unit, item.ref_range);
+                saveDoctorInvestigationDefaultToStorage(item.parameter, item.unit, item.ref_range, doctorId);
               }
             });
           }
@@ -14166,7 +14301,7 @@ function PrescriptionModel() {
     } catch (e) {
       // Graceful fallback
     }
-  }, [doctorId, patient?.id, allInvestigationTemplates, saveDoctorInvestigationDefault]);
+  }, [doctorId, patient?.id, allInvestigationTemplates]);
 
   useEffect(() => {
     loadDoctorInvestigationDefaults();
@@ -15699,6 +15834,20 @@ function PrescriptionModel() {
     }
   }, []);
 
+  const _deleteEHRFile = useCallback(async (ehrId, fileId) => {
+    if (!ehrId || !fileId) return;
+    try {
+      const res = await axios.delete(`/apiV1/electronics-health-record/${ehrId}/files/${fileId}/`);
+      message.success(res?.data?.message || 'File deleted successfully');
+      return res.data;
+    } catch (err) {
+      console.error('Error deleting EHR file:', err);
+      const errMsg = err?.response?.data?.message || 'Failed to delete EHR file';
+      message.error(errMsg);
+      throw err;
+    }
+  }, []);
+
   const _searchPatientHistory = useCallback(async (searchText) => {
     if (!patient?.id || !searchText || searchText.trim().length < 2) return;
 
@@ -17160,7 +17309,7 @@ function PrescriptionModel() {
                         onSearchChange={setSymptomFieldValue}
                         onSearchFocus={loadComplaintsOnFocus}
                         onSearchSubmit={(value) => {
-                          const trimmed = (value || '').trim();
+                          const trimmed = (value || '').trim().replace(/\s*\(\s*\)$/, '');
                           if (!trimmed) return;
                           const exists = selectedSymptoms.some(s => (s?.symptomes || s?.label || s?.name || '').toLowerCase() === trimmed.toLowerCase());
                           let updated = selectedSymptoms;
@@ -17169,7 +17318,20 @@ function PrescriptionModel() {
                             setSelectedSymptoms(updated);
                           }
                           setSymptomFieldValue("");
-                          setSymptomOptions([]);
+
+                          // Persist to backend symptomes-catlog
+                          const branchId = localStorage.getItem('selectedBranch') || localStorage.getItem('branchId') || localStorage.getItem('branch') || dataValue?.dataState?.selectedBranch || 1;
+                          axios.post('/apiV1/symptomes-catlog/', {
+                            symptomes: trimmed,
+                            branch: parseInt(branchId, 10) || 1,
+                            is_observation: false,
+                          }).catch(() => {});
+
+                          // Add to symptomOptions so it appears immediately in future searches
+                          setSymptomOptions(prev => [
+                            { value: trimmed, label: trimmed, symptomes: trimmed, confidence: 0.95, data: { confidence: 0.95, symptomes: trimmed } },
+                            ...(prev || [])
+                          ]);
 
                           if (selectedDoctor) {
                             let storedPatientData = null;
@@ -17624,6 +17786,10 @@ function PrescriptionModel() {
                                 setSelectedDiagnosis(Array.from(combined.values()));
                               }
                             }
+                            setDiagnosisOptions(prev => [
+                              { value: trimmed, label: trimmed, symptomes: trimmed, diagnosis: trimmed, confidence: 0.95, data: { confidence: 0.95, symptomes: trimmed } },
+                              ...(prev || [])
+                            ]);
                           }
                           setDiagnosisField("");
                         }}
@@ -18271,7 +18437,22 @@ function PrescriptionModel() {
 
                               <div className="search-row" style={{ display: 'flex', height: 40, gap: 20, alignItems: 'center', marginTop: 16, marginBottom: 16 }}>
                                 <div style={{ flex: 1, position: 'relative' }}>
-
+                                  {medicineSearchLoading && (
+                                    <div
+                                      style={{
+                                        position: 'absolute',
+                                        right: '12px',
+                                        top: '50%',
+                                        transform: 'translateY(-50%)',
+                                        pointerEvents: 'none',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        zIndex: 10,
+                                      }}
+                                    >
+                                      <Spin size="small" style={{ color: '#0B57D0' }} />
+                                    </div>
+                                  )}
                                   <AutoComplete
                                     placeholder="Add medicines"
                                     ref={medicineSearchRef}
@@ -18689,17 +18870,18 @@ function PrescriptionModel() {
                             if (opt.data) opt.data.confidence = conf;
                           });
                           return opts
-                            .filter(opt => opt.value && !selectedLabels.has(opt.value.toLowerCase().trim()))
+                            .filter(opt => opt.value)
                             .map(opt => ({
                               ...opt,
-                              isSelected: false
+                              isSelected: selectedLabels.has(opt.value.toLowerCase().trim())
                             }))
                             .sort((a, b) => {
                               const confA = a.data?.confidence ?? a.confidence ?? -1;
                               const confB = b.data?.confidence ?? b.confidence ?? -1;
                               return confB - confA;
-                            }).slice(0, 10);
+                            }).slice(0, 15);
                         })()}
+                        searchLoading={investigationSearchLoading}
                         onSearchFocus={loadInvestigationsOnFocus}
                         onSearchSelect={handleHeaderInvestigationSelect}
                         onSearchSubmit={(value) => {
@@ -18733,10 +18915,38 @@ function PrescriptionModel() {
                                 }
                               ];
                             });
+
+                            // Save to investigation-catalog backend API
+                            const branchId = localStorage.getItem('selectedBranch') || localStorage.getItem('branchId') || localStorage.getItem('branch') || dataValue?.dataState?.selectedBranch || 1;
+                            axios.post('/apiV1/investigation-catalog/', [{
+                              parameter: capitalizeFirstLetter(trimmed),
+                              unit: docDefault?.unit || '',
+                              ref_range: docDefault?.ref_range || '',
+                              branch: parseInt(branchId, 10) || 1,
+                            }], {
+                              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }
+                            }).catch(() => {});
+
+                            // Append to allInvestigationTemplates so it appears in future searches with confidence score
+                            const newTemplateItem = {
+                              id: `inv-${Date.now()}`,
+                              parameter: capitalizeFirstLetter(trimmed),
+                              label: capitalizeFirstLetter(trimmed),
+                              value: capitalizeFirstLetter(trimmed),
+                              unit: docDefault?.unit || '',
+                              ref_range: docDefault?.ref_range || '',
+                              confidence: 0.95,
+                              data: { confidence: 0.95, parameter: capitalizeFirstLetter(trimmed) }
+                            };
+                            setAllInvestigationTemplates(prev => [newTemplateItem, ...(prev || [])]);
+                            if (allInvestigationTemplatesRef.current) {
+                              allInvestigationTemplatesRef.current = [newTemplateItem, ...(allInvestigationTemplatesRef.current || [])];
+                            }
+                            setInvestigationOptions(prev => [newTemplateItem, ...(prev || [])]);
+
                             message.success(`Added custom investigation: ${trimmed}`);
                           }
                           setInvestigationSearchInput("");
-                          setInvestigationOptions([]);
                         }}
                         onPastInvestigations={(e) => {
                           if (e) e.stopPropagation();
@@ -19085,6 +19295,7 @@ function PrescriptionModel() {
                                       if (!selectedDay.isBefore(dayjs().startOf("day"))) {
                                         setSelectedDate(selectedDay);
                                         setSelectedFollowUp(-1);
+                                        setShowInlineDatePicker(false);
                                         message.success(`Follow-up set for ${selectedDay.format("DD MMM YYYY (dddd)")}`);
                                       } else {
                                         message.error("Please select today or a future date");
@@ -20556,6 +20767,10 @@ function PrescriptionModel() {
             visit={selectedVisitForWhatsapp}
             patient={patient}
             doctor={selectedDoctorDetails}
+            branch={selectedBranchDetails}
+            settings={settings}
+            calculatorConfigs={calculatorConfigs}
+            vitalSettingRows={vitalSettingRows}
           />
         </div>
       )}
@@ -20576,16 +20791,42 @@ function PrescriptionModel() {
       >
         <div className="my-3">
           <Input
+            value={search}
             onChange={(e) => {
               setSearch(e.target.value);
             }}
+            onPressEnter={() => {
+              const query = (search || '').trim();
+              if (!query) {
+                handleSearchPatient();
+                return;
+              }
+              const isPureDigits = /^\d+$/.test(query);
+              if (isPureDigits && query.length >= 7) {
+                handleSearchPatient({ contact: query, search: query });
+              } else {
+                handleSearchPatient({ search: query });
+              }
+            }}
             size="large"
-            placeholder="Search by contact"
+            placeholder="Search by patient name, mobile, or UHID"
             suffix={
               <Button
                 className=""
                 icon={<SearchOutlined />}
-                onClick={() => handleSearchPatient({ contact: search })}
+                onClick={() => {
+                  const query = (search || '').trim();
+                  if (!query) {
+                    handleSearchPatient();
+                    return;
+                  }
+                  const isPureDigits = /^\d+$/.test(query);
+                  if (isPureDigits && query.length >= 7) {
+                    handleSearchPatient({ contact: query, search: query });
+                  } else {
+                    handleSearchPatient({ search: query });
+                  }
+                }}
                 type="primary"
               >
                 Search

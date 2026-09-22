@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { message, Skeleton, Row, Col, Card } from "antd";
 import dayjs from "dayjs";
 import { now } from "../../utils/timeProvider";
@@ -354,6 +354,7 @@ function PatientProfile() {
   });
 
   const navigate = useNavigate();
+  const lastLoadedPatientIdRef = React.useRef(null);
 
   // On mount / URL change — load patient from URL patientId param
   useEffect(() => {
@@ -362,11 +363,16 @@ function PatientProfile() {
     const urlTab = searchParams.get("selectedTab") ?? "Queue";
 
     if (urlPatientId) {
+      if (lastLoadedPatientIdRef.current === urlPatientId && selectedPatient) {
+        // Patient already loaded; skip redundant API calls
+        return;
+      }
+      lastLoadedPatientIdRef.current = urlPatientId;
       fetchPatientFromQueue(urlPatientId, urlTab);
     } else {
       setLoading(false);
     }
-  }, [location.search]);
+  }, [location.search, selectedPatient]);
 
   function fetchPatientFromQueue(patientId, tab) {
     // Fast-path: check if patient details are already in sessionStorage
@@ -678,7 +684,7 @@ function PatientProfile() {
       referred_by: data?.patient__referred_by,
       prefix: data?.patient__prefix,
       avatar: data?.patient__avatar,
-      uhid: data?.patient__uhid,
+      uhid: data?.patient__uhid || data?.uhid || data?.patient?.uhid || data?.patient_uhid || '',
       abha_number: data?.patient__abha_number,
       abha: data?.patient__abha,
       address: [

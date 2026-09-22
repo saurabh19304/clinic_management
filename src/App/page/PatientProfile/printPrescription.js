@@ -1,5 +1,6 @@
 import ReactDOMServer from "react-dom/server";
 import PrescriptionPreview from "../PrescriptionModel/PrescriptionPreview";
+import { resolvePatientBarcodeRaw } from "../../utils/prescriptionBarcode";
 
 function printPrescription({
   appointment_number,
@@ -22,8 +23,8 @@ function printPrescription({
     return;
   }
 
-  // Extract the barcode value
-  const barcodeValue = patient?.abha_number || patient?.abha || patient?.uhid || "";
+  // Extract the barcode value (consistently prioritizing UHID across the app)
+  const barcodeValue = resolvePatientBarcodeRaw(patient) || patient?.uhid || "";
 
   // Extract all stylesheets and links from the parent head dynamically
   const headElements = Array.from(window.document.head.querySelectorAll("style, link"))

@@ -891,40 +891,35 @@ const finalModalCategories = React.useMemo(() => {
       setIsAdding(true);
 
       try {
-        const res = await addEmrTrainingData("medical_history", value);
+        addEmrTrainingData("medical_history", value).catch(() => {});
 
-        if (res.success) {
-          message.success(res.message || "Added successfully.");
+        // Add the new item to medical history
+        await medicalHistoryService.createItem(doctorIdStr, {
+          name: value,
+          category_id: null,
+          patient_id: patientIdStr,
+        }).catch((e: any) => console.warn("Failed to create medical history item:", e));
 
-          // Add the new item to medical history
+        const uniqueCustomId = `custom-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+        onSelectChip?.({
+          id: uniqueCustomId,
+          label: value,
+          name: value,
+          category_id: "custom",
+          category: "custom"
+        });
 
-          await medicalHistoryService.createItem(doctorIdStr, {
-            name: value,
-            category_id: null,
-            patient_id: patientIdStr,
-          });
+        onDataChange?.({
+          selected_items: [],
+          custom_items: [],
+          clinical_notes: "",
+        });
 
-          const uniqueCustomId = `custom-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-          onSelectChip?.({
-            id: uniqueCustomId,
-            label: value,
-            name: value,
-            category_id: "custom",
-            category: "custom"
-          });
-
-          onDataChange?.({
-            selected_items: [],
-            custom_items: [],
-            clinical_notes: "",
-          });
-
-          setSearchValue("");
-
-          setShowSuggestions(false);
-        }
-      } catch (err) {
-        message.error(err.error || "Couldn't save, please try again.");
+        setSearchValue("");
+        setShowSuggestions(false);
+        message.success(`Added "${value}" to medical history.`);
+      } catch (err: any) {
+        message.error(err?.error || err?.message || "Couldn't save, please try again.");
       } finally {
         setIsAdding(false);
       }
@@ -1486,6 +1481,27 @@ const finalModalCategories = React.useMemo(() => {
                     </span>
                   </div>
                 ))}
+                {searchValue?.trim() && (
+                  <div
+                    className="medical-history-suggestion-item"
+                    style={{
+                      color: "#0B57D0",
+                      cursor: isAdding ? "not-allowed" : "pointer",
+                      justifyContent: "center",
+                      fontWeight: 500,
+                      borderTop: "1px solid #f0f0f0",
+                      opacity: isAdding ? 0.6 : 1,
+                    }}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      if (!isAdding) handleAddAsNew();
+                    }}
+                  >
+                    <span className="suggestion-label">
+                      {isAdding ? "Adding..." : `Add "${searchValue.trim()}" as new`}
+                    </span>
+                  </div>
+                )}
               </div>
             )}
 

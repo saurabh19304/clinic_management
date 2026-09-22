@@ -10903,7 +10903,10 @@ textarea.prescription-figma-drawer-input {
   }
 
   /* 7. Investigations Table Horizontal Scrolling on Tablet */
-  .investigation-open-panel,
+  .investigation-open-panel {
+    overflow: visible !important;
+  }
+
   .investigation-table-header,
   .investigation-table-body,
   .investigation-collapsed-table {

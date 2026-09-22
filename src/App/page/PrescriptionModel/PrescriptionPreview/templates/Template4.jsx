@@ -27,6 +27,7 @@ export const Template4 = ({
   clinicDetails,
   signature,
   patientFullName,
+  patientPhone,
   patientAgeGenderYears,
   patientAddress,
   patientReferral,
@@ -174,6 +175,11 @@ export const Template4 = ({
               </div>
               <div style={{ fontSize: fs(12), fontWeight: 700, color: "#000000" }}>
                 {patientFullName}
+                {patientPhone ? (
+                  <span style={{ fontSize: fs(10), fontWeight: 600, color: "#475569", marginLeft: "6px" }}>
+                    | Mob: {patientPhone}
+                  </span>
+                ) : null}
               </div>
             </div>
 

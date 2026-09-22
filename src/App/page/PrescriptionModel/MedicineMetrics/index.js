@@ -40,6 +40,11 @@ import {
   deleteMedicineNote,
 } from "../../../components/EMR/Medicines/api";
 import { formatFrequencyWithEmDash, resolveDosageFrequency } from "../../../utils/dosageFrequencyHelper";
+import {
+  calculateDoctorConfidenceScore,
+  recordDoctorOptionUsage,
+  subscribeToDoctorUsage,
+} from "../../../utils/doctorUsageConfidence";
 
 const { Option } = Select;
 
@@ -183,157 +188,157 @@ const globalDosageConfidenceRegistry = {
   route: new Map(),
 };
 
-// Baseline clinical confidence scores for standard options
+// Baseline clinical confidence scores for standard options (used only as fallback when doctor usage is 0)
 const BASELINE_CONFIDENCE = {
   frequency: {
-    "od": 1.0,
-    "0-0-1-1": 0.95,
-    "0–0–1–1": 0.95,
-    "0011": 0.95,
-    "1-0-0": 0.90,
-    "1–0–0": 0.90,
-    "100": 0.90,
-    "tds": 0.88,
-    "1-1-1": 0.85,
-    "1–1–1": 0.85,
-    "111": 0.85,
-    "0-0-1": 0.78,
-    "0–0–1": 0.78,
-    "001": 0.78,
-    "1-0-1": 0.75,
-    "1–0–1": 0.75,
-    "101": 0.75,
-    "bd": 0.72,
-    "hs": 0.70,
-    "sos": 0.65,
-    "stat": 0.60,
+    "od": 0.38,
+    "0-0-1-1": 0.37,
+    "0–0–1–1": 0.37,
+    "0011": 0.37,
+    "1-0-0": 0.36,
+    "1–0–0": 0.36,
+    "100": 0.36,
+    "tds": 0.35,
+    "1-1-1": 0.35,
+    "1–1–1": 0.35,
+    "111": 0.35,
+    "0-0-1": 0.34,
+    "0–0–1": 0.34,
+    "001": 0.34,
+    "1-0-1": 0.33,
+    "1–0–1": 0.33,
+    "101": 0.33,
+    "bd": 0.32,
+    "hs": 0.30,
+    "sos": 0.28,
+    "stat": 0.25,
   },
   instruction: {
-    "after_food": 0.95,
-    "after food": 0.95,
-    "before_food": 0.95,
-    "before food": 0.95,
-    "with_water": 0.90,
-    "with water": 0.90,
-    "at_night": 0.90,
-    "at bedtime": 0.90,
-    "day_afternoon": 0.90,
-    "day afternoon": 0.90,
-    "if_fever": 0.85,
-    "fever": 0.85,
-    "as_directed": 0.85,
-    "as directed": 0.85,
-    "sos": 0.85,
-    "apply": 0.85,
+    "after_food": 0.38,
+    "after food": 0.38,
+    "before_food": 0.36,
+    "before food": 0.36,
+    "with_water": 0.35,
+    "with water": 0.35,
+    "at_night": 0.34,
+    "at bedtime": 0.34,
+    "day_afternoon": 0.32,
+    "day afternoon": 0.32,
+    "if_fever": 0.30,
+    "fever": 0.30,
+    "as_directed": 0.30,
+    "as directed": 0.30,
+    "sos": 0.28,
+    "apply": 0.28,
   },
   durationType: {
-    "days": 0.95,
-    "daily": 0.95,
-    "weeks": 0.90,
-    "weekly": 0.90,
-    "months": 0.85,
-    "monthly": 0.85,
+    "days": 0.38,
+    "daily": 0.38,
+    "weeks": 0.35,
+    "weekly": 0.35,
+    "months": 0.30,
+    "monthly": 0.30,
   },
   duration: {
-    "3": 0.95,
-    "5": 0.95,
-    "7": 0.95,
-    "10": 0.90,
-    "14": 0.90,
-    "15": 0.90,
-    "30": 0.85,
-    "1": 0.85,
-    "2": 0.85,
+    "3": 0.38,
+    "5": 0.38,
+    "7": 0.37,
+    "10": 0.35,
+    "14": 0.33,
+    "15": 0.33,
+    "30": 0.30,
+    "1": 0.30,
+    "2": 0.30,
   },
   route: {
-    "oral": 0.98,
-    "topical": 0.95,
-    "iv": 0.90,
-    "im": 0.90,
-    "subcutaneous": 0.85,
+    "oral": 0.38,
+    "topical": 0.35,
+    "iv": 0.32,
+    "im": 0.30,
+    "subcutaneous": 0.28,
   },
   type: {
-    "tab": 0.95,
-    "tablet": 0.95,
-    "cap": 0.90,
-    "capsule": 0.90,
-    "syp": 0.90,
-    "syrup": 0.90,
-    "inj": 0.85,
-    "injection": 0.85,
-    "oint": 0.82,
-    "ointment": 0.82,
-    "drops": 0.80,
-    "gel": 0.78,
-    "pwdr": 0.75,
-    "powder": 0.75,
-    "inhaler": 0.72,
-    "lotion": 0.70,
+    "tab": 0.38,
+    "tablet": 0.38,
+    "cap": 0.35,
+    "capsule": 0.35,
+    "syp": 0.32,
+    "syrup": 0.32,
+    "inj": 0.30,
+    "injection": 0.30,
+    "oint": 0.28,
+    "ointment": 0.28,
+    "drops": 0.28,
+    "gel": 0.25,
+    "pwdr": 0.25,
+    "powder": 0.25,
+    "inhaler": 0.25,
+    "lotion": 0.25,
   },
   quantity: {
-    "10": 0.95,
-    "15": 0.95,
-    "30": 0.92,
-    "5": 0.90,
-    "6": 0.88,
-    "7": 0.85,
-    "20": 0.82,
-    "60": 0.80,
-    "1": 0.75,
-    "2": 0.70,
-    "14": 0.68,
-    "100": 0.65,
+    "10": 0.38,
+    "15": 0.36,
+    "30": 0.35,
+    "5": 0.34,
+    "6": 0.33,
+    "7": 0.32,
+    "20": 0.30,
+    "60": 0.30,
+    "1": 0.25,
+    "2": 0.25,
+    "14": 0.25,
+    "100": 0.25,
   },
   internalNotes: {
-    "continue previous dose": 0.95,
-    "monitor blood pressure": 0.92,
-    "take with plenty of water": 0.90,
-    "check liver enzymes": 0.88,
-    "review after 1 week": 0.85,
-    "follow renal diet": 0.82,
-    "check fasting blood sugar": 0.80,
-    "avoid alcohol": 0.78,
-    "do not crush or chew": 0.75,
-    "consult if symptoms persist": 0.70,
+    "continue previous dose": 0.38,
+    "monitor blood pressure": 0.36,
+    "take with plenty of water": 0.35,
+    "check liver enzymes": 0.32,
+    "review after 1 week": 0.30,
+    "follow renal diet": 0.28,
+    "check fasting blood sugar": 0.28,
+    "avoid alcohol": 0.25,
+    "do not crush or chew": 0.25,
+    "consult if symptoms persist": 0.25,
   },
 };
 
 const ML_BASE_FREQUENCY_CATALOG = [
-  { id: "ml-base-freq-1", title: "OD", value: "OD", confidence_score: 1.0 },
-  { id: "ml-base-freq-2", title: "0 — 0 — 1 — 1", value: "0 — 0 — 1 — 1", confidence_score: 0.96 },
-  { id: "ml-base-freq-3", title: "1 — 0 — 0", value: "1 — 0 — 0", confidence_score: 0.94 },
-  { id: "ml-base-freq-4", title: "TDS", value: "TDS", confidence_score: 0.92 },
-  { id: "ml-base-freq-5", title: "1 — 1 — 1", value: "1 — 1 — 1", confidence_score: 0.90 },
-  { id: "ml-base-freq-6", title: "0 — 0 — 1", value: "0 — 0 — 1", confidence_score: 0.88 },
-  { id: "ml-base-freq-7", title: "1 — 0 — 1", value: "1 — 0 — 1", confidence_score: 0.86 },
-  { id: "ml-base-freq-8", title: "BD", value: "BD", confidence_score: 0.85 },
-  { id: "ml-base-freq-9", title: "HS", value: "HS", confidence_score: 0.83 },
-  { id: "ml-base-freq-10", title: "SOS", value: "SOS", confidence_score: 0.80 },
-  { id: "ml-base-freq-11", title: "0 — 1 — 0", value: "0 — 1 — 0", confidence_score: 0.78 },
-  { id: "ml-base-freq-12", title: "1 — 1 — 0", value: "1 — 1 — 0", confidence_score: 0.76 },
-  { id: "ml-base-freq-13", title: "0 — 1 — 1", value: "0 — 1 — 1", confidence_score: 0.75 },
-  { id: "ml-base-freq-14", title: "QID", value: "QID", confidence_score: 0.73 },
-  { id: "ml-base-freq-15", title: "1 — 0 — 0 — 1", value: "1 — 0 — 0 — 1", confidence_score: 0.71 },
-  { id: "ml-base-freq-16", title: "0 — 1 — 0 — 1", value: "0 — 1 — 0 — 1", confidence_score: 0.70 },
-  { id: "ml-base-freq-17", title: "1 — 1 — 1 — 1", value: "1 — 1 — 1 — 1", confidence_score: 0.68 },
-  { id: "ml-base-freq-18", title: "STAT", value: "STAT", confidence_score: 0.67 },
-  { id: "ml-base-freq-19", title: "Alternate Day", value: "Alternate Day", confidence_score: 0.65 },
-  { id: "ml-base-freq-20", title: "Once a Week", value: "Once a Week", confidence_score: 0.64 },
-  { id: "ml-base-freq-21", title: "Twice a Week", value: "Twice a Week", confidence_score: 0.62 },
-  { id: "ml-base-freq-22", title: "Thrice a Week", value: "Thrice a Week", confidence_score: 0.60 },
-  { id: "ml-base-freq-23", title: "Every 4 Hours", value: "Every 4 Hours", confidence_score: 0.58 },
-  { id: "ml-base-freq-24", title: "Every 6 Hours", value: "Every 6 Hours", confidence_score: 0.57 },
-  { id: "ml-base-freq-25", title: "Every 8 Hours", value: "Every 8 Hours", confidence_score: 0.55 },
-  { id: "ml-base-freq-26", title: "Every 12 Hours", value: "Every 12 Hours", confidence_score: 0.54 },
-  { id: "ml-base-freq-27", title: "Before Sleep", value: "Before Sleep", confidence_score: 0.52 },
-  { id: "ml-base-freq-28", title: "In the Morning", value: "In the Morning", confidence_score: 0.50 },
-  { id: "ml-base-freq-29", title: "In the Evening", value: "In the Evening", confidence_score: 0.49 },
-  { id: "ml-base-freq-30", title: "At Noon", value: "At Noon", confidence_score: 0.47 },
-  { id: "ml-base-freq-31", title: "Weekly Once", value: "Weekly Once", confidence_score: 0.45 },
-  { id: "ml-base-freq-32", title: "Monthly Once", value: "Monthly Once", confidence_score: 0.44 },
-  { id: "ml-base-freq-33", title: "1 - 0 - 1 - 0", value: "1 - 0 - 1 - 0", confidence_score: 0.42 },
-  { id: "ml-base-freq-34", title: "0 - 0 - 0 - 1", value: "0 - 0 - 0 - 1", confidence_score: 0.40 },
-  { id: "ml-base-freq-35", title: "2 - 0 - 2", value: "2 - 0 - 2", confidence_score: 0.38 },
+  { id: "ml-base-freq-1", title: "OD", value: "OD", confidence_score: 0.38 },
+  { id: "ml-base-freq-2", title: "0 — 0 — 1 — 1", value: "0 — 0 — 1 — 1", confidence_score: 0.37 },
+  { id: "ml-base-freq-3", title: "1 — 0 — 0", value: "1 — 0 — 0", confidence_score: 0.36 },
+  { id: "ml-base-freq-4", title: "TDS", value: "TDS", confidence_score: 0.35 },
+  { id: "ml-base-freq-5", title: "1 — 1 — 1", value: "1 — 1 — 1", confidence_score: 0.34 },
+  { id: "ml-base-freq-6", title: "0 — 0 — 1", value: "0 — 0 — 1", confidence_score: 0.33 },
+  { id: "ml-base-freq-7", title: "1 — 0 — 1", value: "1 — 0 — 1", confidence_score: 0.32 },
+  { id: "ml-base-freq-8", title: "BD", value: "BD", confidence_score: 0.31 },
+  { id: "ml-base-freq-9", title: "HS", value: "HS", confidence_score: 0.30 },
+  { id: "ml-base-freq-10", title: "SOS", value: "SOS", confidence_score: 0.28 },
+  { id: "ml-base-freq-11", title: "0 — 1 — 0", value: "0 — 1 — 0", confidence_score: 0.28 },
+  { id: "ml-base-freq-12", title: "1 — 1 — 0", value: "1 — 1 — 0", confidence_score: 0.28 },
+  { id: "ml-base-freq-13", title: "0 — 1 — 1", value: "0 — 1 — 1", confidence_score: 0.27 },
+  { id: "ml-base-freq-14", title: "QID", value: "QID", confidence_score: 0.27 },
+  { id: "ml-base-freq-15", title: "1 — 0 — 0 — 1", value: "1 — 0 — 0 — 1", confidence_score: 0.26 },
+  { id: "ml-base-freq-16", title: "0 — 1 — 0 — 1", value: "0 — 1 — 0 — 1", confidence_score: 0.26 },
+  { id: "ml-base-freq-17", title: "1 — 1 — 1 — 1", value: "1 — 1 — 1 — 1", confidence_score: 0.25 },
+  { id: "ml-base-freq-18", title: "STAT", value: "STAT", confidence_score: 0.25 },
+  { id: "ml-base-freq-19", title: "Alternate Day", value: "Alternate Day", confidence_score: 0.25 },
+  { id: "ml-base-freq-20", title: "Once a Week", value: "Once a Week", confidence_score: 0.25 },
+  { id: "ml-base-freq-21", title: "Twice a Week", value: "Twice a Week", confidence_score: 0.25 },
+  { id: "ml-base-freq-22", title: "Thrice a Week", value: "Thrice a Week", confidence_score: 0.24 },
+  { id: "ml-base-freq-23", title: "Every 4 Hours", value: "Every 4 Hours", confidence_score: 0.24 },
+  { id: "ml-base-freq-24", title: "Every 6 Hours", value: "Every 6 Hours", confidence_score: 0.24 },
+  { id: "ml-base-freq-25", title: "Every 8 Hours", value: "Every 8 Hours", confidence_score: 0.23 },
+  { id: "ml-base-freq-26", title: "Every 12 Hours", value: "Every 12 Hours", confidence_score: 0.23 },
+  { id: "ml-base-freq-27", title: "Before Sleep", value: "Before Sleep", confidence_score: 0.23 },
+  { id: "ml-base-freq-28", title: "In the Morning", value: "In the Morning", confidence_score: 0.22 },
+  { id: "ml-base-freq-29", title: "In the Evening", value: "In the Evening", confidence_score: 0.22 },
+  { id: "ml-base-freq-30", title: "At Noon", value: "At Noon", confidence_score: 0.22 },
+  { id: "ml-base-freq-31", title: "Weekly Once", value: "Weekly Once", confidence_score: 0.21 },
+  { id: "ml-base-freq-32", title: "Monthly Once", value: "Monthly Once", confidence_score: 0.21 },
+  { id: "ml-base-freq-33", title: "1 - 0 - 1 - 0", value: "1 - 0 - 1 - 0", confidence_score: 0.20 },
+  { id: "ml-base-freq-34", title: "0 - 0 - 0 - 1", value: "0 - 0 - 0 - 1", confidence_score: 0.20 },
+  { id: "ml-base-freq-35", title: "2 - 0 - 2", value: "2 - 0 - 2", confidence_score: 0.20 },
 ];
 
 const ML_BASE_INSTRUCTION_CATALOG = [
@@ -774,7 +779,12 @@ function MedicineMetrics({
 
   const [globalStoreVersion, setGlobalStoreVersion] = useState(0);
   useEffect(() => {
-    return globalMedicineChoicesRegistry.subscribe(() => setGlobalStoreVersion((v) => v + 1));
+    const unsub1 = globalMedicineChoicesRegistry.subscribe(() => setGlobalStoreVersion((v) => v + 1));
+    const unsub2 = subscribeToDoctorUsage(() => setGlobalStoreVersion((v) => v + 1));
+    return () => {
+      if (typeof unsub1 === "function") unsub1();
+      if (typeof unsub2 === "function") unsub2();
+    };
   }, []);
 
   const [routeText, setRouteText] = useState("");
@@ -1400,67 +1410,9 @@ function MedicineMetrics({
             recs.length > 0
           ) {
             const topRec = recs[0];
-
-            if (!currentMed.frequency && !currentMed._userCleared?.frequency && topRec.frequency) {
-              handlePropertyChange(currentIndex, "frequency", topRec.frequency);
-              ensureValueSavedToDropdownAndBackend("frequency", topRec.frequency, topRec.frequency_confidence);
-            }
-            if (!currentMed.Intake && !currentMed._userCleared?.Intake && topRec.instructions) {
-              const mappedInstruction = mapPredictedInstruction(
-                topRec.instructions,
-                instructionChoicesRef.current,
-              );
-              handlePropertyChange(currentIndex, "Intake", mappedInstruction);
-              ensureValueSavedToDropdownAndBackend("instruction", mappedInstruction, topRec.instructions_confidence);
-            }
-            if (
-              !currentMed.route_of_administration &&
-              !currentMed._userCleared?.route_of_administration &&
-              topRec.route_of_administration
-            ) {
-              handlePropertyChange(
-                currentIndex,
-                "route_of_administration",
-                topRec.route_of_administration,
-              );
-              ensureValueSavedToDropdownAndBackend("route", topRec.route_of_administration, topRec.route_confidence);
-            }
-            if (!currentMed.type && !currentMed._userCleared?.type && (topRec.dosage_form || topRec.type)) {
-              const mappedType = mapPredictedType(
-                topRec.dosage_form || topRec.type,
-                medicineTypeOptions,
-              );
-              handlePropertyChange(currentIndex, "type", mappedType);
-            }
-            if (!currentMed.durationNumber && !currentMed._userCleared?.durationNumber && topRec.duration) {
-              handlePropertyChange(
-                currentIndex,
-                "durationNumber",
-                topRec.duration,
-              );
-              ensureValueSavedToDropdownAndBackend("duration", topRec.duration, topRec.duration_confidence);
-            }
-            if (!currentMed.durationType && !currentMed._userCleared?.durationType && topRec.duration_type) {
-              const dt = String(topRec.duration_type).trim();
-              if (!/^\d+$/.test(dt)) {
-                const formattedDType = formatDurationLabel(dt) || dt;
-                handlePropertyChange(
-                  currentIndex,
-                  "durationType",
-                  dt.toLowerCase(),
-                );
-                handlePropertyChange(
-                  currentIndex,
-                  "duration",
-                  formattedDType,
-                );
-                ensureValueSavedToDropdownAndBackend("durationType", formattedDType, topRec.duration_type_confidence);
-              }
-            }
-            if (!currentMed.quantity && !currentMed._userCleared?.quantity && topRec.quantity) {
-              handlePropertyChange(currentIndex, "quantity", topRec.quantity);
-              ensureValueSavedToDropdownAndBackend("quantity", topRec.quantity, topRec.quantity_confidence);
-            }
+            // Only populate strength and timing from drug info if not already present
+            // Frequency, intake, duration, route, type, quantity are strictly autofilled
+            // based on the doctor's most used choices in the dedicated doctor-usage autofill effect.
             if (topRec.strength && !currentMed.strength) {
               handlePropertyChange(currentIndex, "strength", topRec.strength);
             }
@@ -1689,6 +1641,9 @@ function MedicineMetrics({
       e?.preventDefault?.();
       const displayVal = field === "frequency" ? normalizeDosageFrequencyLabel(val) : val;
       handlePropertyChange(index, propertyName, displayVal, null, stepIndex);
+      if (displayVal) {
+        recordDoctorOptionUsage(doctorId, field, displayVal);
+      }
       message.warning(`${displayVal} already exists`);
       setAddNewInput("");
       setDropdownOpen(field, stepIndex, false);
@@ -1896,6 +1851,9 @@ const renderDeletableOption = (
     if (alreadyPresent) {
       const displayVal = (field === "frequency" || field === "dosage") ? normalizeDosageFrequencyLabel(value) : value;
       handlePropertyChange(index, propertyName, displayVal, null, stepIndex);
+      if (displayVal) {
+        recordDoctorOptionUsage(doctorId, field, displayVal);
+      }
       message.warning(`${displayVal} already exists`);
       setAddNewInput("");
       setDropdownOpen(field, stepIndex, false);
@@ -1927,6 +1885,9 @@ const renderDeletableOption = (
           });
         }
         handlePropertyChange(index, propertyName, value, null, stepIndex);
+        if (value) {
+          recordDoctorOptionUsage(doctorId, "internalNotes", value);
+        }
         message.success(
           res?.id ? `${value} saved to notes` : `${value} added successfully`,
         );
@@ -2033,6 +1994,9 @@ const renderDeletableOption = (
        * Automatically select the newly saved value
        */
       handlePropertyChange(index, propertyName, res.value, null, stepIndex);
+      if (res?.value) {
+        recordDoctorOptionUsage(doctorId, field, res.value);
+      }
 
       if (res.created === false || res.already_exists || res.is_existing || res.exists) {
         message.warning(`${res.value || value} already exists`);
@@ -2270,14 +2234,17 @@ const renderDeletableOption = (
           );
           if (exists) {
             if (conf != null) {
+              const numConf = Number(conf) > 1 ? Number(conf) / 100 : Number(conf);
+              const cappedConf = Math.min(0.38, numConf);
               return list.map((item) =>
                 String(item?.title || item?.label || item?.value || '').trim().toLowerCase() === strVal.toLowerCase()
-                  ? { ...item, confidence_score: conf }
+                  ? { ...item, confidence_score: cappedConf }
                   : item
               );
             }
             return list;
           }
+          const numConf = conf != null ? (Number(conf) > 1 ? Number(conf) / 100 : Number(conf)) : 0.30;
           return [
             ...list,
             {
@@ -2285,7 +2252,7 @@ const renderDeletableOption = (
               title: strVal,
               label: strVal,
               value: strVal,
-              confidence_score: conf,
+              confidence_score: Math.min(0.38, numConf),
             },
           ];
         });
@@ -2299,6 +2266,7 @@ const renderDeletableOption = (
 
     if (rec.frequency) {
       handlePropertyChange(index, "frequency", rec.frequency);
+      recordDoctorOptionUsage(doctorId, "frequency", rec.frequency);
       ensureValueSavedToDropdownAndBackend("frequency", rec.frequency, rec.frequency_confidence);
     }
     if (rec.instructions) {
@@ -2307,6 +2275,7 @@ const renderDeletableOption = (
         instructionChoicesRef.current,
       );
       handlePropertyChange(index, "Intake", mappedInstruction);
+      recordDoctorOptionUsage(doctorId, "instruction", mappedInstruction);
       ensureValueSavedToDropdownAndBackend("instruction", mappedInstruction, rec.instructions_confidence);
     }
     if (rec.route_of_administration) {
@@ -2315,14 +2284,17 @@ const renderDeletableOption = (
         "route_of_administration",
         rec.route_of_administration,
       );
+      recordDoctorOptionUsage(doctorId, "route", rec.route_of_administration);
       ensureValueSavedToDropdownAndBackend("route", rec.route_of_administration, rec.route_confidence);
     }
     if (rec.dosage_form) {
       const mappedType = mapPredictedType(rec.dosage_form, medicineTypeOptions);
       handlePropertyChange(index, "type", mappedType);
+      recordDoctorOptionUsage(doctorId, "type", mappedType);
     }
     if (rec.duration) {
       handlePropertyChange(index, "durationNumber", rec.duration);
+      recordDoctorOptionUsage(doctorId, "duration", rec.duration);
       ensureValueSavedToDropdownAndBackend("duration", rec.duration, rec.duration_confidence);
     }
     if (rec.duration_type && !/^\d+$/.test(String(rec.duration_type).trim())) {
@@ -2332,11 +2304,13 @@ const renderDeletableOption = (
         "durationType",
         rec.duration_type.toLowerCase(),
       );
+      recordDoctorOptionUsage(doctorId, "durationType", rec.duration_type.toLowerCase());
       handlePropertyChange(index, "duration", formattedDType);
       ensureValueSavedToDropdownAndBackend("durationType", formattedDType, rec.duration_type_confidence);
     }
     if (rec.quantity) {
       handlePropertyChange(index, "quantity", rec.quantity);
+      recordDoctorOptionUsage(doctorId, "quantity", rec.quantity);
       ensureValueSavedToDropdownAndBackend("quantity", rec.quantity, rec.quantity_confidence);
     }
     if (rec.strength) handlePropertyChange(index, "strength", rec.strength);
@@ -2556,20 +2530,6 @@ const renderDeletableOption = (
         ? Math.round(Number(rec.match_percentage))
         : null;
 
-    const rawConf =
-      rec.confidence_score ??
-      rec.confidence ??
-      rec.frequency_confidence ??
-      rec.type_confidence ??
-      rec.dosage_form_confidence;
-
-    const confidencePct =
-      rawConf != null
-        ? Math.round(Number(rawConf) > 1 ? Number(rawConf) : Number(rawConf) * 100)
-        : matchPct != null
-        ? matchPct
-        : 95;
-
     const formatPct = (val) => {
       if (val === undefined || val === null) return null;
       const num = Number(val);
@@ -2577,13 +2537,27 @@ const renderDeletableOption = (
       return Math.round(num > 1 ? num : num * 100);
     };
 
-    const typeConf = formatPct(rec.dosage_form_confidence ?? rec.type_confidence);
-    const freqConf = formatPct(rec.frequency_confidence);
-    const instConf = formatPct(rec.instructions_confidence);
-    const durConf = formatPct(rec.duration_confidence);
-    const durTypeConf = formatPct(rec.duration_type_confidence);
-    const qtyConf = formatPct(rec.quantity_confidence);
+    const typeConf = (rec.dosage_form || rec.type)
+      ? calculateDoctorConfidenceScore(doctorId, 'type', rec.dosage_form || rec.type, rec.dosage_form_confidence ?? rec.type_confidence)
+      : null;
+    const freqConf = rec.frequency
+      ? calculateDoctorConfidenceScore(doctorId, 'frequency', rec.frequency, rec.frequency_confidence)
+      : null;
+    const instConf = rec.instructions
+      ? calculateDoctorConfidenceScore(doctorId, 'instruction', rec.instructions, rec.instructions_confidence)
+      : null;
+    const durConf = rec.duration
+      ? calculateDoctorConfidenceScore(doctorId, 'duration', rec.duration, rec.duration_confidence)
+      : null;
+    const durTypeConf = rec.duration_type
+      ? calculateDoctorConfidenceScore(doctorId, 'durationType', rec.duration_type, rec.duration_type_confidence)
+      : null;
+    const qtyConf = rec.quantity
+      ? calculateDoctorConfidenceScore(doctorId, 'quantity', rec.quantity, rec.quantity_confidence)
+      : null;
     const doseConf = formatPct(rec.dose_confidence);
+
+    const confidencePct = freqConf || instConf || typeConf || (matchPct != null ? Math.min(95, matchPct) : 38);
 
     return (
       <div
@@ -2711,26 +2685,15 @@ const renderDeletableOption = (
       if (!typeStr) return 0;
       const target = typeStr.toLowerCase().trim();
 
-      if (typeof typeItem === 'object' && typeItem?.confidence_score != null) {
-        const val = Number(typeItem.confidence_score);
-        return Math.round(val > 1 ? val : val * 100);
+      let fallback = BASELINE_CONFIDENCE.type?.[target];
+      if (typeof typeItem === 'object') {
+        if (typeItem.confidence_score != null) fallback = typeItem.confidence_score;
+        else if (typeItem.confidence != null) fallback = typeItem.confidence;
       }
 
-      const globalScore = getGlobalConfidence('type', target);
-      if (globalScore > 0) return globalScore;
-
-      if (BASELINE_CONFIDENCE.type?.[target] != null) {
-        return Math.round(BASELINE_CONFIDENCE.type[target] * 100);
-      }
-
-      if (typeof typeItem === 'object' && typeItem?.confidence != null) {
-        const val = Number(typeItem.confidence);
-        return Math.round(val > 1 ? val : val * 100);
-      }
-
-      return 70;
+      return calculateDoctorConfidenceScore(doctorId, 'type', target, fallback);
     },
-    [],
+    [doctorId, globalStoreVersion],
   );
 
   // Helper function to calculate score for Dosage (frequency) dropdown
@@ -2740,45 +2703,15 @@ const renderDeletableOption = (
       const target = (typeof dosage === 'object' ? dosage.title || dosage.value : String(dosage)).toLowerCase().trim();
       if (!target) return 0;
 
-      const normalizeFreqKey = (s) => {
-        if (!s) return "";
-        const clean = String(s).toLowerCase().trim().replace(/[\s_-]+/g, "");
-        if (clean === "0011" || clean === "0-0-1-1") return "0-0-1-1";
-        if (clean === "100" || clean === "1-0-0") return "1-0-0";
-        if (clean === "od" || clean === "qd") return "od";
-        if (clean === "tds" || clean === "tid") return "tds";
-        if (clean === "111" || clean === "1-1-1") return "1-1-1";
-        if (clean === "001" || clean === "0-0-1") return "0-0-1";
-        if (clean === "101" || clean === "1-0-1") return "1-0-1";
-        if (clean === "bd" || clean === "bid") return "bd";
-        if (clean === "hs") return "hs";
-        if (clean === "sos" || clean === "prn") return "sos";
-        return String(s).toLowerCase().trim();
-      };
-
-      const normTarget = normalizeFreqKey(target);
-
-      if (typeof dosage === 'object' && dosage.confidence_score != null) {
-        const val = Number(dosage.confidence_score);
-        return Math.round(val > 1 ? val : val * 100);
+      let fallback = BASELINE_CONFIDENCE.frequency?.[target];
+      if (typeof dosage === 'object') {
+        if (dosage.confidence_score != null) fallback = dosage.confidence_score;
+        else if (dosage.confidence != null) fallback = dosage.confidence;
       }
 
-      const globalScore = getGlobalConfidence('frequency', target) || getGlobalConfidence('frequency', normTarget);
-      if (globalScore > 0) return globalScore;
-
-      const baseline = BASELINE_CONFIDENCE.frequency?.[target] || BASELINE_CONFIDENCE.frequency?.[normTarget];
-      if (baseline != null) {
-        return Math.round(baseline * 100);
-      }
-
-      if (typeof dosage === 'object' && dosage.confidence != null) {
-        const val = Number(dosage.confidence);
-        return Math.round(val > 1 ? val : val * 100);
-      }
-
-      return 70;
+      return calculateDoctorConfidenceScore(doctorId, 'frequency', target, fallback);
     },
-    [],
+    [doctorId, globalStoreVersion],
   );
 
   // Helper function to calculate score for Instruction dropdown
@@ -2789,42 +2722,15 @@ const renderDeletableOption = (
       const target = String(titleStr || '').toLowerCase().trim();
       if (!target) return 0;
 
-      if (typeof instruction === 'object' && instruction.confidence_score != null) {
-        const val = Number(instruction.confidence_score);
-        return Math.round(val > 1 ? val : val * 100);
+      let fallback = BASELINE_CONFIDENCE.instruction?.[target];
+      if (typeof instruction === 'object') {
+        if (instruction.confidence_score != null) fallback = instruction.confidence_score;
+        else if (instruction.confidence != null) fallback = instruction.confidence;
       }
 
-      const normalizeInstKey = (s) => {
-        if (!s) return "";
-        const clean = String(s).toLowerCase().trim().replace(/[\s_-]+/g, "");
-        if (clean.includes("afterfood") || clean.includes("aftermeal") || clean.includes("afterdinner") || clean.includes("afterlunch") || clean === "pc") return "after_food";
-        if (clean.includes("beforefood") || clean.includes("beforemeal") || clean.includes("emptystomach") || clean === "ac") return "before_food";
-        if (clean.includes("fever") || clean.includes("iffever") || clean.includes("infever")) return "if_fever";
-        if (clean.includes("water") || clean.includes("withwater")) return "with_water";
-        if (clean.includes("night") || clean.includes("bedtime") || clean.includes("atnight")) return "at_night";
-        if (clean.includes("onceaday") || clean.includes("oncedaily")) return "once_a_day";
-        if (clean.includes("sos") || clean.includes("asneeded")) return "sos";
-        return String(s).toLowerCase().trim();
-      };
-
-      const normTarget = normalizeInstKey(target);
-
-      const globalScore = getGlobalConfidence('instruction', target) || getGlobalConfidence('instruction', normTarget);
-      if (globalScore > 0) return globalScore;
-
-      const baseline = BASELINE_CONFIDENCE.instruction?.[target] || BASELINE_CONFIDENCE.instruction?.[normTarget];
-      if (baseline != null) {
-        return Math.round(baseline * 100);
-      }
-
-      if (typeof instruction === 'object' && instruction.confidence != null) {
-        const val = Number(instruction.confidence);
-        return Math.round(val > 1 ? val : val * 100);
-      }
-
-      return 70;
+      return calculateDoctorConfidenceScore(doctorId, 'instruction', target, fallback);
     },
-    [],
+    [doctorId, globalStoreVersion],
   );
 
   // Helper function to calculate score for Duration Type dropdown
@@ -2833,29 +2739,16 @@ const renderDeletableOption = (
       const titleStr = typeof durationType === 'object' ? durationType?.title || durationType?.rawValue || durationType?.value : String(durationType || '');
       if (!titleStr) return 0;
       const target = titleStr.toLowerCase().trim();
-      const normTarget = normalizeDurationTypeValue(target);
 
-      if (typeof durationType === 'object' && durationType.confidence_score != null) {
-        const val = Number(durationType.confidence_score);
-        return Math.round(val > 1 ? val : val * 100);
+      let fallback = BASELINE_CONFIDENCE.durationType?.[target];
+      if (typeof durationType === 'object') {
+        if (durationType.confidence_score != null) fallback = durationType.confidence_score;
+        else if (durationType.confidence != null) fallback = durationType.confidence;
       }
 
-      const globalScore = getGlobalConfidence('durationType', target) || getGlobalConfidence('durationType', normTarget);
-      if (globalScore > 0) return globalScore;
-
-      const baseline = BASELINE_CONFIDENCE.durationType?.[target] || BASELINE_CONFIDENCE.durationType?.[normTarget];
-      if (baseline != null) {
-        return Math.round(baseline * 100);
-      }
-
-      if (typeof durationType === 'object' && durationType.confidence != null) {
-        const val = Number(durationType.confidence);
-        return Math.round(val > 1 ? val : val * 100);
-      }
-
-      return 70;
+      return calculateDoctorConfidenceScore(doctorId, 'durationType', target, fallback);
     },
-    [],
+    [doctorId, globalStoreVersion],
   );
 
   // Helper function to calculate score for Duration Number dropdown
@@ -2865,27 +2758,15 @@ const renderDeletableOption = (
       if (!numStr) return 0;
       const target = String(numStr).trim().replace(/\.0$/, '');
 
-      if (typeof durationNum === 'object' && durationNum.confidence_score != null) {
-        const val = Number(durationNum.confidence_score);
-        return Math.round(val > 1 ? val : val * 100);
+      let fallback = BASELINE_CONFIDENCE.duration?.[target];
+      if (typeof durationNum === 'object') {
+        if (durationNum.confidence_score != null) fallback = durationNum.confidence_score;
+        else if (durationNum.confidence != null) fallback = durationNum.confidence;
       }
 
-      const globalScore = getGlobalConfidence('duration', target);
-      if (globalScore > 0) return globalScore;
-
-      const baseline = BASELINE_CONFIDENCE.duration?.[target];
-      if (baseline != null) {
-        return Math.round(baseline * 100);
-      }
-
-      if (typeof durationNum === 'object' && durationNum.confidence != null) {
-        const val = Number(durationNum.confidence);
-        return Math.round(val > 1 ? val : val * 100);
-      }
-
-      return 70;
+      return calculateDoctorConfidenceScore(doctorId, 'duration', target, fallback);
     },
-    [],
+    [doctorId, globalStoreVersion],
   );
 
   // Helper function to calculate score for Quantity dropdown
@@ -2895,27 +2776,15 @@ const renderDeletableOption = (
       if (qtyStr === undefined || qtyStr === null || qtyStr === '') return 0;
       const target = String(qtyStr).trim();
 
-      if (typeof qtyItem === 'object' && qtyItem.confidence_score != null) {
-        const val = Number(qtyItem.confidence_score);
-        return Math.round(val > 1 ? val : val * 100);
+      let fallback = BASELINE_CONFIDENCE.quantity?.[target];
+      if (typeof qtyItem === 'object') {
+        if (qtyItem.confidence_score != null) fallback = qtyItem.confidence_score;
+        else if (qtyItem.confidence != null) fallback = qtyItem.confidence;
       }
 
-      const globalScore = getGlobalConfidence('quantity', target);
-      if (globalScore > 0) return globalScore;
-
-      const baseline = BASELINE_CONFIDENCE.quantity?.[target];
-      if (baseline != null) {
-        return Math.round(baseline * 100);
-      }
-
-      if (typeof qtyItem === 'object' && qtyItem.confidence != null) {
-        const val = Number(qtyItem.confidence);
-        return Math.round(val > 1 ? val : val * 100);
-      }
-
-      return 70;
+      return calculateDoctorConfidenceScore(doctorId, 'quantity', target, fallback);
     },
-    [],
+    [doctorId, globalStoreVersion],
   );
 
   // Helper function to calculate score for Route dropdown
@@ -2925,27 +2794,15 @@ const renderDeletableOption = (
       if (!rtStr) return 0;
       const target = rtStr.toLowerCase().trim();
 
-      if (typeof rtItem === 'object' && rtItem.confidence_score != null) {
-        const val = Number(rtItem.confidence_score);
-        return Math.round(val > 1 ? val : val * 100);
+      let fallback = BASELINE_CONFIDENCE.route?.[target];
+      if (typeof rtItem === 'object') {
+        if (rtItem.confidence_score != null) fallback = rtItem.confidence_score;
+        else if (rtItem.confidence != null) fallback = rtItem.confidence;
       }
 
-      const globalScore = getGlobalConfidence('route', target);
-      if (globalScore > 0) return globalScore;
-
-      const baseline = BASELINE_CONFIDENCE.route?.[target];
-      if (baseline != null) {
-        return Math.round(baseline * 100);
-      }
-
-      if (typeof rtItem === 'object' && rtItem.confidence != null) {
-        const val = Number(rtItem.confidence);
-        return Math.round(val > 1 ? val : val * 100);
-      }
-
-      return 70;
+      return calculateDoctorConfidenceScore(doctorId, 'route', target, fallback);
     },
-    [],
+    [doctorId, globalStoreVersion],
   );
 
   // Helper function to calculate score for Internal Notes dropdown
@@ -2955,31 +2812,15 @@ const renderDeletableOption = (
       if (!noteStr) return 0;
       const target = noteStr.toLowerCase().trim();
 
-      if (typeof noteItem === 'object' && noteItem.confidence_score != null) {
-        const val = Number(noteItem.confidence_score);
-        return Math.round(val > 1 ? val : val * 100);
-      }
-      if (typeof noteItem === 'object' && noteItem.confidence != null && Number(noteItem.confidence) > 0) {
-        const val = Number(noteItem.confidence);
-        return Math.round(val > 1 ? val : val * 100);
+      let fallback = BASELINE_CONFIDENCE.internalNotes?.[target];
+      if (typeof noteItem === 'object') {
+        if (noteItem.confidence_score != null) fallback = noteItem.confidence_score;
+        else if (noteItem.confidence != null) fallback = noteItem.confidence;
       }
 
-      const globalScore = getGlobalConfidence('internalNotes', target);
-      if (globalScore > 0) return globalScore;
-
-      const baseMatch = ML_BASE_INTERNAL_NOTES_CATALOG.find(b => b.title.toLowerCase().trim() === target || b.value?.toLowerCase().trim() === target);
-      if (baseMatch && baseMatch.confidence_score != null) {
-        return Math.round(baseMatch.confidence_score > 1 ? baseMatch.confidence_score : baseMatch.confidence_score * 100);
-      }
-
-      const baseline = BASELINE_CONFIDENCE.internalNotes?.[target];
-      if (baseline != null) {
-        return Math.round(baseline * 100);
-      }
-
-      return 75;
+      return calculateDoctorConfidenceScore(doctorId, 'internalNotes', target, fallback);
     },
-    [],
+    [doctorId, globalStoreVersion],
   );
 
   const effectiveDosageChoices = useMemo(() => {
@@ -4106,6 +3947,7 @@ const renderDeletableOption = (
                 selectedObject,
                 stepIndex,
               );
+              recordDoctorOptionUsage(doctorId, "frequency", cleanValue);
               setDropdownOpen("dosage", stepIndex, false);
               setTimeout(
                 () => setDropdownOpen("instruction", stepIndex, true),
@@ -4239,6 +4081,7 @@ const renderDeletableOption = (
                 selectedObject,
                 stepIndex,
               );
+              recordDoctorOptionUsage(doctorId, "instruction", value);
               setDropdownOpen("instruction", stepIndex, false);
               setTimeout(
                 () => setDropdownOpen("durationType", stepIndex, true),
@@ -4383,6 +4226,7 @@ const renderDeletableOption = (
                 null,
                 stepIndex,
               );
+              recordDoctorOptionUsage(doctorId, "durationType", value);
               setDropdownOpen("durationType", stepIndex, false);
               setTimeout(
                 () => setDropdownOpen("duration", stepIndex, true),
@@ -4501,6 +4345,9 @@ const renderDeletableOption = (
                 null,
                 stepIndex,
               );
+              if (value) {
+                recordDoctorOptionUsage(doctorId, "duration", value);
+              }
               setDropdownOpen("duration", stepIndex, false);
             }}
             open={isDropdownOpen("duration", stepIndex)}
@@ -4623,6 +4470,9 @@ const renderDeletableOption = (
               }
               onChange={(value) => {
                 handlePropertyChange(index, "quantity", value ?? "", null, stepIndex);
+                if (value !== undefined && value !== null && value !== "") {
+                  recordDoctorOptionUsage(doctorId, "quantity", value);
+                }
                 setDropdownOpen("quantity", stepIndex, false);
               }}
               onClear={() => {
@@ -4764,6 +4614,9 @@ const renderDeletableOption = (
                   obj || null,
                   stepIndex,
                 );
+                if (value) {
+                  recordDoctorOptionUsage(doctorId, "route", value);
+                }
                 setDropdownOpen("route", stepIndex, false);
               }}
               onClear={() => {
@@ -4906,6 +4759,9 @@ const renderDeletableOption = (
                   obj || null,
                   stepIndex,
                 );
+                if (value) {
+                  recordDoctorOptionUsage(doctorId, "internalNotes", value);
+                }
                 if (value && doctorId) {
                   saveMedicineNote(doctorId, value).then((res) => {
                     if (res && res.confidence !== undefined) {
@@ -5051,6 +4907,9 @@ const renderDeletableOption = (
           onSearch={(value) => setTypeSearchInput(value)}
           onChange={(value) => {
             handlePropertyChange(index, "type", value || "");
+            if (value) {
+              recordDoctorOptionUsage(doctorId, "type", value);
+            }
             setDropdownOpen("type", null, false);
           }}
           open={isDropdownOpen("type", null)}

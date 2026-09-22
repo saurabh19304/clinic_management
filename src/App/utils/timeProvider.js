@@ -41,7 +41,7 @@ class TimeProvider {
   async syncWithServer() {
     try {
       const timeServers = [
-        `${BASE_URL}apiV1/current-time`,
+        `${BASE_URL}apiV1/current-time/`,
         'https://timeapi.io/api/time/current/zone?timeZone=Asia%2FKolkata',
         'http://worldclockapi.com/api/json/utc/now'
       ];
