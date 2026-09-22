@@ -870,6 +870,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
           if (!isOpen) setSelectedRec(null);
         }}
         patientId={effectivePatientId}
+        patientDob={patientData?.dob}
         initialRecommendation={selectedRec}
         existingVaccineRows={vaccineRows}
         onSaveSuccess={loadVaccinationRecords}

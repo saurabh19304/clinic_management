@@ -21,6 +21,7 @@ import {
   VACCINATION_ROUTES,
   VACCINATION_SITES,
   validateVaccinationInput,
+  resolveMilestoneForDose,
 } from "./vaccinationUtils";
 import {
   getVaccines,
@@ -31,24 +32,15 @@ import {
   getVaccinationRecommendations,
   updateVaccinationRecord,
   createCustomVaccine,
+  patchPatientVaccine,
 } from "../../../services/vaccinationService";
 import RecommendationsBanner from "./components/RecommendationsBanner";
-
-const DEFAULT_DOSE_NUMBERS = [
-  { value: "Dose 1", label: "Dose 1" },
-  { value: "Dose 2", label: "Dose 2" },
-  { value: "Dose 3", label: "Dose 3" },
-  { value: "Dose 4", label: "Dose 4" },
-  { value: "Dose 5", label: "Dose 5" },
-  { value: "Birth Dose", label: "Birth Dose (0 dose)" },
-  { value: "Booster 1", label: "Booster 1" },
-  { value: "Booster 2", label: "Booster 2" },
-];
 
 export default function AddVaccinationform({
   open,
   setOpen,
   patientId,
+  patientDob = null,
   initialRecommendation = null,
   existingVaccineRows = [],
   onSaveSuccess,
@@ -64,6 +56,7 @@ export default function AddVaccinationform({
   // Search & Master Catalog state
   const [vaccineOptions, setVaccineOptions] = useState([]);
   const [rawVaccines, setRawVaccines] = useState([]);
+  const [availableDoses, setAvailableDoses] = useState([]);
   const [brands, setBrands] = useState([]);
   const [manufacturers, setManufacturers] = useState([]);
   const [activeVaccineId, setActiveVaccineId] = useState(null);
@@ -77,18 +70,26 @@ export default function AddVaccinationform({
 
     // 1. AI Recommended Vaccines group
     const matchedRecs = q
-      ? recsList.filter(
+      ? (recsList || []).filter(
           (r) =>
             (r.vaccine?.name || "").toLowerCase().includes(q) ||
             (r.dose?.name || "").toLowerCase().includes(q) ||
             (r.brand?.name || "").toLowerCase().includes(q)
         )
-      : recsList;
+      : (recsList || []);
 
     if (matchedRecs.length > 0) {
       groups.push({
         label: (
-          <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 0", borderBottom: "1px solid #E2E8F0" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              padding: "4px 0",
+              borderBottom: "1px solid #E2E8F0",
+            }}
+          >
             <ThunderboltFilled style={{ color: "#059669", fontSize: 13 }} />
             <span style={{ fontSize: 12, fontWeight: 700, color: "#065F46" }}>
               AI Recommended for this Patient
@@ -98,7 +99,14 @@ export default function AddVaccinationform({
         options: matchedRecs.map((rec) => ({
           value: rec.vaccine?.name,
           label: (
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "4px 2px" }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                padding: "4px 2px",
+              }}
+            >
               <div>
                 <span style={{ fontWeight: 600, color: "#0F172A", fontSize: 13 }}>
                   {rec.vaccine?.name}
@@ -128,12 +136,12 @@ export default function AddVaccinationform({
 
     // 2. Standard Catalog group
     const matchedVaccines = q
-      ? vaccinesList.filter(
+      ? (vaccinesList || []).filter(
           (v) =>
             (v.name || "").toLowerCase().includes(q) ||
             (v.short_name || "").toLowerCase().includes(q)
         )
-      : vaccinesList;
+      : (vaccinesList || []);
 
     if (matchedVaccines.length > 0) {
       groups.push({
@@ -149,7 +157,8 @@ export default function AddVaccinationform({
           label: (
             <div style={{ padding: "3px 2px" }}>
               <span style={{ color: "#1E293B", fontSize: 13 }}>
-                {v.name}{v.short_name ? ` (${v.short_name})` : ""}
+                {v.name}
+                {v.short_name ? ` (${v.short_name})` : ""}
               </span>
             </div>
           ),
@@ -206,7 +215,6 @@ export default function AddVaccinationform({
     // Default form values
     form.setFieldsValue({
       action_status: "vaccinated",
-      dose_number: "Dose 1",
       schedule: "Birth",
       administered_on: dayjs(),
       due_date: dayjs(),
@@ -238,7 +246,7 @@ export default function AddVaccinationform({
       setSearchingVaccine(true);
       try {
         const results = await getVaccines(searchText);
-        const list = Array.isArray(results) ? results : rawVaccines;
+        const list = Array.isArray(results) && results.length > 0 ? results : rawVaccines;
         setVaccineOptions(buildVaccineOptions(list, recommendations, searchText));
       } catch (err) {
         console.warn("Error searching vaccines:", err);
@@ -249,7 +257,51 @@ export default function AddVaccinationform({
     }, 200);
   };
 
-  // Handle Vaccine Selection -> Autofill brands, manufacturer, route, site
+  // Helper to extract and select next unadministered dose from backend doses
+  const processBackendDoses = (dosesArray, vaccineName, vId) => {
+    if (!Array.isArray(dosesArray) || dosesArray.length === 0) {
+      setAvailableDoses([]);
+      return null;
+    }
+
+    const doseOptions = dosesArray.map((d) => {
+      const milestoneText = d.age_value !== undefined && d.age_type ? `${d.age_value} ${d.age_type}` : "";
+      return {
+        value: d.dose_name || `Dose ${d.sequence || 1}`,
+        label: `${d.dose_name || `Dose ${d.sequence || 1}`}${milestoneText ? ` (${milestoneText})` : ""}`,
+        sequence: Number(d.sequence) || 1,
+        route: d.route,
+        site: d.site,
+        age_value: d.age_value,
+        age_type: d.age_type,
+        raw: d,
+      };
+    });
+
+    setAvailableDoses(doseOptions);
+
+    // Identify next unadministered dose by checking existingVaccineRows
+    let selectedDose = doseOptions[0];
+    if (Array.isArray(existingVaccineRows)) {
+      const matchingRow = existingVaccineRows.find(
+        (r) =>
+          (r.name || "").toLowerCase().trim() === (vaccineName || "").toLowerCase().trim() ||
+          (vId && r.vaccineId && Number(r.vaccineId) === Number(vId))
+      );
+      if (matchingRow && matchingRow.doses) {
+        const rowDoses = Object.values(matchingRow.doses).flat();
+        const unadministered = doseOptions.find((dOpt) => {
+          const matched = rowDoses.find((rd) => Number(rd.sequence) === Number(dOpt.sequence));
+          return !matched || matched.status !== "vaccinated";
+        });
+        if (unadministered) selectedDose = unadministered;
+      }
+    }
+
+    return selectedDose;
+  };
+
+  // Handle Vaccine Selection -> 100% Backend Autofill
   const handleVaccineSelect = async (value, option) => {
     // If user clicked one of the AI Recommended options, apply recommendation immediately
     if (option?.recommendation) {
@@ -258,7 +310,7 @@ export default function AddVaccinationform({
     }
 
     const vId = option?.vaccineId;
-    setActiveVaccineId(vId || null);
+    setActiveVaccineId(vId ? Number(vId) : null);
 
     try {
       const [brandsList, af] = await Promise.allSettled([
@@ -269,6 +321,24 @@ export default function AddVaccinationform({
       const vBrands = brandsList.status === "fulfilled" ? brandsList.value || [] : [];
       const afData = af.status === "fulfilled" ? af.value : null;
 
+      // 1. Populate Doses strictly from Backend
+      const rawDoses = afData?.data?.doses || [];
+      const autoDose = processBackendDoses(rawDoses, value, vId);
+
+      if (autoDose) {
+        form.setFieldsValue({
+          dose_number: autoDose.value,
+          route: autoDose.route || "IM",
+          site: autoDose.site || "left_arm",
+        });
+
+        if (autoDose.raw) {
+          const calcMilestone = resolveMilestoneForDose(autoDose.raw, patientDob, null);
+          if (calcMilestone) form.setFieldsValue({ schedule: calcMilestone });
+        }
+      }
+
+      // 2. Populate Brands strictly from Backend
       const mergedBrandsMap = new Map();
 
       vBrands.forEach((b) => {
@@ -297,14 +367,6 @@ export default function AddVaccinationform({
         }
       });
 
-      if (mergedBrandsMap.size === 0) {
-        mergedBrandsMap.set(value.toLowerCase(), {
-          id: null,
-          name: `${value} Standard`,
-          isDb: false,
-        });
-      }
-
       const finalBrands = Array.from(mergedBrandsMap.values());
       setBrands(finalBrands);
 
@@ -316,14 +378,33 @@ export default function AddVaccinationform({
         }
       }
 
-      // Set default route and site
-      const afDose = afData?.data?.doses?.[0];
-      if (afDose) {
-        if (afDose.route) form.setFieldsValue({ route: afDose.route });
-        if (afDose.site) form.setFieldsValue({ site: afDose.site });
+      // 3. Populate Manufacturers from Backend if provided
+      const afMfrs = afData?.data?.manufacturers || [];
+      if (afMfrs.length > 0) {
+        setManufacturers((prev) => {
+          const mfrMap = new Map();
+          prev.forEach((m) => mfrMap.set(String(m.id), m));
+          afMfrs.forEach((m) => {
+            if (!mfrMap.has(String(m.id))) mfrMap.set(String(m.id), m);
+          });
+          return Array.from(mfrMap.values());
+        });
       }
     } catch (e) {
       console.warn("Autofill error:", e);
+    }
+  };
+
+  // Handle Dose Change -> Update Route, Site, Milestone based on backend dose properties
+  const handleDoseChange = (doseVal) => {
+    const selected = availableDoses.find((d) => d.value === doseVal);
+    if (selected) {
+      if (selected.route) form.setFieldsValue({ route: selected.route });
+      if (selected.site) form.setFieldsValue({ site: selected.site });
+      if (selected.raw) {
+        const m = resolveMilestoneForDose(selected.raw, patientDob, null);
+        if (m) form.setFieldsValue({ schedule: m });
+      }
     }
   };
 
@@ -337,40 +418,112 @@ export default function AddVaccinationform({
     const route = rec.route || "IM";
     const site = rec.site || "left_arm";
 
-    setActiveVaccineId(vId ? Number(vId) : null);
+    setActiveVaccineId(vId && !isNaN(Number(vId)) ? Number(vId) : null);
 
-    // Load brands
-    let matchedBrandId = null;
-    let matchedMfrId = null;
-    if (vId) {
-      try {
-        const brandsList = await getBrands(vId);
-        setBrands(brandsList || []);
-        if (rec.brand?.id) {
-          matchedBrandId = Number(rec.brand.id);
-        } else if (brandsList && brandsList.length > 0) {
-          matchedBrandId = Number(brandsList[0].id);
-        }
-        if (rec.manufacturer?.id) {
-          matchedMfrId = Number(rec.manufacturer.id);
-        }
-      } catch (e) {
-        console.warn("Could not load brands for recommendation:", e);
-      }
+    // Compute milestone from recommendation scheduled_age
+    let milestone = "Birth";
+    if (rec.scheduled_age?.value !== undefined && rec.scheduled_age?.type) {
+      milestone = resolveMilestoneForDose(
+        { age_value: rec.scheduled_age.value, age_type: rec.scheduled_age.type, sequence: rec.dose?.sequence },
+        patientDob,
+        null
+      );
     }
 
     form.setFieldsValue({
       product_name: vName,
       dose_number: dName,
+      schedule: milestone,
       route: route,
       site: site,
-      brand: matchedBrandId || undefined,
-      manufacturer: matchedMfrId || undefined,
       action_status: "vaccinated",
       administered_on: dayjs(),
     });
 
     setActionStatus("vaccinated");
+
+    // Deep autofill for other doses, brands, and manufacturers
+    try {
+      const [brandsList, af] = await Promise.allSettled([
+        vId && !isNaN(Number(vId)) ? getBrands(vId) : Promise.resolve([]),
+        getVaccinesAutofill(vName),
+      ]);
+
+      const vBrands = brandsList.status === "fulfilled" ? brandsList.value || [] : [];
+      const afData = af.status === "fulfilled" ? af.value : null;
+
+      // Available doses
+      const rawDoses = afData?.data?.doses || [];
+      if (rawDoses.length > 0) {
+        const doseOptions = rawDoses.map((d) => {
+          const milestoneText = d.age_value !== undefined && d.age_type ? `${d.age_value} ${d.age_type}` : "";
+          return {
+            value: d.dose_name || `Dose ${d.sequence || 1}`,
+            label: `${d.dose_name || `Dose ${d.sequence || 1}`}${milestoneText ? ` (${milestoneText})` : ""}`,
+            sequence: Number(d.sequence) || 1,
+            route: d.route,
+            site: d.site,
+            age_value: d.age_value,
+            age_type: d.age_type,
+            raw: d,
+          };
+        });
+        setAvailableDoses(doseOptions);
+      }
+
+      // Brands merge
+      const mergedBrandsMap = new Map();
+      vBrands.forEach((b) => {
+        if (b && b.name) {
+          mergedBrandsMap.set(b.name.toLowerCase().trim(), {
+            id: !isNaN(Number(b.id)) ? Number(b.id) : null,
+            name: b.name,
+            manufacturer_id: b.manufacturer?.id || (typeof b.manufacturer === "number" ? b.manufacturer : null),
+            isDb: true,
+          });
+        }
+      });
+
+      const afBrands = afData?.data?.brands || [];
+      afBrands.forEach((b) => {
+        if (b && b.name) {
+          const key = b.name.toLowerCase().trim();
+          if (!mergedBrandsMap.has(key)) {
+            mergedBrandsMap.set(key, {
+              id: !isNaN(Number(b.id)) ? Number(b.id) : null,
+              name: b.name,
+              manufacturer_id: b.manufacturer?.id || null,
+              isDb: !isNaN(Number(b.id)),
+            });
+          }
+        }
+      });
+
+      const finalBrands = Array.from(mergedBrandsMap.values());
+      setBrands(finalBrands);
+
+      let matchedBrandId = null;
+      let matchedMfrId = null;
+
+      if (rec.brand?.id && !isNaN(Number(rec.brand.id))) {
+        matchedBrandId = Number(rec.brand.id);
+      } else if (rec.brand?.name) {
+        const found = finalBrands.find((b) => b.name?.toLowerCase().trim() === rec.brand.name.toLowerCase().trim());
+        if (found) matchedBrandId = found.id !== null ? Number(found.id) : found.name;
+      } else if (finalBrands.length > 0) {
+        matchedBrandId = finalBrands[0].id !== null ? Number(finalBrands[0].id) : finalBrands[0].name;
+      }
+
+      if (rec.manufacturer?.id && !isNaN(Number(rec.manufacturer.id))) {
+        matchedMfrId = Number(rec.manufacturer.id);
+      }
+
+      if (matchedBrandId) form.setFieldsValue({ brand: matchedBrandId });
+      if (matchedMfrId) form.setFieldsValue({ manufacturer: matchedMfrId });
+    } catch (e) {
+      console.warn("Could not load autofill for recommendation:", e);
+    }
+
     message.success(`Applied ${vName} recommendation! Enter batch number to save.`);
   };
 
@@ -379,9 +532,10 @@ export default function AddVaccinationform({
       (b) => (b.id !== null && Number(b.id) === Number(brandVal)) || b.name === brandVal
     );
     if (selectedBrand) {
-      const mfrId = typeof selectedBrand.manufacturer === "object"
-        ? selectedBrand.manufacturer?.id
-        : (selectedBrand.manufacturer || selectedBrand.manufacturer_id);
+      const mfrId =
+        typeof selectedBrand.manufacturer === "object"
+          ? selectedBrand.manufacturer?.id
+          : selectedBrand.manufacturer || selectedBrand.manufacturer_id;
       if (mfrId) {
         form.setFieldsValue({ manufacturer: Number(mfrId) });
       }
@@ -392,6 +546,7 @@ export default function AddVaccinationform({
     form.resetFields();
     setActiveVaccineId(null);
     setBrands([]);
+    setAvailableDoses([]);
     setOpen(false);
   };
 
@@ -414,8 +569,11 @@ export default function AddVaccinationform({
         for (const row of existingVaccineRows) {
           const rowName = (row.name || "").toLowerCase().trim();
           const targetName = (vaccineName || "").toLowerCase().trim();
-          if (rowName === targetName || (row.vaccineId && activeVaccineId && Number(row.vaccineId) === Number(activeVaccineId))) {
-            const rowDoses = Object.values(row.doses || {});
+          if (
+            rowName === targetName ||
+            (row.vaccineId && activeVaccineId && Number(row.vaccineId) === Number(activeVaccineId))
+          ) {
+            const rowDoses = Object.values(row.doses || {}).flat();
             const matchedDose = rowDoses.find((d) => Number(d.sequence) === seq);
             if (matchedDose?.patientVaccineId) {
               existingPatientVaccineId = Number(matchedDose.patientVaccineId);
@@ -427,7 +585,9 @@ export default function AddVaccinationform({
 
       if (status === "vaccinated") {
         const batchNumber = String(values.batch_number || "").trim();
-        const adminDate = values.administered_on ? dayjs(values.administered_on).format("YYYY-MM-DD") : dayjs().format("YYYY-MM-DD");
+        const adminDate = values.administered_on
+          ? dayjs(values.administered_on).format("YYYY-MM-DD")
+          : dayjs().format("YYYY-MM-DD");
         const mfrId = values.manufacturer ? Number(values.manufacturer) : null;
 
         const validation = validateVaccinationInput({
@@ -481,7 +641,7 @@ export default function AddVaccinationform({
         }
 
         if (existingPatientVaccineId) {
-          // Option 1: Using known PatientVaccine PK
+          // 1. Using known PatientVaccine PK (Option 1 in doc)
           await updateVaccinationRecord({
             patient_vaccine: existingPatientVaccineId,
             brand: resolvedBrandId,
@@ -492,10 +652,37 @@ export default function AddVaccinationform({
             manufacturer: mfrId,
             notes,
           });
+        } else if (!activeVaccineId) {
+          // 2. Custom Vaccine (non-catalog): create schedule record via POST /custom-vaccine/ first
+          const customRes = await createCustomVaccine({
+            patient: Number(patientId),
+            vaccine_name: vaccineName,
+            dose_name: `${vaccineName} ${doseNumberStr}`,
+            due_date: adminDate,
+            route,
+            site,
+            remarks: notes || "Administered custom vaccine",
+          });
+
+          const createdPvId = customRes?.data?.id || customRes?.id;
+          if (createdPvId) {
+            await updateVaccinationRecord({
+              patient_vaccine: Number(createdPvId),
+              brand: resolvedBrandId,
+              batch_number: batchNumber,
+              route,
+              site,
+              administered_on: adminDate,
+              manufacturer: mfrId,
+              notes,
+            });
+          }
         } else {
-          // Option 2: Fallback using Patient + Vaccine + Sequence
+          // 3. Standard Catalog Vaccine fallback using Patient + Vaccine + Sequence (Option 2 in doc)
           const payload = {
             patient: Number(patientId),
+            vaccine: Number(activeVaccineId),
+            sequence: seq,
             batch_number: batchNumber,
             route,
             site,
@@ -504,10 +691,6 @@ export default function AddVaccinationform({
             manufacturer: mfrId,
             notes,
           };
-          if (activeVaccineId) {
-            payload.vaccine = Number(activeVaccineId);
-            payload.sequence = seq;
-          }
           await updateVaccinationRecord(payload);
         }
 
@@ -516,15 +699,25 @@ export default function AddVaccinationform({
         // Scheduled status
         const dueDateStr = values.due_date ? dayjs(values.due_date).format("YYYY-MM-DD") : dayjs().format("YYYY-MM-DD");
 
-        await createCustomVaccine({
-          patient: Number(patientId),
-          vaccine_name: vaccineName,
-          dose_name: `${vaccineName} ${doseNumberStr}`,
-          due_date: dueDateStr,
-          route,
-          site,
-          remarks: notes || `Scheduled for ${values.schedule || "milestone"}`,
-        });
+        if (existingPatientVaccineId) {
+          // Update existing scheduled dose via PATCH /patient-vaccine/<id>/
+          await patchPatientVaccine(existingPatientVaccineId, {
+            status: "due",
+            due_date: dueDateStr,
+            remarks: notes || `Rescheduled for ${values.schedule || "milestone"}`,
+          });
+        } else {
+          // Create new scheduled custom vaccine via POST /custom-vaccine/
+          await createCustomVaccine({
+            patient: Number(patientId),
+            vaccine_name: vaccineName,
+            dose_name: `${vaccineName} ${doseNumberStr}`,
+            due_date: dueDateStr,
+            route,
+            site,
+            remarks: notes || `Scheduled for ${values.schedule || "milestone"}`,
+          });
+        }
 
         message.success("Vaccine scheduled for patient successfully!");
       }
@@ -543,9 +736,11 @@ export default function AddVaccinationform({
       } else if (typeof errData === "object" && errData !== null) {
         if (errData.detail) errorText = errData.detail;
         else if (errData.message) errorText = errData.message;
-        else if (errData.batch_number) errorText = `Batch: ${Array.isArray(errData.batch_number) ? errData.batch_number.join(", ") : errData.batch_number}`;
-        else if (errData.brand) errorText = `Brand: ${Array.isArray(errData.brand) ? errData.brand.join(", ") : errData.brand}`;
-        else {
+        else if (errData.batch_number) {
+          errorText = `Batch: ${Array.isArray(errData.batch_number) ? errData.batch_number.join(", ") : errData.batch_number}`;
+        } else if (errData.brand) {
+          errorText = `Brand: ${Array.isArray(errData.brand) ? errData.brand.join(", ") : errData.brand}`;
+        } else {
           const firstKey = Object.keys(errData)[0];
           if (firstKey) {
             const firstVal = errData[firstKey];
@@ -594,11 +789,12 @@ export default function AddVaccinationform({
         </div>
       }
     >
-      {/* 1. ML Recommendations Section (Prominently at Top) */}
+      {/* 1. ML Recommendations Section (Responsive Drawer View) */}
       <RecommendationsBanner
         recommendations={recommendations}
         loading={loadingRecs}
         onApply={handleApplyRecommendation}
+        isDrawer={true}
       />
 
       <Form form={form} layout="vertical" initialValues={{ action_status: "vaccinated" }}>
@@ -610,10 +806,16 @@ export default function AddVaccinationform({
             onChange={(e) => setActionStatus(e.target.value)}
             style={{ width: "100%", display: "flex" }}
           >
-            <Radio.Button value="vaccinated" style={{ flex: 1, textAlign: "center", height: 38, lineHeight: "36px", fontWeight: 600 }}>
+            <Radio.Button
+              value="vaccinated"
+              style={{ flex: 1, textAlign: "center", height: 38, lineHeight: "36px", fontWeight: 600 }}
+            >
               Mark as Administered
             </Radio.Button>
-            <Radio.Button value="scheduled" style={{ flex: 1, textAlign: "center", height: 38, lineHeight: "36px", fontWeight: 600 }}>
+            <Radio.Button
+              value="scheduled"
+              style={{ flex: 1, textAlign: "center", height: 38, lineHeight: "36px", fontWeight: 600 }}
+            >
               Schedule for Later
             </Radio.Button>
           </Radio.Group>
@@ -631,11 +833,12 @@ export default function AddVaccinationform({
             options={vaccineOptions}
             onSearch={handleVaccineSearch}
             onSelect={handleVaccineSelect}
+            filterOption={false}
             onFocus={() => {
               const currentVal = form.getFieldValue("product_name") || "";
               setVaccineOptions(buildVaccineOptions(rawVaccines, recommendations, currentVal));
             }}
-            placeholder="Type or click to choose recommended vaccine..."
+            placeholder="Type vaccine name or choose recommendation..."
             style={{ width: "100%", height: 40 }}
             dropdownMatchSelectWidth={true}
           />
@@ -648,14 +851,26 @@ export default function AddVaccinationform({
               name="dose_number"
               rules={[{ required: true, message: "Dose sequence is required" }]}
             >
-              <Select placeholder="Select dose" style={{ height: 40 }} options={DEFAULT_DOSE_NUMBERS} />
+              <Select
+                placeholder="Select dose"
+                style={{ height: 40 }}
+                onChange={handleDoseChange}
+                options={
+                  availableDoses.length > 0
+                    ? availableDoses
+                    : [
+                        { value: "Dose 1", label: "Dose 1" },
+                        { value: "Dose 2", label: "Dose 2" },
+                        { value: "Dose 3", label: "Dose 3" },
+                        { value: "Dose 4", label: "Dose 4" },
+                        { value: "Booster 1", label: "Booster 1" },
+                      ]
+                }
+              />
             </Form.Item>
           </Col>
           <Col span={12}>
-            <Form.Item
-              label={<span style={{ fontWeight: 600 }}>Milestone / Age Group</span>}
-              name="schedule"
-            >
+            <Form.Item label={<span style={{ fontWeight: 600 }}>Milestone / Age Group</span>} name="schedule">
               <Select
                 placeholder="Select milestone"
                 style={{ height: 40 }}
@@ -765,7 +980,11 @@ export default function AddVaccinationform({
         </Row>
 
         <Form.Item label={<span style={{ fontWeight: 600 }}>Notes / Remarks</span>} name="notes">
-          <Input.TextArea rows={2} placeholder="Optional administration notes or prescription details..." style={{ borderRadius: 8 }} />
+          <Input.TextArea
+            rows={2}
+            placeholder="Optional administration notes or prescription details..."
+            style={{ borderRadius: 8 }}
+          />
         </Form.Item>
       </Form>
     </Drawer>
