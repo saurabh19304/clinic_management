@@ -1,143 +1,26 @@
-/**
- * Pure, dependency-free helpers for the Vaccination chart.
- * Kept separate from the React component so the logic can be unit tested
- * without mounting antd/axios/html2pdf dependencies.
- */
 import dayjs from "dayjs";
 
-/** Convert a dose's age_type/age_value into a human-readable milestone column label. */
-export const getMilestoneLabel = (ageType, ageValue) => {
-  const val = ageValue || 0;
-  switch (ageType) {
-    case "birth":
-      return "At Birth";
-    case "day":
-      return `${val} ${val === 1 ? "day" : "days"}`;
-    case "week":
-      return `${val} ${val === 1 ? "week" : "weeks"}`;
-    case "month":
-      return `${val} ${val === 1 ? "month" : "months"}`;
-    case "year":
-      return `${val} ${val === 1 ? "year" : "years"}`;
-    default:
-      return null;
-  }
-};
-
-/** Fallback milestone label when a dose has no age rule (based on dose sequence). */
-export const defaultMilestoneForSeq = (seq) => {
-  if (seq === 1) return "At Birth";
-  if (seq === 2) return "6 weeks";
-  if (seq === 3) return "10 weeks";
-  if (seq === 4) return "14 weeks";
-  return "18 weeks";
-};
-
-/** Sort key (in days) used to order milestone columns chronologically. */
-export const getMilestoneDays = (milestone) => {
-  const m = String(milestone).toLowerCase().trim();
-  if (m === "at birth" || m === "birth") return 0;
-  if (m.includes("carrying") || m.includes("mother") || m.includes("pregnant")) return 10000;
-  const match = m.match(/\d+/);
-  const num = match ? parseInt(match[0], 10) : 0;
-  if (m.includes("day")) return num;
-  if (m.includes("week")) return num * 7;
-  if (m.includes("month")) return num * 30;
-  if (m.includes("year")) return num * 365;
-  return 9999;
-};
-
-/** Sort an array of milestone labels chronologically (earliest first). */
-export const sortMilestones = (milestones) =>
-  milestones.slice().sort((a, b) => getMilestoneDays(a) - getMilestoneDays(b));
+/**
+ * Standard 12 Indian National Immunization Schedule (NIS) Milestone Columns
+ */
+export const DEFAULT_AGE_MILESTONES = [
+  "Birth",
+  "6 Weeks",
+  "10 weeks",
+  "14 weeks",
+  "6 months",
+  "9-12 months",
+  "16-24 months",
+  "5-6 years",
+  "9-14 years",
+  "10 years",
+  "16 years",
+  "Carrying Mother",
+];
 
 /**
- * Type of the result of {@link validateVaccinationInput}.
- * @typedef {Object} ValidationResult
- * @property {boolean} valid - true when the input passes all rules.
- * @property {string} [message] - the error message when valid is false.
+ * Route choices matching Backend V3 specification exactly
  */
-
-/**
- * Validate a "mark as vaccinated" submission against the documented backend rules.
- *
- * @param {Object} params
- * @param {string|Object} [params.administeredDay] - the chosen date (dayjs or ISO).
- * @param {string} [params.dueDate] - the dose's scheduled due date (ISO YYYY-MM-DD).
- * @param {string} [params.batch] - batch number; must be >= 4 chars when provided.
- * @param {number|null} [params.resolvedManufacturerId]
- * @param {number|null} [params.resolvedBrandId]
- * @param {Array} [params.brandsList] - list of brands (each with id + manufacturer).
- * @returns {ValidationResult}
- */
-export const validateVaccinationInput = (firstArg, secondArg) => {
-  let status = "vaccinated";
-  let batch = "";
-  let resolvedManufacturerId = null;
-  let resolvedBrandId = null;
-  let brandsList = [];
-
-  if (typeof firstArg === "object" && firstArg !== null) {
-    status = firstArg.status || "vaccinated";
-    batch = firstArg.batch;
-    resolvedManufacturerId = firstArg.resolvedManufacturerId;
-    resolvedBrandId = firstArg.resolvedBrandId;
-    brandsList = firstArg.brandsList || [];
-  } else {
-    status = firstArg || "vaccinated";
-    batch = secondArg;
-  }
-
-  // If status is not vaccinated (e.g. missed, due, overdue, not_started), batch is not required
-  if (status !== "vaccinated") {
-    return { valid: true, message: "" };
-  }
-
-  const cleanBatch = String(batch || "").trim();
-  if (!cleanBatch) {
-    return {
-      valid: false,
-      message: "Please enter a batch number (minimum 4 characters).",
-    };
-  }
-  if (cleanBatch.length < 4) {
-    return {
-      valid: false,
-      message: "Batch number must be at least 4 characters long (e.g. BAT-001).",
-    };
-  }
-  if (resolvedManufacturerId && resolvedBrandId && brandsList.length > 0) {
-    const selectedBrand = brandsList.find((b) => Number(b.id) === Number(resolvedBrandId));
-    const belongsToMfr =
-      !selectedBrand ||
-      !selectedBrand.manufacturer ||
-      Number(selectedBrand.manufacturer) === Number(resolvedManufacturerId) ||
-      (typeof selectedBrand.manufacturer === "object" && Number(selectedBrand.manufacturer.id) === Number(resolvedManufacturerId));
-    if (!belongsToMfr) {
-      return {
-        valid: false,
-        message: "Selected brand does not belong to the selected manufacturer.",
-      };
-    }
-  }
-  return { valid: true, message: "" };
-};
-
-/** Resolve a manufacturer/brand name (or numeric id) to its backend id, or null. */
-export const resolveIdFromList = (value, list, nameKey = "name") => {
-  if (typeof value === "number") return value;
-  if (typeof value === "string") {
-    const match = list.find(
-      (item) =>
-        (item[nameKey] || item.m_name || "").toLowerCase() ===
-        value.toLowerCase() || String(item.id) === value
-    );
-    return match ? match.id : null;
-  }
-  return null;
-};
-
-/** Standard Route options matching Backend V3 specification */
 export const VACCINATION_ROUTES = [
   { label: "Intramuscular (IM)", value: "IM" },
   { label: "Subcutaneous (SC)", value: "SC" },
@@ -146,7 +29,9 @@ export const VACCINATION_ROUTES = [
   { label: "Nasal (NASAL)", value: "NASAL" },
 ];
 
-/** Standard Site options matching Backend V3 specification */
+/**
+ * Site choices matching Backend V3 specification exactly
+ */
 export const VACCINATION_SITES = [
   { label: "Left Arm", value: "left_arm" },
   { label: "Right Arm", value: "right_arm" },
@@ -159,138 +44,231 @@ export const VACCINATION_SITES = [
 ];
 
 /**
- * Standard 12 Indian National Immunization Schedule (NIS) Vaccines
- * Provides complete baseline doses, sequence, milestone rules, routes, and sites.
+ * Status design configuration (colors, badges, hover accents)
  */
-export const STANDARD_NIS_VACCINES_CATALOG = [
-  {
-    id: 1,
-    name: "BCG Vaccine",
-    short_name: "BCG",
-    aliases: ["bcg", "bacillus calmette-guerin"],
-    doses: [
-      { sequence: 1, dose_name: "BCG Dose 1", age_type: "birth", age_value: 0, route: "ID", site: "left_arm" },
-    ],
+export const STATUS_CONFIG = {
+  vaccinated: {
+    label: "Vaccinated",
+    bg: "#C8F7DC",
+    hoverBg: "#A7F0C8",
+    color: "#065F46",
+    hoverColor: "#064E3B",
+    borderColor: "#065F46",
+    shadow: "0 8px 20px -3px rgba(6, 95, 70, 0.35)",
   },
-  {
-    id: 2,
-    name: "Hepatitis B Vaccine",
-    short_name: "HepB",
-    aliases: ["hepb", "hepatitis b", "hep b"],
-    doses: [
-      { sequence: 1, dose_name: "HepB Birth Dose", age_type: "birth", age_value: 0, route: "IM", site: "left_thigh" },
-      { sequence: 2, dose_name: "HepB Dose 1", age_type: "week", age_value: 6, route: "IM", site: "left_thigh" },
-      { sequence: 3, dose_name: "HepB Dose 2", age_type: "week", age_value: 10, route: "IM", site: "left_thigh" },
-      { sequence: 4, dose_name: "HepB Dose 3", age_type: "week", age_value: 14, route: "IM", site: "left_thigh" },
-    ],
+  due: {
+    label: "Due",
+    bg: "#FFE7CF",
+    hoverBg: "#FED4AB",
+    color: "#C2650A",
+    hoverColor: "#9A3412",
+    borderColor: "#C2650A",
+    shadow: "0 8px 20px -3px rgba(194, 101, 10, 0.35)",
   },
-  {
-    id: 3,
-    name: "Oral Polio Vaccine",
-    short_name: "OPV",
-    aliases: ["opv", "oral polio"],
-    doses: [
-      { sequence: 1, dose_name: "OPV 0 (Birth)", age_type: "birth", age_value: 0, route: "ORAL", site: "mouth" },
-      { sequence: 2, dose_name: "OPV Dose 1", age_type: "week", age_value: 6, route: "ORAL", site: "mouth" },
-      { sequence: 3, dose_name: "OPV Dose 2", age_type: "week", age_value: 10, route: "ORAL", site: "mouth" },
-      { sequence: 4, dose_name: "OPV Dose 3", age_type: "week", age_value: 14, route: "ORAL", site: "mouth" },
-      { sequence: 5, dose_name: "OPV Booster", age_type: "month", age_value: 16, route: "ORAL", site: "mouth" },
-    ],
+  overdue: {
+    label: "Overdue",
+    bg: "#FFD9D9",
+    hoverBg: "#FFBCBC",
+    color: "#C22B2B",
+    hoverColor: "#991B1B",
+    borderColor: "#C22B2B",
+    shadow: "0 8px 20px -3px rgba(194, 43, 43, 0.35)",
   },
-  {
-    id: 4,
-    name: "Pentavalent Vaccine",
-    short_name: "Penta",
-    aliases: ["pentavalent", "penta", "dtpwphibhep"],
-    doses: [
-      { sequence: 1, dose_name: "Pentavalent Dose 1", age_type: "week", age_value: 6, route: "IM", site: "left_thigh" },
-      { sequence: 2, dose_name: "Pentavalent Dose 2", age_type: "week", age_value: 10, route: "IM", site: "left_thigh" },
-      { sequence: 3, dose_name: "Pentavalent Dose 3", age_type: "week", age_value: 14, route: "IM", site: "left_thigh" },
-    ],
+  not_started: {
+    label: "Not Started",
+    bg: "#FFFFFF",
+    hoverBg: "#EFF6FF",
+    color: "#1E293B",
+    hoverColor: "#1D4ED8",
+    borderColor: "#1D4ED8",
+    shadow: "0 8px 20px -3px rgba(29, 78, 216, 0.25)",
   },
-  {
-    id: 5,
-    name: "Rotavirus Vaccine",
-    short_name: "RV",
-    aliases: ["rotavirus", "rv", "rota"],
-    doses: [
-      { sequence: 1, dose_name: "Rotavirus Dose 1", age_type: "week", age_value: 6, route: "ORAL", site: "mouth" },
-      { sequence: 2, dose_name: "Rotavirus Dose 2", age_type: "week", age_value: 10, route: "ORAL", site: "mouth" },
-      { sequence: 3, dose_name: "Rotavirus Dose 3", age_type: "week", age_value: 14, route: "ORAL", site: "mouth" },
-    ],
+  missed: {
+    label: "Missed",
+    bg: "#F1F5F9",
+    hoverBg: "#E2E8F0",
+    color: "#475569",
+    hoverColor: "#1E293B",
+    borderColor: "#64748B",
+    shadow: "0 8px 20px -3px rgba(100, 116, 139, 0.3)",
   },
-  {
-    id: 6,
-    name: "Fractional Inactivated Polio Vaccine",
-    short_name: "fIPV",
-    aliases: ["fipv", "ipv", "inactivated polio"],
-    doses: [
-      { sequence: 1, dose_name: "fIPV Dose 1", age_type: "week", age_value: 6, route: "ID", site: "right_arm" },
-      { sequence: 2, dose_name: "fIPV Dose 2", age_type: "week", age_value: 14, route: "ID", site: "right_arm" },
-    ],
-  },
-  {
-    id: 7,
-    name: "Pneumococcal Conjugate Vaccine",
-    short_name: "PCV",
-    aliases: ["pcv", "pneumococcal"],
-    doses: [
-      { sequence: 1, dose_name: "PCV Dose 1", age_type: "week", age_value: 6, route: "IM", site: "right_thigh" },
-      { sequence: 2, dose_name: "PCV Dose 2", age_type: "week", age_value: 14, route: "IM", site: "right_thigh" },
-      { sequence: 3, dose_name: "PCV Booster", age_type: "month", age_value: 9, route: "IM", site: "right_thigh" },
-    ],
-  },
-  {
-    id: 8,
-    name: "Measles & Rubella Vaccine",
-    short_name: "MR",
-    aliases: ["mr", "measles", "rubella", "mmr"],
-    doses: [
-      { sequence: 1, dose_name: "MR Dose 1", age_type: "month", age_value: 9, route: "SC", site: "right_arm" },
-      { sequence: 2, dose_name: "MR Dose 2", age_type: "month", age_value: 16, route: "SC", site: "right_arm" },
-    ],
-  },
-  {
-    id: 9,
-    name: "Japanese Encephalitis Vaccine",
-    short_name: "JE",
-    aliases: ["je", "japanese encephalitis"],
-    doses: [
-      { sequence: 1, dose_name: "JE Dose 1", age_type: "month", age_value: 9, route: "SC", site: "left_arm" },
-      { sequence: 2, dose_name: "JE Dose 2", age_type: "month", age_value: 16, route: "SC", site: "left_arm" },
-    ],
-  },
-  {
-    id: 10,
-    name: "DPT Vaccine",
-    short_name: "DPT",
-    aliases: ["dpt", "dpt booster", "triple antigen"],
-    doses: [
-      { sequence: 1, dose_name: "DPT Booster 1", age_type: "month", age_value: 16, route: "IM", site: "left_arm" },
-      { sequence: 2, dose_name: "DPT Booster 2", age_type: "year", age_value: 5, route: "IM", site: "left_arm" },
-    ],
-  },
-  {
-    id: 11,
-    name: "Tetanus & Adult Diphtheria",
-    short_name: "Td",
-    aliases: ["td", "tetanus", "tt", "tetanus toxoid"],
-    doses: [
-      { sequence: 1, dose_name: "Td Dose 1", age_type: "year", age_value: 10, route: "IM", site: "left_arm" },
-      { sequence: 2, dose_name: "Td Dose 2", age_type: "year", age_value: 16, route: "IM", site: "left_arm" },
-      { sequence: 3, dose_name: "Td (Carrying Mother)", age_type: "year", age_value: 18, route: "IM", site: "left_arm" },
-    ],
-  },
-  {
-    id: 12,
-    name: "HPV Vaccine",
-    short_name: "HPV",
-    aliases: ["hpv", "human papillomavirus", "vitamin a", "gardasil", "cervavac"],
-    doses: [
-      { sequence: 1, dose_name: "HPV Dose 1", age_type: "year", age_value: 9, route: "IM", site: "left_arm" },
-      { sequence: 2, dose_name: "HPV Dose 2", age_type: "year", age_value: 10, route: "IM", site: "left_arm" },
-    ],
-  },
-];
+};
 
+/**
+ * Calculate chronological days for milestone sorting
+ */
+export const getMilestoneDays = (milestone) => {
+  const m = String(milestone || "").toLowerCase().trim();
+  if (m === "birth" || m === "at birth") return 0;
+  if (m.includes("carrying") || m.includes("mother") || m.includes("pregnant")) return 20000;
+  
+  const match = m.match(/\d+/);
+  const num = match ? parseInt(match[0], 10) : 0;
+  if (m.includes("day")) return num;
+  if (m.includes("week")) return num * 7;
+  if (m.includes("month")) return num * 30;
+  if (m.includes("year")) return num * 365;
+  return 9999;
+};
 
+/**
+ * Sort milestone labels chronologically
+ */
+export const sortMilestones = (milestones) => {
+  return [...milestones].sort((a, b) => getMilestoneDays(a) - getMilestoneDays(b));
+};
+
+/**
+ * Resolves which milestone column a dose belongs to.
+ * Uses dose_name, age_type, age_value, sequence, and due_date relative to DOB.
+ */
+export const resolveMilestoneForDose = (dose, patientDob, masterDose = null) => {
+  if (!dose) return "Birth";
+  if (dose.milestone) return dose.milestone;
+  if (dose.schedule) return dose.schedule;
+
+  // 1. Check backend age_type and age_value from dose or masterDose
+  const ageType = String(dose.age_type || masterDose?.age_type || "").toLowerCase().trim();
+  const rawAgeVal = dose.age_value !== undefined ? dose.age_value : masterDose?.age_value;
+  const ageVal = rawAgeVal !== undefined && rawAgeVal !== null ? Number(rawAgeVal) : NaN;
+
+  if (ageType) {
+    if (ageType === "birth" || (ageType.startsWith("day") && ageVal === 0) || ageVal === 0) {
+      return "Birth";
+    }
+    if (ageType.startsWith("week")) {
+      if (ageVal <= 8) return "6 Weeks";
+      if (ageVal <= 12) return "10 weeks";
+      if (ageVal <= 16) return "14 weeks";
+      return "14 weeks";
+    }
+    if (ageType.startsWith("month")) {
+      if (ageVal <= 6) return "6 months";
+      if (ageVal <= 14) return "9-12 months";
+      if (ageVal <= 28) return "16-24 months";
+      if (ageVal <= 48) return "16-24 months";
+      return "5-6 years";
+    }
+    if (ageType.startsWith("year")) {
+      if (ageVal <= 7) return "5-6 years";
+      if (ageVal >= 9 && ageVal <= 14) return "9-14 years";
+      if (ageVal === 10) return "10 years";
+      if (ageVal === 16) return "16 years";
+      if (ageVal >= 18) return "Carrying Mother";
+      return "10 years";
+    }
+  }
+
+  // 2. Check calculated elapsed duration between Patient DOB and Dose Due Date
+  if (patientDob && dose.due_date) {
+    const bDate = dayjs(patientDob);
+    const dDate = dayjs(dose.due_date);
+    if (bDate.isValid() && dDate.isValid()) {
+      const diffDays = dDate.diff(bDate, "day");
+      if (diffDays <= 21) return "Birth";
+      if (diffDays >= 22 && diffDays <= 56) return "6 Weeks";
+      if (diffDays >= 57 && diffDays <= 84) return "10 weeks";
+      if (diffDays >= 85 && diffDays <= 130) return "14 weeks";
+      if (diffDays >= 131 && diffDays <= 230) return "6 months";
+      if (diffDays >= 231 && diffDays <= 430) return "9-12 months";
+      if (diffDays >= 431 && diffDays <= 850) return "16-24 months";
+
+      const diffYears = dDate.diff(bDate, "year");
+      if (diffYears >= 4 && diffYears <= 7) return "5-6 years";
+      if (diffYears >= 8 && diffYears <= 13) return "10 years";
+      if (diffYears >= 14 && diffYears <= 17) return "16 years";
+      if (diffYears >= 18) return "Carrying Mother";
+    }
+  }
+
+  // 3. Check dose_name keywords
+  const dName = String(dose.dose_name || masterDose?.dose_name || "").toLowerCase().trim();
+  if (dName.includes("birth") || dName.includes(" 0") || dName.includes("dose 0") || dName.includes("0 dose")) {
+    return "Birth";
+  }
+  if (dName.includes("6 week") || dName.includes("6-week") || dName.includes("6w")) {
+    return "6 Weeks";
+  }
+  if (dName.includes("10 week") || dName.includes("10-week") || dName.includes("10w")) {
+    return "10 weeks";
+  }
+  if (dName.includes("14 week") || dName.includes("14-week") || dName.includes("14w")) {
+    return "14 weeks";
+  }
+  if (dName.includes("6 month") || dName.includes("6-month") || dName.includes("6m")) {
+    return "6 months";
+  }
+  if (dName.includes("9-12") || dName.includes("9 month") || dName.includes("12 month")) {
+    return "9-12 months";
+  }
+  if (dName.includes("16-24") || dName.includes("16 month") || dName.includes("18 month") || dName.includes("24 month")) {
+    return "16-24 months";
+  }
+  if (dName.includes("5-6") || dName.includes("5 year") || dName.includes("6 year")) {
+    return "5-6 years";
+  }
+  if (dName.includes("9-14") || dName.includes("9 year") || dName.includes("14 year")) {
+    return "9-14 years";
+  }
+  if (dName.includes("10 year")) {
+    return "10 years";
+  }
+  if (dName.includes("16 year")) {
+    return "16 years";
+  }
+  if (dName.includes("carrying") || dName.includes("mother") || dName.includes("pregnant")) {
+    return "Carrying Mother";
+  }
+
+  // 4. Safe Sequence Index fallback within standard milestones
+  const seq = Number(dose.sequence);
+  if (seq === 0 || seq === 1) return "Birth";
+  if (seq === 2) return "6 Weeks";
+  if (seq === 3) return "10 weeks";
+  if (seq === 4) return "14 weeks";
+  if (seq === 5) return "9-12 months";
+  if (seq === 6) return "16-24 months";
+  if (seq === 7) return "5-6 years";
+  if (seq === 8) return "10 years";
+  if (seq === 9) return "16 years";
+
+  return "Birth";
+};
+
+/**
+ * Validate vaccination submission according to Backend V3 rules
+ */
+export const validateVaccinationInput = ({
+  status,
+  batch_number,
+  brand,
+  administered_on,
+  route,
+  site,
+}) => {
+  if (status === "vaccinated") {
+    const cleanBatch = String(batch_number || "").trim();
+    if (!cleanBatch) {
+      return { valid: false, message: "Batch number is required to record a vaccination." };
+    }
+    if (cleanBatch.length < 4) {
+      return { valid: false, message: "Batch number must be at least 4 characters long (e.g. BAT-001)." };
+    }
+    if (!brand) {
+      return { valid: false, message: "Please select a vaccine brand." };
+    }
+    if (!administered_on) {
+      return { valid: false, message: "Administration date is required." };
+    }
+    if (dayjs(administered_on).isAfter(dayjs(), "day")) {
+      return { valid: false, message: "Administration date cannot be in the future." };
+    }
+    if (!route) {
+      return { valid: false, message: "Route of administration is required." };
+    }
+    if (!site) {
+      return { valid: false, message: "Administration site is required." };
+    }
+  }
+  return { valid: true, message: "" };
+};
