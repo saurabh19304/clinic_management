@@ -955,9 +955,7 @@
   cursor: not-allowed;
 }
 
-/* =========================================
-   MOBILE
-   ========================================= */
+
 
 @media (max-width: 600px) {
   .import-export-modal {
@@ -968,4 +966,38 @@
   .import-export-single-card {
     padding: 16px;
   }
+}
+
+
+
+
+.import-buttons-wrapper {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.sample-sheet-btn {
+  flex: 1;
+  height: 42px;
+  border: 1px solid #2f80ed;
+  background: #ffffff;
+  color: #2f80ed;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.sample-sheet-btn:hover {
+  background: #f0f7ff;
+}
+
+.import-buttons-wrapper .import-export-download-btn {
+  flex: 1;
+  margin-top: 0;
 }
