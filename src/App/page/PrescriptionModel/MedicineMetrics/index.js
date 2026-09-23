@@ -2406,6 +2406,8 @@ const renderDeletableOption = (
         const results = Array.isArray(r?.data?.results) ? r.data.results : (Array.isArray(r?.data) ? r.data : []);
         setDosageChoices(results);
         globalMedicineChoicesRegistry.syncChoices("dosage", results);
+        const hasNext = Boolean(r?.data?.next) || (results.length >= 30 && Number(r?.data?.count) > 30);
+        setDropdownHasMoreBackend(prev => ({ ...prev, dosage: hasNext }));
       })
       .catch((err) => console.warn("dosage_frequency fetch:", err));
 
@@ -2414,6 +2416,8 @@ const renderDeletableOption = (
         const results = Array.isArray(r?.data?.results) ? r.data.results : (Array.isArray(r?.data) ? r.data : []);
         setInstructionChoices(results);
         globalMedicineChoicesRegistry.syncChoices("instruction", results);
+        const hasNext = Boolean(r?.data?.next) || (results.length >= 30 && Number(r?.data?.count) > 30);
+        setDropdownHasMoreBackend(prev => ({ ...prev, instruction: hasNext }));
       })
       .catch((err) => console.warn("instruction fetch:", err));
 
@@ -2422,6 +2426,8 @@ const renderDeletableOption = (
         const results = Array.isArray(r?.data?.results) && r.data.results.length ? r.data.results : (Array.isArray(r?.data) && r.data.length ? r.data : routedata);
         setRouteChoices(results);
         globalMedicineChoicesRegistry.syncChoices("route", results);
+        const hasNext = Boolean(r?.data?.next) || (results.length >= 30 && Number(r?.data?.count) > 30);
+        setDropdownHasMoreBackend(prev => ({ ...prev, route: hasNext }));
       })
       .catch(() => setRouteChoices(routedata));
 
@@ -2449,6 +2455,8 @@ const renderDeletableOption = (
         });
         setDurationTypeChoices(unique);
         globalMedicineChoicesRegistry.syncChoices("durationType", unique);
+        const hasNext = Boolean(r?.data?.next) || (list.length >= 30 && Number(r?.data?.count) > 30);
+        setDropdownHasMoreBackend(prev => ({ ...prev, durationType: hasNext }));
       })
       .catch((err) => console.warn("duration_type fetch:", err));
 
@@ -2457,6 +2465,8 @@ const renderDeletableOption = (
         const results = Array.isArray(r?.data?.results) ? r.data.results : (Array.isArray(r?.data) ? r.data : []);
         setDurationChoices(results);
         globalMedicineChoicesRegistry.syncChoices("duration", results);
+        const hasNext = Boolean(r?.data?.next) || (results.length >= 30 && Number(r?.data?.count) > 30);
+        setDropdownHasMoreBackend(prev => ({ ...prev, duration: hasNext }));
       })
       .catch((err) => console.warn("duration fetch:", err));
 
@@ -2465,6 +2475,8 @@ const renderDeletableOption = (
         const results = Array.isArray(r?.data?.results) ? r.data.results : (Array.isArray(r?.data) ? r.data : []);
         setQuantityChoices(results);
         globalMedicineChoicesRegistry.syncChoices("quantity", results);
+        const hasNext = Boolean(r?.data?.next) || (results.length >= 30 && Number(r?.data?.count) > 30);
+        setDropdownHasMoreBackend(prev => ({ ...prev, quantity: hasNext }));
       })
       .catch((err) => console.warn("quantity fetch:", err));
 
@@ -3561,13 +3573,13 @@ const renderDeletableOption = (
   });
 
   const [dropdownHasMoreBackend, setDropdownHasMoreBackend] = useState({
-    dosage: true,
-    instruction: true,
-    durationType: true,
-    duration: true,
-    quantity: true,
-    route: true,
-    internal_notes: true,
+    dosage: false,
+    instruction: false,
+    durationType: false,
+    duration: false,
+    quantity: false,
+    route: false,
+    internal_notes: false,
   });
 
   const handleDropdownPopupScroll = useCallback(
@@ -3629,12 +3641,11 @@ const renderDeletableOption = (
         return;
       }
 
-      if (totalInMemory < 30) {
-        setDropdownHasMoreBackend((prev) => ({ ...prev, [field]: false }));
+      if (!dropdownHasMoreBackend[field]) {
         return;
       }
 
-      if (settingType && dropdownHasMoreBackend[field] && doctorId) {
+      if (settingType && doctorId) {
         const nextPage = (dropdownBackendPages[field] || 1) + 1;
         setDropdownLoadingMore((prev) => ({ ...prev, [field]: true }));
 

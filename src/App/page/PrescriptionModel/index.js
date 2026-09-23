@@ -9397,26 +9397,6 @@ function PrescriptionModel() {
   const saveFindingToBackend = useCallback(async (findingText) => {
     try {
       const branchId = localStorage.getItem('selectedBranch') || localStorage.getItem('branchId') || localStorage.getItem('branch') || dataValue?.dataState?.selectedBranch || 1;
-      try {
-        const existingResponse = await axios.get(`/apiV1/symptomes-catlog/`, {
-          params: {
-            branch: parseInt(branchId, 10) || 1,
-            is_observation: true,
-            search: findingText
-          }
-        });
-        if (existingResponse.data && existingResponse.data.length > 0) {
-          const exactMatch = existingResponse.data.find(
-            item => (item.symptomes || item.name || '').trim().toLowerCase() === findingText.trim().toLowerCase()
-          );
-
-          if (exactMatch) {
-            return exactMatch;
-          }
-        }
-      } catch (searchError) {
-        console.warn('Error checking for existing finding:', searchError);
-      }
       const payload = {
         symptomes: findingText,
         branch: parseInt(branchId, 10) || 1,
@@ -12117,42 +12097,104 @@ function PrescriptionModel() {
       try {
         const response = await searchFindingsApi(selectedDoctor, searchText);
 
-        if (response.success && response.data) {
-          const options = response.data.findings?.map(each => ({
-            value: each.label,
-            label: each.label,
-            data: { ...each, confidence: each.confidence ?? each.relevance_score ?? each.score },
-            confidence: each.confidence ?? each.relevance_score ?? each.score
-          })) || [];
+        const rawFindings = Array.isArray(response)
+          ? response
+          : Array.isArray(response?.results)
+            ? response.results
+            : Array.isArray(response?.findings)
+              ? response.findings
+              : Array.isArray(response?.data?.findings)
+                ? response.data.findings
+                : Array.isArray(response?.data?.results)
+                  ? response.data.results
+                  : Array.isArray(response?.data)
+                    ? response.data
+                    : [];
 
-          setFindingsSearchOptions(rankSearchOptions(options, searchText, findingsDefaultsRef.current));
-        } else {
-          setFindingsSearchOptions([]);
+        let options = rawFindings
+          .map((each) => {
+            const lbl = each?.label || each?.name || each?.symptomes || each?.value || (typeof each === 'string' ? each : '');
+            const conf = getCanonicalConfidence('findings', lbl, each?.confidence ?? each?.relevance_score ?? each?.score);
+            return {
+              value: lbl,
+              label: lbl,
+              data: { ...each, confidence: conf },
+              confidence: conf
+            };
+          })
+          .filter((each) => each.value);
+
+        if (options.length === 0) {
+          // Fallback to symptoms catalog with is_observation=true
+          const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch || 1;
+          try {
+            const catRes = await axios.get('/apiV1/symptomes-catlog/', {
+              params: { search: searchText, is_observation: true, branch: branchId }
+            });
+            const catResults = Array.isArray(catRes?.data) ? catRes.data : (catRes?.data?.results || []);
+            options = catResults
+              .map((each) => {
+                const lbl = each?.symptomes || each?.label || each?.name || '';
+                const conf = getCanonicalConfidence('findings', lbl, each?.confidence ?? each?.score);
+                return {
+                  value: lbl,
+                  label: lbl,
+                  data: { ...each, confidence: conf },
+                  confidence: conf
+                };
+              })
+              .filter((each) => each.value);
+          } catch (_) {}
         }
+
+        if (options.length === 0) {
+          // Additional fallback to /apiV1/symptomes/
+          try {
+            const res = await axios.get(`/apiV1/symptomes/?search=${encodeURIComponent(searchText)}&limit=20&doctor=${selectedDoctor}`);
+            const apiFindings = (res?.data?.results || res?.data || [])
+              .map((each) => {
+                const lbl = each?.symptomes || each?.label || each?.name || each?.value || '';
+                const conf = getCanonicalConfidence('findings', lbl, each?.confidence ?? each?.relevance_score ?? each?.score);
+                return {
+                  value: lbl,
+                  label: lbl,
+                  data: { ...each, confidence: conf },
+                  confidence: conf
+                };
+              })
+              .filter((each) => each.value);
+            options = apiFindings;
+          } catch (_) {}
+        }
+
+        if (options.length === 0 && findingsDefaultsRef.current?.length) {
+          const q = searchText.toLowerCase();
+          options = (findingsDefaultsRef.current || [])
+            .filter((item) => {
+              const lbl = item?.label || item?.value || (typeof item === 'string' ? item : '');
+              return lbl.toLowerCase().includes(q);
+            })
+            .map((item) => {
+              const lbl = item?.label || item?.value || (typeof item === 'string' ? item : '');
+              const conf = getCanonicalConfidence('findings', lbl, item?.confidence);
+              return {
+                value: lbl,
+                label: lbl,
+                data: { ...item, confidence: conf },
+                confidence: conf
+              };
+            });
+        }
+
+        setFindingsSearchOptions(rankSearchOptions(options, searchText, findingsDefaultsRef.current));
       } catch (fallbackErr) {
         console.error('[Findings Search] Fallback error:', fallbackErr);
-        // Add the same third fallback as Complaints and Diagnosis
-        try {
-          const res = await axios.get(`/apiV1/symptomes/?search=${searchText}&limit=20&doctor=${selectedDoctor}`);
-          const apiFindings = (res?.data?.results || res?.data || [])
-            .map((each) => ({
-              value: each?.symptomes || each?.label || each?.name || each?.value || '',
-              label: each?.symptomes || each?.label || each?.name || each?.value || '',
-              data: { ...each, confidence: each.confidence ?? each.relevance_score ?? each.score },
-              confidence: each.confidence ?? each.relevance_score ?? each.score
-            }))
-            .filter((each) => each.value);
-
-          setFindingsSearchOptions(rankSearchOptions(apiFindings, searchText, findingsDefaultsRef.current));
-        } catch (err2) {
-          console.error("Failed to fetch findings via symptomes fallback", err2);
-          setFindingsSearchOptions([]);
-        }
+        setFindingsSearchOptions([]);
       }
     } finally {
       setFindingsSearchLoading(false);
     }
-  }, [buildFindingsContextPayload, patient, selectedDoctor, selectedMedicalHistoryMostUsed, selectedSymptoms]);
+  }, [buildFindingsContextPayload, dataValue?.dataState?.selectedBranch, patient, selectedDoctor, selectedMedicalHistoryMostUsed, selectedSymptoms]);
 
   const saveNewFinding = useCallback(async (inputValue) => {
     const findingText = (typeof inputValue === 'string' ? inputValue : findingsSearchField).trim().replace(/\s*\(\s*\)$/, '');
@@ -12254,14 +12296,73 @@ function PrescriptionModel() {
 
         setSymptomOptions(rankSearchOptions(options, searchText, complaintsDefaultsRef.current));
       })
-      .catch((err) => {
-        console.error('[Complaints Search] Intelligent search error:', err);
-        setSymptomOptions([]);
+      .catch(async (err) => {
+        console.warn('[Complaints Search] Intelligent search failed or not permitted, falling back to symptoms catalog:', err?.message || err);
+        try {
+          const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch || 1;
+          let rawSymptoms = [];
+          try {
+            const catRes = await axios.get('/apiV1/symptomes-catlog/', {
+              params: { search: searchText, branch: branchId }
+            });
+            rawSymptoms = Array.isArray(catRes?.data) ? catRes.data : (catRes?.data?.results || []);
+          } catch (_) {}
+
+          if (rawSymptoms.length === 0) {
+            try {
+              const res = await axios.get(`/apiV1/symptomes/?search=${encodeURIComponent(searchText)}&limit=20&doctor=${selectedDoctor}`);
+              rawSymptoms = (res?.data?.results || res?.data || []);
+            } catch (_) {}
+          }
+
+          const selectedSymptomLabels = new Set(
+            selectedSymptoms.map((s) => (s?.symptomes || s?.label || s?.name || '').toLowerCase().trim())
+          );
+
+          let options = rawSymptoms
+            .map((each) => {
+              const val = each?.symptomes || each?.label || each?.name || each?.value || (typeof each === 'string' ? each : '');
+              const conf = getCanonicalConfidence('complaints', val, each?.confidence ?? each?.relevance_score ?? each?.score);
+              return {
+                value: val,
+                data: { ...each, confidence: conf },
+                confidence: conf,
+                isSelected: selectedSymptomLabels.has(String(val).toLowerCase().trim()),
+                isExactMatch: normalizeLower(val) === normalizeLower(searchText),
+              };
+            })
+            .filter((each) => each.value);
+
+          if (options.length === 0 && complaintsDefaultsRef.current?.length) {
+            const q = searchText.toLowerCase();
+            options = (complaintsDefaultsRef.current || [])
+              .filter((item) => {
+                const lbl = item?.label || item?.value || (typeof item === 'string' ? item : '');
+                return lbl.toLowerCase().includes(q);
+              })
+              .map((item) => {
+                const val = item?.label || item?.value || (typeof item === 'string' ? item : '');
+                const conf = getCanonicalConfidence('complaints', val, item?.confidence);
+                return {
+                  value: val,
+                  data: { ...item, confidence: conf },
+                  confidence: conf,
+                  isSelected: selectedSymptomLabels.has(String(val).toLowerCase().trim()),
+                  isExactMatch: normalizeLower(val) === normalizeLower(searchText),
+                };
+              });
+          }
+
+          setSymptomOptions(rankSearchOptions(options, searchText, complaintsDefaultsRef.current));
+        } catch (fallbackErr) {
+          console.error('[Complaints Search] Fallback error:', fallbackErr);
+          setSymptomOptions([]);
+        }
       })
       .finally(() => {
         setSymptomLoading(false);
       });
-  }, [buildComplaintContextPayload, selectedDoctor, selectedSymptoms, getCanonicalConfidence]);
+  }, [buildComplaintContextPayload, dataValue?.dataState?.selectedBranch, selectedDoctor, selectedSymptoms, getCanonicalConfidence]);
 
   const onSymptomSelect = useCallback((selectedValue, selectedObj) => {
     if (selectedObj?.isSelected) {
@@ -12454,20 +12555,74 @@ function PrescriptionModel() {
       console.warn('[Diagnosis Search] Intelligent search failed or empty, falling back to backend catalog:', err);
       try {
         const fallback = await searchDiagnoses(selectedDoctor, searchText);
-        if (fallback?.success && fallback?.data) {
-          const options = (fallback.data.diagnoses || fallback.data || []).map(each => {
-            const conf = getCanonicalConfidence('diagnosis', each.label, each.confidence ?? each.relevance_score ?? each.score);
-            return {
-              value: each.label,
-              label: each.label,
-              data: { ...each, confidence: conf },
-              confidence: conf
-            };
-          }) || [];
-          setDiagnosisOptions(rankSearchOptions(options, searchText, diagnosisDefaultsRef.current));
-        } else {
-          setDiagnosisOptions([]);
+        const rawDiagnoses = Array.isArray(fallback)
+          ? fallback
+          : Array.isArray(fallback?.results)
+            ? fallback.results
+            : Array.isArray(fallback?.diagnoses)
+              ? fallback.diagnoses
+              : Array.isArray(fallback?.data?.diagnoses)
+                ? fallback.data.diagnoses
+                : Array.isArray(fallback?.data?.results)
+                  ? fallback.data.results
+                  : Array.isArray(fallback?.data)
+                    ? fallback.data
+                    : [];
+
+        let options = rawDiagnoses.map((each) => {
+          const lbl = each?.label || each?.diagnosis || each?.name || (typeof each === 'string' ? each : '');
+          const conf = getCanonicalConfidence('diagnosis', lbl, each?.confidence ?? each?.relevance_score ?? each?.score);
+          return {
+            value: lbl,
+            label: lbl,
+            data: { ...each, confidence: conf },
+            confidence: conf
+          };
+        }).filter((each) => each.value);
+
+        if (options.length === 0) {
+          // Fallback to symptoms catalog with is_diagnosis=true
+          const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch || 1;
+          try {
+            const catRes = await axios.get('/apiV1/symptomes-catlog/', {
+              params: { search: searchText, is_diagnosis: true, branch: branchId }
+            });
+            const catResults = Array.isArray(catRes?.data) ? catRes.data : (catRes?.data?.results || []);
+            options = catResults
+              .map((each) => {
+                const lbl = each?.symptomes || each?.label || each?.name || '';
+                const conf = getCanonicalConfidence('diagnosis', lbl, each?.confidence ?? each?.score);
+                return {
+                  value: lbl,
+                  label: lbl,
+                  data: { ...each, confidence: conf },
+                  confidence: conf
+                };
+              })
+              .filter((each) => each.value);
+          } catch (_) {}
         }
+
+        if (options.length === 0 && diagnosisDefaultsRef.current?.length) {
+          const q = searchText.toLowerCase();
+          options = (diagnosisDefaultsRef.current || [])
+            .filter((item) => {
+              const lbl = item?.label || item?.value || (typeof item === 'string' ? item : '');
+              return lbl.toLowerCase().includes(q);
+            })
+            .map((item) => {
+              const lbl = item?.label || item?.value || (typeof item === 'string' ? item : '');
+              const conf = getCanonicalConfidence('diagnosis', lbl, item?.confidence);
+              return {
+                value: lbl,
+                label: lbl,
+                data: { ...item, confidence: conf },
+                confidence: conf
+              };
+            });
+        }
+
+        setDiagnosisOptions(rankSearchOptions(options, searchText, diagnosisDefaultsRef.current));
       } catch (fallbackErr) {
         console.error('[Diagnosis Search] Backend catalog fallback error:', fallbackErr);
         setDiagnosisOptions([]);
@@ -12475,7 +12630,7 @@ function PrescriptionModel() {
     } finally {
       setDiagnosisLoading(false);
     }
-  }, [selectedDoctor, diagnosisField, findings, selectedSymptoms, selectedMedicalHistoryMostUsed, patient, selectedDoctorDetails]);
+  }, [selectedDoctor, diagnosisField, findings, selectedSymptoms, selectedMedicalHistoryMostUsed, patient, selectedDoctorDetails, dataValue?.dataState?.selectedBranch]);
 
   const loadFindingsOnFocus = useCallback(async () => {
     if (isFindingsSynonymMode && findingsSearchField) {

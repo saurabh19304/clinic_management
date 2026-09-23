@@ -3,6 +3,7 @@ import { registerDosageFrequencies } from "../../../utils/dosageFrequencyHelper"
 
 const cache = {};
 const pendingRequests = {};
+const paginationMeta = {};
 
 const VALID_BACKEND_SETTING_TYPES = new Set([
   "route_of_administration",
@@ -21,6 +22,7 @@ export const fetchMedicineSettingCached = (
   pageSize = 30
 ) => {
   const key = `${selectedDoctor}_${settingType}_${searchText}_p${page}`;
+  const metaKey = `${selectedDoctor}_${settingType}_${searchText}`;
 
   // Return cached result if available
   if (cache[key]) {
@@ -30,6 +32,13 @@ export const fetchMedicineSettingCached = (
   // Return pending promise to deduplicate simultaneous requests
   if (pendingRequests[key]) {
     return pendingRequests[key];
+  }
+
+  // If previous fetch already determined there are no more pages, return empty results directly
+  if (page > 1 && paginationMeta[metaKey] && paginationMeta[metaKey].hasMore === false) {
+    const emptyRes = { data: { count: paginationMeta[metaKey].totalCount || 0, next: null, results: [] } };
+    cache[key] = emptyRes;
+    return Promise.resolve(emptyRes);
   }
 
   // If backend does not support this setting_type (e.g. quantity, duration, internal_notes, duration_type),
@@ -66,7 +75,8 @@ export const fetchMedicineSettingCached = (
 
   const promise = axios.get(url)
     .catch((err) => {
-      // If 404 or any error during pagination, return empty results structure cleanly
+      // If 404 or any error during pagination, mark hasMore as false and return empty results cleanly
+      paginationMeta[metaKey] = { hasMore: false, totalCount: 0 };
       return { data: { count: 0, next: null, results: [] } };
     })
     .then(res => {
@@ -116,6 +126,14 @@ export const fetchMedicineSettingCached = (
         registerDosageFrequencies(listToRegister);
       }
 
+      const isResultsObj = safeRes?.data && Array.isArray(safeRes.data.results);
+      const serverList = isResultsObj ? safeRes.data.results : (Array.isArray(safeRes?.data) ? safeRes.data : []);
+      const hasNext = Boolean(safeRes?.data?.next) || (isResultsObj && serverList.length >= pageSize && Number(safeRes.data.count) > page * pageSize);
+      paginationMeta[metaKey] = {
+        hasMore: hasNext,
+        totalCount: isResultsObj ? safeRes.data.count : serverList.length,
+      };
+
       cache[key] = safeRes;
       delete pendingRequests[key];
       return safeRes;
@@ -131,6 +149,9 @@ export const fetchMedicineSettingCached = (
 export const invalidateMedicineSettingCache = (selectedDoctor, settingType) => {
   Object.keys(cache).forEach((k) => {
     if (k.startsWith(`${selectedDoctor}_${settingType}`)) delete cache[k];
+  });
+  Object.keys(paginationMeta).forEach((k) => {
+    if (k.startsWith(`${selectedDoctor}_${settingType}`)) delete paginationMeta[k];
   });
 };
 

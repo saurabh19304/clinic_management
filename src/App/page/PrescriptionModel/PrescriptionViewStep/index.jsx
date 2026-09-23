@@ -519,7 +519,6 @@ function PrescriptionViewStep({
               setSelectedCard={setReferredDoctor}
             />
           </aside>
-        )}
       </div>
 
       <Modal

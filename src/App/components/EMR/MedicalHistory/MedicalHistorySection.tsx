@@ -752,9 +752,18 @@ const finalModalCategories = React.useMemo(() => {
             }
           };
 
-          const resultsArray = res?.results || res?.data?.results || [];
+          const resultsArray = Array.isArray(res?.results)
+            ? res.results
+            : Array.isArray(res?.data?.results)
+              ? res.data.results
+              : Array.isArray(res)
+                ? res
+                : [];
           const categoriesData =
-            res?.results_by_category || res?.data?.results_by_category;
+            res?.results_by_category ||
+            (!Array.isArray(res?.results) && typeof res?.results === 'object' ? res?.results : null) ||
+            res?.data?.results_by_category ||
+            (!Array.isArray(res?.data?.results) && typeof res?.data?.results === 'object' ? res?.data?.results : null);
 
           if (Array.isArray(resultsArray) && resultsArray.length > 0) {
             resultsArray.forEach((item: any) => {
@@ -793,8 +802,9 @@ const finalModalCategories = React.useMemo(() => {
               topResults.push({
                 id: "custom-" + Date.now(),
                 label: query.trim(),
-                category_id: "custom_questions",
+                category_id: "medical_problems",
                 category_display: `Add "${query.trim()}" as new`,
+                confidence: getConsistentConfidence(query.trim()),
                 is_new: true,
               });
             }
@@ -809,72 +819,51 @@ const finalModalCategories = React.useMemo(() => {
         }
       },
       [
+        commonSuggestionsWithConfidence,
         doctorIdStr,
+        finalModalCategories,
         patientIdStr,
         previewItems,
-        commonSuggestionsWithConfidence,
-        finalModalCategories,
       ],
     );
 
     const handleSuggestionClick = useCallback(
       (suggestion: any) => {
-        setSearchValue("");
-
-        setShowSuggestions(false);
-
-        setActiveIndex(-1);
-
-        const newlySelectedLabel = (
-          suggestion.label ||
-          suggestion.chip_label ||
-          (typeof suggestion === "string" ? suggestion : "")
-        ).toLowerCase().trim();
-
-        // Immediately filter out the newly selected item from visible suggestions
-        setSearchResults((prev) =>
-          prev.filter((item) => {
-            const lbl = (item.label || item.chip_label || "")
-              .toLowerCase()
-              .trim();
-            return lbl && lbl !== newlySelectedLabel;
-          }),
-        );
-
-        // Defer async saving and parent updates
         setTimeout(async () => {
           try {
             const rawName =
               suggestion.label ||
               suggestion.chip_label ||
+              suggestion.name ||
               (typeof suggestion === "string" ? suggestion : "Unknown");
 
-            const catId = suggestion.category_id || suggestion.category || null;
+            const catId = suggestion.category_id || suggestion.category || "medical_problems";
             const name = formatMedicalHistoryItemLabel(rawName, catId);
 
             if (suggestion.is_new) {
               try {
                 await addEmrTrainingData("medical_history", name);
-
                 message.success("Added successfully.");
-              } catch (e) {
-                message.error(e?.error || "Couldn't save, please try again.");
-              }
+              } catch (e) {}
             }
 
             await medicalHistoryService.createItem(doctorIdStr, {
               name,
+              chip_label: name,
               category_id: catId,
               patient_id: patientIdStr,
-            });
+            }).catch((e: any) => console.warn("Failed to create medical history item:", e));
 
-            onSelectChip?.({ ...suggestion, label: name, name, category_id: catId, category: catId });
+            onSelectChip?.({ ...suggestion, label: name, name, chip_label: name, category_id: catId, category: catId });
 
             onDataChange?.({
               selected_items: [],
               custom_items: [],
               clinical_notes: "",
             });
+
+            setSearchValue("");
+            setShowSuggestions(false);
           } catch (err) {
             console.error("Failed to add item:", err);
           }
@@ -896,7 +885,8 @@ const finalModalCategories = React.useMemo(() => {
         // Add the new item to medical history
         await medicalHistoryService.createItem(doctorIdStr, {
           name: value,
-          category_id: null,
+          chip_label: value,
+          category_id: "medical_problems",
           patient_id: patientIdStr,
         }).catch((e: any) => console.warn("Failed to create medical history item:", e));
 
@@ -905,8 +895,9 @@ const finalModalCategories = React.useMemo(() => {
           id: uniqueCustomId,
           label: value,
           name: value,
-          category_id: "custom",
-          category: "custom"
+          chip_label: value,
+          category_id: "medical_problems",
+          category: "medical_problems"
         });
 
         onDataChange?.({

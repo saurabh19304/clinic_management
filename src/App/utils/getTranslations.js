@@ -20,7 +20,7 @@ const translationCache = new Map();
 
 /**
  * Translate prescription data for preview (preview-only, nothing is saved to the database).
- * Uses: POST /apiV1/prescription/rx-preview-translate/
+ * Uses: POST /apiV1/prescription/translate/
  *
  * @param {Object} prescriptionData  - All sections (prescription, symptoms, diagnosis, …)
  * @param {string} targetLanguage    - BCP-47 code, e.g. "hi", "mr"
@@ -200,8 +200,10 @@ export const translatePrescriptionForPreview = async (
   }
 
   try {
+    const apiLanguage = LANGUAGE_MAP[targetLanguage] || targetLanguage;
     const body = {
       language: targetLanguage,
+      target_language: apiLanguage,
       prescription_data: payloadRxData,
     };
 
@@ -210,8 +212,28 @@ export const translatePrescriptionForPreview = async (
     if (patientId) body.patient_id = patientId;
     if (appointmentId) body.appointment_id = appointmentId;
 
-    const response = await axios.post('/apiV1/prescription/rx-preview-translate/', body);
-    const status = response.data?.translation_status || response.data?.status;
+    let response = null;
+    const candidates = [
+      prescriptionId ? `/apiV1/prescription/${prescriptionId}/translate/` : null,
+      `/apiV1/prescription/translate/`,
+    ].filter(Boolean);
+
+    for (const url of candidates) {
+      try {
+        response = await axios.post(url, body);
+        if (response?.data) break;
+      } catch (err) {
+        if (err?.response?.status === 429) throw err;
+        console.warn(`Translation attempt via ${url} notice:`, err?.response?.status || err?.message);
+      }
+    }
+
+    if (!response?.data) {
+      const orig = original();
+      translationCache.set(cacheKey, orig);
+      return orig;
+    }
+    const status = response?.data?.translation_status || response?.data?.status;
 
     // Server explicitly signals no translation needed, or translation failed/timed-out.
     if (status === 'original' || status === 'failed' || status === 'timeout') {
@@ -221,7 +243,7 @@ export const translatePrescriptionForPreview = async (
     }
 
     // Prefer translated_data / translated_prescription; fall back to original if absent.
-    const translated = response.data?.translated_data || response.data?.translated_prescription;
+    const translated = response?.data?.translated_data || response?.data?.translated_prescription;
     if (!translated) {
       const orig = original();
       translationCache.set(cacheKey, orig);
@@ -278,8 +300,10 @@ export const translatePrescriptionForPreview = async (
       rateLimitErr.isRateLimit = true;
       throw rateLimitErr;
     }
-    console.error('Error translating prescription for preview:', err);
-    return original();
+    console.warn('Prescription preview translation fallback:', err?.message || err);
+    const orig = original();
+    translationCache.set(cacheKey, orig);
+    return orig;
   }
 };
 
