@@ -109,6 +109,7 @@ const AuthProvider = ({ children }) => {
           k &&
           (k.startsWith("rx_settings_") ||
             k.startsWith("doctor_rx_settings_") ||
+            k.startsWith("has_seen_vac_tour_") ||
             k === "rx_settings_default" ||
             k === "settings")
         ) {

@@ -1,6 +1,6 @@
 import React from "react";
 import { Avatar, Button, Popover, Tooltip, Input } from "antd";
-import { SlidersOutlined, PrinterOutlined, UserOutlined, SearchOutlined } from "@ant-design/icons";
+import { SlidersOutlined, PrinterOutlined, UserOutlined, SearchOutlined, QuestionCircleOutlined } from "@ant-design/icons";
 
 /**
  * PatientInfoHeader Component
@@ -22,6 +22,7 @@ export default function PatientInfoHeader({
   isFilterOpen,
   setIsFilterOpen,
   onExit,
+  onStartTour,
 }) {
   const initials = patientName
     ? patientName
@@ -123,7 +124,7 @@ export default function PatientInfoHeader({
 
       {/* Middle Stats Badges with Quick One-Click Filter */}
       {stats && (
-        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <div id="tour-stats-filter" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <div
             onClick={() => onSelectStatusFilter && onSelectStatusFilter(statusFilter === "vaccinated" ? "all" : "vaccinated")}
             style={{
@@ -233,99 +234,129 @@ export default function PatientInfoHeader({
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         {/* Quick Vaccine Search */}
         {onSearchChange && (
-          <Input
-            prefix={
-              <SearchOutlined
-                style={{
-                  color: isSearchFocused || searchQuery ? "#0052CC" : "#64748B",
-                  fontSize: 14,
-                  marginRight: 4,
-                  transition: "color 0.2s ease",
-                }}
-              />
-            }
-            placeholder="Search vaccine (e.g. Polio, BCG)..."
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            onFocus={() => setIsSearchFocused(true)}
-            onBlur={() => setIsSearchFocused(false)}
-            allowClear
-            style={{
-              width: 270,
-              height: 40,
-              borderRadius: 8,
-              background: isSearchFocused || searchQuery ? "#FFFFFF" : "#F8FAFC",
-              border: isSearchFocused || searchQuery ? "1.5px solid #0052CC" : "1.5px solid #CBD5E1",
-              boxShadow: "none",
-              fontSize: 13,
-              fontWeight: 500,
-              transition: "border 0.15s ease, background 0.15s ease",
-            }}
-          />
+          <div id="tour-search-bar">
+            <Input
+              prefix={
+                <SearchOutlined
+                  style={{
+                    color: isSearchFocused || searchQuery ? "#0052CC" : "#64748B",
+                    fontSize: 14,
+                    marginRight: 4,
+                    transition: "color 0.2s ease",
+                  }}
+                />
+              }
+              placeholder="Search vaccine (e.g. Polio, BCG)..."
+              value={searchQuery}
+              onChange={(e) => onSearchChange(e.target.value)}
+              onFocus={() => setIsSearchFocused(true)}
+              onBlur={() => setIsSearchFocused(false)}
+              allowClear
+              style={{
+                width: 270,
+                height: 40,
+                borderRadius: 8,
+                background: isSearchFocused || searchQuery ? "#FFFFFF" : "#F8FAFC",
+                border: isSearchFocused || searchQuery ? "1.5px solid #0052CC" : "1.5px solid #CBD5E1",
+                boxShadow: "none",
+                fontSize: 13,
+                fontWeight: 500,
+                transition: "border 0.15s ease, background 0.15s ease",
+              }}
+            />
+          </div>
         )}
-        {/* 1. Filter Popover */}
-        <Popover
-          content={filterContent}
-          title={<span style={{ fontSize: 14, fontWeight: 600, color: "#003893" }}>Filter Vaccination</span>}
-          trigger="click"
-          open={isFilterOpen}
-          onOpenChange={(visible) => setIsFilterOpen(visible)}
-          placement="bottomRight"
-        >
+
+        {/* Action Group */}
+        <div id="tour-action-buttons" style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          {/* 1. Filter Popover */}
+          <Popover
+            content={filterContent}
+            title={<span style={{ fontSize: 14, fontWeight: 600, color: "#003893" }}>Filter Vaccination</span>}
+            trigger="click"
+            open={isFilterOpen}
+            onOpenChange={(visible) => setIsFilterOpen(visible)}
+            placement="bottomRight"
+          >
+            <Button
+              icon={<SlidersOutlined style={{ fontSize: 14 }} />}
+              style={{
+                borderRadius: 8,
+                height: 40,
+                padding: "0 18px",
+                fontWeight: 600,
+                color: "#1E293B",
+                borderColor: "#CBD5E1",
+              }}
+            >
+              Filter
+            </Button>
+          </Popover>
+
+          {/* 2. Add Vaccination */}
           <Button
-            icon={<SlidersOutlined style={{ fontSize: 14 }} />}
+            onClick={onAddVaccination}
             style={{
               borderRadius: 8,
               height: 40,
               padding: "0 18px",
               fontWeight: 600,
-              color: "#1E293B",
+              color: "#0052CC",
               borderColor: "#CBD5E1",
             }}
           >
-            Filter
+            Add Vaccination
           </Button>
-        </Popover>
 
-        {/* 2. Add Vaccination */}
-        <Button
-          onClick={onAddVaccination}
-          style={{
-            borderRadius: 8,
-            height: 40,
-            padding: "0 18px",
-            fontWeight: 600,
-            color: "#0052CC",
-            borderColor: "#CBD5E1",
-          }}
-        >
-          Add Vaccination
-        </Button>
+          {/* 3. Print & Preview */}
+          <Button
+            type="primary"
+            icon={<PrinterOutlined style={{ fontSize: 16, color: "#FFFFFF" }} />}
+            onClick={onPrintPreview}
+            style={{
+              height: 40,
+              padding: "8px 20px",
+              borderRadius: 10,
+              background: "linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)",
+              fontFamily: "Roboto, system-ui, sans-serif",
+              fontWeight: 500,
+              fontSize: 15,
+              color: "#FFFFFF",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 8,
+              border: "none",
+              boxShadow: "none",
+            }}
+          >
+            Print &amp; Preview
+          </Button>
 
-        {/* 3. Print & Preview */}
-        <Button
-          type="primary"
-          icon={<PrinterOutlined style={{ fontSize: 16, color: "#FFFFFF" }} />}
-          onClick={onPrintPreview}
-          style={{
-            height: 40,
-            padding: "8px 20px",
-            borderRadius: 10,
-            background: "linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)",
-            fontFamily: "Roboto, system-ui, sans-serif",
-            fontWeight: 500,
-            fontSize: 15,
-            color: "#FFFFFF",
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 8,
-            border: "none",
-            boxShadow: "none",
-          }}
-        >
-          Print &amp; Preview
-        </Button>
+          {/* 4. Guided Tour Replay Button */}
+          {onStartTour && (
+            <Tooltip title="Guided Tour of Vaccination Chart">
+              <Button
+                icon={<QuestionCircleOutlined style={{ fontSize: 15, color: "#0052CC" }} />}
+                onClick={onStartTour}
+                style={{
+                  borderRadius: 8,
+                  height: 40,
+                  padding: "0 13px",
+                  fontWeight: 600,
+                  color: "#0052CC",
+                  borderColor: "#CBD5E1",
+                  background: "#F8FAFC",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                }}
+              >
+                Guide
+              </Button>
+            </Tooltip>
+          )}
+        </div>
       </div>
     </div>
   );

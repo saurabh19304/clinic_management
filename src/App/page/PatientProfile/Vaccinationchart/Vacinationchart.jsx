@@ -6,6 +6,7 @@ import {
   Spin,
   Empty,
   message,
+  Tour,
 } from "antd";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -89,6 +90,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
   const [statusFilter, setStatusFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [isTourOpen, setIsTourOpen] = useState(false);
 
   // Dose Update Modal state
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
@@ -147,6 +149,67 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
         .catch((err) => console.log("Master settings fetch error in Vacinationchart:", err));
     }
   }, [effectiveDoctorId]);
+
+  // Guided Tour auto-trigger for first-time doctor: only opens after chart data is loaded
+  useEffect(() => {
+    if (!effectiveDoctorId || loading || vaccineRows.length === 0) return;
+    try {
+      const tourKey = `has_seen_vac_tour_${effectiveDoctorId}`;
+      const hasSeen = localStorage.getItem(tourKey);
+      if (!hasSeen) {
+        const timer = setTimeout(() => {
+          setIsTourOpen(true);
+        }, 800);
+        return () => clearTimeout(timer);
+      }
+    } catch (e) {
+      console.error("Error checking tour preference:", e);
+    }
+  }, [effectiveDoctorId, loading, vaccineRows.length]);
+
+  const handleTourClose = () => {
+    setIsTourOpen(false);
+    if (effectiveDoctorId) {
+      try {
+        localStorage.setItem(`has_seen_vac_tour_${effectiveDoctorId}`, "true");
+      } catch (e) {
+        console.error("Error saving tour preference:", e);
+      }
+    }
+  };
+
+  const tourSteps = [
+    {
+      title: "Patient Stats & Quick Filters",
+      description:
+        "Click on any status badge (Vaccinated, Due, Overdue, Not Started) to filter the vaccination matrix table instantly.",
+      target: () => document.getElementById("tour-stats-filter"),
+    },
+    {
+      title: "Instant Vaccine Search",
+      description:
+        "Search pediatric or adult vaccines in real time by brand or generic name.",
+      target: () => document.getElementById("tour-search-bar"),
+    },
+    {
+      title: "Milestone Timeline & Current Age",
+      description:
+        "Vaccines are organized by age milestones. The column with the '● Current' badge highlights the child's exact age milestone.",
+      target: () => document.getElementById("tour-milestone-header") || document.querySelector(".vaccination-matrix-table"),
+    },
+    {
+      title: "Dose Status & Recording",
+      description:
+        "Green means given, orange is due, and red is overdue. Hover any cell for dose details, or click to record administration, batch, brand, and site.",
+      target: () => document.querySelector(".tour-dose-cell") || document.getElementById("tour-milestone-header"),
+    },
+    {
+      title: "Actions & Print Chart",
+      description:
+        "Add custom vaccines or print an official, parent-friendly Immunization Record PDF.",
+      target: () => document.getElementById("tour-action-buttons"),
+    },
+  ];
 
   // Navigation exit
   const handleExit = () => {
@@ -793,6 +856,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
         isFilterOpen={isFilterOpen}
         setIsFilterOpen={setIsFilterOpen}
         onExit={handleExit}
+        onStartTour={() => setIsTourOpen(true)}
       />
 
       {/* 2. Main Vaccination Matrix Table */}
@@ -808,6 +872,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
           />
         ) : (
           <div
+            id="tour-milestone-header"
             style={{
               background: "#FFFFFF",
               borderRadius: 16,
@@ -899,6 +964,13 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
         initialRecommendation={selectedRec}
         existingVaccineRows={vaccineRows}
         onSaveSuccess={loadVaccinationRecords}
+      />
+
+      {/* 6. First-Time Doctor Guided Tour */}
+      <Tour
+        open={isTourOpen}
+        onClose={handleTourClose}
+        steps={tourSteps}
       />
     </div>
   );

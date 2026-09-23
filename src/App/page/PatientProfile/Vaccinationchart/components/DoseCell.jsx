@@ -59,6 +59,7 @@ export default function DoseCell({ dose }) {
   return (
     <Tooltip title={tooltipContent} mouseEnterDelay={0.25} placement="top">
       <div
+        className="tour-dose-cell"
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
         style={{
