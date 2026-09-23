@@ -13463,7 +13463,15 @@ function PrescriptionModel() {
 
     const currentDocId = dataValue?.dataState?.selectedDoctor || localStorage.getItem('selectedDoctor') || doctorId;
     const currentPid = patient?.id || patientId;
-    const currentApptId = patient?.appointment_id || patient?.appointment;
+    const currentApptId =
+      patient?.appointment_id ||
+      patient?.appointment ||
+      location?.state?.appointmentDetails?.id ||
+      location?.state?.appointment?.id ||
+      storedPatientData?.appointment_id ||
+      storedPatientData?.appointment ||
+      safeJsonParse(sessionStorage.getItem("appointmentDetails"))?.id ||
+      null;
 
     const isNewCaseSession = Boolean(
       isNewCaseSessionRef?.current ||
@@ -13477,7 +13485,7 @@ function PrescriptionModel() {
     // If this appointment was already submitted, or if this is an explicit new case study,
     // do not tie to the old completed appointment so the backend generates a distinct new prescription!
     const effectiveAppointmentId = (isNewCaseSession || apptAlreadyDone) ? null : currentApptId;
-    const effectiveAppointmentNumber = (isNewCaseSession || apptAlreadyDone) ? null : patient?.appointment_number;
+    const effectiveAppointmentNumber = (isNewCaseSession || apptAlreadyDone) ? null : (patient?.appointment_number || location?.state?.appointmentDetails?.appointment_number);
 
     const submittedVitals = {
       ...(vitalSign || {}),
@@ -13778,14 +13786,18 @@ function PrescriptionModel() {
 
       clearLocalDraft();
 
-      // Safely update appointment status in background without delaying prescription completion
-      if (effectiveAppointmentId) {
-        axios.put(`/apiV1/appointment/${effectiveAppointmentId}/`, {
+      // Safely update appointment status in background and localStorage so it moves to Recent immediately
+      const apptToClose = currentApptId || effectiveAppointmentId;
+      if (apptToClose) {
+        axios.put(`/apiV1/appointment/${apptToClose}/`, {
           is_prescription_generated: true,
           is_accepted: true,
         }).catch((apptErr) => {
           console.warn("Could not update appointment status:", apptErr);
         });
+        try {
+          localStorage.setItem(`prescription_submitted_appt_${apptToClose}`, "true");
+        } catch (_) {}
       }
 
       if (referredDoctor) {
@@ -13821,12 +13833,17 @@ function PrescriptionModel() {
         localStorage.setItem(`prescription_submitted_${currentPid}`, submitTs);
         if (currentApptId) {
           localStorage.setItem(`prescription_submitted_${currentPid}_${currentApptId}`, submitTs);
+          localStorage.setItem(`prescription_submitted_appt_${currentApptId}`, "true");
+        }
+        if (effectiveAppointmentId) {
+          localStorage.setItem(`prescription_submitted_appt_${effectiveAppointmentId}`, "true");
         }
         if (currentDocId) {
           localStorage.removeItem(`prescription-draft-${currentDocId}-${currentPid}-${currentApptId || 'no-appointment'}`);
           localStorage.removeItem(`prescription-draft-${currentDocId}-${currentPid}-no-appointment`);
         }
-        sessionStorage.removeItem("isNewCase");
+        sessionStorage.setItem("selectedTab", "Recent");
+        sessionStorage.setItem("isNewCase", "true");
       }
 
       // Prepend the complete submitted visit to patientVisitHistory in real-time
@@ -14001,6 +14018,26 @@ function PrescriptionModel() {
         errResponseStr.includes("limit") ||
         errResponseStr.includes("inactive")
       ) {
+        clearLocalDraft();
+        const apptToClose = currentApptId || effectiveAppointmentId;
+        if (apptToClose) {
+          axios.put(`/apiV1/appointment/${apptToClose}/`, {
+            is_prescription_generated: true,
+            is_accepted: true,
+          }).catch((apptErr) => {
+            console.warn("Could not update appointment status:", apptErr);
+          });
+          try {
+            localStorage.setItem(`prescription_submitted_appt_${apptToClose}`, "true");
+          } catch (_) {}
+        }
+        if (currentPid) {
+          try {
+            localStorage.setItem(`prescription_submitted_${currentPid}`, "true");
+            localStorage.setItem(`patient_last_case_reset_${currentPid}`, Date.now().toString());
+          } catch (_) {}
+        }
+        isPrescriptionSubmittedRef.current = true;
         setPreviewModal(false);
         setPrescriptionGeneratedModal(true);
         message.success("Prescription Created Successfully!");
@@ -16428,20 +16465,22 @@ function PrescriptionModel() {
   const handleNavigatePostCompletion = useCallback((next = true) => {
     const storedDate = sessionStorage.getItem("filterDate") || location?.state?.filter_date;
     const pid = patient?.id || patientId;
-    const storedTab = sessionStorage.getItem("selectedTab") || location?.state?.selectedTab || 'Recent';
+    sessionStorage.setItem("selectedTab", "Recent");
+    sessionStorage.setItem("isNewCase", "true");
     if (next) {
       setPrescriptionGeneratedModal(false);
       navigate(`/patient-profile`, {
         state: {
           filter_date: storedDate,
+          selectedTab: "Recent",
         },
       });
     } else {
       setPrescriptionGeneratedModal(false);
       if (pid) {
-        navigate(`/patient-profile/details?patientId=${pid}&selectedTab=${storedTab}`);
+        navigate(`/patient-profile/details?patientId=${pid}&selectedTab=Recent&isNewCase=true`);
       } else {
-        navigate(`/patient-profile/details?selectedTab=${storedTab}`);
+        navigate(`/patient-profile/details?selectedTab=Recent&isNewCase=true`);
       }
     }
   }, [navigate, location?.state?.filter_date, patient?.id, patientId]);
@@ -19340,17 +19379,6 @@ function PrescriptionModel() {
                             isOpen={openSubSections.has("followup-date")}
                             onClose={(e) => closeSubSection(e, 'followup-date')}
                             showCloseButton={true}
-                            actions={
-                              <Button
-                                type="button"
-                                className="follow-up-calendar-btn"
-                                icon={<CalendarOutlined />}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setFollowUpDateModal(true);
-                                }}
-                              />
-                            }
                             customTitleClass="investigation-title"
                             collapsedActions={
                               ((selectedFollowUp !== null && selectedFollowUp !== undefined) || Boolean((followupNote || "").trim())) ? (

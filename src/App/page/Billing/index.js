@@ -7563,10 +7563,54 @@ const isOnlineMethod = (methodLabel) => {
 };
 
 /* =========================================================
+   DOCTOR NAME FORMATTER
+========================================================= */
+
+const formatDoctorLabel = (doc) => {
+  if (!doc) return "";
+  if (typeof doc === "string") {
+    const trimmed = doc.trim();
+    if (!trimmed || trimmed === "—") return "";
+    if (/^\d+$/.test(trimmed)) return ""; // raw numeric ID like "195"
+    const withoutDr = trimmed.replace(/^dr\.?\s*/i, "").trim();
+    return withoutDr ? `Dr. ${withoutDr}` : "";
+  }
+  const first =
+    doc?.user?.first_name ||
+    doc?.first_name ||
+    doc?.registration?.first_name ||
+    "";
+  const last =
+    doc?.user?.last_name ||
+    doc?.last_name ||
+    doc?.registration?.last_name ||
+    "";
+  const combined = `${first} ${last}`.trim();
+  const directName =
+    doc?.name ||
+    doc?.registration?.name ||
+    doc?.doctor_name ||
+    doc?.doctorName ||
+    "";
+  const chosen = (combined || directName || "").replace(/^dr\.?\s*/i, "").trim();
+  if (chosen && !/^\d+$/.test(chosen)) {
+    return `Dr. ${chosen}`;
+  }
+  return "";
+};
+
+/* =========================================================
    NORMALIZE TRANSACTION
 ========================================================= */
 
-const normalizeTransaction = (record, index, appointmentMap = {}) => {
+const normalizeTransaction = (
+  record,
+  index,
+  appointmentMap = {},
+  patientMap = {},
+  defaultDoctorName = "",
+  doctorOptions = []
+) => {
   const type = normalizeType(record);
   const status = normalizeStatus(record);
   const amount = normalizeAmount(record, type);
@@ -7595,12 +7639,19 @@ const normalizeTransaction = (record, index, appointmentMap = {}) => {
     "appointmentNo",
     "appointment",
     "appointment_id",
+    "order_id",
+    "reference_id",
   ]);
 
-  // Find matching appointment from appointmentMap (by appointment number, ID, or patient ID).
-  const matchingAppointment = appointmentKey
-    ? (appointmentMap[String(appointmentKey)] || (record?.patient ? appointmentMap[`patient_${record.patient}`] : null))
-    : (record?.patient ? appointmentMap[`patient_${record.patient}`] : null);
+  // Find matching appointment from appointmentMap (by appointment number, ID, order ID, or patient ID).
+  const matchingAppointment =
+    (appointmentKey ? appointmentMap[String(appointmentKey)] : null) ||
+    (record?.id ? appointmentMap[String(record.id)] : null) ||
+    (orderId ? appointmentMap[String(orderId)] : null) ||
+    (record?.patient
+      ? appointmentMap[`patient_${record.patient}`] ||
+        appointmentMap[String(record.patient)]
+      : null);
 
   // Get actual appointment time.
   const appointmentTime = pickFirstValue(matchingAppointment, [
@@ -7614,7 +7665,8 @@ const normalizeTransaction = (record, index, appointmentMap = {}) => {
   // Combine date and appointment time.
   const normalizedDateTime = combineDateAndTime(dateValue, appointmentTime);
 
-  // Resolve patient name robustly from transaction record, embedded objects, or matching appointment.
+  // Resolve patient name robustly from transaction record, embedded objects, patientMap, or matching appointment.
+  const patientFromMap = record?.patient ? patientMap[String(record.patient)] : null;
   const candidatePatientNames = [
     record?.patient_name,
     record?.patientName,
@@ -7631,8 +7683,10 @@ const normalizeTransaction = (record, index, appointmentMap = {}) => {
     record?.patient__first_name
       ? `${record.patient__first_name} ${record.patient__last_name || ""}`.trim()
       : null,
+    patientFromMap?.name,
     matchingAppointment?.patient_name,
     matchingAppointment?.patientName,
+    matchingAppointment?.patient_full_name,
     matchingAppointment?.patient__name,
     matchingAppointment?.patient_details?.name,
     matchingAppointment?.patient_details?.first_name
@@ -7642,19 +7696,78 @@ const normalizeTransaction = (record, index, appointmentMap = {}) => {
       ? matchingAppointment.patient.name || matchingAppointment.patient.full_name || `${matchingAppointment.patient.first_name || ""} ${matchingAppointment.patient.last_name || ""}`.trim()
       : null,
     matchingAppointment?.patient__first_name
-      ? `${matchingAppointment.patient__first_name} ${matchingAppointment.patient__last_name || ""}`.trim()
+      ? `${matchingAppointment.patient__first_name} ${matchingAppointment.patient__middle_name || ""} ${matchingAppointment.patient__last_name || ""}`.replace(/\s+/g, " ").trim()
       : null,
     matchingAppointment?.name,
+    record?.customer_name,
+    record?.customerName,
+    record?.user_name,
+    record?.userName,
     record?.name,
   ];
 
-  let resolvedPatientName = "—";
+  let resolvedPatientName = "";
   for (const cand of candidatePatientNames) {
     if (cand && typeof cand === "string" && cand.trim() && isNaN(Number(cand.trim()))) {
       resolvedPatientName = cand.trim();
       break;
     }
   }
+
+  if (!resolvedPatientName) {
+    if (record?.patient && !isNaN(Number(record.patient))) {
+      resolvedPatientName = `Patient #${record.patient}`;
+    } else if (orderId) {
+      resolvedPatientName = `Patient #${orderId}`;
+    } else {
+      resolvedPatientName = "Patient";
+    }
+  }
+
+  // Doctor name resolution:
+  let resolvedDoctorName = "";
+  const rawDoctor = pickFirstValue(record, ["doctor_name", "doctorName", "doctor"]);
+  const matchingDoctor = pickFirstValue(matchingAppointment, ["doctor_name", "doctorName", "doctor"]);
+
+  if (rawDoctor) {
+    resolvedDoctorName = formatDoctorLabel(rawDoctor);
+    if (!resolvedDoctorName && doctorOptions?.length) {
+      const matchOpt = doctorOptions.find((opt) => String(opt.value) === String(rawDoctor));
+      if (matchOpt) resolvedDoctorName = matchOpt.label;
+    }
+  }
+
+  if (!resolvedDoctorName && matchingDoctor) {
+    resolvedDoctorName = formatDoctorLabel(matchingDoctor);
+    if (!resolvedDoctorName && doctorOptions?.length) {
+      const matchOpt = doctorOptions.find((opt) => String(opt.value) === String(matchingDoctor));
+      if (matchOpt) resolvedDoctorName = matchOpt.label;
+    }
+  }
+
+  if (!resolvedDoctorName) {
+    resolvedDoctorName = defaultDoctorName || "Doctor";
+  }
+
+  const resolvedPatientNumber =
+    pickFirstValue(record, [
+      "patient_number",
+      "patientNumber",
+      "patient_phone",
+      "phone",
+      "mobile",
+      "contact",
+    ]) ||
+    patientFromMap?.contact ||
+    pickFirstValue(matchingAppointment, [
+      "patient__contact",
+      "patient__phone",
+      "patient__mobile",
+      "contact",
+      "phone",
+      "mobile",
+    ]) ||
+    "—";
 
   return {
     ...record,
@@ -7689,29 +7802,24 @@ const normalizeTransaction = (record, index, appointmentMap = {}) => {
         "appointment_no",
         "appointment_number",
         "appointmentNo",
-      ]) || "—",
+      ]) ||
+      matchingAppointment?.appointment_number ||
+      "—",
 
     normalizedAppointmentMode:
       pickFirstValue(record, [
         "appointment_mode",
         "appointmentMode",
         "mode_of_appointment",
-      ]) || "—",
+      ]) ||
+      matchingAppointment?.appointment_mode ||
+      "—",
 
-    normalizedDoctorName:
-      pickFirstValue(record, ["doctor_name", "doctorName", "doctor"]) || "—",
+    normalizedDoctorName: resolvedDoctorName,
 
     normalizedPatientName: resolvedPatientName,
 
-    // patient_number is the field coming from the API.
-    normalizedPatientNumber:
-      pickFirstValue(record, [
-        "patient_number",
-        "patientNumber",
-        "patient_phone",
-        "phone",
-        "mobile",
-      ]) || "—",
+    normalizedPatientNumber: resolvedPatientNumber,
 
     normalizedService:
       pickFirstValue(record, [
@@ -7934,7 +8042,6 @@ export default function Billing() {
   const storedData = dataValue?.dataState || {};
 
   const [transactions, setTransactions] = useState([]);
-  const [doctorOptions, setDoctorOptions] = useState([]);
   const [loading, setLoading] = useState(false);
 
   const [dateFilter, setDateFilter] = useState("today");
@@ -7958,14 +8065,6 @@ export default function Billing() {
 
   /* =======================================================
      BRANCH / DOCTOR
-     -------------------------------------------------------
-     FIX #1: Earlier, localStorage was parsed on EVERY render.
-     JSON.parse() returns a brand-new object each time, so
-     `fetchTransactions` was re-created on every render and the
-     effect re-fired -> repeated API calls.
-
-     Now the values are memoized and reduced to stable
-     primitives (id), so they only change when they really change.
   ======================================================= */
 
   const storedBranchFromContext = storedData?.selectedBranch;
@@ -7990,27 +8089,56 @@ export default function Billing() {
     return toPrimitiveId(value);
   }, [storedDoctorFromContext]);
 
+  const selectedDoctorDetails = useMemo(() => {
+    return (
+      storedData?.selectedDoctorDetails ||
+      readStorageJSON("selectedDoctorDetails") ||
+      null
+    );
+  }, [storedData?.selectedDoctorDetails]);
+
+  const defaultDoctorLabel = useMemo(() => {
+    return formatDoctorLabel(selectedDoctorDetails);
+  }, [selectedDoctorDetails]);
+
+  const [doctorOptions, setDoctorOptions] = useState(() => {
+    const docId = toPrimitiveId(
+      storedDoctorFromContext ||
+        readStorageJSON("selectedDoctor") ||
+        selectedDoctorDetails?.id
+    );
+    const docLabel = formatDoctorLabel(selectedDoctorDetails);
+    if (docId && docLabel) {
+      return [{ value: docId, label: docLabel }];
+    }
+    return [];
+  });
+
+  const doctorOptionsRef = useRef(doctorOptions);
+  useEffect(() => {
+    doctorOptionsRef.current = doctorOptions;
+  }, [doctorOptions]);
+
   useEffect(() => {
     if (selectedDoctor !== undefined && selectedDoctor !== null) {
       setDoctor(selectedDoctor);
+      const label = defaultDoctorLabel || "Doctor";
+      setDoctorOptions((prev) => {
+        const exists = prev.some(
+          (opt) => String(opt.value) === String(selectedDoctor)
+        );
+        if (!exists) {
+          const next = [...prev, { value: selectedDoctor, label }];
+          doctorOptionsRef.current = next;
+          return next;
+        }
+        return prev;
+      });
     }
-  }, [selectedDoctor]);
+  }, [selectedDoctor, defaultDoctorLabel]);
 
   /* =======================================================
      FETCH TRANSACTIONS
-     -------------------------------------------------------
-     FIX #2: `dateFilter` and `customDate` were in the
-     dependency list, but the API request does NOT use them
-     (date filtering is done on the frontend). So every
-     "Custom Date" click / date pick re-fetched ALL pages for
-     nothing. They are removed from the dependencies.
-
-     FIX #3: Previous in-flight request is aborted when a new
-     one starts (AbortController), so responses can never
-     overlap or arrive out of order.
-
-     FIX #4: Duplicate "today" / "custom" code paths merged
-     into one.
   ======================================================= */
 
   const activeControllerRef = useRef(null);
@@ -8045,19 +8173,29 @@ export default function Billing() {
           signal,
         });
 
-      
-  
+      // Fetch dashboard transactions and appointments in parallel
+      const [firstResult, apptResult] = await Promise.allSettled([
+        fetchPage(1),
+        axios
+          .get("/apiV1/appointment-received/", {
+            params: {
+              date_gte: dayjs().subtract(30, "day").format("YYYY-MM-DD"),
+              date_lte: dayjs().format("YYYY-MM-DD"),
+              ...(selectedDoctor ? { doctor: selectedDoctor } : {}),
+            },
+            signal,
+          })
+          .catch(() => null),
+      ]);
 
-      const firstResponse = await fetchPage(1);
-const firstData = firstResponse?.data || {};
+      const firstData =
+        firstResult.status === "fulfilled" ? firstResult.value?.data || {} : {};
+      const apptData =
+        apptResult.status === "fulfilled" && apptResult.value?.data
+          ? apptResult.value.data
+          : {};
 
-const totalCount = Number(
-  firstData?.payment_pagination?.total_count || 0
-);
-
-const allPaymentOverview = toArray(
-  firstData?.payment_over_view
-);
+      const allPaymentOverview = toArray(firstData?.payment_over_view);
 
       if (signal.aborted) {
         return;
@@ -8092,54 +8230,106 @@ const allPaymentOverview = toArray(
 
       setTableHeaders(normalizeTableHeaders(apiTableHeaders));
 
-      // ---------- Doctor ----------
-      const apiDoctorId = firstData?.doctor_id;
-      const apiDoctorName = firstData?.doctor_name;
+      // ---------- Doctor Options ----------
+      const apiDoctorId = firstData?.doctor_id || selectedDoctor;
+      const apiDoctorName =
+        formatDoctorLabel(firstData?.doctor_name) ||
+        formatDoctorLabel(selectedDoctorDetails);
 
-      if (
-        apiDoctorId !== undefined &&
-        apiDoctorId !== null &&
-        apiDoctorName
-      ) {
-        setDoctorOptions([
-          {
-            value: apiDoctorId,
-            label: String(apiDoctorName).replace(/^dr\.\s*/i, ""),
-          },
-        ]);
+      if (apiDoctorId && apiDoctorName) {
+        setDoctorOptions((prev) => {
+          const exists = prev.some(
+            (opt) => String(opt.value) === String(apiDoctorId)
+          );
+          if (!exists) {
+            return [...prev, { value: apiDoctorId, label: apiDoctorName }];
+          }
+          return prev.map((opt) =>
+            String(opt.value) === String(apiDoctorId)
+              ? { ...opt, label: apiDoctorName }
+              : opt
+          );
+        });
       }
 
-      // ---------- Today's appointments (for appointment time) ----------
-      const appointmentMap = toArray(firstData?.today_appointments).reduce(
-        (map, appointment) => {
-          const appointmentNo = pickFirstValue(appointment, [
-            "appointment_no",
-            "appointment_number",
-            "appointmentNo",
-          ]);
+      const activeDoctorName =
+        apiDoctorName ||
+        formatDoctorLabel(selectedDoctorDetails) ||
+        "Doctor";
 
-          if (appointmentNo) {
-            map[String(appointmentNo)] = appointment;
-          }
-          if (appointment?.id) {
-            map[String(appointment.id)] = appointment;
-          }
-          if (appointment?.appointment_id) {
-            map[String(appointment.appointment_id)] = appointment;
-          }
-          if (appointment?.patient) {
-            map[`patient_${appointment.patient}`] = appointment;
-          }
+      // ---------- Appointments Mapping (for time, patient & doctor) ----------
+      const allAppts = [
+        ...toArray(firstData?.today_appointments),
+        ...toArray(apptData?.accepted),
+        ...toArray(apptData?.equeue),
+        ...toArray(apptData?.delayed),
+      ];
 
-          return map;
-        },
-        {}
-      );
+      const appointmentMap = {};
+      const patientMap = {};
+
+      allAppts.forEach((appointment) => {
+        if (!appointment) return;
+
+        const apptNo = pickFirstValue(appointment, [
+          "appointment_no",
+          "appointment_number",
+          "appointmentNo",
+        ]);
+        if (apptNo) appointmentMap[String(apptNo)] = appointment;
+        if (appointment.id) appointmentMap[String(appointment.id)] = appointment;
+        if (appointment.appointment_id)
+          appointmentMap[String(appointment.appointment_id)] = appointment;
+        if (appointment.order_id)
+          appointmentMap[String(appointment.order_id)] = appointment;
+        if (appointment.reference_id)
+          appointmentMap[String(appointment.reference_id)] = appointment;
+
+        if (appointment.patient) {
+          appointmentMap[`patient_${appointment.patient}`] = appointment;
+          if (!appointmentMap[String(appointment.patient)]) {
+            appointmentMap[String(appointment.patient)] = appointment;
+          }
+        }
+
+        // Store patient details in patientMap
+        const pId = appointment.patient || appointment.patient_id;
+        if (pId) {
+          const pName =
+            appointment.patient_name ||
+            appointment.patientName ||
+            (appointment.patient__first_name
+              ? `${appointment.patient__first_name} ${appointment.patient__middle_name || ""} ${appointment.patient__last_name || ""}`
+                  .replace(/\s+/g, " ")
+                  .trim()
+              : "");
+          const pContact =
+            appointment.patient__contact ||
+            appointment.patient__phone ||
+            appointment.patient__mobile ||
+            appointment.patient_number ||
+            "";
+
+          if (pName || pContact) {
+            patientMap[String(pId)] = {
+              name: pName || patientMap[String(pId)]?.name,
+              contact: pContact || patientMap[String(pId)]?.contact,
+            };
+          }
+        }
+      });
 
       // ---------- Normalize ----------
       const normalizedTransactions = allPaymentOverview.map(
         (record, index) =>
-          normalizeTransaction(record, index, appointmentMap)
+          normalizeTransaction(
+            record,
+            index,
+            appointmentMap,
+            patientMap,
+            activeDoctorName,
+            doctorOptionsRef.current
+          )
       );
 
       setTransactions(normalizedTransactions);
@@ -8163,7 +8353,7 @@ const allPaymentOverview = toArray(
         setLoading(false);
       }
     }
-  }, [selectedBranch, selectedDoctor]);
+  }, [selectedBranch, selectedDoctor, selectedDoctorDetails]);
 
   // Initial load + reload only when branch / doctor really changes.
   useEffect(() => {

@@ -238,7 +238,16 @@ const PatientGrid = () => {
   const { selectedDoctor, selectedDoctorDetails, appointmentCounter } = storedData;
 
   const [selectedDate] = useState(now());
-  const [selectedTab, setSelectedTab] = useState("All");
+  const [selectedTab, setSelectedTab] = useState(() => {
+    return location?.state?.selectedTab || sessionStorage.getItem("selectedTab") || "All";
+  });
+
+  useEffect(() => {
+    if (location?.state?.selectedTab) {
+      setSelectedTab(location.state.selectedTab);
+    }
+  }, [location?.state?.selectedTab]);
+
   const [viewMode, setViewMode] = useState("tiles");
   const [queueData, setQueueData] = useState([]);
   const [inQueue, setInQueue] = useState([]);
@@ -257,14 +266,23 @@ const PatientGrid = () => {
       .then((res) => {
         setQueueData(res.data);
         
+        const isGenerated = (e) => {
+          if (e.is_prescription_generated) return true;
+          if (e.id && localStorage.getItem(`prescription_submitted_appt_${e.id}`)) return true;
+          if (e.patient && localStorage.getItem(`prescription_submitted_${e.patient}`)) return true;
+          return false;
+        };
+
         let in_queue = [
-          ...(res.data?.accepted || [])?.filter((e) => !e.is_prescription_generated),
-          ...(res.data?.equeue || []),
+          ...(res.data?.accepted || [])?.filter((e) => !isGenerated(e)),
+          ...(res.data?.equeue || [])?.filter((e) => !isGenerated(e)),
         ].map(p => ({ ...p, _category: 'Queue' }));
         setInQueue([...in_queue]);
 
-        const recentList = ((res.data?.accepted || [])?.filter((e) => e.is_prescription_generated) || [])
-          .map(p => ({ ...p, _category: 'Recent' }));
+        const recentList = [
+          ...((res.data?.accepted || [])?.filter((e) => isGenerated(e)) || []),
+          ...((res.data?.equeue || [])?.filter((e) => isGenerated(e)) || []),
+        ].map(p => ({ ...p, _category: 'Recent' }));
         setRecent(recentList);
         
         const delayList = ((res.data?.delayed || []) || [])

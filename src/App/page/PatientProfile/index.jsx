@@ -409,13 +409,20 @@ function PatientProfile() {
         },
       })
       .then((res) => {
+        const isGenerated = (e) => {
+          if (e.is_prescription_generated) return true;
+          if (e.id && localStorage.getItem(`prescription_submitted_appt_${e.id}`)) return true;
+          if (e.patient && localStorage.getItem(`prescription_submitted_${e.patient}`)) return true;
+          return false;
+        };
         const inQueue = [
-          ...(res.data?.accepted || []).filter((e) => !e.is_prescription_generated),
-          ...(res.data?.equeue || []),
+          ...(res.data?.accepted || []).filter((e) => !isGenerated(e)),
+          ...(res.data?.equeue || []).filter((e) => !isGenerated(e)),
         ];
-        const recentList = (res.data?.accepted || []).filter(
-          (e) => e.is_prescription_generated
-        );
+        const recentList = [
+          ...(res.data?.accepted || []).filter((e) => isGenerated(e)),
+          ...(res.data?.equeue || []).filter((e) => isGenerated(e)),
+        ];
         const delayList = res.data?.delayed || [];
 
         const allPatients = [...inQueue, ...recentList, ...delayList];
