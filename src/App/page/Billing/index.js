@@ -8627,86 +8627,100 @@ export default function Billing() {
     }
 
     try {
+      // Standard A4 Portrait (210 x 297 mm) strictly sized for A4 print
       const doc = new jsPDF({
-        orientation: "landscape",
+        orientation: "portrait",
         unit: "mm",
         format: "a4",
       });
 
-      // Embed a Unicode font (Noto Sans Devanagari) so
+      // Embed Unicode font (Noto Sans Devanagari) so
       // Hindi / non-Latin patient, doctor, service names
       // render correctly instead of garbled characters.
       registerUnicodeFont(doc);
 
+      doc.setFont("NotoSans", "bold");
       doc.setFontSize(16);
-      doc.text("Transactions Report", 14, 15);
+      doc.setTextColor(7, 83, 145);
+      doc.text("Transactions Report", 10, 15);
 
+      doc.setFont("NotoSans", "normal");
       doc.setFontSize(8);
-      doc.text(`Generated on: ${new Date().toLocaleString()}`, 14, 21);
+      doc.setTextColor(107, 114, 128);
+      doc.text(`Generated on: ${dayjs().format("DD/MM/YYYY, hh:mm A")}`, 10, 21);
       doc.text(
         `Records in this export: ${filteredTransactions.length}`,
-        14,
+        10,
         25
       );
 
+      // Columns sized strictly to 190 mm (210 mm A4 width - 20 mm margins)
       const head = [
         [
           "S.No.",
           "Appointment No.",
-          "Transaction ID",
-          "Order ID",
           tableHeaders.dateTime,
-          tableHeaders.payment,
-          "Patient Number",
+          "Patient",
           tableHeaders.doctor,
           tableHeaders.serviceType,
-          "Appointment Mode",
-          "Appointment Type",
           tableHeaders.paymentMode,
-          "Transaction Type",
           tableHeaders.status,
           tableHeaders.amount,
         ],
       ];
 
-      const body = filteredTransactions.map((transaction, index) => [
-        index + 1,
-        pdfText(transaction.normalizedAppointmentNo),
-        pdfText(transaction.normalizedTransactionId),
-        pdfText(transaction.normalizedOrderId),
+      const body = filteredTransactions.map((transaction, index) => {
+        const patientName = pdfText(transaction.normalizedPatientName);
+        const patientNumber =
+          transaction.normalizedPatientNumber &&
+          transaction.normalizedPatientNumber !== "—"
+            ? String(transaction.normalizedPatientNumber)
+            : "";
+        const patientCell = patientNumber
+          ? `${patientName}\n${patientNumber}`
+          : patientName;
 
-        transaction.normalizedDate && dayjs(transaction.normalizedDate).isValid()
-          ? dayjs(transaction.normalizedDate).format("DD/MM/YYYY hh:mm A")
-          : "Not specified",
+        const dateStr =
+          transaction.normalizedDate &&
+          dayjs(transaction.normalizedDate).isValid()
+            ? dayjs(transaction.normalizedDate).format("DD/MM/YYYY\nhh:mm A")
+            : "Not specified";
 
-        pdfText(transaction.normalizedPatientName),
-        pdfText(transaction.normalizedPatientNumber),
-        pdfText(transaction.normalizedDoctorName),
-        pdfText(transaction.normalizedService),
-        pdfText(transaction.normalizedAppointmentMode),
-        pdfText(transaction.normalizedAppointmentType),
-        pdfText(transaction.normalizedPaymentMethod),
-        pdfText(transaction.normalizedType),
-        pdfText(transaction.normalizedStatus),
+        const apptNo = pdfText(
+          transaction.normalizedAppointmentNo ||
+            transaction.normalizedOrderId ||
+            transaction.normalizedTransactionId
+        );
 
-        `${
-          transaction.normalizedType === "Refund" ? "-" : "+"
-        }${formatCurrencyForPdf(
+        const isRefund = transaction.normalizedType === "Refund";
+        const sign = isRefund ? "-" : "+";
+        const amountStr = `${sign}${formatCurrencyForPdf(
           Math.abs(toNumber(transaction.normalizedAmount))
-        )}`,
-      ]);
+        )}`;
+
+        return [
+          index + 1,
+          apptNo,
+          dateStr,
+          patientCell,
+          pdfText(transaction.normalizedDoctorName),
+          pdfText(transaction.normalizedService),
+          pdfText(transaction.normalizedPaymentMethod),
+          pdfText(transaction.normalizedStatus),
+          amountStr,
+        ];
+      });
 
       autoTable(doc, {
         head,
         body,
-        startY: 30,
-
-        margin: { left: 8, right: 8 },
+        startY: 29,
+        margin: { left: 10, right: 10 },
 
         styles: {
           font: "NotoSans",
-          fontSize: 5.5,
-          cellPadding: 1.5,
+          fontSize: 7.5,
+          cellPadding: 2,
           overflow: "linebreak",
           valign: "middle",
         },
@@ -8714,36 +8728,58 @@ export default function Billing() {
         headStyles: {
           font: "NotoSans",
           fontStyle: "bold",
-          fontSize: 5.5,
+          fontSize: 7.5,
           fillColor: [7, 83, 145],
           textColor: 255,
+          valign: "middle",
         },
 
+        // Column widths sum strictly to 190 mm (printable width of A4 portrait):
+        // 8 + 24 + 23 + 28 + 24 + 23 + 21 + 18 + 21 = 190 mm
         columnStyles: {
-          0: { cellWidth: 8 },
-          1: { cellWidth: 25 },
-          2: { cellWidth: 27 },
-          3: { cellWidth: 25 },
-          4: { cellWidth: 25 },
-          5: { cellWidth: 27 },
-          6: { cellWidth: 22 },
-          7: { cellWidth: 25 },
-          8: { cellWidth: 25 },
-          9: { cellWidth: 23 },
-          10: { cellWidth: 23 },
-          11: { cellWidth: 20 },
-          12: { cellWidth: 19 },
-          13: { cellWidth: 19 },
-          14: { cellWidth: 22 },
+          0: { cellWidth: 8, halign: "center" },
+          1: { cellWidth: 24 },
+          2: { cellWidth: 23 },
+          3: { cellWidth: 28 },
+          4: { cellWidth: 24 },
+          5: { cellWidth: 23 },
+          6: { cellWidth: 21 },
+          7: { cellWidth: 18, halign: "center" },
+          8: { cellWidth: 21, halign: "right", fontStyle: "bold" },
+        },
+
+        foot: [
+          [
+            {
+              content: "Total Amount",
+              colSpan: 8,
+              styles: { halign: "right", fontStyle: "bold" },
+            },
+            {
+              content: formatCurrencyForPdf(totals.netAmount),
+              styles: { halign: "right", fontStyle: "bold" },
+            },
+          ],
+        ],
+
+        footStyles: {
+          font: "NotoSans",
+          fontStyle: "bold",
+          fontSize: 8,
+          fillColor: [240, 244, 248],
+          textColor: [7, 83, 145],
+          valign: "middle",
         },
 
         didDrawPage: (data) => {
-          doc.setFontSize(7);
+          doc.setFont("NotoSans", "normal");
+          doc.setFontSize(7.5);
+          doc.setTextColor(156, 163, 175);
 
           doc.text(
             `Page ${data.pageNumber}`,
             doc.internal.pageSize.getWidth() - 22,
-            doc.internal.pageSize.getHeight() - 7
+            doc.internal.pageSize.getHeight() - 8
           );
         },
       });
@@ -8753,27 +8789,30 @@ export default function Billing() {
 
       let totalsY = finalY + 8;
 
-      if (totalsY > pageHeight - 12) {
+      if (totalsY > pageHeight - 16) {
         doc.addPage();
-        totalsY = 15;
+        totalsY = 20;
       }
 
+      doc.setFont("NotoSans", "bold");
       doc.setFontSize(9);
+      doc.setTextColor(31, 41, 55);
 
       doc.text(
         `Net Amount: ${formatCurrencyForPdf(
           totals.netAmount
         )}    Refund Amount: ${formatCurrencyForPdf(totals.refundAmount)}`,
-        14,
+        10,
         totalsY
       );
 
-     const reportDate =
-  filteredTransactions.length > 0 && filteredTransactions[0].normalizedDate
-    ? dayjs(filteredTransactions[0].normalizedDate).format("YYYY-MM-DD")
-    : dayjs().format("YYYY-MM-DD");
+      const reportDate =
+        filteredTransactions.length > 0 &&
+        filteredTransactions[0].normalizedDate
+          ? dayjs(filteredTransactions[0].normalizedDate).format("YYYY-MM-DD")
+          : dayjs().format("YYYY-MM-DD");
 
-doc.save(`transactions-${reportDate}.pdf`);
+      doc.save(`transactions-${reportDate}.pdf`);
     } catch (error) {
       console.error("Failed to generate PDF:", error);
       message.error("Unable to generate PDF. Please try again.");
@@ -8941,7 +8980,11 @@ doc.save(`transactions-${reportDate}.pdf`);
   ======================================================= */
 
   const handleDownloadSingleTransaction = (record) => {
-    const doc = new jsPDF();
+    const doc = new jsPDF({
+      orientation: "portrait",
+      unit: "mm",
+      format: "a4",
+    });
 
     // Same Unicode font fix as the bulk export above,
     // so a single-transaction PDF also renders Hindi
