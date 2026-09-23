@@ -555,21 +555,6 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
     return list;
   }, [vaccineRows]);
 
-  // Dynamic clinical context
-  const dynamicDiagnosis = useMemo(() => {
-    if (administeredDosesList.length > 0) {
-      return administeredDosesList.map((d) => `${d.vaccineName} Immunization (${d.doseName})`).join(", ");
-    }
-    return "Hepatitis B Immunization (2nd Dose)";
-  }, [administeredDosesList]);
-
-  const dynamicSummary = useMemo(() => {
-    if (administeredDosesList.length > 0) {
-      return `Administration of ${administeredDosesList.map((d) => `${d.vaccineName} (${d.doseName})`).join(", ")}`;
-    }
-    return "Administration of Hepatitis B Vaccine (HB-2)";
-  }, [administeredDosesList]);
-
   // Find next upcoming dose
   const getNextUpcomingDoseInfo = () => {
     for (const milestone of ageColumns) {
@@ -638,25 +623,13 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
         },
         prescriptionDetails: {
           prescription: finalPrescriptionList,
-          vital_sign: {
-            temperature: patientData?.temperature || "",
-            height: patientData?.height || "",
-            height_unit: patientData?.height_unit || "cm",
-            weight: patientData?.weight || "",
-            weight_unit: patientData?.weight_unit || "kg",
-            pulse: patientData?.pulse || "",
-            respiratory_rate: patientData?.respiratory_rate || "",
-            high_bp: patientData?.high_bp || "",
-            low_bp: patientData?.low_bp || "",
-            spo2: patientData?.spo2 || "",
-            blood_group: patientData?.blood_group || "",
-          },
+          vital_sign: null,
           revisit: upcomingDose.nextVisit,
           isVaccination: true,
           format: "figma",
           reasonForVisit: "Scheduled vaccination",
-          diagnosis: dynamicDiagnosis,
-          summary: dynamicSummary,
+          diagnosis: "",
+          summary: "",
           nextVaccine: upcomingDose.nextVaccine,
           dueDate: upcomingDose.dueDate,
           nextVisit: upcomingDose.nextVisit,
@@ -715,25 +688,13 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
             blood_group: patientData?.blood_group || "",
           }}
           doctor={doctorObj}
-          vitalSigns={{
-            temperature: patientData?.temperature || "",
-            height: patientData?.height || "",
-            height_unit: patientData?.height_unit || "cm",
-            weight: patientData?.weight || "",
-            weight_unit: patientData?.weight_unit || "kg",
-            pulse: patientData?.pulse || "",
-            respiratory_rate: patientData?.respiratory_rate || "",
-            high_bp: patientData?.high_bp || "",
-            low_bp: patientData?.low_bp || "",
-            spo2: patientData?.spo2 || "",
-            blood_group: patientData?.blood_group || "",
-          }}
+          vitalSigns={null}
           prescription={previewPrescriptionList}
           isVaccination={true}
           format="figma"
           reasonForVisit="Scheduled vaccination"
-          diagnosis={dynamicDiagnosis}
-          summary={dynamicSummary}
+          diagnosis=""
+          summary=""
           nextVaccine={upcomingDose.nextVaccine}
           dueDate={upcomingDose.dueDate}
           nextVisit={upcomingDose.nextVisit}

@@ -1870,77 +1870,99 @@ function PrescriptionPreview({
             </div>
           </div>
 
-          {/* Vitals 8-Column Strip */}
-          <div style={{ padding: '0 24px', margin: '6px 0 8px 0' }}>
-            <div
-              style={{
-                background: '#F1F5F9',
-                borderTop: '1px solid #E2E8F0',
-                borderBottom: '1px solid #E2E8F0',
-                padding: '8px 12px',
-                display: 'grid',
-                gridTemplateColumns: 'repeat(8, 1fr)',
-                textAlign: 'center',
-                gap: '4px',
-              }}
-            >
-              {[
-                { label: 'WEIGHT', value: vWeight },
-                { label: 'HEIGHT', value: vHeight },
-                { label: 'Temp', value: vTemp },
-                { label: 'Pulse', value: vPulse },
-                { label: 'BP', value: vBp },
-                { label: 'SPO2', value: vSpo2 },
-                { label: 'BLOOD GRP', value: vBloodGrp },
-                { label: 'BMI', value: vBmi },
-              ].map((item, i) => (
-                <div key={i} style={{ padding: '0 2px' }}>
-                  <div style={{ fontSize: fFs(10), fontWeight: 700, color: '#64748B', letterSpacing: '0.4px', textTransform: 'uppercase' }}>
-                    {item.label}
+          {/* Vitals 8-Column Strip (Omitted for vaccination) */}
+          {!isVaccination && (
+            <div style={{ padding: '0 24px', margin: '6px 0 8px 0' }}>
+              <div
+                style={{
+                  background: '#F1F5F9',
+                  borderTop: '1px solid #E2E8F0',
+                  borderBottom: '1px solid #E2E8F0',
+                  padding: '8px 12px',
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(8, 1fr)',
+                  textAlign: 'center',
+                  gap: '4px',
+                }}
+              >
+                {[
+                  { label: 'WEIGHT', value: vWeight },
+                  { label: 'HEIGHT', value: vHeight },
+                  { label: 'Temp', value: vTemp },
+                  { label: 'Pulse', value: vPulse },
+                  { label: 'BP', value: vBp },
+                  { label: 'SPO2', value: vSpo2 },
+                  { label: 'BLOOD GRP', value: vBloodGrp },
+                  { label: 'BMI', value: vBmi },
+                ].map((item, i) => (
+                  <div key={i} style={{ padding: '0 2px' }}>
+                    <div style={{ fontSize: fFs(10), fontWeight: 700, color: '#64748B', letterSpacing: '0.4px', textTransform: 'uppercase' }}>
+                      {item.label}
+                    </div>
+                    <div style={{ fontSize: fFs(13), fontWeight: 700, color: '#0F172A', marginTop: '3px' }}>
+                      {item.value}
+                    </div>
                   </div>
-                  <div style={{ fontSize: fFs(13), fontWeight: 700, color: '#0F172A', marginTop: '3px' }}>
-                    {item.value}
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Visit Context: Reason for Visit, Diagnosis, Summary (Only Reason for Visit for vaccination) */}
+          {isVaccination ? (
+            fReason ? (
+              <div
+                style={{
+                  padding: '8px 24px 10px 24px',
+                  borderBottom: '1px solid #E2E8F0',
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: fFs(10), fontWeight: 700, color: '#64748B', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
+                    REASON FOR VISIT
+                  </div>
+                  <div style={{ fontSize: fFs(12.5), color: '#0F172A', fontWeight: 600, marginTop: '3px' }}>
+                    {fReason}
                   </div>
                 </div>
-              ))}
+              </div>
+            ) : null
+          ) : (
+            <div
+              style={{
+                padding: '8px 24px 12px 24px',
+                display: 'grid',
+                gridTemplateColumns: '1.3fr 1.5fr 1.8fr',
+                gap: '24px',
+                borderBottom: '1px solid #E2E8F0',
+              }}
+            >
+              <div>
+                <div style={{ fontSize: fFs(10), fontWeight: 700, color: '#64748B', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
+                  REASON FOR VISIT
+                </div>
+                <div style={{ fontSize: fFs(12.5), color: '#0F172A', fontWeight: 600, marginTop: '3px' }}>
+                  {fReason}
+                </div>
+              </div>
+              <div>
+                <div style={{ fontSize: fFs(10), fontWeight: 700, color: '#64748B', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
+                  DIAGNOSIS
+                </div>
+                <div style={{ fontSize: fFs(12.5), color: '#0F172A', fontWeight: 600, marginTop: '3px' }}>
+                  {fDiagnosis}
+                </div>
+              </div>
+              <div>
+                <div style={{ fontSize: fFs(10), fontWeight: 700, color: '#64748B', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
+                  SUMMARY
+                </div>
+                <div style={{ fontSize: fFs(12.5), color: '#0F172A', fontWeight: 500, marginTop: '3px' }}>
+                  {fSummary}
+                </div>
+              </div>
             </div>
-          </div>
-
-          {/* Visit Context: Reason for Visit, Diagnosis, Summary */}
-          <div
-            style={{
-              padding: '8px 24px 12px 24px',
-              display: 'grid',
-              gridTemplateColumns: '1.3fr 1.5fr 1.8fr',
-              gap: '24px',
-              borderBottom: '1px solid #E2E8F0',
-            }}
-          >
-            <div>
-              <div style={{ fontSize: fFs(10), fontWeight: 700, color: '#64748B', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
-                REASON FOR VISIT
-              </div>
-              <div style={{ fontSize: fFs(12.5), color: '#0F172A', fontWeight: 600, marginTop: '3px' }}>
-                {fReason}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: fFs(10), fontWeight: 700, color: '#64748B', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
-                DIAGNOSIS
-              </div>
-              <div style={{ fontSize: fFs(12.5), color: '#0F172A', fontWeight: 600, marginTop: '3px' }}>
-                {fDiagnosis}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: fFs(10), fontWeight: 700, color: '#64748B', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
-                SUMMARY
-              </div>
-              <div style={{ fontSize: fFs(12.5), color: '#0F172A', fontWeight: 500, marginTop: '3px' }}>
-                {fSummary}
-              </div>
-            </div>
-          </div>
+          )}
 
           {/* Table Section with Rx and Central Watermark */}
           <div
