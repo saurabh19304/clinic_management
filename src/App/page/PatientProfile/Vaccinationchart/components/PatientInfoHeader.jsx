@@ -1,10 +1,10 @@
 import React from "react";
-import { Avatar, Button, Popover, Tooltip } from "antd";
-import { SlidersOutlined, PrinterOutlined, UserOutlined } from "@ant-design/icons";
+import { Avatar, Button, Popover, Tooltip, Input } from "antd";
+import { SlidersOutlined, PrinterOutlined, UserOutlined, SearchOutlined } from "@ant-design/icons";
 
 /**
  * PatientInfoHeader Component
- * Preserves the exact header UI: Patient avatar/name/vitals, Exit button, Stats badges, Filter, Add Vaccination, Print & Preview.
+ * Preserves the exact header UI: Patient avatar/name/vitals, Exit button, Interactive Stats badges, Vaccine search, Filter, Add Vaccination, Print & Preview.
  */
 export default function PatientInfoHeader({
   patientName = "Patient",
@@ -12,6 +12,10 @@ export default function PatientInfoHeader({
   age = "—",
   doctorName = "Dr. Yash Chopra",
   stats = null,
+  statusFilter = "all",
+  onSelectStatusFilter,
+  searchQuery = "",
+  onSearchChange,
   onPrintPreview,
   onAddVaccination,
   filterContent,
@@ -27,6 +31,8 @@ export default function PatientInfoHeader({
         .slice(0, 2)
         .join("") || "PT"
     : "PT";
+
+  const [isSearchFocused, setIsSearchFocused] = React.useState(false);
 
   return (
     <div
@@ -115,26 +121,148 @@ export default function PatientInfoHeader({
         </div>
       </div>
 
-      {/* Middle Stats Badges from Backend API */}
+      {/* Middle Stats Badges with Quick One-Click Filter */}
       {stats && (
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <div style={{ padding: "5px 12px", borderRadius: 8, background: "#C8F7DC", color: "#065F46", fontSize: 12, fontWeight: 600 }}>
+          <div
+            onClick={() => onSelectStatusFilter && onSelectStatusFilter(statusFilter === "vaccinated" ? "all" : "vaccinated")}
+            style={{
+              padding: "5px 12px",
+              borderRadius: 8,
+              background: "#C8F7DC",
+              color: "#065F46",
+              fontSize: 12,
+              fontWeight: 600,
+              cursor: "pointer",
+              transition: "all 0.15s ease",
+              outline: statusFilter === "vaccinated" ? "2.5px solid #059669" : "none",
+              outlineOffset: "1px",
+              boxShadow: statusFilter === "vaccinated" ? "0 2px 8px rgba(6,95,70,0.25)" : "none",
+              transform: statusFilter === "vaccinated" ? "scale(1.04)" : "scale(1)",
+              userSelect: "none",
+            }}
+            title="Click to filter Vaccinated doses"
+          >
             Vaccinated: {stats.vaccinated ?? 0}
           </div>
-          <div style={{ padding: "5px 12px", borderRadius: 8, background: "#FFE7CF", color: "#C2650A", fontSize: 12, fontWeight: 600 }}>
+          <div
+            onClick={() => onSelectStatusFilter && onSelectStatusFilter(statusFilter === "due" ? "all" : "due")}
+            style={{
+              padding: "5px 12px",
+              borderRadius: 8,
+              background: "#FFE7CF",
+              color: "#C2650A",
+              fontSize: 12,
+              fontWeight: 600,
+              cursor: "pointer",
+              transition: "all 0.15s ease",
+              outline: statusFilter === "due" ? "2.5px solid #D97706" : "none",
+              outlineOffset: "1px",
+              boxShadow: statusFilter === "due" ? "0 2px 8px rgba(194,101,10,0.25)" : "none",
+              transform: statusFilter === "due" ? "scale(1.04)" : "scale(1)",
+              userSelect: "none",
+            }}
+            title="Click to filter Due doses"
+          >
             Due: {stats.due ?? 0}
           </div>
-          <div style={{ padding: "5px 12px", borderRadius: 8, background: "#FFD9D9", color: "#C22B2B", fontSize: 12, fontWeight: 600 }}>
+          <div
+            onClick={() => onSelectStatusFilter && onSelectStatusFilter(statusFilter === "overdue" ? "all" : "overdue")}
+            style={{
+              padding: "5px 12px",
+              borderRadius: 8,
+              background: "#FFD9D9",
+              color: "#C22B2B",
+              fontSize: 12,
+              fontWeight: 600,
+              cursor: "pointer",
+              transition: "all 0.15s ease",
+              outline: statusFilter === "overdue" ? "2.5px solid #E11D48" : "none",
+              outlineOffset: "1px",
+              boxShadow: statusFilter === "overdue" ? "0 2px 8px rgba(194,43,43,0.25)" : "none",
+              transform: statusFilter === "overdue" ? "scale(1.04)" : "scale(1)",
+              userSelect: "none",
+            }}
+            title="Click to filter Overdue doses"
+          >
             Overdue: {stats.overdue ?? 0}
           </div>
-          <div style={{ padding: "5px 12px", borderRadius: 8, background: "#EFF6FF", color: "#1D4ED8", fontSize: 12, fontWeight: 600 }}>
+          <div
+            onClick={() => onSelectStatusFilter && onSelectStatusFilter(statusFilter === "not_started" ? "all" : "not_started")}
+            style={{
+              padding: "5px 12px",
+              borderRadius: 8,
+              background: "#EFF6FF",
+              color: "#1D4ED8",
+              fontSize: 12,
+              fontWeight: 600,
+              cursor: "pointer",
+              transition: "all 0.15s ease",
+              outline: statusFilter === "not_started" ? "2.5px solid #2563EB" : "none",
+              outlineOffset: "1px",
+              boxShadow: statusFilter === "not_started" ? "0 2px 8px rgba(29,78,216,0.25)" : "none",
+              transform: statusFilter === "not_started" ? "scale(1.04)" : "scale(1)",
+              userSelect: "none",
+            }}
+            title="Click to filter Not Started doses"
+          >
             Not Started: {stats.not_started ?? 0}
           </div>
+          {statusFilter !== "all" && (
+            <div
+              onClick={() => onSelectStatusFilter && onSelectStatusFilter("all")}
+              style={{
+                padding: "3px 8px",
+                borderRadius: 6,
+                background: "#E2E8F0",
+                color: "#475569",
+                fontSize: 11,
+                fontWeight: 600,
+                cursor: "pointer",
+                userSelect: "none",
+              }}
+              title="Reset filter to show all"
+            >
+              Reset ✕
+            </div>
+          )}
         </div>
       )}
 
       {/* Right Action Buttons */}
-      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+        {/* Quick Vaccine Search */}
+        {onSearchChange && (
+          <Input
+            prefix={
+              <SearchOutlined
+                style={{
+                  color: isSearchFocused || searchQuery ? "#0052CC" : "#64748B",
+                  fontSize: 14,
+                  marginRight: 4,
+                  transition: "color 0.2s ease",
+                }}
+              />
+            }
+            placeholder="Search vaccine (e.g. Polio, BCG)..."
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            onFocus={() => setIsSearchFocused(true)}
+            onBlur={() => setIsSearchFocused(false)}
+            allowClear
+            style={{
+              width: 270,
+              height: 40,
+              borderRadius: 8,
+              background: isSearchFocused || searchQuery ? "#FFFFFF" : "#F8FAFC",
+              border: isSearchFocused || searchQuery ? "1.5px solid #0052CC" : "1.5px solid #CBD5E1",
+              boxShadow: "none",
+              fontSize: 13,
+              fontWeight: 500,
+              transition: "border 0.15s ease, background 0.15s ease",
+            }}
+          />
+        )}
         {/* 1. Filter Popover */}
         <Popover
           content={filterContent}

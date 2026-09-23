@@ -2469,7 +2469,7 @@ function PatientDetails({
                 }}
                 style={{ borderRadius: "8px", fontWeight: "600", fontSize: "13px", height: "38px", marginTop: "auto" }}
               >
-                View full history
+                View Vaccination Chart
               </Button>
 
             </div>

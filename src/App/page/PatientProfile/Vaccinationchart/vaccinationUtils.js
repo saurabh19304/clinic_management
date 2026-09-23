@@ -272,3 +272,45 @@ export const validateVaccinationInput = ({
   }
   return { valid: true, message: "" };
 };
+
+/**
+ * Calculates matching age milestone based on patient DOB or age string
+ */
+export const getCurrentAgeMilestone = (dob, ageString) => {
+  let diffDays = null;
+  if (dob) {
+    const bDate = dayjs(dob);
+    if (bDate.isValid()) {
+      diffDays = dayjs().diff(bDate, "day");
+    }
+  }
+
+  // If DOB not available, parse age string like "2 Years" or "8 Months" or "10 Weeks"
+  if (diffDays === null && ageString) {
+    const str = String(ageString).toLowerCase().trim();
+    const match = str.match(/\d+(\.\d+)?/);
+    if (match) {
+      const num = parseFloat(match[0]);
+      if (str.includes("year") || str.includes("yr")) diffDays = num * 365;
+      else if (str.includes("month") || str.includes("mo") || str.includes("m")) diffDays = num * 30;
+      else if (str.includes("week") || str.includes("wk") || str.includes("w")) diffDays = num * 7;
+      else if (str.includes("day") || str.includes("d")) diffDays = num;
+    }
+  }
+
+  if (diffDays === null || isNaN(diffDays) || diffDays < 0) return null;
+
+  if (diffDays < 28) return "Birth";
+  if (diffDays >= 28 && diffDays < 56) return "6 Weeks";
+  if (diffDays >= 56 && diffDays < 84) return "10 weeks";
+  if (diffDays >= 84 && diffDays < 150) return "14 weeks";
+  if (diffDays >= 150 && diffDays < 255) return "6 months";
+  if (diffDays >= 255 && diffDays < 450) return "9-12 months";
+  if (diffDays >= 450 && diffDays < 1460) return "16-24 months";
+  if (diffDays >= 1460 && diffDays < 2920) return "5-6 years";
+  if (diffDays >= 2920 && diffDays < 3650) return "9-14 years";
+  if (diffDays >= 3650 && diffDays < 5110) return "10 years";
+  if (diffDays >= 5110 && diffDays < 6570) return "16 years";
+  return "Carrying Mother";
+};
+

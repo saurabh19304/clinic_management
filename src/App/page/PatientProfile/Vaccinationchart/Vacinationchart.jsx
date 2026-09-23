@@ -26,6 +26,7 @@ import {
   DEFAULT_AGE_MILESTONES,
   resolveMilestoneForDose,
   VACCINATION_SITES,
+  getCurrentAgeMilestone,
 } from "./vaccinationUtils";
 import {
   getPatientVaccinationRecords,
@@ -42,7 +43,10 @@ const { Text } = Typography;
 
 /** Dose dots progress row */
 const DoseDots = ({ total = 4, done = 1 }) => (
-  <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 6, marginTop: 8 }}>
+  <div
+    style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 5, marginTop: 8 }}
+    title={`${done} of ${total} doses completed`}
+  >
     {Array.from({ length: Math.max(total, 1) }).map((_, i) => (
       <span
         key={i}
@@ -51,8 +55,8 @@ const DoseDots = ({ total = 4, done = 1 }) => (
           height: 8,
           borderRadius: "50%",
           display: "inline-block",
-          background: i < done ? "#003893" : "#FFFFFF",
-          border: `1.5px solid ${i < done ? "#003893" : "#BFDBFE"}`,
+          background: i < done ? "#059669" : "#FFFFFF",
+          border: `1.5px solid ${i < done ? "#059669" : "#93C5FD"}`,
         }}
       />
     ))}
@@ -81,8 +85,9 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
     dob: null,
   });
 
-  // Filter & Modals state
+  // Filter, Search & Modals state
   const [statusFilter, setStatusFilter] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   // Dose Update Modal state
@@ -401,6 +406,22 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
     </div>
   );
 
+  // Compute patient's current milestone based on DOB / Age
+  const currentAgeMilestone = useMemo(() => {
+    return getCurrentAgeMilestone(patientData?.dob, patientData?.age);
+  }, [patientData?.dob, patientData?.age]);
+
+  // Real-time search filter across vaccine rows
+  const displayedRows = useMemo(() => {
+    if (!searchQuery.trim()) return vaccineRows;
+    const q = searchQuery.toLowerCase().trim();
+    return vaccineRows.filter(
+      (r) =>
+        r.name?.toLowerCase().includes(q) ||
+        r.short_name?.toLowerCase().includes(q)
+    );
+  }, [vaccineRows, searchQuery]);
+
   // Build Table Columns matching design
   const columns = useMemo(() => {
     return [
@@ -414,8 +435,8 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
         onCell: () => ({
           style: {
             background: "#E0EEFE",
-            borderRight: "1px solid #C7DDFD",
-            borderBottom: "1px solid #E2E8F0",
+            borderRight: "1px solid #BFDBFE",
+            borderBottom: "1px solid #BFDBFE",
             padding: 0,
             cursor: "default",
             textAlign: "center",
@@ -464,49 +485,84 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
           </div>
         ),
       },
-      ...ageColumns.map((age) => ({
-        title: age,
-        dataIndex: age,
-        key: age,
-        width: 150,
-        align: "center",
-        onCell: () => ({
-          style: {
-            background: "#F8FAFC",
-            padding: 0,
-            borderRight: "1px solid #E2E8F0",
-            borderBottom: "1px solid #E2E8F0",
-            height: "100%",
-            verticalAlign: "top",
-            overflow: "hidden",
-            width: 150,
-            minWidth: 150,
-            maxWidth: 150,
-          },
-        }),
-        render: (_, record) => {
-          const rawDose = record.doses?.[age];
-          if (!rawDose) {
-            return <div style={{ minHeight: 64, height: "100%", width: "100%", background: "#F8FAFC" }} />;
-          }
-          const doseList = Array.isArray(rawDose) ? rawDose : [rawDose];
-          const filteredDoses = statusFilter === "all" ? doseList : doseList.filter((d) => d.status === statusFilter);
-          if (filteredDoses.length === 0) {
-            return <div style={{ minHeight: 64, height: "100%", width: "100%", background: "#F8FAFC" }} />;
-          }
-          return (
-            <div style={{ display: "flex", flexDirection: "column", gap: 3, height: "100%", width: "100%", padding: "2px 0", boxSizing: "border-box" }}>
-              {filteredDoses.map((d) => (
-                <div key={d.id} style={{ flex: 1, display: "flex", width: "100%" }} onClick={() => handleDoseClick(record, age, d)}>
-                  <DoseCell dose={d} />
-                </div>
-              ))}
+      ...ageColumns.map((age) => {
+        const isCurrentAge = Boolean(
+          currentAgeMilestone && currentAgeMilestone.toLowerCase() === age.toLowerCase()
+        );
+        return {
+          title: (
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3 }}>
+              {isCurrentAge && (
+                <span
+                  style={{
+                    background: "#F59E0B",
+                    color: "#FFFFFF",
+                    fontSize: "9px",
+                    fontWeight: 700,
+                    padding: "1px 6px",
+                    borderRadius: 8,
+                    letterSpacing: "0.3px",
+                    textTransform: "uppercase",
+                    lineHeight: 1.1,
+                    boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
+                  }}
+                >
+                  ● Current
+                </span>
+              )}
+              <span>{age}</span>
             </div>
-          );
-        },
-      })),
+          ),
+          dataIndex: age,
+          key: age,
+          width: 150,
+          align: "center",
+          onHeaderCell: () => ({
+            style: isCurrentAge
+              ? {
+                  background: "#003893 !important",
+                  boxShadow: "inset 0 -3px 0 #F59E0B",
+                }
+              : {},
+          }),
+          onCell: () => ({
+            style: {
+              background: isCurrentAge ? "#F1F5F9" : "#F8FAFC",
+              padding: 0,
+              borderRight: "1px solid #E2E8F0",
+              borderBottom: "1px solid #CBD5E1",
+              height: "100%",
+              verticalAlign: "top",
+              overflow: "hidden",
+              width: 150,
+              minWidth: 150,
+              maxWidth: 150,
+            },
+          }),
+          render: (_, record) => {
+            const rawDose = record.doses?.[age];
+            if (!rawDose) {
+              return <div style={{ minHeight: 64, height: "100%", width: "100%", background: isCurrentAge ? "#F1F5F9" : "#F8FAFC" }} />;
+            }
+            const doseList = Array.isArray(rawDose) ? rawDose : [rawDose];
+            const filteredDoses = statusFilter === "all" ? doseList : doseList.filter((d) => d.status === statusFilter);
+            if (filteredDoses.length === 0) {
+              return <div style={{ minHeight: 64, height: "100%", width: "100%", background: isCurrentAge ? "#F1F5F9" : "#F8FAFC" }} />;
+            }
+            return (
+              <div style={{ display: "flex", flexDirection: "column", gap: 3, height: "100%", width: "100%", padding: "2px 0", boxSizing: "border-box" }}>
+                {filteredDoses.map((d) => (
+                  <div key={d.id} style={{ flex: 1, display: "flex", width: "100%" }} onClick={() => handleDoseClick(record, age, d)}>
+                    <DoseCell dose={d} />
+                  </div>
+                ))}
+              </div>
+            );
+          },
+        };
+      }),
     ];
-  }, [ageColumns, statusFilter]);
+  }, [ageColumns, statusFilter, currentAgeMilestone]);
 
   // Helper to format site label cleanly (e.g., left_deltoid -> Left Deltoid)
   const formatSiteLabel = (siteVal) => {
@@ -727,6 +783,10 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
         age={patientData.age}
         doctorName={doctorName}
         stats={chartStats}
+        statusFilter={statusFilter}
+        onSelectStatusFilter={handleApplyFilter}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
         onPrintPreview={() => setIsPreviewOpen(true)}
         onAddVaccination={() => setIsAddDrawerOpen(true)}
         filterContent={filterContent}
@@ -737,9 +797,13 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
 
       {/* 2. Main Vaccination Matrix Table */}
       <Spin spinning={loading} tip="Loading vaccination schedule from backend...">
-        {vaccineRows.length === 0 && !loading ? (
+        {displayedRows.length === 0 && !loading ? (
           <Empty
-            description={error || "No vaccination schedule records found for this patient."}
+            description={
+              searchQuery
+                ? `No vaccines matching "${searchQuery}"`
+                : (error || "No vaccination schedule records found for this patient.")
+            }
             style={{ margin: "60px 0" }}
           />
         ) : (
@@ -776,24 +840,36 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
                 width: 180px !important;
                 min-width: 180px !important;
                 max-width: 180px !important;
+                box-shadow: 4px 0 10px rgba(0, 0, 0, 0.08) !important;
               }
               .vaccination-matrix-table .ant-table-tbody > tr > td {
                 overflow: hidden !important;
                 width: 150px !important;
                 min-width: 150px !important;
                 max-width: 150px !important;
+                border-bottom: 1px solid #CBD5E1 !important;
+                border-right: 1px solid #E2E8F0 !important;
               }
               .vaccination-matrix-table .ant-table-tbody > tr > td.ant-table-cell-fix-left {
                 width: 180px !important;
                 min-width: 180px !important;
                 max-width: 180px !important;
+                border-bottom: 1px solid #BFDBFE !important;
+                border-right: 1px solid #BFDBFE !important;
+                box-shadow: 4px 0 10px rgba(0, 0, 0, 0.06) !important;
+              }
+              .vaccination-matrix-table .ant-table-tbody > tr.vaccination-chart-row > td {
+                border-bottom: 1px solid #CBD5E1 !important;
+              }
+              .vaccination-matrix-table .ant-table-tbody > tr.vaccination-chart-row > td.ant-table-cell-fix-left {
+                border-bottom: 1px solid #BFDBFE !important;
               }
             `}</style>
             <Table
               className="vaccination-matrix-table"
               tableLayout="fixed"
               columns={columns}
-              dataSource={vaccineRows}
+              dataSource={displayedRows}
               pagination={false}
               bordered
               scroll={{ x: 180 + ageColumns.length * 150, y: "calc(100vh - 290px)" }}
