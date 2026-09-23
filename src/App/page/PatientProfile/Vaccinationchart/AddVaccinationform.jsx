@@ -34,7 +34,6 @@ import {
   createCustomVaccine,
   patchPatientVaccine,
 } from "../../../services/vaccinationService";
-import RecommendationsBanner from "./components/RecommendationsBanner";
 
 export default function AddVaccinationform({
   open,
@@ -757,12 +756,9 @@ export default function AddVaccinationform({
   return (
     <Drawer
       title={
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <PlusOutlined style={{ color: "#003893" }} />
-          <span style={{ fontSize: 18, fontWeight: 700, color: "#003893" }}>
-            Add Vaccination
-          </span>
-        </div>
+        <span style={{ fontSize: 18, fontWeight: 700, color: "#003893" }}>
+          Add Vaccination
+        </span>
       }
       width={620}
       open={open}
@@ -789,14 +785,6 @@ export default function AddVaccinationform({
         </div>
       }
     >
-      {/* 1. ML Recommendations Section (Responsive Drawer View) */}
-      <RecommendationsBanner
-        recommendations={recommendations}
-        loading={loadingRecs}
-        onApply={handleApplyRecommendation}
-        isDrawer={true}
-      />
-
       <Form form={form} layout="vertical" initialValues={{ action_status: "vaccinated" }}>
         {/* 2. Action Mode Toggle */}
         <Form.Item label={<span style={{ fontWeight: 600, fontSize: 13 }}>Action Mode</span>} name="action_status">

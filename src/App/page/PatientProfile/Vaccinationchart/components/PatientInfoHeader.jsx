@@ -1,6 +1,6 @@
 import React from "react";
 import { Avatar, Button, Popover, Tooltip } from "antd";
-import { SlidersOutlined, PlusCircleOutlined, PrinterOutlined, UserOutlined } from "@ant-design/icons";
+import { SlidersOutlined, PrinterOutlined, UserOutlined } from "@ant-design/icons";
 
 /**
  * PatientInfoHeader Component
@@ -161,7 +161,6 @@ export default function PatientInfoHeader({
 
         {/* 2. Add Vaccination */}
         <Button
-          icon={<PlusCircleOutlined style={{ fontSize: 15, color: "#0052CC" }} />}
           onClick={onAddVaccination}
           style={{
             borderRadius: 8,

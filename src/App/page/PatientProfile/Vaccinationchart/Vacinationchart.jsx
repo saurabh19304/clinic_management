@@ -36,7 +36,6 @@ import {
 import DoseCell from "./components/DoseCell";
 import DoseUpdateModal from "./components/DoseUpdateModal";
 import PatientInfoHeader from "./components/PatientInfoHeader";
-import RecommendationsBanner from "./components/RecommendationsBanner";
 import AddVaccinationform from "./AddVaccinationform";
 
 const { Text } = Typography;
@@ -333,7 +332,6 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
       const p = await fetchPatientDetails();
       if (isMounted) {
         await loadVaccinationRecords(p?.dob || null);
-        fetchRecommendations();
       }
     };
     init();
@@ -776,17 +774,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
         onExit={handleExit}
       />
 
-      {/* 2. ML Recommendations Banner (if available) */}
-      <RecommendationsBanner
-        recommendations={recommendations}
-        loading={loadingRecs}
-        onApply={(rec) => {
-          setSelectedRec(rec);
-          setIsAddDrawerOpen(true);
-        }}
-      />
-
-      {/* 3. Main Vaccination Matrix Table */}
+      {/* 2. Main Vaccination Matrix Table */}
       <Spin spinning={loading} tip="Loading vaccination schedule from backend...">
         {vaccineRows.length === 0 && !loading ? (
           <Empty
