@@ -845,14 +845,14 @@ const finalModalCategories = React.useMemo(() => {
                 await addEmrTrainingData("medical_history", name);
                 message.success("Added successfully.");
               } catch (e) {}
-            }
 
-            await medicalHistoryService.createItem(doctorIdStr, {
-              name,
-              chip_label: name,
-              category_id: catId,
-              patient_id: patientIdStr,
-            }).catch((e: any) => console.warn("Failed to create medical history item:", e));
+              await medicalHistoryService.createItem(doctorIdStr, {
+                name,
+                chip_label: name,
+                category_id: catId,
+                patient_id: patientIdStr,
+              }).catch((e: any) => console.warn("Failed to create medical history item:", e));
+            }
 
             onSelectChip?.({ ...suggestion, label: name, name, chip_label: name, category_id: catId, category: catId });
 

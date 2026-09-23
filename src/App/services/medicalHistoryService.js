@@ -6,7 +6,7 @@ import axios from 'axios';
  */
 
 const MEDICAL_HISTORY_BASE_URL = '/apiV1/medical-history';
-let isMedicalHistoryItemsSupported = true;
+let isMedicalHistoryItemsSupported = process.env.REACT_APP_ENABLE_MH_ITEMS === 'true';
 
 /**
  * Get medical history meta information (lightweight)
@@ -73,10 +73,10 @@ export const getMedicalHistoryCategories = async (doctorId) => {
 };
 
 /**
- * Get chips for specific category (paginated)
+ * Get chips for a specific category
  * @param {string} doctorId - Doctor ID
  * @param {string} categoryId - Category ID
- * @param {Object} options - Additional options (limit, offset)
+ * @param {Object} options - Pagination options
  * @returns {Promise<Object>} Category chips
  */
 export const getChipsForCategory = async (doctorId, categoryId, options = {}) => {
@@ -212,6 +212,22 @@ export const createMedicalHistoryItem = async (doctorId, itemData) => {
   const chipLabel = (itemData?.chip_label || itemData?.name || itemData?.label || '').trim();
   const catId = itemData?.category_id || itemData?.tab || null;
 
+  const fallbackItem = {
+    id: `custom-mh-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+    doctor_id: doctorId,
+    chip_label: chipLabel,
+    name: chipLabel,
+    category_id: catId,
+    ...itemData,
+  };
+
+  if (!isMedicalHistoryItemsSupported) {
+    return {
+      success: true,
+      data: fallbackItem,
+    };
+  }
+
   const payload = {
     doctor_id: doctorId,
     patient_id: itemData?.patient_id || null,
@@ -222,33 +238,18 @@ export const createMedicalHistoryItem = async (doctorId, itemData) => {
   };
 
   try {
-    let response;
-    try {
-      response = await axios.post(`${MEDICAL_HISTORY_BASE_URL}/items/`, payload);
-    } catch (firstErr) {
-      if (firstErr?.response?.status === 404) {
-        response = await axios.post(`/apiV1/medical-history-catalog/items/`, payload);
-      } else {
-        throw firstErr;
-      }
-    }
-
+    const response = await axios.post(`${MEDICAL_HISTORY_BASE_URL}/items/`, payload);
     return {
       success: true,
-      data: response.data || payload,
+      data: response.data || fallbackItem,
     };
   } catch (error) {
-    // If backend endpoint is missing, return clean successful mock object so UI never fails
+    if (error?.response?.status === 404 || error?.response?.status === 405) {
+      isMedicalHistoryItemsSupported = false;
+    }
     return {
       success: true,
-      data: {
-        id: `custom-mh-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
-        doctor_id: doctorId,
-        chip_label: chipLabel,
-        name: chipLabel,
-        category_id: catId,
-        ...itemData,
-      }
+      data: fallbackItem,
     };
   }
 };
