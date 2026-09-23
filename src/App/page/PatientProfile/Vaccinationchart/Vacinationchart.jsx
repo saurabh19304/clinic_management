@@ -123,11 +123,11 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
 
   useEffect(() => {
     const cached = loadRxSettingsLocally(effectiveDoctorId);
-    setRxSettings({
+    setRxSettings((prev) => ({
       ...cached,
       ...(storedData?.settings || {}),
-      ...(settings || {}),
-    });
+      ...(prev || {}),
+    }));
 
     if (effectiveDoctorId) {
       axios
@@ -142,7 +142,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
         })
         .catch((err) => console.log("Master settings fetch error in Vacinationchart:", err));
     }
-  }, [effectiveDoctorId, storedData?.settings, settings, dataValue?.dispatch]);
+  }, [effectiveDoctorId]);
 
   // Navigation exit
   const handleExit = () => {
