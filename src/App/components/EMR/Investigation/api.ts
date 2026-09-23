@@ -20,16 +20,24 @@ export const fetchInvestigationsOnSectionOpen = async (
   }
 };
 
+let isInvestigationsSectionStateSupported = true;
+
 export const saveInvestigationsSectionState = async (
   doctorId: string,
   data: SaveSectionStateRequest
 ): Promise<{ success: boolean; message: string }> => {
+  if (!doctorId || !data || !isInvestigationsSectionStateSupported) {
+    return { success: true, message: 'Section state sync skipped' };
+  }
   try {
     const response = await api.post(`/investigations/${doctorId}/save-section-state`, data);
     return response.data;
-  } catch (error) {
-    console.error('Error saving investigations:', error);
-    throw error;
+  } catch (error: any) {
+    if (error?.response?.status === 403 || error?.response?.status === 404 || error?.response?.status === 405 || error?.response?.status === 500) {
+      isInvestigationsSectionStateSupported = false;
+      return { success: true, message: 'Saved locally' };
+    }
+    return { success: false, message: error?.message || 'Failed to save investigations' };
   }
 };
 

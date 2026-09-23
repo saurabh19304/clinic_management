@@ -7588,17 +7588,19 @@ const normalizeTransaction = (record, index, appointmentMap = {}) => {
     "transaction_date",
   ]);
 
-  // Find appointment number from transaction.
-  const appointmentNo = pickFirstValue(record, [
+  // Find appointment key from transaction.
+  const appointmentKey = pickFirstValue(record, [
     "appointment_no",
     "appointment_number",
     "appointmentNo",
+    "appointment",
+    "appointment_id",
   ]);
 
-  // Find matching appointment from today_appointments.
-  const matchingAppointment = appointmentNo
-    ? appointmentMap[appointmentNo]
-    : null;
+  // Find matching appointment from appointmentMap (by appointment number, ID, or patient ID).
+  const matchingAppointment = appointmentKey
+    ? (appointmentMap[String(appointmentKey)] || (record?.patient ? appointmentMap[`patient_${record.patient}`] : null))
+    : (record?.patient ? appointmentMap[`patient_${record.patient}`] : null);
 
   // Get actual appointment time.
   const appointmentTime = pickFirstValue(matchingAppointment, [
@@ -7611,6 +7613,48 @@ const normalizeTransaction = (record, index, appointmentMap = {}) => {
 
   // Combine date and appointment time.
   const normalizedDateTime = combineDateAndTime(dateValue, appointmentTime);
+
+  // Resolve patient name robustly from transaction record, embedded objects, or matching appointment.
+  const candidatePatientNames = [
+    record?.patient_name,
+    record?.patientName,
+    record?.patient_full_name,
+    record?.patient_details?.name,
+    record?.patient_details?.full_name,
+    record?.patient_details?.first_name
+      ? `${record.patient_details.first_name} ${record.patient_details.last_name || ""}`.trim()
+      : null,
+    record?.patient && typeof record.patient === "object"
+      ? record.patient.name || record.patient.full_name || `${record.patient.first_name || ""} ${record.patient.last_name || ""}`.trim()
+      : null,
+    record?.patient__name,
+    record?.patient__first_name
+      ? `${record.patient__first_name} ${record.patient__last_name || ""}`.trim()
+      : null,
+    matchingAppointment?.patient_name,
+    matchingAppointment?.patientName,
+    matchingAppointment?.patient__name,
+    matchingAppointment?.patient_details?.name,
+    matchingAppointment?.patient_details?.first_name
+      ? `${matchingAppointment.patient_details.first_name} ${matchingAppointment.patient_details.last_name || ""}`.trim()
+      : null,
+    matchingAppointment?.patient && typeof matchingAppointment.patient === "object"
+      ? matchingAppointment.patient.name || matchingAppointment.patient.full_name || `${matchingAppointment.patient.first_name || ""} ${matchingAppointment.patient.last_name || ""}`.trim()
+      : null,
+    matchingAppointment?.patient__first_name
+      ? `${matchingAppointment.patient__first_name} ${matchingAppointment.patient__last_name || ""}`.trim()
+      : null,
+    matchingAppointment?.name,
+    record?.name,
+  ];
+
+  let resolvedPatientName = "—";
+  for (const cand of candidatePatientNames) {
+    if (cand && typeof cand === "string" && cand.trim() && isNaN(Number(cand.trim()))) {
+      resolvedPatientName = cand.trim();
+      break;
+    }
+  }
 
   return {
     ...record,
@@ -7657,13 +7701,7 @@ const normalizeTransaction = (record, index, appointmentMap = {}) => {
     normalizedDoctorName:
       pickFirstValue(record, ["doctor_name", "doctorName", "doctor"]) || "—",
 
-    normalizedPatientName:
-      pickFirstValue(record, [
-        "patient_name",
-        "patientName",
-        "patient",
-        "name",
-      ]) || "—",
+    normalizedPatientName: resolvedPatientName,
 
     // patient_number is the field coming from the API.
     normalizedPatientNumber:
@@ -8081,7 +8119,16 @@ const allPaymentOverview = toArray(
           ]);
 
           if (appointmentNo) {
-            map[appointmentNo] = appointment;
+            map[String(appointmentNo)] = appointment;
+          }
+          if (appointment?.id) {
+            map[String(appointment.id)] = appointment;
+          }
+          if (appointment?.appointment_id) {
+            map[String(appointment.appointment_id)] = appointment;
+          }
+          if (appointment?.patient) {
+            map[`patient_${appointment.patient}`] = appointment;
           }
 
           return map;

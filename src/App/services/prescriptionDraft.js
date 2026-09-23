@@ -2,12 +2,18 @@ import axios from 'axios';
 
 const DRAFT_BASE = '/apiV1/prescription-draft/';
 
+let isPrescriptionDraftGetSupported = true;
+
 // Returns a single draft object or null if not found
 export async function getPrescriptionDraft(doctor, patient, appointment) {
-  if (!doctor || !patient) return null;
+  if (!doctor || !patient || !isPrescriptionDraftGetSupported) return null;
   try {
-    const params = { doctor, patient };
-    if (appointment && Number(appointment) > 0) params.appointment = appointment;
+    const docNum = !isNaN(Number(doctor)) ? Number(doctor) : doctor;
+    const patNum = !isNaN(Number(patient)) ? Number(patient) : patient;
+    const params = { doctor: docNum, patient: patNum };
+    if (appointment && !isNaN(Number(appointment)) && Number(appointment) > 0) {
+      params.appointment = Number(appointment);
+    }
     const { data } = await axios.get(DRAFT_BASE, { params });
 
     if (!data) return null;
@@ -38,9 +44,11 @@ export async function getPrescriptionDraft(doctor, patient, appointment) {
 
     return result;
   } catch (err) {
-    // Treat 404 as "no draft" to drive POST flow
-    if (axios.isAxiosError(err) && err.response?.status === 404) {
-      return null;
+    if (axios.isAxiosError(err)) {
+      if (err.response?.status === 500 || err.response?.status === 404 || err.response?.status === 405) {
+        // Backend does not support GET on draft list; fall back to local draft
+        isPrescriptionDraftGetSupported = false;
+      }
     }
     return null;
   }

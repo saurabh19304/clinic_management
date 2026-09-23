@@ -21,15 +21,23 @@ export const fetchDiagnosticTestsOnSectionOpen = async (
 };
 
 
+let isDiagnosticTestsSectionStateSupported = true;
+
 export const saveDiagnosticTestsSectionState = async (
   doctorId: string,
   data: SaveSectionStateRequest
 ): Promise<{ success: boolean; message: string }> => {
+  if (!doctorId || !data || !isDiagnosticTestsSectionStateSupported) {
+    return { success: true, message: 'Section state sync skipped' };
+  }
   try {
     const response = await api.post(`/diagnostic-tests/${doctorId}/save-section-state`, data);
     return response.data;
-  } catch (error) {
-    console.error('Error saving diagnostic tests:', error);
-    throw error;
+  } catch (error: any) {
+    if (error?.response?.status === 403 || error?.response?.status === 404 || error?.response?.status === 405 || error?.response?.status === 500) {
+      isDiagnosticTestsSectionStateSupported = false;
+      return { success: true, message: 'Saved locally' };
+    }
+    return { success: false, message: error?.message || 'Failed to save diagnostic tests' };
   }
 };

@@ -1224,9 +1224,12 @@ console.log(showPrescriptionHistory);
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: "12px",
           boxShadow: "0px 4px 20px 0px #0000000F"
         }}
-      >        <div className="d-flex align-items-center">
+      >
+        <div className="d-flex align-items-center" style={{ flexWrap: "wrap", gap: "16px", minWidth: 0, flex: "1 1 auto" }}>
           <div
             onClick={() => {
               sessionStorage.removeItem("appointmentDetails");
@@ -1260,7 +1263,7 @@ console.log(showPrescriptionHistory);
               <line x1="5" y1="12" x2="13" y2="12" />
             </svg>
           </div>
-          <Space size={10}>
+          <Space size={10} style={{ flexShrink: 0 }}>
             <div style={{ width: "50px", height: "50px", borderRadius: "500px", background: "linear-gradient(135deg, #60A5FA 0%, #3B82F6 100%)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, overflow: "hidden" }}>
               {details?.patient__avatar || details?.avatar || vitals?.avatar || vitals?.patient__avatar ? (
                 <img 
@@ -1282,7 +1285,8 @@ console.log(showPrescriptionHistory);
                 fontSize: "16px", 
                 lineHeight: "100%",
                 letterSpacing: "-0.02em",
-                height: "20px"
+                height: "20px",
+                whiteSpace: "nowrap"
               }}>
                 {[
                   vitals?.first_name ?? "",
@@ -1294,19 +1298,19 @@ console.log(showPrescriptionHistory);
                   onClick={() => setEditPatientModal(true)}
                 />
               </h5>
-              <div className="d-flex align-items-center" style={{ gap: "12px", color: "#64748b", fontSize: "14px", marginTop: "2px" }}>
-                <span>
+              <div className="d-flex align-items-center" style={{ gap: "12px", color: "#64748b", fontSize: "14px", marginTop: "2px", whiteSpace: "nowrap" }}>
+                <span style={{ whiteSpace: "nowrap" }}>
                   {vitals?.gender?.[0]?.toUpperCase() ?? ''} | {vitals?.dob ? calculateAge(vitals.dob) : (vitals?.age ? calculateAge(vitals.age) : 'N/A')}
                 </span>
                 {dynamicAbha && (
-                  <span style={{ color: "#0ea5e9" }}>
+                  <span style={{ color: "#0ea5e9", whiteSpace: "nowrap" }}>
                     ABHA: {dynamicAbha}
                   </span>
                 )}
               </div>
             </div>
           </Space>
-          <div className="d-flex align-items-center" style={{ marginLeft: "32px", gap: "12px" }}>
+          <div className="d-flex align-items-center" style={{ marginLeft: "16px", gap: "12px", flexShrink: 0 }}>
             {details?.is_paid ? (
               /* PAID TAG — no click action */
               <div
@@ -1461,26 +1465,16 @@ console.log(showPrescriptionHistory);
       {/* MAIN GRID LAYOUT */}
       <div style={(() => {
         if (viewLayout === 'spotlight')  {
-          console.log(viewLayout);
-          
-          return Spotlight_view()
-          
-          
-          
+          return Spotlight_view(screenWidth);
         };
         if (viewLayout === 'sidebar') {
-          console.log(viewLayout);
-          
-          return SidebarView();
+          return SidebarView(screenWidth);
         }
         if (viewLayout === 'auto')  {
-               
-          return Auto_view();
+          return Auto_view(screenWidth);
         };
         if (viewLayout === 'tiled')  {
-
-           console.log(viewLayout);
-          return Tiled_view()
+          return Tiled_view(screenWidth);
         };
        
       })()}>

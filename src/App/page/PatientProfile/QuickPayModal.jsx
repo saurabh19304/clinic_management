@@ -89,7 +89,7 @@ const normalizeService = (s, i) => ({
   price: num(s.price ?? s.amount ?? s.rate ?? s.fee),
 });
 
-const normalizeTxn = (t, i, serviceCatalog = []) => {
+const normalizeTxn = (t, i, serviceCatalog = [], fallbackPatientName = "") => {
   const serviceNames = String(t.service_name || "")
     .split(",")
     .map((name) => name.trim())
@@ -154,8 +154,24 @@ const normalizeTxn = (t, i, serviceCatalog = []) => {
     amount: service.amount === null ? 0 : service.amount,
   }));
 
+  // Extract patient name if present on transaction object or fallback
+  const resolvedPatientName =
+    t.patient_name ||
+    t.patientName ||
+    t.patient_full_name ||
+    (t.patient && typeof t.patient === "object"
+      ? t.patient.name || `${t.patient.first_name || ""} ${t.patient.last_name || ""}`.trim()
+      : null) ||
+    (t.patient_details && typeof t.patient_details === "object"
+      ? t.patient_details.name || `${t.patient_details.first_name || ""} ${t.patient_details.last_name || ""}`.trim()
+      : null) ||
+    fallbackPatientName ||
+    "";
+
   return {
     key: `txn-${t.id ?? i}`,
+
+    patientName: resolvedPatientName,
 
     ref: formatRef(
       t.transaction_id ??
@@ -382,7 +398,7 @@ console.log(
 
    const list = paymentOverview
   .map((transaction, index) =>
-    normalizeTxn(transaction, index, services)
+    normalizeTxn(transaction, index, services, patientName)
   )
       .sort(
         (a, b) =>
@@ -408,7 +424,7 @@ console.log(
   } finally {
     setTxnLoading(false);
   }
-}, [patientId, services]);
+}, [patientId, services, patientName]);
 
   useEffect(() => {
     if (tab === "transactions") loadTransactions();
@@ -886,8 +902,13 @@ message.success(
           {txns.map((t) => (
             <div key={t.key} className="qp-txn">
               <div className="qp-txn-top">
-                <span>{t.ref}</span>
-                <span>{money(t.amount)}</span>
+                <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                  <span style={{ fontWeight: 600, fontSize: "14px", color: "#0F172A" }}>
+                    {t.patientName || patientName || "Patient"}
+                  </span>
+                  <span style={{ fontSize: "12px", color: "#64748B" }}>{t.ref}</span>
+                </div>
+                <span style={{ fontWeight: 700, fontSize: "15px", color: "#0F172A" }}>{money(t.amount)}</span>
               </div>
               <div className="qp-txn-meta">
                 {t.date ? dayjs(t.date).format("DD/MM/YYYY") : "—"} • {MODE_LABEL[t.mode]}

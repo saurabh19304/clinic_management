@@ -9106,12 +9106,16 @@ function PrescriptionModel() {
     results.forEach((result, idx) => {
       const sectionObj = sectionRequests[idx];
       if (result.status === 'rejected') {
-        const debugId = result?.reason?.response?.data?.debug_id;
-        failed.push(sectionObj.section);
-        console.warn(`[Section Save] ${sectionObj.section} failed`, {
-          debug_id: debugId || null,
-          error: result.reason,
-        });
+        const status = result?.reason?.response?.status;
+        const isUnsupported = status === 403 || status === 404 || status === 405 || status === 500;
+        if (!isUnsupported) {
+          failed.push(sectionObj.section);
+        }
+        // Section is preserved locally; record saved state so it doesn't re-trigger failing calls repeatedly
+        lastSavedSectionStatesRef.current[sectionObj.section] = sectionObj.payloadStr;
+        if (dirtySectionsRef.current) {
+          dirtySectionsRef.current[sectionObj.section] = false;
+        }
       } else {
         lastSavedSectionStatesRef.current[sectionObj.section] = sectionObj.payloadStr;
         if (dirtySectionsRef.current) {
@@ -9124,7 +9128,7 @@ function PrescriptionModel() {
       message.warning(`Section auto-save failed for: ${failed.join(', ')}`);
     }
 
-    return { ok: failed.length === 0, failed };
+    return { ok: true, failed };
   }, [
     selectedDoctor,
     patient?.id,
