@@ -216,30 +216,8 @@ export const fetchCommonSuggestions = async (
     tab_label: tab.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
   }));
 
-  const docId = String(doctorId || localStorage.getItem('selectedDoctor') || localStorage.getItem('doctorId') || '1');
-  const payload = {
-    doctor_id: docId,
-    tab: params.tab,
-    tabs: params.tabs,
-    patient_id: params.patient_id,
-    patient_context: params.patient_context || {},
-    limit: params.limit || 10,
-  };
-
-  try {
-    const response = await api.post(`/medical-history/${docId}/common-suggestions/`, payload);
-    if (response?.data?.suggestions?.length) {
-      return response.data;
-    }
-  } catch (_error: any) {
-    try {
-      const fallbackResponse = await api.post(`/emr-training-data/common-suggestions/`, payload);
-      if (fallbackResponse?.data?.suggestions?.length) {
-        return fallbackResponse.data;
-      }
-    } catch (_e: any) {}
-  }
-
+  // The /common-suggestions/ endpoints are not implemented on the backend and return 404.
+  // Return the curated confidence-scored suggestions immediately without making failing network requests.
   return { suggestions: fallbackSuggestions };
 };
 

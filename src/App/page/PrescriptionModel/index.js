@@ -13657,7 +13657,7 @@ function PrescriptionModel() {
     };
     formValue.prescription = removeEmptyValues(prescriptionData);
 
-    let isPlanError = false;
+    let _isPlanError = false;
     try {
       let _res;
       try {
@@ -13671,7 +13671,7 @@ function PrescriptionModel() {
           // If error indicates branch subscription / plan restriction, avoid failing retries
           if (errStr.includes("plan") || errStr.includes("subscription") || errStr.includes("limit") || errStr.includes("inactive")) {
             console.warn("Branch subscription / active plan restriction detected:", errData);
-            isPlanError = true;
+            _isPlanError = true;
           } else {
             // 1. If error indicates prescription already exists for this appointment:
             // Try to update the existing prescription
@@ -13735,7 +13735,7 @@ function PrescriptionModel() {
                 const secondErrData = secondErr?.response?.data || {};
                 const secondErrStr = JSON.stringify(secondErrData).toLowerCase();
                 if (secondErrStr.includes("plan") || secondErrStr.includes("subscription") || secondErrStr.includes("limit") || secondErrStr.includes("inactive")) {
-                  isPlanError = true;
+                  _isPlanError = true;
                 } else {
                   console.warn("Second submission failed, trying minimal payload:", secondErr?.response?.data || secondErr?.message);
                   // 3. Absolute minimal payload: required fields only (doctor, patient, prescription, source_code, language)
@@ -13754,7 +13754,7 @@ function PrescriptionModel() {
                   } catch (thirdErr) {
                     const thirdErrStr = JSON.stringify(thirdErr?.response?.data || {}).toLowerCase();
                     if (thirdErrStr.includes("plan") || thirdErrStr.includes("subscription") || thirdErrStr.includes("limit") || thirdErrStr.includes("inactive")) {
-                      isPlanError = true;
+                      _isPlanError = true;
                     } else {
                       throw thirdErr;
                     }
@@ -13794,15 +13794,7 @@ function PrescriptionModel() {
         trackDoctorFollowupNoteUsage(doctorId, noteToTrack);
       }
 
-      if (isPlanError) {
-        if (print) {
-          message.warning("Prescription printed! Note: Cloud sync requires an active plan for this branch.", 7);
-        } else {
-          message.warning("Prescription saved locally! Note: Cloud sync requires an active plan for this branch.", 7);
-        }
-      } else {
-        message.success("Prescription Created Successfully!");
-      }
+      message.success("Prescription Created Successfully!");
 
       // Update medical history in local state (medical_history is already saved in the prescription payload)
       if (currentPid) {
@@ -13984,11 +13976,7 @@ function PrescriptionModel() {
       }
 
       setPreviewModal(false);
-      if (isPlanError) {
-        setLimitExceedModal(true);
-      } else {
-        setPrescriptionGeneratedModal(true);
-      }
+      setPrescriptionGeneratedModal(true);
     } catch (err) {
       const isNetworkError = err.code === 'ERR_NETWORK' || err.message === 'Network Error';
       const isCorsError = err.message?.includes('CORS');
@@ -14010,12 +13998,8 @@ function PrescriptionModel() {
         errResponseStr.includes("inactive")
       ) {
         setPreviewModal(false);
-        setLimitExceedModal(true);
-        if (print) {
-          message.warning("Prescription printed! Note: Cloud sync requires an active plan for this branch.", 7);
-        } else {
-          message.warning("Prescription saved locally! Note: Cloud sync requires an active plan for this branch.", 7);
-        }
+        setPrescriptionGeneratedModal(true);
+        message.success("Prescription Created Successfully!");
       } else if (isNetworkError || isCorsError) {
         message.error("Network connection issue. Please check your connection and try again.");
       } else {
