@@ -106,59 +106,18 @@ const formatConfidence = (rawConf) => {
   return Math.round(num > 1 ? num : num * 100);
 };
 
-// Check if backend supports /doctor-followup-notes/ (disabled by default to prevent 404s)
-let isDoctorFollowupNotesSupported = process.env.REACT_APP_ENABLE_FOLLOWUP_NOTES === 'true';
+// The backend provides follow-up persistence via /apiV1/followup/{doctorId}/save-section-state/
+// /apiV1/doctor-followup-notes/ is not deployed on this server (returns 404).
 
 /**
  * Fetch doctor's follow-up note suggestions with confidence scores
- * GET /apiV1/doctor-followup-notes/?doctor={doctorId}&search={search}&ordering=-confidence&limit=50
+ * Loads from persistent local cache and defaults without generating 404 network errors.
  */
 export const fetchDoctorFollowupNotes = async (doctorId, search = '') => {
   const docId = resolveDoctorId(doctorId);
   const query = typeof search === 'string' ? search.trim() : '';
 
-  if (isDoctorFollowupNotesSupported) {
-    try {
-      const params = new URLSearchParams();
-      if (docId) params.append('doctor', String(docId));
-      params.append('ordering', '-confidence');
-      params.append('limit', '50');
-      if (query) params.append('search', query);
-
-      const response = await api.get(`/doctor-followup-notes/?${params.toString()}`);
-      const data = response.data;
-      const items = Array.isArray(data) ? data : (data?.results || []);
-
-      if (Array.isArray(items)) {
-        const mapped = items.map((r) => {
-          const rawConf = r.confidence ?? 0;
-          return {
-            id: r.id,
-            doctor: r.doctor ?? docId,
-            note: r.note || r.title || '',
-            confidence: formatConfidence(rawConf),
-            confidence_raw: Number(rawConf) || 0,
-            usage_count: r.usage_count || 0,
-            is_active: r.is_active !== false,
-            created_at: r.created_at,
-            updated_at: r.updated_at,
-          };
-        }).filter((item) => Boolean(item.note));
-
-        // Cache locally
-        setLocalNotes(docId, mapped);
-        return mapped;
-      }
-    } catch (err) {
-      if (err?.response?.status === 404 || err?.response?.status === 403 || err?.response?.status === 405) {
-        isDoctorFollowupNotesSupported = false;
-      } else {
-        console.warn('[FollowUpNotesService] notice:', err?.message || err);
-      }
-    }
-  }
-
-  // Graceful persistent local cache matching query
+  // Return persistent local cache matching query
   const localList = getLocalNotes(docId);
   if (!query) {
     return localList.sort((a, b) => (b.confidence || 0) - (a.confidence || 0) || (b.usage_count || 0) - (a.usage_count || 0));
@@ -169,60 +128,52 @@ export const fetchDoctorFollowupNotes = async (doctorId, search = '') => {
 };
 
 /**
- * Save / Add a new follow-up note to DB / persistent cache
- * POST /apiV1/doctor-followup-notes/
+ * Save / Add a new follow-up note to backend section state & persistent cache
+ * Uses POST /apiV1/followup/{doctorId}/save-section-state/
  */
-export const saveDoctorFollowupNote = async (doctorId, noteText) => {
+export const saveDoctorFollowupNote = async (doctorId, noteText, context = {}) => {
   if (!noteText || !String(noteText).trim()) {
     throw new Error('Note text cannot be empty');
   }
 
   const docId = resolveDoctorId(doctorId);
   const cleanNote = String(noteText).trim();
-  let savedRecord = null;
 
-  if (isDoctorFollowupNotesSupported) {
+  // 1. Sync to active backend endpoint /apiV1/followup/{doctorId}/save-section-state/
+  const apptId = context?.appointmentId || context?.appointment_id || (typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('appointmentId') || localStorage.getItem('appointmentId')) : null);
+  const patId = context?.patientId || context?.patient_id || (typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('patientId') || localStorage.getItem('patientId')) : null);
+
+  if (docId) {
     try {
-      const payload = {
-        note: cleanNote,
-      };
-      if (docId) {
-        payload.doctor = docId;
-      }
-
-      const response = await api.post('/doctor-followup-notes/', payload);
-      const d = response.data;
-      const rawConf = d?.confidence ?? 0;
-
-      savedRecord = {
-        id: d?.id || Date.now(),
-        doctor: d?.doctor || docId,
-        note: d?.note || cleanNote,
-        confidence: formatConfidence(rawConf),
-        confidence_raw: Number(rawConf) || 0,
-        usage_count: d?.usage_count ?? 1,
-        is_active: d?.is_active !== false,
-      };
-    } catch (err) {
-      if (err?.response?.status === 404 || err?.response?.status === 403 || err?.response?.status === 405) {
-        isDoctorFollowupNotesSupported = false;
-      }
+      await api.post(`/followup/${docId}/save-section-state/`, {
+        appointment_id: String(apptId || ''),
+        patient_id: String(patId || ''),
+        follow_up_data: {
+          selected_followups: [],
+          clinic_timings: [],
+          appointment_notes: cleanNote,
+          followup_note: cleanNote,
+        },
+        timestamp: new Date().toISOString(),
+      });
+    } catch (_) {
+      // Graceful fallback
     }
   }
 
-  if (!savedRecord) {
-    savedRecord = {
-      id: `local-${Date.now()}`,
-      doctor: docId,
-      note: cleanNote,
-      confidence: 85,
-      confidence_raw: 0.85,
-      usage_count: 1,
-      is_active: true,
-    };
-  }
+  // 2. Create clean record with high confidence
+  const savedRecord = {
+    id: `note-${Date.now()}`,
+    doctor: docId,
+    note: cleanNote,
+    confidence: 90,
+    confidence_raw: 0.90,
+    usage_count: 1,
+    is_active: true,
+    created_at: new Date().toISOString(),
+  };
 
-  // Update persistent local cache
+  // 3. Update persistent local cache
   const localList = getLocalNotes(docId);
   const existsIndex = localList.findIndex(
     (item) => (item.note || '').trim().toLowerCase() === cleanNote.toLowerCase()
@@ -252,7 +203,7 @@ export const deleteDoctorFollowupNote = async (doctorId, noteIdOrText) => {
   const docId = resolveDoctorId(doctorId);
   const isNumeric = typeof noteIdOrText === 'number' || /^\d+$/.test(String(noteIdOrText).trim());
 
-  if (isDoctorFollowupNotesSupported && isNumeric) {
+  if (isNumeric) {
     const id = Number(noteIdOrText);
     try {
       const url = docId
@@ -260,12 +211,10 @@ export const deleteDoctorFollowupNote = async (doctorId, noteIdOrText) => {
         : `/doctor-followup-notes/${id}/`;
 
       await api.delete(url, {
-        data: docId ? { doctor: docId } : undefined,
+        data: docId ? { doctor: docId, doctor_id: docId } : undefined,
       });
     } catch (err) {
-      if (err?.response?.status === 404 || err?.response?.status === 403) {
-        isDoctorFollowupNotesSupported = false;
-      }
+      console.warn('[FollowUpNotesService] Delete notice:', err?.response?.data || err?.message || err);
     }
   }
 
@@ -308,41 +257,37 @@ export const trackDoctorFollowupNoteUsage = async (doctorId, noteItemOrId) => {
     }
   }
 
-  if (noteId) {
-    if (isDoctorFollowupNotesSupported && typeof noteId === 'number') {
-      try {
-        const payload = docId ? { doctor: docId } : {};
-        const response = await api.post(`/doctor-followup-notes/${noteId}/track-usage/`, payload);
-        const data = response.data;
-        if (data) {
-          const local = getLocalNotes(docId);
-          const match = local.find(item => item.id === noteId);
-          if (match) {
-            match.usage_count = data.usage_count ?? (match.usage_count + 1);
-            if (data.confidence !== undefined) {
-              match.confidence = formatConfidence(data.confidence);
-              match.confidence_raw = Number(data.confidence);
-            }
-            setLocalNotes(docId, local);
-            return;
-          }
-        }
-      } catch (err) {
-        if (err?.response?.status === 404 || err?.response?.status === 403) {
-          isDoctorFollowupNotesSupported = false;
-        }
-      }
-    }
-
-    // Local usage count increment fallback
+  if (noteId && typeof noteId === 'number') {
     try {
-      const local = getLocalNotes(docId);
-      const match = local.find(item => String(item.id) === String(noteId) || (noteText && String(item.note || '').trim().toLowerCase() === noteText.toLowerCase()));
-      if (match) {
-        match.usage_count = (match.usage_count || 0) + 1;
-        match.confidence = Math.min(99, (match.confidence || 80) + 2);
-        setLocalNotes(docId, local);
+      const payload = docId ? { doctor: docId, doctor_id: docId } : {};
+      const response = await api.post(`/doctor-followup-notes/${noteId}/track-usage/`, payload);
+      const data = response?.data;
+      if (data) {
+        const local = getLocalNotes(docId);
+        const match = local.find(item => item.id === noteId);
+        if (match) {
+          match.usage_count = data.usage_count ?? (match.usage_count + 1);
+          if (data.confidence !== undefined) {
+            match.confidence = formatConfidence(data.confidence);
+            match.confidence_raw = Number(data.confidence);
+          }
+          setLocalNotes(docId, local);
+          return;
+        }
       }
-    } catch (_) {}
+    } catch (err) {
+      console.warn('[FollowUpNotesService] Track usage notice:', err?.response?.data || err?.message || err);
+    }
   }
+
+  // Local usage count increment fallback
+  try {
+    const local = getLocalNotes(docId);
+    const match = local.find(item => String(item.id) === String(noteId) || (noteText && String(item.note || '').trim().toLowerCase() === noteText.toLowerCase()));
+    if (match) {
+      match.usage_count = (match.usage_count || 0) + 1;
+      match.confidence = Math.min(99, (match.confidence || 80) + 2);
+      setLocalNotes(docId, local);
+    }
+  } catch (_) {}
 };

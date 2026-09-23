@@ -355,14 +355,15 @@ export const calculateDoctorConfidenceScore = (doctorId, category, val, fallback
   }
 
   // Count is 0 (Never manually used by this doctor)
-  // Check if it's a common recognized clinical standard
-  const isCommon = isCommonStandardOption(catKey, normVal);
+  // If backend/ML provided a confidence score, preserve and return it directly
   if (fallbackBaseScore != null && Number(fallbackBaseScore) > 0) {
-    const normalizedFallback = Number(fallbackBaseScore) > 1 ? Number(fallbackBaseScore) / 100 : Number(fallbackBaseScore);
-    // Cap fallback at 38% so an unused option can NEVER exceed any doctor-used option (65%+)
-    return Math.min(38, Math.round(normalizedFallback * 40));
+    const raw = Number(fallbackBaseScore);
+    const pct = Math.round(raw > 1 ? raw : raw * 100);
+    return Math.max(1, Math.min(99, pct));
   }
 
+  // Check if it's a common recognized clinical standard
+  const isCommon = isCommonStandardOption(catKey, normVal);
   return isCommon ? 38 : 25;
 };
 

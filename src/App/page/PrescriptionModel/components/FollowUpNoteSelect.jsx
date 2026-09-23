@@ -16,6 +16,8 @@ export default function FollowUpNoteSelect({
   value = "",
   onChange,
   doctorId,
+  patientId,
+  appointmentId,
   crossRecommended = [],
   disabled = false,
 }) {
@@ -48,36 +50,6 @@ export default function FollowUpNoteSelect({
     };
   }, [doctorId]);
 
-  // Live search from backend ML database as user types
-  useEffect(() => {
-    const query = (value || "").trim();
-    if (!query || query.length < 2) return;
-
-    const timer = setTimeout(() => {
-      fetchDoctorFollowupNotes(doctorId, query)
-        .then((serverResults) => {
-          if (Array.isArray(serverResults) && serverResults.length > 0) {
-            setNotes((prev) => {
-              const existingIds = new Set(prev.map((p) => p.id));
-              const existingTexts = new Set(prev.map((p) => String(p.note || '').trim().toLowerCase()));
-              const toAdd = [];
-              serverResults.forEach((sr) => {
-                const noteLower = String(sr.note || '').trim().toLowerCase();
-                if (!existingIds.has(sr.id) && !existingTexts.has(noteLower)) {
-                  existingIds.add(sr.id);
-                  existingTexts.add(noteLower);
-                  toAdd.push(sr);
-                }
-              });
-              return toAdd.length > 0 ? [...prev, ...toAdd] : prev;
-            });
-          }
-        })
-        .catch(() => {});
-    }, 250);
-
-    return () => clearTimeout(timer);
-  }, [value, doctorId]);
 
   // Merge server notes with any ML / EMR cross-recommendations
   const mergedChoices = useMemo(() => {
@@ -134,12 +106,12 @@ export default function FollowUpNoteSelect({
 
     setAddNewLoading(true);
     try {
-      const saved = await saveDoctorFollowupNote(doctorId, cleanVal);
+      const saved = await saveDoctorFollowupNote(doctorId, cleanVal, { patientId, appointmentId });
       const newEntry = {
         id: saved?.id || Date.now(),
         doctor: saved?.doctor || doctorId,
         note: cleanVal,
-        confidence: saved?.confidence ?? 0,
+        confidence: saved?.confidence ?? 90,
         usage_count: saved?.usage_count ?? 1,
       };
 
