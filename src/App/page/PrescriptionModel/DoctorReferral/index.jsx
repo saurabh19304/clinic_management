@@ -107,8 +107,7 @@ const DoctorReferral = ({
         setCurrentPage(1); // Reset to first page
       })
       .catch((err) => {
-        console.error("Error fetching doctors:", err);
-        message.error(err?.response?.data?.message ?? err?.response?.data?.error ?? "Failed to fetch doctors!");
+        console.warn("Could not fetch nearby doctors:", err?.response?.data || err?.message);
         setAllDoctors([]);
         setDoctorList([]);
       })

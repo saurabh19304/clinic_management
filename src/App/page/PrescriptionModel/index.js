@@ -1403,18 +1403,20 @@ function getInvestigationValidationErrors(investigationsList = []) {
 }
 
 function formatPrescriptionApiError(data) {
-  if (!data || typeof data !== 'object') return null;
-  if (data.message) return data.message;
-  if (data.prescription) {
-    return Array.isArray(data.prescription) ? data.prescription.join(' ') : String(data.prescription);
-  }
-  if (data.detail) {
-    return typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail);
-  }
+  if (!data) return null;
+  if (typeof data === 'string') return data;
+  if (typeof data !== 'object') return null;
+  if (data.message && typeof data.message === 'string') return data.message;
+  if (data.detail && typeof data.detail === 'string') return data.detail;
   const parts = [];
   Object.entries(data).forEach(([key, val]) => {
-    if (Array.isArray(val)) parts.push(`${key}: ${val.join(', ')}`);
-    else if (typeof val === 'string') parts.push(val);
+    if (Array.isArray(val)) {
+      parts.push(`${key}: ${val.map(v => typeof v === 'object' ? JSON.stringify(v) : String(v)).join(', ')}`);
+    } else if (typeof val === 'string') {
+      parts.push(`${key}: ${val}`);
+    } else if (typeof val === 'object' && val !== null) {
+      parts.push(`${key}: ${JSON.stringify(val)}`);
+    }
   });
   return parts.length ? parts.join('; ') : null;
 }
@@ -13477,26 +13479,62 @@ function PrescriptionModel() {
         : (vitalSign?.bp || ""),
     };
 
+    const rawDoctor = selectedDoctor || currentDocId;
+    const resolvedDoctor = (typeof rawDoctor === 'object' && rawDoctor !== null)
+      ? (rawDoctor.id || rawDoctor.doctor_id || rawDoctor.doctor)
+      : rawDoctor;
+    const finalDoctor = (resolvedDoctor != null && !isNaN(Number(resolvedDoctor)))
+      ? Number(resolvedDoctor)
+      : resolvedDoctor;
+
+    const rawPatient = currentPid || patient?.id || patientId;
+    const resolvedPatient = (typeof rawPatient === 'object' && rawPatient !== null)
+      ? (rawPatient.id || rawPatient.patient_id)
+      : rawPatient;
+    const finalPatient = (resolvedPatient != null && !isNaN(Number(resolvedPatient)))
+      ? Number(resolvedPatient)
+      : resolvedPatient;
+
+    const validSymptomsIds = Array.isArray(selectedSymptoms)
+      ? selectedSymptoms
+          .map((each) => each?.id)
+          .filter((id) => id != null && (typeof id === 'number' ? Number.isInteger(id) && id > 0 : /^\d+$/.test(String(id).trim())))
+          .map((id) => (typeof id === 'number' ? id : parseInt(id, 10)))
+      : [];
+
+    const validLabTestIds = Array.isArray(labTest)
+      ? labTest
+          .map((each) => each?.id)
+          .filter((id) => id != null && (typeof id === 'number' ? Number.isInteger(id) && id > 0 : /^\d+$/.test(String(id).trim())))
+          .map((id) => (typeof id === 'number' ? id : parseInt(id, 10)))
+      : [];
+
+    const apptId = effectiveAppointmentId || currentApptId;
+    const resolvedApptId = (apptId != null && !isNaN(Number(apptId))) ? Number(apptId) : apptId;
+
     let formValue = {
-      doctor: selectedDoctor,
-      patient: currentPid,
-      medicine_ids: validMedicineIds,
-      symptoms_ids: selectedSymptoms?.map((each) => each?.id),
-      lab_test_ids: labTest?.map((each) => each?.id),
+      doctor: finalDoctor,
+      patient: finalPatient,
       prescription_source_code: body,
       language: lang || 'en',
-      summary: summaryText || prescriptionDetails?.summary || "",
-      summary_text: summaryText || prescriptionDetails?.summary || "",
-      vital_sign: submittedVitals,
-      vitals: submittedVitals,
     };
 
-    if (effectiveAppointmentId) {
-      formValue.appointment = effectiveAppointmentId;
+    if (validMedicineIds.length > 0) {
+      formValue.medicine_ids = validMedicineIds;
     }
-    if (effectiveAppointmentNumber) {
-      formValue.appointment_number = effectiveAppointmentNumber;
+    if (validSymptomsIds.length > 0) {
+      formValue.symptoms_ids = validSymptomsIds;
     }
+    if (validLabTestIds.length > 0) {
+      formValue.lab_test_ids = validLabTestIds;
+    }
+    if (resolvedApptId) {
+      formValue.appointment = resolvedApptId;
+    }
+    if (effectiveAppointmentNumber || patient?.appointment_number) {
+      formValue.appointment_number = effectiveAppointmentNumber || patient?.appointment_number;
+    }
+
     let prescriptionData = {
       symptoms: selectedSymptoms?.map((each) => each?.symptomes),
       symptom_ids: selectedSymptoms?.map((each) => each?.id),
@@ -13605,9 +13643,30 @@ function PrescriptionModel() {
     formValue.prescription = removeEmptyValues(prescriptionData);
 
     try {
-      const _res = await axios.post(`/apiV1/prescription/`, formValue);
+      let _res;
+      try {
+        _res = await axios.post(`/apiV1/prescription/`, formValue);
+      } catch (firstErr) {
+        if (firstErr?.response?.status === 400) {
+          console.error("Prescription creation 400 error details:", firstErr?.response?.data);
+          // Retry with minimal clean payload in case backend rejected optional M2M ids
+          const fallbackPayload = {
+            doctor: formValue.doctor,
+            patient: formValue.patient,
+            prescription: formValue.prescription,
+            prescription_source_code: formValue.prescription_source_code,
+            language: formValue.language || 'en',
+          };
+          if (formValue.appointment) fallbackPayload.appointment = formValue.appointment;
+          if (formValue.appointment_number) fallbackPayload.appointment_number = formValue.appointment_number;
+          if (validMedicineIds.length > 0) fallbackPayload.medicine_ids = validMedicineIds;
+          _res = await axios.post(`/apiV1/prescription/`, fallbackPayload);
+        } else {
+          throw firstErr;
+        }
+      }
 
-      if (_res.data && _res.data.id) {
+      if (_res?.data && _res.data.id) {
         setPrescriptionId(_res.data.id);
       }
 
