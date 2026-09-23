@@ -239,13 +239,16 @@ const PatientGrid = () => {
 
   const [selectedDate] = useState(now());
   const [selectedTab, setSelectedTab] = useState(() => {
-    return location?.state?.selectedTab || sessionStorage.getItem("selectedTab") || "All";
+    return location?.state?.selectedTab || "All";
   });
 
   useEffect(() => {
     if (location?.state?.selectedTab) {
       setSelectedTab(location.state.selectedTab);
+    } else {
+      setSelectedTab("All");
     }
+    sessionStorage.setItem("selectedTab", location?.state?.selectedTab || "All");
   }, [location?.state?.selectedTab]);
 
   const [viewMode, setViewMode] = useState("tiles");

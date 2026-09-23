@@ -45,7 +45,7 @@ const WelcomeScreen = () => {
           const totalPatientsCount = inQueue.length + recentList.length + delayList.length;
 
           if (totalPatientsCount > 0) {
-            navigate("/patient-profile/patients", { replace: true });
+            navigate("/patient-profile/patients", { replace: true, state: { selectedTab: "All" } });
           } else {
             setLoading(false);
           }
@@ -125,7 +125,7 @@ const WelcomeScreen = () => {
           type="primary"
           size="large"
           className="welcome-start-btn"
-          onClick={() => navigate("/patient-profile/patients")}
+          onClick={() => navigate("/patient-profile/patients", { state: { selectedTab: "All" } })}
         >
           Get Started <ArrowRightOutlined />
         </Button>

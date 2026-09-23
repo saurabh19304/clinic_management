@@ -360,7 +360,7 @@ function PatientProfile() {
   useEffect(() => {
     const searchParams = new URLSearchParams(location.search);
     const urlPatientId = searchParams.get("patientId");
-    const urlTab = searchParams.get("selectedTab") ?? "Queue";
+    const urlTab = searchParams.get("selectedTab") ?? "All";
 
     if (urlPatientId) {
       if (lastLoadedPatientIdRef.current === urlPatientId && selectedPatient) {
@@ -707,7 +707,7 @@ function PatientProfile() {
     sessionStorage.setItem("patientData", JSON.stringify(obj));
     sessionStorage.setItem("appointmentDetails", JSON.stringify(selectedPatient));
     sessionStorage.setItem("filterDate", dayjs(selectedDate).format("YYYY-MM-DD"));
-    sessionStorage.setItem("selectedTab", currentTab || "Recent");
+    sessionStorage.setItem("selectedTab", currentTab || "All");
     if (options?.lastVisit) {
       try {
         sessionStorage.setItem("lastCaseData", JSON.stringify(options.lastVisit));
@@ -784,7 +784,7 @@ function PatientProfile() {
           <p style={{ fontSize: 15, color: "#94a3b8" }}>
             No patient selected. Go back to{" "}
             <span
-              onClick={() => navigate("/patient-profile/patients")}
+              onClick={() => navigate("/patient-profile/patients", { state: { selectedTab: "All" } })}
               style={{ color: "#01549A", cursor: "pointer", textDecoration: "underline" }}
             >
               Patient List

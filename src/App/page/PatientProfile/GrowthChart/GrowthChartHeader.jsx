@@ -32,7 +32,7 @@ const GrowthChartHeader = ({
     } else if (patient?.id) {
       navigate(`/patient-profile/details?patientId=${patient.id}`);
     } else {
-      navigate('/patient-profile/patients');
+      navigate('/patient-profile/patients', { state: { selectedTab: "All" } });
     }
   };
 

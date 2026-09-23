@@ -1233,7 +1233,8 @@ console.log(showPrescriptionHistory);
           <div
             onClick={() => {
               sessionStorage.removeItem("appointmentDetails");
-              navigate("/patient-profile/patients");
+              sessionStorage.setItem("selectedTab", "All");
+              navigate("/patient-profile/patients", { state: { selectedTab: "All" } });
             }}
             onMouseEnter={e => {
               e.currentTarget.style.backgroundColor = '#eff6ff';

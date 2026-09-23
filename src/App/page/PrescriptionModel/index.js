@@ -13842,7 +13842,7 @@ function PrescriptionModel() {
           localStorage.removeItem(`prescription-draft-${currentDocId}-${currentPid}-${currentApptId || 'no-appointment'}`);
           localStorage.removeItem(`prescription-draft-${currentDocId}-${currentPid}-no-appointment`);
         }
-        sessionStorage.setItem("selectedTab", "Recent");
+        sessionStorage.setItem("selectedTab", "All");
         sessionStorage.setItem("isNewCase", "true");
       }
 
@@ -16465,22 +16465,22 @@ function PrescriptionModel() {
   const handleNavigatePostCompletion = useCallback((next = true) => {
     const storedDate = sessionStorage.getItem("filterDate") || location?.state?.filter_date;
     const pid = patient?.id || patientId;
-    sessionStorage.setItem("selectedTab", "Recent");
+    sessionStorage.setItem("selectedTab", "All");
     sessionStorage.setItem("isNewCase", "true");
     if (next) {
       setPrescriptionGeneratedModal(false);
-      navigate(`/patient-profile`, {
+      navigate(`/patient-profile/patients`, {
         state: {
           filter_date: storedDate,
-          selectedTab: "Recent",
+          selectedTab: "All",
         },
       });
     } else {
       setPrescriptionGeneratedModal(false);
       if (pid) {
-        navigate(`/patient-profile/details?patientId=${pid}&selectedTab=Recent&isNewCase=true`);
+        navigate(`/patient-profile/details?patientId=${pid}&selectedTab=All&isNewCase=true`);
       } else {
-        navigate(`/patient-profile/details?selectedTab=Recent&isNewCase=true`);
+        navigate(`/patient-profile/details?selectedTab=All&isNewCase=true`);
       }
     }
   }, [navigate, location?.state?.filter_date, patient?.id, patientId]);
