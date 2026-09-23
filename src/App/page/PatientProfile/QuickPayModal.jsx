@@ -25,9 +25,7 @@ import dayjs from "dayjs";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 // npm i qrcode.react
 import { QRCodeSVG } from "qrcode.react";
-import "./QuickPayModal.css"
-import { DotLottieReact } from "@lottiefiles/dotlottie-react";
-import paymentSuccessAnimation from "../../assest/animations/Verified.json";
+import "./QuickPayModal.css";
 
 /* -------------------------------------------------------------------------- */
 /*  API ADAPTER — the only place that talks to the backend.                   */
@@ -828,13 +826,9 @@ message.success(
     <>
       <div className="qp-content">
         <div className="qp-done">
-        <div className="qp-done-animation">
-  <DotLottieReact
-    data={paymentSuccessAnimation}
-    autoplay
-    loop={false}
-  />
-</div>
+          <div className="qp-done-ic">
+            <CheckCircleOutlined />
+          </div>
           <div className="qp-done-title">Payment Complete !</div>
           <div className="qp-done-sub">Transaction verified, recorded and added to log.</div>
 

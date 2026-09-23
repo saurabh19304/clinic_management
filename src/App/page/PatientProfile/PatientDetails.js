@@ -3873,6 +3873,7 @@ function PatientDetails({
   const [adjustViewPopoverVisible, setAdjustViewPopoverVisible] = useState(false);
   const [exportLoading, setExportLoading] = useState(false);
   const [exportingFileId, setExportingFileId] = useState(null);
+  const [_deletingFileId, setDeletingFileId] = useState(null);
   const [isCardDragActive, setIsCardDragActive] = useState(false);
   const [droppedFile, setDroppedFile] = useState(null);
   const [loadingLastCase] = useState(false);

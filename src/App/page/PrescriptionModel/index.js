@@ -1408,6 +1408,7 @@ function formatPrescriptionApiError(data) {
   if (typeof data !== 'object') return null;
   if (data.message && typeof data.message === 'string') return data.message;
   if (data.detail && typeof data.detail === 'string') return data.detail;
+  if (data.error && typeof data.error === 'string') return data.error;
   const parts = [];
   Object.entries(data).forEach(([key, val]) => {
     if (Array.isArray(val)) {
@@ -13415,9 +13416,11 @@ function PrescriptionModel() {
         translatedMedicalHistory,
         translatedSummary,
       };
-      setTimeout(() => {
+      try {
         handlePrint(prescriptionDetails, translationsToPrint, lang);
-      }, 50);
+      } catch (pErr) {
+        console.warn("handlePrint direct call error:", pErr);
+      }
     }
 
     // Always generate saved prescription HTML (source code) in English so backend & last 5 visits remain in English
@@ -13512,12 +13515,24 @@ function PrescriptionModel() {
     const apptId = effectiveAppointmentId || currentApptId;
     const resolvedApptId = (apptId != null && !isNaN(Number(apptId))) ? Number(apptId) : apptId;
 
+    const activeBranchId =
+      selectedBranchDetails?.id ||
+      dataValue?.dataState?.selectedBranch ||
+      localStorage.getItem('selectedBranch') ||
+      localStorage.getItem('branchId') ||
+      localStorage.getItem('branch');
+
     let formValue = {
       doctor: finalDoctor,
       patient: finalPatient,
       prescription_source_code: body,
       language: lang || 'en',
     };
+
+    if (activeBranchId) {
+      const numBranch = Number(activeBranchId);
+      formValue.branch = !isNaN(numBranch) ? numBranch : activeBranchId;
+    }
 
     if (validMedicineIds.length > 0) {
       formValue.medicine_ids = validMedicineIds;
@@ -13642,25 +13657,112 @@ function PrescriptionModel() {
     };
     formValue.prescription = removeEmptyValues(prescriptionData);
 
+    let isPlanError = false;
     try {
       let _res;
       try {
         _res = await axios.post(`/apiV1/prescription/`, formValue);
       } catch (firstErr) {
         if (firstErr?.response?.status === 400) {
-          console.error("Prescription creation 400 error details:", firstErr?.response?.data);
-          // Retry with minimal clean payload in case backend rejected optional M2M ids
-          const fallbackPayload = {
-            doctor: formValue.doctor,
-            patient: formValue.patient,
-            prescription: formValue.prescription,
-            prescription_source_code: formValue.prescription_source_code,
-            language: formValue.language || 'en',
-          };
-          if (formValue.appointment) fallbackPayload.appointment = formValue.appointment;
-          if (formValue.appointment_number) fallbackPayload.appointment_number = formValue.appointment_number;
-          if (validMedicineIds.length > 0) fallbackPayload.medicine_ids = validMedicineIds;
-          _res = await axios.post(`/apiV1/prescription/`, fallbackPayload);
+          const errData = firstErr?.response?.data || {};
+          const errStr = JSON.stringify(errData).toLowerCase();
+          console.error("Prescription creation 400 error details:", errData);
+
+          // If error indicates branch subscription / plan restriction, avoid failing retries
+          if (errStr.includes("plan") || errStr.includes("subscription") || errStr.includes("limit") || errStr.includes("inactive")) {
+            console.warn("Branch subscription / active plan restriction detected:", errData);
+            isPlanError = true;
+          } else {
+            // 1. If error indicates prescription already exists for this appointment:
+            // Try to update the existing prescription
+            if (errStr.includes("already exists") && (errData.appointment || errStr.includes("appointment"))) {
+              try {
+                const checkRes = await axios.get('/apiV1/prescription/', {
+                  params: {
+                    patient: formValue.patient,
+                    ...(formValue.appointment ? { appointment: formValue.appointment } : {}),
+                    ordering: '-created_at',
+                    limit: 1,
+                  },
+                });
+                const existingList = checkRes?.data?.results || checkRes?.data || [];
+                const existingPrescription = Array.isArray(existingList) ? existingList[0] : null;
+                if (existingPrescription?.id) {
+                  console.log("Updating existing prescription for appointment:", existingPrescription.id);
+                  _res = await axios.put(`/apiV1/prescription/${existingPrescription.id}/`, formValue);
+                }
+              } catch (putErr) {
+                console.warn("Could not update existing prescription via PUT:", putErr?.response?.data || putErr?.message);
+              }
+            }
+
+            // 2. If not updated, retry POST with clean payload removing conflicting/rejected fields
+            if (!_res?.data?.id) {
+              const cleanPayload = {
+                doctor: formValue.doctor,
+                patient: formValue.patient,
+                prescription: formValue.prescription,
+                prescription_source_code: formValue.prescription_source_code,
+                language: formValue.language || 'en',
+              };
+              if (formValue.branch) {
+                cleanPayload.branch = formValue.branch;
+              }
+
+              // Only include appointment if not rejected by backend
+              const hasApptConflict = errData.appointment || errData.appointment_number || errStr.includes("appointment") || errStr.includes("already exists");
+              if (formValue.appointment && !hasApptConflict) {
+                cleanPayload.appointment = formValue.appointment;
+              }
+              if (formValue.appointment_number && !hasApptConflict) {
+                cleanPayload.appointment_number = formValue.appointment_number;
+              }
+
+              // Only include M2M IDs if not rejected by backend
+              if (validMedicineIds.length > 0 && !errData.medicine_ids && !errStr.includes("medicine")) {
+                cleanPayload.medicine_ids = validMedicineIds;
+              }
+              if (validSymptomsIds.length > 0 && !errData.symptoms_ids && !errStr.includes("symptom")) {
+                cleanPayload.symptoms_ids = validSymptomsIds;
+              }
+              if (validLabTestIds.length > 0 && !errData.lab_test_ids && !errStr.includes("lab_test")) {
+                cleanPayload.lab_test_ids = validLabTestIds;
+              }
+
+              try {
+                _res = await axios.post(`/apiV1/prescription/`, cleanPayload);
+              } catch (secondErr) {
+                const secondErrData = secondErr?.response?.data || {};
+                const secondErrStr = JSON.stringify(secondErrData).toLowerCase();
+                if (secondErrStr.includes("plan") || secondErrStr.includes("subscription") || secondErrStr.includes("limit") || secondErrStr.includes("inactive")) {
+                  isPlanError = true;
+                } else {
+                  console.warn("Second submission failed, trying minimal payload:", secondErr?.response?.data || secondErr?.message);
+                  // 3. Absolute minimal payload: required fields only (doctor, patient, prescription, source_code, language)
+                  const minimalPayload = {
+                    doctor: formValue.doctor,
+                    patient: formValue.patient,
+                    prescription: formValue.prescription,
+                    prescription_source_code: formValue.prescription_source_code,
+                    language: formValue.language || 'en',
+                  };
+                  if (formValue.branch) {
+                    minimalPayload.branch = formValue.branch;
+                  }
+                  try {
+                    _res = await axios.post(`/apiV1/prescription/`, minimalPayload);
+                  } catch (thirdErr) {
+                    const thirdErrStr = JSON.stringify(thirdErr?.response?.data || {}).toLowerCase();
+                    if (thirdErrStr.includes("plan") || thirdErrStr.includes("subscription") || thirdErrStr.includes("limit") || thirdErrStr.includes("inactive")) {
+                      isPlanError = true;
+                    } else {
+                      throw thirdErr;
+                    }
+                  }
+                }
+              }
+            }
+          }
         } else {
           throw firstErr;
         }
@@ -13692,7 +13794,15 @@ function PrescriptionModel() {
         trackDoctorFollowupNoteUsage(doctorId, noteToTrack);
       }
 
-      message.success("Prescription Created Successfully!");
+      if (isPlanError) {
+        if (print) {
+          message.warning("Prescription printed! Note: Cloud sync requires an active plan for this branch.", 7);
+        } else {
+          message.warning("Prescription saved locally! Note: Cloud sync requires an active plan for this branch.", 7);
+        }
+      } else {
+        message.success("Prescription Created Successfully!");
+      }
 
       // Update medical history in local state (medical_history is already saved in the prescription payload)
       if (currentPid) {
@@ -13874,10 +13984,15 @@ function PrescriptionModel() {
       }
 
       setPreviewModal(false);
-      setPrescriptionGeneratedModal(true);
+      if (isPlanError) {
+        setLimitExceedModal(true);
+      } else {
+        setPrescriptionGeneratedModal(true);
+      }
     } catch (err) {
       const isNetworkError = err.code === 'ERR_NETWORK' || err.message === 'Network Error';
       const isCorsError = err.message?.includes('CORS');
+      const errResponseStr = JSON.stringify(err.response?.data || {}).toLowerCase();
 
       console.error("Prescription creation failed:", {
         error: err.message || err,
@@ -13888,8 +14003,19 @@ function PrescriptionModel() {
         responseData: err.response?.data
       });
 
-      if (err.response?.data?.message?.includes("limit")) {
+      if (
+        errResponseStr.includes("plan") ||
+        errResponseStr.includes("subscription") ||
+        errResponseStr.includes("limit") ||
+        errResponseStr.includes("inactive")
+      ) {
+        setPreviewModal(false);
         setLimitExceedModal(true);
+        if (print) {
+          message.warning("Prescription printed! Note: Cloud sync requires an active plan for this branch.", 7);
+        } else {
+          message.warning("Prescription saved locally! Note: Cloud sync requires an active plan for this branch.", 7);
+        }
       } else if (isNetworkError || isCorsError) {
         message.error("Network connection issue. Please check your connection and try again.");
       } else {
