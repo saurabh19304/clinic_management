@@ -1,32 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import Vaccinationchart from './Vacinationchart';
-import { Popover } from 'antd';
 import { useLocation } from 'react-router-dom';
 
 const Index = () => {
-    const [patientId, SetpatientId] = useState();
-    const location = useLocation()
+  const [patientId, setPatientId] = useState();
+  const location = useLocation();
 
   useEffect(() => {
     const searchParams = new URLSearchParams(location.search);
-
-    const id = searchParams.get("patientId");
-    
-
-    console.log("id is:",id);
-
-    SetpatientId(id)
-   
-
-    // Fetch API here
-    // fetchVaccination(patientId)
+    const id = searchParams.get('patientId');
+    setPatientId(id);
   }, [location.search]);
-    return (
-        <div style={{width:"100%", height:"100%"}}>
-            <Popover></Popover>
-            <Vaccinationchart patientId={patientId}  />
-        </div>
-    );
-}
+
+  return (
+    <div style={{ width: '100%', height: '100%' }}>
+      <Vaccinationchart patientId={patientId} />
+    </div>
+  );
+};
 
 export default Index;

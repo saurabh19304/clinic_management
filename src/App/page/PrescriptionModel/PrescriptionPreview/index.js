@@ -15,7 +15,6 @@ import { calculateBSA } from "../../../utils/calculateBSA";
 import { calculateEGFR } from "../../../utils/calculateEGFR";
 import { calculateWaistHipRatio } from "../../../utils/calculateWaistHipRatio";
 import { isVitalCalculatorEnabled, isVitalFieldVisible } from "../../../utils/vitalCalculatorVisibility";
-import { pageSizeMarginPresets } from "../../Config/PrescriptionNew/constants";
 import {
   hasPatientBarcode,
   resolvePatientBarcodeRaw,
@@ -833,6 +832,13 @@ function PrescriptionPreview({
   useFooterHeight = false,
   watermarkIntensity = 50,
   useCustomWatermark = true,
+  isVaccination = false,
+  secondDoctor = null,
+  doctorsList = null,
+  reasonForVisit = "",
+  nextVaccine = "",
+  dueDate = "",
+  nextVisit = "",
   language = "en",
   translatedRx = null,
   translated_prescription = null,
@@ -1010,7 +1016,6 @@ function PrescriptionPreview({
     (!isPrint && pageSize == "A5")
       ? `${fontSize > 14 ? 12 : fontSize - 4}px`
       : `${fontSize < 14 ? fontSize - 4 : 15}px`;
-
   let vitals = Object.keys(vitalSigns || {})?.map((key) => {
     if (
       key == "weight" ||
@@ -1605,6 +1610,691 @@ function PrescriptionPreview({
     settings?.presciption_formate ||
     "template1";
   const activeFormat = normalizeRxFormat(resolvedFormat);
+
+  // -------------------------------------------------------------------------
+  // FIGMA REDESIGNED LAYOUT (Pediatric & Vaccination Template)
+  // -------------------------------------------------------------------------
+  if (format === 'figma' || format === 'pediatric' || isVaccination) {
+    const fFs = (n) => `${n * fontScale}px`;
+
+    // 0. Rx Settings Resolution (automatic header/footer images, letterhead, watermark, signature, margins)
+    const effHeaderImage = headerImage || settings?.headerImage || null;
+    const effFooterImage = footerImage || settings?.footerImage || null;
+    const effCustomLayout = (customLayout !== undefined && customLayout !== null)
+      ? Boolean(customLayout)
+      : Boolean(settings?.customLayout);
+    const effTopMargin = topMargin !== undefined && topMargin !== 0 ? Number(topMargin) : Number(settings?.topMargin ?? 0);
+    const effBottomMargin = bottomMargin !== undefined && bottomMargin !== 0 ? Number(bottomMargin) : Number(settings?.bottomMargin ?? 0);
+    const effLeftMargin = leftMargin !== undefined && leftMargin !== 1.5 ? Number(leftMargin) : Number(settings?.leftMargin ?? 0);
+    const effRightMargin = rightMargin !== undefined && rightMargin !== 1.5 ? Number(rightMargin) : Number(settings?.rightMargin ?? 0);
+    const effHeaderHeight = headerHeight ?? settings?.headerHeight ?? 0;
+    const effUseHeaderHeight = useHeaderHeight ?? settings?.useHeaderHeight ?? false;
+    const effFooterHeight = footerHeight ?? settings?.footerHeight ?? 0;
+    const effUseFooterHeight = useFooterHeight ?? settings?.useFooterHeight ?? false;
+    const effShowBackground = (showBackground !== undefined && showBackground !== null)
+      ? Boolean(showBackground)
+      : (settings?.showBackground !== undefined ? Boolean(settings?.showBackground) : true);
+    const effUseCustomWatermark = (useCustomWatermark !== undefined && useCustomWatermark !== null)
+      ? Boolean(useCustomWatermark)
+      : (settings?.useCustomWatermark !== undefined ? Boolean(settings?.useCustomWatermark) : true);
+    const effWatermarkSrc = (backgroundGraphics || settings?.backgroundGraphics) && effUseCustomWatermark
+      ? (backgroundGraphics || settings?.backgroundGraphics)
+      : defaultWatermark;
+    const effWatermarkIntensity = watermarkIntensity !== undefined && watermarkIntensity !== null
+      ? Number(watermarkIntensity)
+      : Number(settings?.watermarkIntensity ?? 50);
+    const effSignature = signature || settings?.signature || doctor?.signature || null;
+
+    // 1. Dual Doctors Resolution matching Figma design
+    const primaryDoc = (doctorsList && doctorsList.length > 0) ? doctorsList[0] : doctor;
+    const secondaryDoc = (doctorsList && doctorsList.length > 1)
+      ? doctorsList[1]
+      : (secondDoctor || clinicDetails?.second_doctor || clinicDetails?.partner_doctor || null);
+
+    const pDocName = primaryDoc?.name
+      ? (String(primaryDoc.name).trim().startsWith("Dr.") ? String(primaryDoc.name).trim() : `Dr. ${String(primaryDoc.name).trim()}`)
+      : ([primaryDoc?.first_name, primaryDoc?.middle_name, primaryDoc?.last_name].filter(Boolean).length > 0
+          ? `Dr. ${[primaryDoc?.first_name, primaryDoc?.middle_name, primaryDoc?.last_name].filter(Boolean).join(" ")}`
+          : "Dr. S.I. Lilhal Abhiinay Darvade");
+
+    const pDocQual = primaryDoc?.qualifications || "P.G. Dip. in Counseling Psychology · CCICN (Child Nutrition)";
+    const pDocReg = primaryDoc?.registration_number || primaryDoc?.reg_no
+      ? `CCH, BAMS · Reg. No. ${primaryDoc.registration_number || primaryDoc.reg_no}`
+      : "CCH, BAMS · Reg. No. I-62985-A";
+    const pDocSpec = primaryDoc?.specialization
+      ? String(primaryDoc.specialization).toUpperCase()
+      : "NEONATAL & PEDIATRIC SPECIALIST";
+
+    // Secondary doctor
+    const sDocName = secondaryDoc?.name
+      ? (String(secondaryDoc.name).trim().startsWith("Dr.") ? String(secondaryDoc.name).trim() : `Dr. ${String(secondaryDoc.name).trim()}`)
+      : ([secondaryDoc?.first_name, secondaryDoc?.middle_name, secondaryDoc?.last_name].filter(Boolean).length > 0
+          ? `Dr. ${[secondaryDoc?.first_name, secondaryDoc?.middle_name, secondaryDoc?.last_name].filter(Boolean).join(" ")}`
+          : "Dr. Abhinay Bhaskar Darvade");
+    const sDocQual1 = secondaryDoc?.qualifications || "MB, DNB · Deenanath Mangeshkar Hospital, Pune";
+    const sDocQual2 = "MNAMS (Delhi) · DCH (Mumbai)";
+    const sDocQual3 = secondaryDoc?.specialization || "PG Dip. Counseling Psychology";
+    const sDocReg = secondaryDoc?.registration_number || secondaryDoc?.reg_no
+      ? `Reg. No. ${secondaryDoc.registration_number || secondaryDoc.reg_no}`
+      : "Reg. No. 2006/02/050";
+
+    // 2. Patient Details
+    const fPatientName = [patient?.prefix ? mapPatientPrefix[patient?.prefix] : '', patient?.first_name ?? '', patient?.middle_name ?? '', patient?.last_name ?? ''].filter(Boolean).join(' ').trim() || 'Navinkumar Sudhir waghmare';
+    const ageVal = patient?.age != null ? `${String(patient.age).split('.')[0]} Years` : (patient?.age_months ? `${patient.age_months} Months` : '27 Years');
+    const genderVal = patient?.gender ? (String(patient.gender).charAt(0).toUpperCase() + String(patient.gender).slice(1).toLowerCase()) : 'Male';
+    const ageGenderDisplay = `${ageVal} / ${genderVal}`;
+    const addressDisplay = patient?.address || clinicDetails?.owner_details_address?.address || 'Ashok Nagar, Dhule - 424001';
+    const referredByDisplay = vitalSigns?.referred_by || patient?.referred_by || 'Dr. Dipak Sharma';
+
+    // 3. Date & Barcode
+    const dateDisplay = date || dayjs().format("DD/MM/YYYY");
+    const barcodeText = formatAbhaForDisplay(barcodeDisplaySource) || '20 -2677- 4646 - 4428';
+
+    // 4. Vitals 8-Column Values
+    const vWeight = vitalSigns?.weight ? `${vitalSigns.weight} ${vitalSigns.weight_unit || 'kg'}` : (patient?.weight ? `${patient.weight} kg` : '65 kg');
+    const vHeight = vitalSigns?.height ? `${vitalSigns.height} ${vitalSigns.height_unit || 'ft'}` : '5.9 ft';
+    const vTemp = vitalSigns?.temperature ? `${vitalSigns.temperature}*F` : '98*F';
+    const vPulse = vitalSigns?.pulse ? `${vitalSigns.pulse} bpm` : '72 bpm';
+    const vBp = (vitalSigns?.high_bp && vitalSigns?.low_bp) ? `${vitalSigns.high_bp}/${vitalSigns.low_bp}` : (vitalSigns?.low_bp && vitalSigns?.high_bp ? `${vitalSigns.low_bp}/${vitalSigns.high_bp}` : '80/120');
+    const vSpo2 = vitalSigns?.spo2 ? `${vitalSigns.spo2}%` : '98%';
+    const vBloodGrp = vitalSigns?.blood_group || patient?.blood_group ? String(vitalSigns?.blood_group || patient?.blood_group).toUpperCase() : 'AB-';
+    const vBmi = (() => {
+      const cw = vitalSigns?.weight || patient?.weight;
+      const ch = vitalSigns?.height;
+      const hu = vitalSigns?.height_unit || 'cm';
+      return cw && ch ? calculateBMI(cw, ch, hu) : '19.79';
+    })();
+
+    // 5. Clinical Context
+    const fReason = reasonForVisit || (symptoms?.length > 0 ? symptoms.map(s => s.symptom_name || s.symptoms || s).join(', ') : "Scheduled vaccination");
+    const fDiagnosis = diagnosis || (isVaccination && prescription?.length > 0 ? `${prescription[0].vaccineName || prescription[0].drug_name} Immunization (${prescription[0].doseName || prescription[0].durationNumber || 'Dose'})` : (diagnosis?.length > 0 ? (Array.isArray(diagnosis) ? diagnosis.join(', ') : diagnosis) : "Hepatitis B Immunization (2nd Dose)"));
+    const fSummary = summary || (isVaccination && prescription?.length > 0 ? `Administration of ${prescription[0].vaccineName || prescription[0].drug_name} (${prescription[0].doseName || prescription[0].durationNumber || 'Dose'})` : "Administration of Hepatitis B Vaccine (HB-2)");
+
+    // 6. Signoff doctor info
+    const signoffDocName = (doctor?.name || ([doctor?.first_name, doctor?.middle_name, doctor?.last_name].filter(Boolean).length > 0
+      ? `DR. ${[doctor?.first_name, doctor?.middle_name, doctor?.last_name].filter(Boolean).join(" ").toUpperCase()}`
+      : "DR. ABC Nandre"));
+    const signoffDocReg = doctor?.registration_number || doctor?.reg_no || "ABC123";
+
+    // 7. Clinic Address & Contact
+    const cAddress = clinicDetails?.owner_details_address?.address || clinicDetails?.address || "अशोक नगर, पाण्याच्या टाकीसमोर, फाशीपूल, धुळे- 424001";
+    const cPhone = clinicDetails?.owner_details_address?.public_contact || clinicDetails?.contact || "(02562) 235007";
+
+    return (
+      <>
+        <style>{`
+          @media print {
+            @page {
+              size: ${isA5 ? 'A5' : 'A4'} portrait;
+              margin: 0;
+            }
+            .figma-rx-container {
+              width: 100% !important;
+              min-height: ${isA5 ? '210mm' : '297mm'} !important;
+              margin: 0 !important;
+              box-shadow: none !important;
+              border: none !important;
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+            }
+          }
+        `}</style>
+        <div
+          className="figma-rx-container"
+          id="prescription"
+          style={{
+            '--rx-font-scale': fontScale,
+            width: isA5 ? '148mm' : '210mm',
+            minHeight: isA5 ? '210mm' : '297mm',
+            maxWidth: '100%',
+            backgroundColor: '#FFFFFF',
+            marginLeft: 'auto',
+            marginRight: 'auto',
+            padding: 0,
+            fontFamily: "'Roboto', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+            color: '#0F172A',
+            position: 'relative',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+            boxSizing: 'border-box',
+            boxShadow: isPrint ? 'none' : '0 4px 20px rgba(0,0,0,0.06)',
+            border: isPrint ? 'none' : '1px solid #E2E8F0',
+          }}
+        >
+          {/* Top Header: Custom Uploaded Image OR Letterhead Spacer OR Dark Navy Dual Doctor Banner */}
+          {effHeaderImage ? (
+            <img
+              src={effHeaderImage}
+              alt="Clinic Header"
+              style={{
+                width: '100%',
+                height: effUseHeaderHeight && effHeaderHeight > 0 ? `${effHeaderHeight}cm` : 'auto',
+                maxHeight: effUseHeaderHeight && effHeaderHeight > 0 ? `${effHeaderHeight}cm` : '120px',
+                objectFit: 'fill',
+                display: 'block',
+              }}
+            />
+          ) : effCustomLayout ? (
+            <div
+              style={{
+                height: effUseHeaderHeight && effHeaderHeight > 0 ? `${effHeaderHeight}cm` : `${effTopMargin || 0}cm`,
+                minHeight: effTopMargin > 0 ? `${effTopMargin}cm` : '0px',
+                width: '100%',
+              }}
+            />
+          ) : (
+            <div
+              style={{
+                background: '#0A1E3F',
+                color: '#FFFFFF',
+                padding: '16px 24px 14px 24px',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'flex-start',
+                boxSizing: 'border-box',
+              }}
+            >
+              {/* Left Doctor */}
+              <div style={{ flex: 1, maxWidth: '48%' }}>
+                <div style={{ fontWeight: 700, fontSize: fFs(15.5), letterSpacing: '0.2px', color: '#FFFFFF' }}>
+                  {pDocName}
+                </div>
+                <div style={{ fontSize: fFs(11), color: '#CBD5E1', marginTop: '3px', fontWeight: 500, lineHeight: 1.3 }}>
+                  {pDocQual}
+                </div>
+                <div style={{ fontSize: fFs(10.5), color: '#94A3B8', marginTop: '2px', lineHeight: 1.3 }}>
+                  {pDocReg}
+                </div>
+                <div
+                  style={{
+                    display: 'inline-block',
+                    marginTop: '8px',
+                    background: '#FF2D20',
+                    color: '#FFFFFF',
+                    fontSize: fFs(9.5),
+                    fontWeight: 700,
+                    letterSpacing: '0.6px',
+                    padding: '3px 12px',
+                    borderRadius: '12px',
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  {pDocSpec}
+                </div>
+              </div>
+
+              {/* Right Doctor */}
+              <div style={{ flex: 1, maxWidth: '48%', textAlign: 'right' }}>
+                <div style={{ fontWeight: 700, fontSize: fFs(15.5), letterSpacing: '0.2px', color: '#FFFFFF' }}>
+                  {sDocName}
+                </div>
+                <div style={{ fontSize: fFs(11), color: '#CBD5E1', marginTop: '3px', fontWeight: 500, lineHeight: 1.3 }}>
+                  {sDocQual1}
+                </div>
+                <div style={{ fontSize: fFs(11), color: '#CBD5E1', marginTop: '2px', lineHeight: 1.3 }}>
+                  {sDocQual2}
+                </div>
+                <div style={{ fontSize: fFs(10.5), color: '#CBD5E1', marginTop: '2px', lineHeight: 1.3 }}>
+                  {sDocQual3}
+                </div>
+                <div style={{ fontSize: fFs(10.5), color: '#94A3B8', marginTop: '2px', lineHeight: 1.3 }}>
+                  {sDocReg}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Sub-Header: Date + Barcode (Left) & 2x2 Patient Grid Card (Right) */}
+          <div
+            style={{
+              padding: '14px 24px 8px 24px',
+              display: 'flex',
+              gap: '24px',
+              alignItems: 'stretch',
+            }}
+          >
+            {/* Left: Date + Barcode */}
+            <div
+              style={{
+                width: '32%',
+                minWidth: '200px',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+              }}
+            >
+              <div style={{ fontWeight: 700, fontSize: fFs(15), color: '#0F172A', marginBottom: '6px' }}>
+                Date - {dateDisplay}
+              </div>
+              <div style={{ margin: '4px 0', minHeight: '36px', display: 'flex', alignItems: 'center' }}>
+                {barcodeDataUrl ? (
+                  <img
+                    src={barcodeDataUrl}
+                    className="barcode-img"
+                    alt="Barcode"
+                    style={{ width: '100%', maxHeight: '38px', objectFit: 'contain' }}
+                  />
+                ) : (
+                  <div style={{ height: '36px', background: '#F1F5F9', border: '1px dashed #CBD5E1', borderRadius: '4px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px', color: '#94A3B8' }}>
+                    BARCODE
+                  </div>
+                )}
+              </div>
+              <div style={{ fontSize: fFs(11.5), fontWeight: 600, color: '#334155', letterSpacing: '0.3px', marginTop: '2px' }}>
+                ABHA/UHID - {barcodeText}
+              </div>
+            </div>
+
+            {/* Right: 2x2 Patient Grid Card */}
+            <div
+              style={{
+                flex: 1,
+                border: '1px solid #DCE3EB',
+                borderRadius: '4px',
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gridTemplateRows: '1fr 1fr',
+                background: '#FFFFFF',
+                color: '#0F172A',
+              }}
+            >
+              <div style={{ padding: '8px 14px', borderRight: '1px solid #DCE3EB', borderBottom: '1px solid #DCE3EB' }}>
+                <div style={{ fontWeight: 700, color: '#64748B', fontSize: fFs(10), letterSpacing: '0.5px' }}>PATIENT NAME</div>
+                <div style={{ fontWeight: 700, color: '#0F172A', fontSize: fFs(13), marginTop: '3px' }}>{fPatientName}</div>
+              </div>
+              <div style={{ padding: '8px 14px', borderBottom: '1px solid #DCE3EB' }}>
+                <div style={{ fontWeight: 700, color: '#64748B', fontSize: fFs(10), letterSpacing: '0.5px' }}>AGE / GENDER</div>
+                <div style={{ fontWeight: 600, color: '#0F172A', fontSize: fFs(13), marginTop: '3px' }}>{ageGenderDisplay}</div>
+              </div>
+              <div style={{ padding: '8px 14px', borderRight: '1px solid #DCE3EB' }}>
+                <div style={{ fontWeight: 700, color: '#64748B', fontSize: fFs(10), letterSpacing: '0.5px' }}>ADRESS</div>
+                <div style={{ fontWeight: 500, color: '#0F172A', fontSize: fFs(12), marginTop: '3px' }}>{addressDisplay}</div>
+              </div>
+              <div style={{ padding: '8px 14px' }}>
+                <div style={{ fontWeight: 700, color: '#64748B', fontSize: fFs(10), letterSpacing: '0.5px' }}>REFERRED BY</div>
+                <div style={{ fontWeight: 600, color: '#0F172A', fontSize: fFs(12.5), marginTop: '3px' }}>{referredByDisplay}</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Vitals 8-Column Strip (Omitted for vaccination) */}
+          {!isVaccination && (
+            <div style={{ padding: '0 24px', margin: '6px 0 8px 0' }}>
+              <div
+                style={{
+                  background: '#F1F5F9',
+                  borderTop: '1px solid #E2E8F0',
+                  borderBottom: '1px solid #E2E8F0',
+                  padding: '8px 12px',
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(8, 1fr)',
+                  textAlign: 'center',
+                  gap: '4px',
+                }}
+              >
+                {[
+                  { label: 'WEIGHT', value: vWeight },
+                  { label: 'HEIGHT', value: vHeight },
+                  { label: 'Temp', value: vTemp },
+                  { label: 'Pulse', value: vPulse },
+                  { label: 'BP', value: vBp },
+                  { label: 'SPO2', value: vSpo2 },
+                  { label: 'BLOOD GRP', value: vBloodGrp },
+                  { label: 'BMI', value: vBmi },
+                ].map((item, i) => (
+                  <div key={i} style={{ padding: '0 2px' }}>
+                    <div style={{ fontSize: fFs(10), fontWeight: 700, color: '#64748B', letterSpacing: '0.4px', textTransform: 'uppercase' }}>
+                      {item.label}
+                    </div>
+                    <div style={{ fontSize: fFs(13), fontWeight: 700, color: '#0F172A', marginTop: '3px' }}>
+                      {item.value}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Visit Context: Reason for Visit, Diagnosis, Summary (Only Reason for Visit for vaccination) */}
+          {isVaccination ? (
+            fReason ? (
+              <div
+                style={{
+                  padding: '8px 24px 10px 24px',
+                  borderBottom: '1px solid #E2E8F0',
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: fFs(10), fontWeight: 700, color: '#64748B', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
+                    REASON FOR VISIT
+                  </div>
+                  <div style={{ fontSize: fFs(12.5), color: '#0F172A', fontWeight: 600, marginTop: '3px' }}>
+                    {fReason}
+                  </div>
+                </div>
+              </div>
+            ) : null
+          ) : (
+            <div
+              style={{
+                padding: '8px 24px 12px 24px',
+                display: 'grid',
+                gridTemplateColumns: '1.3fr 1.5fr 1.8fr',
+                gap: '24px',
+                borderBottom: '1px solid #E2E8F0',
+              }}
+            >
+              <div>
+                <div style={{ fontSize: fFs(10), fontWeight: 700, color: '#64748B', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
+                  REASON FOR VISIT
+                </div>
+                <div style={{ fontSize: fFs(12.5), color: '#0F172A', fontWeight: 600, marginTop: '3px' }}>
+                  {fReason}
+                </div>
+              </div>
+              <div>
+                <div style={{ fontSize: fFs(10), fontWeight: 700, color: '#64748B', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
+                  DIAGNOSIS
+                </div>
+                <div style={{ fontSize: fFs(12.5), color: '#0F172A', fontWeight: 600, marginTop: '3px' }}>
+                  {fDiagnosis}
+                </div>
+              </div>
+              <div>
+                <div style={{ fontSize: fFs(10), fontWeight: 700, color: '#64748B', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
+                  SUMMARY
+                </div>
+                <div style={{ fontSize: fFs(12.5), color: '#0F172A', fontWeight: 500, marginTop: '3px' }}>
+                  {fSummary}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Table Section with Rx and Central Watermark */}
+          <div
+            style={{
+              padding: '6px 24px',
+              position: 'relative',
+              flex: 1,
+              minHeight: '220px',
+            }}
+          >
+            {/* Rx Symbol */}
+            <div style={{ fontSize: '28px', fontFamily: 'Georgia, serif', fontWeight: 700, color: '#0F172A', lineHeight: 1, margin: '8px 0 6px 0' }}>
+              ℞
+            </div>
+
+            {/* Faint Medical Watermark */}
+            {effShowBackground && (
+              <div
+                style={{
+                  position: 'absolute',
+                  top: '50%',
+                  left: '50%',
+                  transform: 'translate(-50%, -50%)',
+                  width: '320px',
+                  opacity: Math.max(0.04, Math.min(0.35, (effWatermarkIntensity / 100) * 0.22)),
+                  pointerEvents: 'none',
+                  zIndex: 1,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <img src={effWatermarkSrc} style={{ width: '100%', height: 'auto' }} alt="" />
+              </div>
+            )}
+
+            <div style={{ position: 'relative', zIndex: 2 }}>
+              {isVaccination ? (
+                <>
+                  {/* Table Header for Vaccination matching Figma */}
+                  <div
+                    style={{
+                      background: '#EAF2FB',
+                      borderRadius: '4px 4px 0 0',
+                      padding: '10px 16px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      color: '#0F172A',
+                      fontWeight: 700,
+                      fontSize: fFs(12),
+                      letterSpacing: '0.2px',
+                    }}
+                  >
+                    <div style={{ width: '50px' }}>NO.</div>
+                    <div style={{ flex: 2.5 }}>Vaccination name</div>
+                    <div style={{ flex: 1.5 }}>Dosage</div>
+                    <div style={{ flex: 1.2 }}>Site</div>
+                    <div style={{ flex: 1.2, textAlign: 'right' }}>Batch no</div>
+                  </div>
+
+                  {/* Rows */}
+                  {prescription && prescription.length > 0 ? (
+                    prescription.map((item, idx) => (
+                      <div
+                        key={idx}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          padding: '12px 16px',
+                          borderBottom: '1px solid #E2E8F0',
+                          fontSize: fFs(12.5),
+                          color: '#0F172A',
+                        }}
+                      >
+                        <div style={{ width: '50px', fontWeight: 700, color: '#0F172A' }}>
+                          {idx + 1}
+                        </div>
+                        <div style={{ flex: 2.5, fontWeight: 600, color: '#0F172A' }}>
+                          {item.drug_name || item.vaccineName || 'Hepatitis B Vaccine'}
+                        </div>
+                        <div style={{ flex: 1.5, color: '#0F172A', fontWeight: 500 }}>
+                          {item.durationNumber || item.doseName || 'HB-2 (2nd Dose)'}
+                        </div>
+                        <div style={{ flex: 1.2, color: '#0F172A' }}>
+                          {item.siteFormatted || item.Intake || item.site || 'Left deltoid'}
+                        </div>
+                        <div style={{ flex: 1.2, textAlign: 'right', color: '#0F172A', fontWeight: 500 }}>
+                          {item.frequency || item.batch || item.batch_number || 'HB240315A'}
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        padding: '12px 16px',
+                        borderBottom: '1px solid #E2E8F0',
+                        fontSize: fFs(12.5),
+                        color: '#0F172A',
+                      }}
+                    >
+                      <div style={{ width: '50px', fontWeight: 700, color: '#0F172A' }}>1</div>
+                      <div style={{ flex: 2.5, fontWeight: 600, color: '#0F172A' }}>Hepatitis B Vaccine</div>
+                      <div style={{ flex: 1.5, color: '#0F172A', fontWeight: 500 }}>HB-2 (2nd Dose)</div>
+                      <div style={{ flex: 1.2, color: '#0F172A' }}>Left deltoid</div>
+                      <div style={{ flex: 1.2, textAlign: 'right', color: '#0F172A', fontWeight: 500 }}>HB240315A</div>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  {/* General Medicine Table Header */}
+                  <div
+                    style={{
+                      background: '#EAF2FB',
+                      borderRadius: '4px 4px 0 0',
+                      padding: '10px 16px',
+                      display: 'flex',
+                      color: '#0F172A',
+                      fontWeight: 700,
+                      fontSize: fFs(12),
+                      letterSpacing: '0.2px',
+                    }}
+                  >
+                    <div style={{ width: '50px' }}>NO.</div>
+                    <div style={{ flex: 2.5 }}>Drug name</div>
+                    <div style={{ flex: 1.2 }}>Dosage</div>
+                    <div style={{ flex: 1.2 }}>Duration</div>
+                    <div style={{ flex: 1.5, textAlign: 'right' }}>Timing / Frequency</div>
+                  </div>
+
+                  {/* Rows */}
+                  {prescription && prescription.length > 0 ? (
+                    prescription.map((item, idx) => (
+                      <div
+                        key={idx}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          padding: '12px 16px',
+                          borderBottom: '1px solid #E2E8F0',
+                          fontSize: fFs(12.5),
+                          color: '#0F172A',
+                        }}
+                      >
+                        <div style={{ width: '50px', fontWeight: 700, color: '#0F172A' }}>
+                          {idx + 1}
+                        </div>
+                        <div style={{ flex: 2.5, fontWeight: 600, color: '#0F172A' }}>
+                          {item.drug_name || item.name || '—'}
+                        </div>
+                        <div style={{ flex: 1.2, color: '#0F172A', fontWeight: 500 }}>
+                          {item.dosage || '1 Tablet'}
+                        </div>
+                        <div style={{ flex: 1.2, color: '#0F172A' }}>
+                          {formatDuration(item.durationNumber, item.durationUnit)}
+                        </div>
+                        <div style={{ flex: 1.5, textAlign: 'right', color: '#0F172A', fontWeight: 600 }}>
+                          {formatFrequency(item.frequency) || '1-0-1'}
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div style={{ padding: '24px', textAlign: 'center', color: '#94A3B8', border: '1px solid #E2E8F0', borderTop: 'none' }}>
+                      No prescription items
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Follow-Up Block & Doctor Signoff */}
+          <div
+            style={{
+              padding: '16px 24px 12px 24px',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'flex-end',
+              marginTop: 'auto',
+              gap: '24px',
+            }}
+          >
+            {/* Next Visit / Due Date / Next Vaccine */}
+            <div>
+              <div style={{ width: '120px', height: '1.5px', background: '#CBD5E1', marginBottom: '10px' }} />
+              <div style={{ display: 'flex', gap: '10px', fontSize: fFs(12), marginBottom: '6px' }}>
+                <span style={{ fontWeight: 700, color: '#64748B', minWidth: '105px' }}>NEXT VISIT</span>
+                <span style={{ color: '#0F172A', fontWeight: 700 }}>{nextVisit || revisit || "Sunday, 12 May 2026"}</span>
+              </div>
+              <div style={{ display: 'flex', gap: '10px', fontSize: fFs(12), marginBottom: '6px' }}>
+                <span style={{ fontWeight: 700, color: '#64748B', minWidth: '105px' }}>DUE DATE</span>
+                <span style={{ color: '#0F172A', fontWeight: 700 }}>{dueDate || "01 August 2026"}</span>
+              </div>
+              <div style={{ display: 'flex', gap: '10px', fontSize: fFs(12) }}>
+                <span style={{ fontWeight: 700, color: '#64748B', minWidth: '105px' }}>NEXT VACCINE</span>
+                <span style={{ color: '#0F172A', fontWeight: 700 }}>{nextVaccine || "HB-3 (3rd Dose)"}</span>
+              </div>
+            </div>
+
+            {/* Signoff & QR Code */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+              <div style={{ textAlign: 'right' }}>
+                {effSignature && (
+                  <div style={{ marginBottom: '4px' }}>
+                    <img src={effSignature} alt="Signature" style={{ maxHeight: '38px', maxWidth: '120px', objectFit: 'contain' }} />
+                  </div>
+                )}
+                <div style={{ fontWeight: 700, color: '#0F172A', fontSize: fFs(15), textTransform: 'uppercase' }}>
+                  {signoffDocName}
+                </div>
+                <div style={{ fontSize: fFs(12), color: '#64748B', marginTop: '2px' }}>
+                  (Reg No : {signoffDocReg})
+                </div>
+              </div>
+              <div style={{ border: '1px solid #CBD5E1', borderRadius: '4px', padding: '4px', background: '#FFFFFF', display: 'flex' }}>
+                <QRCodeSVG value={qrValue || "https://welldonehealth.in"} size={76} level="M" />
+              </div>
+            </div>
+          </div>
+
+          {/* Marathi Callout Banner */}
+          <div
+            style={{
+              textAlign: 'center',
+              color: '#003893',
+              fontWeight: 700,
+              fontSize: fFs(16),
+              letterSpacing: '0.5px',
+              margin: '14px 0 10px 0',
+              fontFamily: "'Noto Sans Devanagari', system-ui, -apple-system, sans-serif",
+            }}
+          >
+            ★ परत येतांना हा कागद सोबत आणावा. ★
+          </div>
+
+          {/* Footer: Custom Uploaded Image OR Letterhead Spacer OR Clinic Address & Phone */}
+          {effFooterImage ? (
+            <img
+              src={effFooterImage}
+              alt="Clinic Footer"
+              style={{
+                width: '100%',
+                height: effUseFooterHeight && effFooterHeight > 0 ? `${effFooterHeight}cm` : 'auto',
+                maxHeight: effUseFooterHeight && effFooterHeight > 0 ? `${effFooterHeight}cm` : '90px',
+                objectFit: 'fill',
+                display: 'block',
+                marginTop: 'auto',
+              }}
+            />
+          ) : effCustomLayout ? (
+            <div
+              style={{
+                height: effUseFooterHeight && effFooterHeight > 0 ? `${effFooterHeight}cm` : `${effBottomMargin || 0}cm`,
+                minHeight: effBottomMargin > 0 ? `${effBottomMargin}cm` : '0px',
+                width: '100%',
+                marginTop: 'auto',
+              }}
+            />
+          ) : (
+            <div
+              style={{
+                textAlign: 'center',
+                fontSize: fFs(13.5),
+                fontWeight: 600,
+                color: '#0F172A',
+                paddingBottom: '20px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '24px',
+                flexWrap: 'wrap',
+                fontFamily: "'Noto Sans Devanagari', system-ui, -apple-system, sans-serif",
+              }}
+            >
+              <span>{cAddress}</span>
+              <span>☎ : {cPhone}</span>
+            </div>
+          )}
+        </div>
+      </>
+    );
+  }
 
   const resolvedTopMargin = topMargin !== undefined && topMargin !== 0 ? topMargin : (settings?.topMargin ?? topMargin);
   const resolvedBottomMargin = bottomMargin !== undefined && bottomMargin !== 0 ? bottomMargin : (settings?.bottomMargin ?? bottomMargin);

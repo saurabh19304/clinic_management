@@ -124,6 +124,7 @@ function printPrescription({
       .clinical-rx-container,
       .premium-rx-container,
       .minimal-rx-container,
+      .figma-rx-container,
       .modern-rx-container,
       .template1-rx-container,
       .template2-rx-container,
@@ -173,7 +174,7 @@ function printPrescription({
         .classic-rx-container,
         .clinical-rx-container,
         .premium-rx-container,
-        .minimal-rx-container,
+        .figma-rx-container,
         .modern-rx-container {
           width: 100% !important;
           max-width: 100% !important;
@@ -183,6 +184,8 @@ function printPrescription({
           border: none !important;
           box-shadow: none !important;
           page-break-inside: auto !important;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
           box-sizing: border-box !important;
         }
         .classic-rx-container {
@@ -330,16 +333,24 @@ function printPrescription({
         followupNote={prescriptionDetails?.followup_note || prescriptionDetails?.followupNote}
         medicinalNote={prescriptionDetails?.medicinalNote || prescriptionDetails?.medicinal_note}
         date={date}
-        format={settings?.format || settings?.selectedFormat || settings?.prescriptionFormat || effectiveSettings?.format || "template1"}
         barcodeDataUrl={generatedBarcodeUrl}
         {...sanitizedSettings}
+        settings={sanitizedSettings}
         leftMargin={leftMargin}
         rightMargin={rightMargin}
         topMargin={topMargin}
         bottomMargin={bottomMargin}
-        pageSize="A4"
+        pageSize={effectiveSettings?.pageSize || "A4"}
         isPrint={true}
         language={language || settings?.language || 'en'}
+        isVaccination={prescriptionDetails?.isVaccination ?? false}
+        secondDoctor={prescriptionDetails?.secondDoctor ?? null}
+        doctorsList={prescriptionDetails?.doctorsList ?? null}
+        reasonForVisit={prescriptionDetails?.reasonForVisit ?? ""}
+        nextVaccine={prescriptionDetails?.nextVaccine ?? ""}
+        dueDate={prescriptionDetails?.dueDate ?? ""}
+        nextVisit={prescriptionDetails?.nextVisit ?? ""}
+        format={prescriptionDetails?.format || settings?.format || settings?.selectedFormat || settings?.prescriptionFormat || effectiveSettings?.format || "template1"}
       />
     )}
   </body>

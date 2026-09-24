@@ -40,7 +40,7 @@ const DynamicAbhaTableBadge = ({ patientId, initialAbha }) => {
     }}>
       <span style={{ display: 'inline-flex', alignItems: 'center' }}>
         <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
         </svg>
       </span>
       {isLinked ? "ABHA Linked" : "Not Linked"}
@@ -147,7 +147,7 @@ const PatientCard = ({ patient, onClick, index, searchQuery = "" }) => {
         <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
           {/* Simple ABHA-like icon placeholder */}
           <svg width="12" height="12" viewBox="0 0 24 24" fill={isAbhaLinked ? "#059669" : "#DC2626"}>
-            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
           </svg>
         </span>
         {isAbhaLinked ? "ABHA Linked" : "Not Linked"}
@@ -181,7 +181,7 @@ const PatientCard = ({ patient, onClick, index, searchQuery = "" }) => {
             </div>
           )}
         </div>
-        
+
         <div style={{ display: "flex", gap: "16px", alignItems: "flex-start" }}>
           {/* Avatar Circle */}
           <div
@@ -213,7 +213,7 @@ const PatientCard = ({ patient, onClick, index, searchQuery = "" }) => {
               </div>
             )}
             <div style={{ fontSize: "12px", color: "#6B7280", marginBottom: "12px", lineHeight: "1.4" }}>
-              Abha number : <br/>
+              Abha number : <br />
               {abhaNumber}
             </div>
             <div style={{ fontSize: "11px", fontWeight: 700, color: "#10B981", textTransform: "uppercase", letterSpacing: "0.5px" }}>
@@ -268,7 +268,6 @@ const PatientGrid = () => {
       })
       .then((res) => {
         setQueueData(res.data);
-        
         const isGenerated = (e) => {
           if (e.is_prescription_generated) return true;
           if (e.id && localStorage.getItem(`prescription_submitted_appt_${e.id}`)) return true;
@@ -358,7 +357,7 @@ const PatientGrid = () => {
   // Click handler to open patient details
   const handleSelectPatient = (details) => {
     const isAbhaLinked = Boolean(details?.patient__abha_number);
-    
+
     if (isAbhaLinked) {
       // Show Demographic Auth modal only if ABHA is linked
       setSelectedPatientForAuth(details);
@@ -367,7 +366,7 @@ const PatientGrid = () => {
         details?.patient__middle_name,
         details?.patient__last_name
       ].filter(Boolean).join(" ");
-      
+
       authForm.setFieldsValue({
         name: fullName || "Navin waghmare",
         abhaAddress: details?.patient__abha_number || "abc@abdm",
@@ -386,7 +385,7 @@ const PatientGrid = () => {
 
   const handleAuthSubmit = () => {
     setAuthModalVisible(false);
-    
+
     // Show the custom styled success message globally
     message.open({
       content: (
@@ -397,7 +396,7 @@ const PatientGrid = () => {
       icon: (
         <span style={{ display: 'flex', alignItems: 'center', marginRight: '8px' }}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12 2C11.5 2 11 2.2 10.6 2.5L8.2 4.4L5.2 4.7C4.6 4.8 4.2 5.2 4.1 5.8L3.6 8.8L1.5 11C1.1 11.4 1.1 12.1 1.5 12.5L3.6 14.7L4.1 17.7C4.2 18.3 4.6 18.7 5.2 18.8L8.2 19.1L10.6 21C11 21.3 11.5 21.5 12 21.5C12.5 21.5 13 21.3 13.4 21L15.8 19.1L18.8 18.8C19.4 18.7 19.8 18.3 19.9 17.7L20.4 14.7L22.5 12.5C22.9 12.1 22.9 11.4 22.5 11L20.4 8.8L19.9 5.8C19.8 5.2 19.4 4.8 18.8 4.7L15.8 4.4L13.4 2.5C13 2.2 12.5 2 12 2ZM10.5 15.5L7.5 12.5L8.9 11.1L10.5 12.7L15.1 8.1L16.5 9.5L10.5 15.5Z" fill="#0ea5e9"/>
+            <path d="M12 2C11.5 2 11 2.2 10.6 2.5L8.2 4.4L5.2 4.7C4.6 4.8 4.2 5.2 4.1 5.8L3.6 8.8L1.5 11C1.1 11.4 1.1 12.1 1.5 12.5L3.6 14.7L4.1 17.7C4.2 18.3 4.6 18.7 5.2 18.8L8.2 19.1L10.6 21C11 21.3 11.5 21.5 12 21.5C12.5 21.5 13 21.3 13.4 21L15.8 19.1L18.8 18.8C19.4 18.7 19.8 18.3 19.9 17.7L20.4 14.7L22.5 12.5C22.9 12.1 22.9 11.4 22.5 11L20.4 8.8L19.9 5.8C19.8 5.2 19.4 4.8 18.8 4.7L15.8 4.4L13.4 2.5C13 2.2 12.5 2 12 2ZM10.5 15.5L7.5 12.5L8.9 11.1L10.5 12.7L15.1 8.1L16.5 9.5L10.5 15.5Z" fill="#0ea5e9" />
           </svg>
         </span>
       ),
@@ -432,11 +431,11 @@ const PatientGrid = () => {
   // Custom Segmented Control Item
   const SegmentItem = ({ label, count, value, isActive, activeColor, inactiveColor }) => {
     const isDelay = value === "Delay";
-    const badgeColor = isActive 
-      ? activeColor 
+    const badgeColor = isActive
+      ? activeColor
       : (isDelay ? "#EA580C" : "#94A3B8");
-    const textColor = isActive 
-      ? "#0F172A" 
+    const textColor = isActive
+      ? "#0F172A"
       : (isDelay ? "#EA580C" : "#64748B");
 
     return (
@@ -454,8 +453,8 @@ const PatientGrid = () => {
           transition: "all 0.2s ease"
         }}
       >
-        <span style={{ 
-          fontSize: "14px", 
+        <span style={{
+          fontSize: "14px",
           fontWeight: isActive ? 600 : 500,
           color: textColor
         }}>
@@ -707,7 +706,7 @@ const PatientGrid = () => {
       `}</style>
 
       {/* Top Header Card */}
-      <div 
+      <div
         style={{
           backgroundColor: "#ffffff",
           borderRadius: "12px",
@@ -731,9 +730,9 @@ const PatientGrid = () => {
         </div>
 
         {/* Custom Pill Segmented Control */}
-        <div style={{ 
-          flex: 1, 
-          display: "flex", 
+        <div style={{
+          flex: 1,
+          display: "flex",
           justifyContent: "center",
           minWidth: "300px"
         }}>
@@ -759,27 +758,27 @@ const PatientGrid = () => {
               activeColor="#006CC7" 
               inactiveColor="#9CA3AF"
             />
-            <SegmentItem 
-              label="Recent" 
-              value="Recent" 
-              count={recent?.length} 
-              isActive={selectedTab === "Recent"} 
-              activeColor="#006CC7" 
+            <SegmentItem
+              label="Recent"
+              value="Recent"
+              count={recent?.length}
+              isActive={selectedTab === "Recent"}
+              activeColor="#006CC7"
               inactiveColor="#9CA3AF"
             />
-            <SegmentItem 
-              label="Dealy" 
-              value="Delay" 
-              count={delay?.length} 
-              isActive={selectedTab === "Delay"} 
-              activeColor="#F97316" 
+            <SegmentItem
+              label="Dealy"
+              value="Delay"
+              count={delay?.length}
+              isActive={selectedTab === "Delay"}
+              activeColor="#F97316"
               inactiveColor="#F97316"
             />
           </div>
         </div>
-          <div className="vaccines flex">
-            <Button hidden onClick={()=> navigate('/patient-profile/createvaccines')} color="purple" variant="outlined" style={{display:"flex", gap:"1rem",fontSize:"1rem"}}> <PlusCircleOutlined  /> Create Vaccines</Button>
-          </div>
+        <div className="vaccines flex">
+          <Button onClick={() => navigate('/patient-profile/createvaccines')} color="purple" variant="outlined" style={{ display: "flex", gap: "1rem", fontSize: "1rem" }}> <PlusCircleOutlined /> Create Vaccines</Button>
+        </div>
         <div style={{ display: "flex", gap: "10px", alignItems: "center", minWidth: "280px", flexWrap: "wrap", justifyContent: "flex-end" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
             <Input
@@ -916,10 +915,10 @@ const PatientGrid = () => {
         ) : (
           viewMode === "details" ? (
             <div style={{ backgroundColor: "#ffffff", borderRadius: "12px", padding: "16px", boxShadow: "0 1px 3px rgba(0,0,0,0.1)" }}>
-              <Table 
+              <Table
                 className="patients-table"
-                columns={tableColumns} 
-                dataSource={getFilteredPatientList} 
+                columns={tableColumns}
+                dataSource={getFilteredPatientList}
                 rowKey={(record, index) => record?.id || index}
                 pagination={false}
                 onRow={(record) => {
@@ -1065,9 +1064,9 @@ const PatientGrid = () => {
             name="dob"
             style={{ marginBottom: "32px" }}
           >
-            <DatePicker 
-              format="DD/MM/YYYY" 
-              style={{ width: "100%", borderRadius: "8px", padding: "8px 12px", border: "1px solid #e2e8f0", backgroundColor: "#f8fafc" }} 
+            <DatePicker
+              format="DD/MM/YYYY"
+              style={{ width: "100%", borderRadius: "8px", padding: "8px 12px", border: "1px solid #e2e8f0", backgroundColor: "#f8fafc" }}
               placeholder="22/05/2002"
             />
           </Form.Item>

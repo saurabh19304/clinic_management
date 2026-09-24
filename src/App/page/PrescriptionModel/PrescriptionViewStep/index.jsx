@@ -57,6 +57,7 @@ function PrescriptionViewStep({
   setNameModal,
   templateLoading,
   templateAdded,
+  hideSaveTemplate = false,
   handlePrintAndSave,
   onSubmit,
   settings,
@@ -67,9 +68,40 @@ function PrescriptionViewStep({
   medicinalNote,
   investigations = [],
   prescriptionId,
+  isVaccination = false,
+  secondDoctor = null,
+  doctorsList = null,
+  reasonForVisit = "",
+  nextVaccine = "",
+  dueDate = "",
+  nextVisit = "",
+  format = null,
+  prescriptionDetails = null,
+  onClose,
+  onPrint,
+  onSavePrescription,
 }) {
   const [form] = useForm();
   const dataValue = useData();
+
+  // Support both direct props and nested prescriptionDetails object
+  const effPrescription = (prescription && prescription.length > 0) ? prescription : (prescriptionDetails?.prescription || []);
+  const effDiagnosis = diagnosis !== undefined ? diagnosis : prescriptionDetails?.diagnosis;
+  const effSummary = summary !== undefined ? summary : prescriptionDetails?.summary;
+  const effRevisit = revisit !== undefined ? revisit : (prescriptionDetails?.revisit || prescriptionDetails?.next_follow_up || "");
+  const effIsVaccination = Boolean(isVaccination || prescriptionDetails?.isVaccination);
+  const effReasonForVisit = reasonForVisit || prescriptionDetails?.reasonForVisit || "";
+  const effNextVaccine = nextVaccine || prescriptionDetails?.nextVaccine || "";
+  const effDueDate = dueDate || prescriptionDetails?.dueDate || "";
+  const effNextVisit = nextVisit || prescriptionDetails?.nextVisit || "";
+  const effDoctorsList = doctorsList || prescriptionDetails?.doctorsList || null;
+  const effSecondDoctor = secondDoctor || prescriptionDetails?.secondDoctor || null;
+  const effFormat = format || prescriptionDetails?.format || null;
+  const effVitalSigns = vitalSigns || prescriptionDetails?.vital_sign || prescriptionDetails?.vitalSigns || {};
+
+  const handleBack = editAgain || onClose;
+  const handlePrint = handlePrintAndSave || onPrint;
+  const handleSubmit = onSubmit || onSavePrescription || handlePrint;
   const { settings: config } = dataValue?.dataState || {};
   const rawDoctorId = dataValue?.dataState?.selectedDoctor;
   const doctorId =
@@ -239,26 +271,24 @@ function PrescriptionViewStep({
     });
   };
 
-  const transformedPrescription = transformPrescriptionForPreview(prescription);
-
   // Stabilize data dependencies to prevent new object references on each parent render from cancelling translation
   const serializedTranslationInput = useMemo(() => {
     try {
       return JSON.stringify({
-        prescription,
+        prescription: effPrescription,
         instruction,
         advice,
         symptoms,
-        diagnosis,
+        diagnosis: effDiagnosis,
         findings,
         observations,
-        summary,
+        summary: effSummary,
         medicalHistory,
       });
     } catch (e) {
       return "";
     }
-  }, [prescription, instruction, advice, symptoms, diagnosis, findings, observations, summary, medicalHistory]);
+  }, [effPrescription, instruction, advice, symptoms, effDiagnosis, findings, observations, effSummary, medicalHistory]);
 
   // Comprehensive translation effect — fires when previewLanguage changes or data changes
   useEffect(() => {
@@ -272,14 +302,14 @@ function PrescriptionViewStep({
       if (!targetLang || targetLang === 'en') {
         setRateLimitError(false);
         setTranslatedData({
-          prescription: transformPrescriptionForPreview(prescription),
+          prescription: effIsVaccination ? effPrescription : transformPrescriptionForPreview(effPrescription),
           instruction,
           advice,
           symptoms,
-          diagnosis,
+          diagnosis: effDiagnosis,
           findings,
           observations,
-          summary,
+          summary: effSummary,
           medicalHistory,
         });
         return;
@@ -289,14 +319,14 @@ function PrescriptionViewStep({
       try {
         const result = await translatePrescriptionForPreview(
           {
-            prescription: transformPrescriptionForPreview(prescription),
+            prescription: effIsVaccination ? effPrescription : transformPrescriptionForPreview(effPrescription),
             instruction: Array.isArray(instruction) ? instruction : (typeof instruction === 'string' && instruction.trim() ? [instruction] : []),
             advice: Array.isArray(advice) ? advice : (typeof advice === 'string' && advice.trim() ? [advice] : []),
             symptoms: Array.isArray(symptoms) ? symptoms : (typeof symptoms === 'string' && symptoms.trim() ? [symptoms] : []),
-            diagnosis: Array.isArray(diagnosis) ? diagnosis : (typeof diagnosis === 'string' && diagnosis.trim() ? [diagnosis] : []),
+            diagnosis: Array.isArray(effDiagnosis) ? effDiagnosis : (typeof effDiagnosis === 'string' && effDiagnosis.trim() ? [effDiagnosis] : []),
             findings: Array.isArray(findings) ? findings : (typeof findings === 'string' && findings.trim() ? [findings] : []),
             observations: Array.isArray(observations) ? observations : (typeof observations === 'string' && observations.trim() ? [observations] : []),
-            summary: typeof summary === 'string' ? summary : Array.isArray(summary) ? summary.join(", ") : '',
+            summary: typeof effSummary === 'string' ? effSummary : Array.isArray(effSummary) ? effSummary.join(", ") : '',
             medicalHistory: Array.isArray(medicalHistory) ? medicalHistory : (typeof medicalHistory === 'string' && medicalHistory.trim() ? [medicalHistory] : []),
           },
           targetLang,
@@ -312,40 +342,34 @@ function PrescriptionViewStep({
 
         setRateLimitError(false);
         setTranslatedData({
-          prescription: result?.prescription || transformPrescriptionForPreview(prescription),
+          prescription: result?.prescription || (effIsVaccination ? effPrescription : transformPrescriptionForPreview(effPrescription)),
           instruction: result?.instruction || instruction,
-          advice: advice,
+          advice: result?.advice || advice,
           symptoms: result?.symptoms || symptoms,
-          diagnosis: result?.diagnosis || diagnosis,
+          diagnosis: result?.diagnosis || effDiagnosis,
           findings: result?.findings || findings,
           observations: result?.observations || observations,
-          summary: result?.summary || summary,
+          summary: result?.summary || effSummary,
           medicalHistory: result?.medicalHistory || medicalHistory,
-          translated_prescription: result?.translated_prescription || result,
-          translated_data: result?.translated_data || result,
         });
       } catch (err) {
         if (cancelled) return;
-        if (err?.isRateLimit) {
-          setRateLimitError(true);
-        } else {
-          console.error('Translation failed, using original data:', err);
-        }
+        setRateLimitError(true);
         setTranslatedData({
-          prescription: transformPrescriptionForPreview(prescription),
+          prescription: effIsVaccination ? effPrescription : transformPrescriptionForPreview(effPrescription),
           instruction,
           advice,
           symptoms,
-          diagnosis,
+          diagnosis: effDiagnosis,
           findings,
           observations,
-          summary,
+          summary: effSummary,
           medicalHistory,
         });
       } finally {
         if (!cancelled) setIsTranslating(false);
       }
-    }, 250);
+    }, 150);
 
     return () => {
       cancelled = true;
@@ -354,12 +378,18 @@ function PrescriptionViewStep({
   }, [
     previewLanguage,
     serializedTranslationInput,
-    prescriptionId,
     doctorId,
     doctor?.id,
     patient?.id,
-    appointment_number
+    patient?.appointment_id,
+    appointment_number,
+    prescriptionId,
+    effIsVaccination,
   ]);
+
+  const transformedPrescription = useMemo(() => {
+    return effIsVaccination ? effPrescription : transformPrescriptionForPreview(effPrescription);
+  }, [effPrescription, effIsVaccination]);
 
   const handleLanguageChange = useCallback((lang) => {
     setPreviewLanguage(lang);
@@ -381,7 +411,7 @@ function PrescriptionViewStep({
               <Space size={10} wrap>
                 <Button
                   className="prescription-figma-toolbar-btn"
-                  onClick={editAgain}
+                  onClick={handleBack}
                   icon={
                     <svg width="18" height="18" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ display: "inline-flex", alignItems: "center" }}>
                       <path d="M5 4L2 7L5 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -389,13 +419,13 @@ function PrescriptionViewStep({
                     </svg>
                   }
                 >
-                  Edit again
+                  {effIsVaccination ? "Back to Chart" : "Edit again"}
                 </Button>
-                {!templateAdded && (
+                {!effIsVaccination && !hideSaveTemplate && Boolean(saveAsTemplate) && !templateAdded && (
                   <Button
                     className="prescription-figma-toolbar-btn"
                     onClick={() => {
-                      setNameModal(true);
+                      if (typeof setNameModal === "function") setNameModal(true);
                     }}
                     icon={<SaveOutlined />}
                     style={{ height: 32, display: 'inline-flex', alignItems: 'center', gap: 6 }}
@@ -438,22 +468,24 @@ function PrescriptionViewStep({
             </div>
 
             <Space size={10} wrap className="prescription-preview-page-toolbar__right">
-              <Button
-                className="prescription-figma-toolbar-btn"
-                loading={submitLoading}
-                onClick={() => onSubmit(false, false, previewLanguage, translatedData)}
-                style={{ height: 32, display: 'inline-flex', alignItems: 'center', padding: '0 16px' }}
-              >
-                Submit
-              </Button>
+              {!effIsVaccination && (
+                <Button
+                  className="prescription-figma-toolbar-btn"
+                  loading={submitLoading}
+                  onClick={() => handleSubmit && handleSubmit(false, false, previewLanguage, translatedData)}
+                  style={{ height: 32, display: 'inline-flex', alignItems: 'center', padding: '0 16px' }}
+                >
+                  Submit
+                </Button>
+              )}
               <Button
                 className="prescription-figma-submit-print"
                 icon={<PrinterOutlined />}
                 type="primary"
                 loading={submitLoading}
-                onClick={() => handlePrintAndSave(previewLanguage, translatedData)}
+                onClick={() => handlePrint && handlePrint(previewLanguage, translatedData)}
               >
-                Submit &amp; Print
+                {effIsVaccination ? "Print Vaccination Record" : "Submit & Print"}
               </Button>
             </Space>
           </div>
@@ -464,7 +496,9 @@ function PrescriptionViewStep({
         <div className="prescription-preview-step__pdf-column">
           <div className="prescription-preview-step__pdf-shell">
             <div className="prescription-preview-step__pdf-heading">
-              <span className="prescription-preview-step__pdf-title">Preview</span>
+              <span className="prescription-preview-step__pdf-title">
+                {effIsVaccination ? "Vaccination Record Preview" : "Preview"}
+              </span>
             </div>
             <div className="prescription-preview-step__pdf-scroll">
               <div className="prescription-preview-step__pdf-inner">
@@ -474,27 +508,35 @@ function PrescriptionViewStep({
                   appointment_number={appointment_number}
                   patient={patient}
                   doctor={doctor}
-                  vitalSigns={vitalSigns}
+                  vitalSigns={effVitalSigns}
                   calculatorConfigs={calculatorConfigs}
                   vitalSettingRows={vitalSettingRows}
-                  diagnosis={diagnosis}
-                  summary={summary}
+                  diagnosis={isEn ? effDiagnosis : (translatedData?.diagnosis || effDiagnosis)}
+                  summary={isEn ? effSummary : (translatedData?.summary || effSummary)}
                   prescription={isEn ? transformedPrescription : (translatedData?.prescription || transformedPrescription)}
                   medicinalNote={medicinalNote}
                   clinicDetails={clinicDetails}
                   instruction={isEn ? memoizedInstruction : (translatedData?.instruction?.length ? translatedData.instruction : memoizedInstruction)}
                   tests={tests}
                   investigations={investigations}
-                  findings={findings}
-                  observations={observations}
-                  symptoms={symptoms}
-                  medicalHistory={medicalHistory}
-                  revisit={revisit}
-                  advice={memoizedAdvice}
+                  findings={isEn ? findings : (translatedData?.findings || findings)}
+                  observations={isEn ? observations : (translatedData?.observations || observations)}
+                  symptoms={isEn ? symptoms : (translatedData?.symptoms || symptoms)}
+                  medicalHistory={isEn ? medicalHistory : (translatedData?.medicalHistory || medicalHistory)}
+                  revisit={effRevisit}
+                  advice={isEn ? memoizedAdvice : (translatedData?.advice || memoizedAdvice)}
                   date={date}
                   language={previewLanguage}
                   followupNote={followupNote}
                   translatedRx={translatedData}
+                  isVaccination={effIsVaccination}
+                  secondDoctor={effSecondDoctor}
+                  doctorsList={effDoctorsList}
+                  reasonForVisit={effReasonForVisit}
+                  nextVaccine={effNextVaccine}
+                  dueDate={effDueDate}
+                  nextVisit={effNextVisit}
+                  format={effFormat || effectiveSettings?.format || config?.format}
                 />
               </div>
             </div>
@@ -521,7 +563,8 @@ function PrescriptionViewStep({
           </aside>
       </div>
 
-      <Modal
+      {!hideSaveTemplate && Boolean(saveAsTemplate) && (
+        <Modal
         className="create-template-modal"
         open={nameModal}
         onCancel={() => setNameModal(false)}
@@ -623,7 +666,8 @@ function PrescriptionViewStep({
             Submit
           </Button>
         </div>
-      </Modal>
+        </Modal>
+      )}
     </div>
   );
 }
