@@ -62,7 +62,7 @@ const getLocalNotes = (doctorId) => {
         });
       }
     }
-  } catch (e) {}
+  } catch (e) { }
 
   // Load doctor-specific notes
   try {
@@ -78,7 +78,7 @@ const getLocalNotes = (doctorId) => {
         });
       }
     }
-  } catch (e) {}
+  } catch (e) { }
 
   return Array.from(mergedMap.values());
 };
@@ -289,5 +289,5 @@ export const trackDoctorFollowupNoteUsage = async (doctorId, noteItemOrId) => {
       match.confidence = Math.min(99, (match.confidence || 80) + 2);
       setLocalNotes(docId, local);
     }
-  } catch (_) {}
+  } catch (_) { }
 };

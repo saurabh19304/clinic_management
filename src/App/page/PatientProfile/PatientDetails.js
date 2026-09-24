@@ -224,6 +224,7 @@ function PatientDetails({
   details,
   fetchQueue,
   prescriptionHistory: propPrescriptionHistory,
+  loadingPrescriptions = false,
   vitalTrends,
   fileHistory,
   handleNewCase,
@@ -246,8 +247,22 @@ function PatientDetails({
   }, [patientIdentifier]);
 
   const prescriptionHistory = useMemo(() => {
+    let baseList = propPrescriptionHistory || [];
+    // If prop is empty, check sessionStorage cache as immediate fallback
+    if (baseList.length === 0 && patientIdentifier) {
+      try {
+        const cached = sessionStorage.getItem(`patient_prescriptions_cache_${patientIdentifier}`);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            baseList = parsed;
+          }
+        }
+      } catch (_e) {}
+    }
+
     const combined = new Map();
-    (propPrescriptionHistory || []).forEach(p => {
+    baseList.forEach(p => {
       if (p && p.id) combined.set(String(p.id), p);
     });
 
@@ -1556,7 +1571,9 @@ if (viewLayout === 'sidebar') {
               </Button>
             )}
             
-            {prescriptionHistory?.length > 0 && (
+            {loadingPrescriptions && (!prescriptionHistory || prescriptionHistory.length === 0) ? (
+              <Skeleton.Button active style={{ height: "48px", width: "100%", borderRadius: "10px", marginBottom: "12px" }} />
+            ) : prescriptionHistory?.length > 0 ? (
               <Button 
                 block 
                 size="small"
@@ -1567,7 +1584,7 @@ if (viewLayout === 'sidebar') {
               >
                 Last Case follow up
               </Button>
-            )}
+            ) : null}
             <Button 
               block 
               size="small"
@@ -1598,7 +1615,11 @@ if (viewLayout === 'sidebar') {
                 letterSpacing: "-0.02em",
                 textAlign: "center"
               }}>Check last record</h6>
-              {prescriptionHistory?.length > 0 && (() => {
+              {loadingPrescriptions && (!prescriptionHistory || prescriptionHistory.length === 0) ? (
+                <div style={{ marginTop: "8px", display: "flex", justifyContent: "center" }}>
+                  <Skeleton.Input active size="small" style={{ width: "130px", height: "16px", borderRadius: "4px" }} />
+                </div>
+              ) : prescriptionHistory?.length > 0 && (() => {
                 const latestRx = prescriptionHistory[0];
                 const latestDateRaw =
                   latestRx?.submitted_at ||
@@ -1636,7 +1657,51 @@ if (viewLayout === 'sidebar') {
               })()}
             </div>
             
-            {prescriptionHistory?.length > 0 ? (
+            {loadingPrescriptions && (!prescriptionHistory || prescriptionHistory.length === 0) ? (
+              <div 
+                style={{ 
+                  width: "100%", 
+                  flex: 1,
+                  borderRadius: "8px",
+                  border: "1px solid #e2e8f0",
+                  overflow: "hidden",
+                  backgroundColor: "#fff",
+                  minHeight: "220px",
+                  display: "flex",
+                  flexDirection: "column",
+                }}
+              >
+                {/* Rx Header Skeleton */}
+                <div style={{ borderBottom: "2px solid #0ea5e9", padding: "12px", backgroundColor: "#fafafa" }}>
+                  <div style={{ marginBottom: "6px" }}>
+                    <Skeleton.Input active size="small" style={{ width: "140px", height: "15px", borderRadius: "4px" }} />
+                  </div>
+                  <div>
+                    <Skeleton.Input active size="small" style={{ width: "80px", height: "11px", borderRadius: "4px" }} />
+                  </div>
+                </div>
+                
+                {/* Rx Content Skeleton */}
+                <div style={{ padding: "14px 12px", flex: 1, display: "flex", flexDirection: "column", gap: "12px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    <span style={{ color: "#94a3b8", fontSize: "11px", width: "70px" }}>Date & Time</span>
+                    <Skeleton.Input active size="small" style={{ width: "130px", height: "13px", borderRadius: "4px" }} />
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    <span style={{ color: "#94a3b8", fontSize: "11px", width: "70px" }}>Diagnosis</span>
+                    <Skeleton.Input active size="small" style={{ width: "120px", height: "13px", borderRadius: "4px" }} />
+                  </div>
+                  <div style={{ display: "flex", alignItems: "flex-start", gap: "8px", marginTop: "2px" }}>
+                    <span style={{ color: "#94a3b8", fontSize: "11px", width: "70px", paddingTop: "2px" }}>Medicines</span>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "6px", flex: 1 }}>
+                      <Skeleton.Input active size="small" style={{ width: "160px", height: "12px", borderRadius: "4px" }} />
+                      <Skeleton.Input active size="small" style={{ width: "110px", height: "12px", borderRadius: "4px" }} />
+                      <Skeleton.Input active size="small" style={{ width: "140px", height: "12px", borderRadius: "4px" }} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : prescriptionHistory?.length > 0 ? (
               <div 
                 style={{ 
                   width: "100%", 
@@ -2469,6 +2534,18 @@ if (viewLayout === 'sidebar') {
                   ) : (
                     <div style={{ fontSize: "13px", color: "#64748b" }}>No upcoming visit scheduled</div>
                   )}
+                </div>
+              </div>
+            ) : loadingPrescriptions ? (
+              <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: "14px", padding: "8px 0" }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                  <Skeleton.Input active size="small" style={{ width: "90px", height: "13px", borderRadius: "4px" }} />
+                  <Skeleton.Input active size="small" style={{ width: "160px", height: "14px", borderRadius: "4px" }} />
+                </div>
+                <div style={{ borderTop: "1px solid #f1f5f9", margin: "4px 0" }} />
+                <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                  <Skeleton.Input active size="small" style={{ width: "80px", height: "13px", borderRadius: "4px" }} />
+                  <Skeleton.Input active size="small" style={{ width: "130px", height: "14px", borderRadius: "4px" }} />
                 </div>
               </div>
             ) : (
