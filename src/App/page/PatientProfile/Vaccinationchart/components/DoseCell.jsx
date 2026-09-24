@@ -10,6 +10,7 @@ import { STATUS_CONFIG } from "../vaccinationUtils";
  */
 export default function DoseCell({ dose }) {
   const [isHovered, setIsHovered] = useState(false);
+  const [isPressed, setIsPressed] = useState(false);
 
   if (!dose) {
     return <div style={{ minHeight: 64, height: "100%", width: "100%", background: "#F8FAFC" }} />;
@@ -50,7 +51,7 @@ export default function DoseCell({ dose }) {
       ) : (
         <div style={{ color: "#E2E8F0", fontSize: 11.5 }}>
           {due_date && <div><strong>Due Date:</strong> {due_date}</div>}
-          <div style={{ marginTop: 4, color: "#93C5FD", fontWeight: 600 }}>👉 Click to record dose</div>
+          <div style={{ marginTop: 4, color: "#93C5FD", fontWeight: 600 }}>Click to record dose</div>
         </div>
       )}
     </div>
@@ -60,8 +61,13 @@ export default function DoseCell({ dose }) {
     <Tooltip title={tooltipContent} mouseEnterDelay={0.25} placement="top">
       <div
         className="tour-dose-cell"
+        onMouseDown={() => setIsPressed(true)}
+        onMouseUp={() => setIsPressed(false)}
         onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
+        onMouseLeave={() => {
+          setIsHovered(false);
+          setIsPressed(false);
+        }}
         style={{
           background: isHovered ? cfg.hoverBg : cfg.bg,
           borderLeft: `3.5px solid ${cfg.borderColor}`,
@@ -74,12 +80,13 @@ export default function DoseCell({ dose }) {
           flexDirection: "column",
           justifyContent: "center",
           cursor: "pointer",
-          transition: "all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1)",
-          transform: isHovered ? "translateY(-2px)" : "translateY(0)",
+          transition: "transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.18s ease, box-shadow 0.18s ease",
+          transform: isPressed ? "scale(0.97)" : isHovered ? "translateY(-2px)" : "translateY(0)",
           boxShadow: isHovered ? `${cfg.shadow}, inset 0 0 0 1px ${cfg.borderColor}` : "none",
           borderRadius: isHovered ? 6 : 0,
           zIndex: isHovered ? 10 : 1,
           position: "relative",
+          userSelect: "none",
         }}
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", gap: 6, minWidth: 0 }}>
@@ -132,7 +139,8 @@ export default function DoseCell({ dose }) {
                 color: isHovered ? "#BE123C" : "#E11D48",
                 fontSize: 13,
                 flexShrink: 0,
-                transform: isHovered ? "scale(1.1)" : "scale(1)",
+                transform: isHovered ? "scale(1.15)" : "scale(1)",
+                animation: isHovered ? "alertTilt 0.45s ease-in-out infinite alternate" : "none",
                 transition: "transform 0.15s ease",
               }}
             />

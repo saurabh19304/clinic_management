@@ -42,7 +42,7 @@ import AddVaccinationform from "./AddVaccinationform";
 
 const { Text } = Typography;
 
-/** Dose dots progress row */
+/** Dose dots progress row with micro-pop animation */
 const DoseDots = ({ total = 4, done = 1 }) => (
   <div
     style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 5, marginTop: 8 }}
@@ -58,6 +58,8 @@ const DoseDots = ({ total = 4, done = 1 }) => (
           display: "inline-block",
           background: i < done ? "#059669" : "#FFFFFF",
           border: `1.5px solid ${i < done ? "#059669" : "#93C5FD"}`,
+          animation: i < done ? `dotPopIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) ${i * 60}ms both` : "none",
+          transition: "transform 0.15s ease",
         }}
       />
     ))}
@@ -527,6 +529,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
             }}
           >
             <span
+              className="vaccine-title-text"
               style={{
                 color: "#003893",
                 fontSize: "14px",
@@ -539,6 +542,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
                 overflow: "hidden",
                 textOverflow: "ellipsis",
                 whiteSpace: "nowrap",
+                transition: "transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.15s ease",
               }}
               title={name || record?.name || "Vaccine"}
             >
@@ -568,6 +572,8 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
                     textTransform: "uppercase",
                     lineHeight: 1.1,
                     boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
+                    animation: "currentAgeRadar 2.4s ease-in-out infinite",
+                    display: "inline-block",
                   }}
                 >
                   ● Current
@@ -860,7 +866,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
       />
 
       {/* 2. Main Vaccination Matrix Table */}
-      <Spin spinning={loading} tip="Loading vaccination schedule from backend...">
+      <Spin spinning={loading} tip="Loading vaccination Chart Please Wait...">
         {displayedRows.length === 0 && !loading ? (
           <Empty
             description={
@@ -925,9 +931,54 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
               }
               .vaccination-matrix-table .ant-table-tbody > tr.vaccination-chart-row > td {
                 border-bottom: 1px solid #CBD5E1 !important;
+                transition: background 0.15s ease;
               }
               .vaccination-matrix-table .ant-table-tbody > tr.vaccination-chart-row > td.ant-table-cell-fix-left {
                 border-bottom: 1px solid #BFDBFE !important;
+                transition: background 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-left 0.2s ease;
+              }
+              .vaccination-matrix-table .ant-table-tbody > tr.vaccination-chart-row:hover > td {
+                background: #F1F5F9 !important;
+              }
+              .vaccination-matrix-table .ant-table-tbody > tr.vaccination-chart-row:hover > td.ant-table-cell-fix-left {
+                background: #D8EAFD !important;
+                border-left: 4px solid #0052CC !important;
+              }
+              .vaccination-matrix-table .ant-table-tbody > tr.vaccination-chart-row:hover > td.ant-table-cell-fix-left .vaccine-title-text {
+                transform: translateX(4px);
+                color: #002B7A !important;
+              }
+              .vaccination-matrix-table .ant-table-thead > tr > th:not(.ant-table-cell-fix-left) {
+                transition: background 0.2s ease;
+              }
+              .vaccination-matrix-table .ant-table-thead > tr > th:not(.ant-table-cell-fix-left):hover {
+                background: #003893 !important;
+                cursor: pointer;
+              }
+
+              /* Microanimation Keyframes */
+              @keyframes alertTilt {
+                0% { transform: rotate(0deg) scale(1.15); }
+                25% { transform: rotate(-8deg) scale(1.15); }
+                75% { transform: rotate(8deg) scale(1.15); }
+                100% { transform: rotate(0deg) scale(1.15); }
+              }
+              @keyframes currentAgeRadar {
+                0%, 100% {
+                  opacity: 1;
+                  transform: scale(1);
+                  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+                }
+                50% {
+                  opacity: 0.55;
+                  transform: scale(0.96);
+                  box-shadow: 0 0 8px rgba(245, 158, 11, 0.65);
+                }
+              }
+              @keyframes dotPopIn {
+                0% { transform: scale(0.4); opacity: 0; }
+                70% { transform: scale(1.25); }
+                100% { transform: scale(1); opacity: 1; }
               }
             `}</style>
             <Table
