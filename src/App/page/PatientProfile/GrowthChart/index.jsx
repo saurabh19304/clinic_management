@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Spin, message } from 'antd';
+import { Spin, message, Tour } from 'antd';
 import axios from 'axios';
 import dayjs from 'dayjs';
 import GrowthChartHeader from './GrowthChartHeader';
@@ -16,6 +16,7 @@ import {
   calculateAgeInMonths,
 } from './whoGrowthStandards';
 import { calculateBMI } from '../../../utils/calculateBMI';
+import { cleanDoctorId } from '../../../utils/rxSettingsStorage';
 import { useData } from '../../../../context/data-context';
 
 const GrowthChartModule = () => {
@@ -36,6 +37,8 @@ const GrowthChartModule = () => {
   const [savingVitals, setSavingVitals] = useState(false);
   const [activeMetric] = useState('weight_for_age');
   const [printPreviewOpen, setPrintPreviewOpen] = useState(false);
+  const [isTourOpen, setIsTourOpen] = useState(false);
+  const [dataLoaded, setDataLoaded] = useState(false);
 
   // Vitals Bar Inputs (Only Height & Weight are input by user; others calculated/from backend)
   const [height, setHeight] = useState('');
@@ -52,6 +55,74 @@ const GrowthChartModule = () => {
     storedData?.doctorDetails?.name ||
     storedData?.selectedDoctorName ||
     '';
+
+  const rawDoctorId =
+    storedData?.selectedDoctor ||
+    storedData?.selectedDoctorDetails?.id ||
+    storedData?.doctorDetails?.id ||
+    localStorage.getItem('selectedDoctor');
+  const effectiveDoctorId = cleanDoctorId(rawDoctorId) || 'default_doc';
+
+  // Guided Tour auto-trigger for first-time doctor: only opens after chart data is loaded
+  useEffect(() => {
+    if (!effectiveDoctorId || !dataLoaded) return;
+    try {
+      const tourKey = `has_seen_growth_chart_tour_${effectiveDoctorId}`;
+      const hasSeen = localStorage.getItem(tourKey);
+      if (!hasSeen) {
+        const timer = setTimeout(() => {
+          setIsTourOpen(true);
+        }, 800);
+        return () => clearTimeout(timer);
+      }
+    } catch (e) {
+      console.error('Error checking growth chart tour preference:', e);
+    }
+  }, [effectiveDoctorId, dataLoaded]);
+
+  const handleTourClose = () => {
+    setIsTourOpen(false);
+    if (effectiveDoctorId) {
+      try {
+        localStorage.setItem(`has_seen_growth_chart_tour_${effectiveDoctorId}`, 'true');
+      } catch (e) {
+        console.error('Error saving growth chart tour preference:', e);
+      }
+    }
+  };
+
+  const tourSteps = [
+    {
+      title: 'Patient Demographics & Age',
+      description:
+        'Displays patient details with precise age calculation (years and months) for accurate WHO growth standard tracking.',
+      target: () => document.getElementById('tour-patient-header'),
+    },
+    {
+      title: 'Quick Vitals Entry (Height, Weight & OFC)',
+      description:
+        'Record child height, weight, and head circumference (OFC in cm). BMI is calculated automatically. Click Save to map the visit.',
+      target: () => document.getElementById('tour-vitals-bar'),
+    },
+    {
+      title: 'Real-time Growth Status Cards',
+      description:
+        'Instantly view calculated Percentiles, Z-Scores, and Clinical Growth Status (Normal, Stunted, Underweight) benchmarked to WHO curves.',
+      target: () => document.getElementById('tour-stats-cards'),
+    },
+    {
+      title: 'Interactive WHO Growth Curves',
+      description:
+        'Explore percentile curves (3rd to 97th) with the normal corridor and plotted patient milestones across visits.',
+      target: () => document.getElementById('tour-chart-area') || document.getElementById('tour-growth-curves'),
+    },
+    {
+      title: 'Growth Report Preview & Print',
+      description:
+        'Generate an official, parent-friendly Growth Report PDF including pediatric curves and clinic header.',
+      target: () => document.getElementById('tour-print-preview'),
+    },
+  ];
 
   // Extract patientId and optional passed patientDetails
   useEffect(() => {
@@ -214,6 +285,7 @@ const GrowthChartModule = () => {
       console.warn('Could not load growth chart data from backend:', err);
     } finally {
       setLoading(false);
+      setDataLoaded(true);
     }
   }, [patientId, height, weight, bmi, ofc]);
 
@@ -493,48 +565,61 @@ const GrowthChartModule = () => {
       }}
     >
       {/* 1. Patient Header Card (No Save Draft, Print & Preview matching Add Appointment style) */}
-      <GrowthChartHeader
-        patient={patient}
-        doctorName={doctorName}
-        onPrintPreview={() => setPrintPreviewOpen(true)}
-      />
+      <div id="tour-patient-header">
+        <GrowthChartHeader
+          patient={patient}
+          doctorName={doctorName}
+          onPrintPreview={() => setPrintPreviewOpen(true)}
+          onStartTour={() => setIsTourOpen(true)}
+        />
+      </div>
 
       {/* 2. Quick Vitals Input Bar Card (Height, Weight, BMI, OFC, Submit button matching Figma) */}
-      <GrowthVitalsBar
-        height={height}
-        heightUnit={heightUnit}
-        onHeightChange={setHeight}
-        onHeightUnitChange={setHeightUnit}
-        weight={weight}
-        weightUnit={weightUnit}
-        onWeightChange={setWeight}
-        onWeightUnitChange={setWeightUnit}
-        bmi={bmi}
-        bmiUnit={bmiUnit}
-        ofc={ofc}
-        ofcUnit={ofcUnit}
-        onOfcChange={setOfc}
-        onSaveVitals={handleSaveVitals}
-        saving={savingVitals}
-      />
+      <div id="tour-vitals-bar">
+        <GrowthVitalsBar
+          height={height}
+          heightUnit={heightUnit}
+          onHeightChange={setHeight}
+          onHeightUnitChange={setHeightUnit}
+          weight={weight}
+          weightUnit={weightUnit}
+          onWeightChange={setWeight}
+          onWeightUnitChange={setWeightUnit}
+          bmi={bmi}
+          bmiUnit={bmiUnit}
+          ofc={ofc}
+          ofcUnit={ofcUnit}
+          onOfcChange={setOfc}
+          onSaveVitals={handleSaveVitals}
+          saving={savingVitals}
+        />
+      </div>
 
       {loading ? (
         <div style={{ textAlign: 'center', padding: '60px 0' }}>
           <Spin size="large" />
         </div>
       ) : (
-        <GrowthChartCurves
-          records={records}
-          patientGender={patient?.gender || 'male'}
-          resolvedAgeMonths={resolvedAgeMonths}
-          weight={weight}
-          weightUnit={weightUnit}
-          height={height}
-          heightUnit={heightUnit}
-          indicators={indicators}
-        />
+        <div id="tour-growth-curves">
+          <GrowthChartCurves
+            records={records}
+            patientGender={patient?.gender || 'male'}
+            resolvedAgeMonths={resolvedAgeMonths}
+            weight={weight}
+            weightUnit={weightUnit}
+            height={height}
+            heightUnit={heightUnit}
+            indicators={indicators}
+          />
+        </div>
       )}
 
+      {/* Guided Tour for Doctors */}
+      <Tour
+        open={isTourOpen}
+        onClose={handleTourClose}
+        steps={tourSteps}
+      />
     </div>
   );
 };
