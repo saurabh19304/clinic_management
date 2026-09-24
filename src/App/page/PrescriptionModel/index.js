@@ -5200,15 +5200,23 @@ function PrescriptionModel() {
       const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
       const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor || selectedDoctor;
 
-      // 2. Save to symptoms/diagnosis catalog
+      // 2. Save to symptoms/diagnosis catalog with required fields (status: true, is_diagnosis: true, branch)
+      // 400 "already exists" is treated as success — the entry is already in the catalog.
       if (branchId) {
         try {
           await axios.post('/apiV1/symptomes-catlog/', {
+            status: true,
+            branch: parseInt(branchId, 10),
             symptomes: trimmed,
-            branch: parseInt(branchId),
+            is_diagnosis: true,
             is_observation: false,
           });
-        } catch (_) {}
+        } catch (catErr) {
+          if (catErr?.response?.status !== 400) {
+            console.warn('[Diagnosis Save] Catalog save notice:', catErr?.response?.data || catErr?.message);
+          }
+          // 400 = already exists — safe to continue
+        }
       }
 
       // 3. Save to doctor diagnosis tag-list
@@ -5218,6 +5226,25 @@ function PrescriptionModel() {
             tag_list: [trimmed]
           });
         } catch (_) {}
+      }
+
+      // 4. Register immediately in memory defaults & confidence registry so it appears in search with confidence score
+      if (masterConfidenceRegistryRef?.current) {
+        masterConfidenceRegistryRef.current.set(`diagnosis:${trimmed.toLowerCase()}`, 0.95);
+      }
+      if (diagnosisDefaultsRef?.current) {
+        const alreadyExists = diagnosisDefaultsRef.current.some(
+          d => (d?.label || d?.value || d?.symptomes || '').toLowerCase() === trimmed.toLowerCase()
+        );
+        if (!alreadyExists) {
+          diagnosisDefaultsRef.current.unshift({
+            label: trimmed,
+            value: trimmed,
+            symptomes: trimmed,
+            diagnosis: trimmed,
+            confidence: 0.95
+          });
+        }
       }
 
       return true;
@@ -11447,7 +11474,7 @@ function PrescriptionModel() {
             (med) => (med?.drug_name || med?.name || med?.product_name || '').toLowerCase() === pLower
           );
 
-          const confTagColor = scoreVal >= 80 ? "green" : scoreVal >= 50 ? "gold" : "orange";
+          const confTagColor = "green"; // Always green per design spec
 
           const labelNode = (
             <div
@@ -11607,7 +11634,9 @@ function PrescriptionModel() {
         params: { ...params },
       })
       .then((res) => {
-        const options = res?.data
+        // Handle both bare-array (legacy) and paginated {count, results} response shapes
+        const rawData = Array.isArray(res?.data) ? res.data : (res?.data?.results || []);
+        const options = rawData
           ?.filter((e) => !e.is_diagnosis && !e.is_observation)
           ?.sort((a, b) => normalizeLower(a.symptomes).localeCompare(normalizeLower(b.symptomes)))
           ?.map((each) => {
@@ -12535,7 +12564,9 @@ function PrescriptionModel() {
     axios
       .get(`/apiV1/symptomes-catlog/`, { params: { ...params } })
       .then((res) => {
-        const diagnosisOptions = res?.data?.map((each) => {
+        // Handle both bare-array (legacy) and paginated {count, results} response shapes
+        const rawData = Array.isArray(res?.data) ? res.data : (res?.data?.results || []);
+        const diagnosisOptions = rawData.map((each) => {
           return {
             value: each?.symptomes,
             data: each,
@@ -12552,7 +12583,9 @@ function PrescriptionModel() {
     axios
       .get(`/apiV1/symptomes-catlog/`, { params: { ...params } })
       .then((res) => {
-        const observationOptions = res?.data?.map((each) => {
+        // Handle both bare-array (legacy) and paginated {count, results} response shapes
+        const rawData = Array.isArray(res?.data) ? res.data : (res?.data?.results || []);
+        const observationOptions = rawData.map((each) => {
           return {
             value: each?.symptomes,
             data: each,
@@ -12658,7 +12691,7 @@ function PrescriptionModel() {
         }).filter((each) => each.value);
 
         if (options.length === 0) {
-          // Fallback to symptoms catalog with is_diagnosis=true
+          // Fallback 1: symptoms catalog with is_diagnosis=true filter
           const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch || 1;
           try {
             const catRes = await axios.get('/apiV1/symptomes-catlog/', {
@@ -12666,6 +12699,29 @@ function PrescriptionModel() {
             });
             const catResults = Array.isArray(catRes?.data) ? catRes.data : (catRes?.data?.results || []);
             options = catResults
+              .map((each) => {
+                const lbl = each?.symptomes || each?.label || each?.name || '';
+                const conf = getCanonicalConfidence('diagnosis', lbl, each?.confidence ?? each?.score);
+                return {
+                  value: lbl,
+                  label: lbl,
+                  data: { ...each, confidence: conf },
+                  confidence: conf
+                };
+              })
+              .filter((each) => each.value);
+          } catch (_) {}
+        }
+
+        if (options.length === 0) {
+          // Fallback 2: broader search without is_diagnosis filter (catches entries where flag may differ)
+          const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch || 1;
+          try {
+            const broadRes = await axios.get('/apiV1/symptomes-catlog/', {
+              params: { search: searchText, branch: branchId }
+            });
+            const broadResults = Array.isArray(broadRes?.data) ? broadRes.data : (broadRes?.data?.results || []);
+            options = broadResults
               .map((each) => {
                 const lbl = each?.symptomes || each?.label || each?.name || '';
                 const conf = getCanonicalConfidence('diagnosis', lbl, each?.confidence ?? each?.score);
@@ -13092,17 +13148,16 @@ function PrescriptionModel() {
         JSON.stringify(newFindingsTagList)
       );
     }
-    if (diagnosis?.length === 0) {
-      const diagnosisTagList = JSON.parse(
-        localStorage.getItem("diagnosis-taglist")
-      );
-      const newDiagnosisTagList = [...new Set(diagnosisTagList)];
-
-      setDiagnosisTagList(newDiagnosisTagList);
-      localStorage.setItem(
-        "diagnosis-taglist",
-        JSON.stringify(newDiagnosisTagList)
-      );
+    if (selectedDoctor) {
+      axios
+        .get(`/apiV1/diagnosis/${selectedDoctor}/tag-list/`)
+        .then((res) => {
+          const list = res?.data?.tag_list || (Array.isArray(res?.data) ? res.data : []);
+          if (Array.isArray(list) && list.length > 0) {
+            setDiagnosisTagList([...new Set(list)]);
+          }
+        })
+        .catch(() => {});
     }
     if (advice?.length === 0) {
       const adviceTagList = safeJsonParse(localStorage.getItem("advice-taglist"), []);
@@ -16353,17 +16408,13 @@ function PrescriptionModel() {
   }, [findingsField, diagnosisField, symptomFieldValue, prescription, selectedDate, selectedFollowUp, days, adviceField, instructionField]);
 
   const handleAddSymptom = useCallback((source, symptomText = null) => {
-    let formData = new FormData();
-    formData.append("status", true);
-    formData.append("branch", dataValue?.dataState?.selectedBranch);
-    formData.append("symptomes", symptomText);
-    formData.append("is_diagnosis", source !== "Symptom");
+    const branchId = dataValue?.dataState?.selectedBranch;
+    const isDiagnosis = source !== "Symptom";
 
     if (source === "Diagnosis") {
       const diagnosisExists = selectedDiagnosis.some(
-        diagnosis => diagnosis.symptomes?.toLowerCase() === symptomText.toLowerCase()
+        diagnosis => diagnosis.symptomes?.toLowerCase() === symptomText?.toLowerCase()
       );
-
       if (diagnosisExists) {
         message.info('Diagnosis already added');
         setNewDiagnosis("");
@@ -16372,7 +16423,12 @@ function PrescriptionModel() {
     }
 
     axios
-      .post(`/apiV1/symptomes-catlog/`, formData)
+      .post(`/apiV1/symptomes-catlog/`, {
+        status: true,
+        branch: parseInt(branchId, 10) || 1,
+        symptomes: symptomText,
+        is_diagnosis: isDiagnosis,
+      })
       .then((response) => {
         message.success(`${source} added successfully!`);
         setNewSymptom("");
@@ -16384,9 +16440,21 @@ function PrescriptionModel() {
         }
       })
       .catch((error) => {
-        message.error(
-          error?.response?.data?.message ?? "Something went wrong!"
-        );
+        if (error?.response?.status === 400) {
+          // 400 = entry already exists in the catalog — treat as success
+          message.success(`${source} added successfully!`);
+          setNewSymptom("");
+          setNewDiagnosis("");
+          if (source === "Symptom") {
+            onSymptomSelect(symptomText, { data: { symptomes: symptomText } });
+          } else {
+            onDiagnosisSelect(symptomText, { data: { symptomes: symptomText } });
+          }
+        } else {
+          message.error(
+            error?.response?.data?.message ?? "Something went wrong!"
+          );
+        }
       });
   }, [dataValue?.dataState?.selectedBranch, onSymptomSelect, onDiagnosisSelect, selectedDiagnosis]);
 

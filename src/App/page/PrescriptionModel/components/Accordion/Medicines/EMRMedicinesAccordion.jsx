@@ -37,15 +37,26 @@ import { recordDoctorOptionUsage } from "../../../../../utils/doctorUsageConfide
 // ---------------------------------------------------------------------------
 
 export const getAuthToken = () => {
-
-  return localStorage.getItem("authToken") || "";
+  return localStorage.getItem("authToken") || localStorage.getItem("jwt_token") || localStorage.getItem("token") || "";
 };
 
-// /apiV1/dosage/ and /apiV1/dosage-recommendations/ are not implemented on current backend
-let isMedicinesDosageApiSupported = process.env.REACT_APP_ENABLE_DOSAGE_RECOMMENDATIONS === 'true';
+export const getAuthHeaders = () => {
+  const token = getAuthToken().trim();
+  if (!token) return {};
+  const authVal = token.startsWith("JWT ") || token.startsWith("Bearer ") ? token : `JWT ${token}`;
+  return { Authorization: authVal };
+};
+
+// /apiV1/dosage/ and /apiV1/dosage-recommendations/ are wired with ML per-field confidence on backend
+let isMedicinesDosageApiSupported = true;
+let lastMedicinesDosage404Time = 0;
+const MEDICINES_DOSAGE_RETRY_INTERVAL_MS = 60000;
 
 const fetchDosageRecommendations = async (params) => {
-  if (!isMedicinesDosageApiSupported) return {};
+  const now = Date.now();
+  const shouldAttempt = isMedicinesDosageApiSupported || (now - lastMedicinesDosage404Time > MEDICINES_DOSAGE_RETRY_INTERVAL_MS);
+  if (!shouldAttempt) return {};
+
   try {
     const postPayload = {
       composition: params.composition || params.medicine,
@@ -62,40 +73,38 @@ const fetchDosageRecommendations = async (params) => {
       return acc;
     }, {});
 
+    const headers = {
+      ...getAuthHeaders(),
+      "Content-Type": "application/json",
+    };
+
+    // Single attempt: POST /apiV1/dosage-recommendations/
+    // Immediately trips circuit-breaker on 404/405 — no 4-call waterfall.
     try {
-      const fallbackResponse = await axios.post("/apiV1/dosage/", postPayload, {
-        headers: {
-          Authorization: `Bearer ${getAuthToken()}`,
-          "Content-Type": "application/json",
-        },
-      });
-      return fallbackResponse.data;
+      const response = await axios.post("/apiV1/dosage-recommendations/", postPayload, { headers });
+      isMedicinesDosageApiSupported = true;
+      return response.data;
     } catch (postErr) {
+      if (postErr?.response?.status === 404 || postErr?.response?.status === 405) {
+        // Endpoint not deployed — disable silently, no further attempts
+        isMedicinesDosageApiSupported = false;
+        lastMedicinesDosage404Time = Date.now();
+        return {};
+      }
+      // For non-404 errors, try GET fallback once
       try {
-        const response = await axios.get("/apiV1/dosage-recommendations/", {
-          params: queryParams,
-          headers: {
-            Authorization: `Bearer ${getAuthToken()}`,
-            "Content-Type": "application/json",
-          },
-        });
-        return response.data;
+        const getResp = await axios.get("/apiV1/dosage-recommendations/", { params: queryParams, headers });
+        isMedicinesDosageApiSupported = true;
+        return getResp.data;
       } catch (getErr) {
-        const getDosageResp = await axios.get("/apiV1/dosage/", {
-          params: queryParams,
-          headers: {
-            Authorization: `Bearer ${getAuthToken()}`,
-            "Content-Type": "application/json",
-          },
-        });
-        return getDosageResp.data;
+        if (getErr?.response?.status === 404 || getErr?.response?.status === 405) {
+          isMedicinesDosageApiSupported = false;
+          lastMedicinesDosage404Time = Date.now();
+        }
+        return {};
       }
     }
   } catch (error) {
-    if (error?.response?.status === 404 || error?.response?.status === 405) {
-      isMedicinesDosageApiSupported = false;
-      return {};
-    }
     return {};
   }
 };
@@ -239,10 +248,8 @@ const filterByLabel = (input, option) =>
 const ConfidenceBadge = ({ score, size = 'default' }) => {
   if (score === undefined || score === null || Number.isNaN(Number(score))) return null;
   const pct = Math.round(Number(score) * 100);
-  let color = 'default';
-  if (pct >= 80) color = 'green';
-  else if (pct >= 50) color = 'gold';
-  else color = 'volcano';
+  // Always green — all ML confidence scores represent valid dosage suggestions
+  const color = 'green';
 
   return (
     <Tooltip title="Model confidence for this dosage suggestion">

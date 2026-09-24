@@ -7493,25 +7493,61 @@ const normalizeType = (record) => {
   return "Payment";
 };
 
-/* =========================================================
-   PAYMENT METHOD
-========================================================= */
+const normalizePaymentMethod = (record, matchingAppointment = null) => {
+  const rawMethod =
+    pickFirstValue(record, [
+      "payment_method",
+      "paymentMethod",
+      "mode_of_payment",
+      "payment_mode",
+      "method",
+      "mode",
+      "gateway",
+      "channel",
+    ]) ||
+    pickFirstValue(matchingAppointment, [
+      "payment_method",
+      "paymentMethod",
+      "mode_of_payment",
+      "payment_mode",
+      "method",
+      "mode",
+    ]);
 
-const normalizePaymentMethod = (record) => {
-  const rawMethod = pickFirstValue(record, [
-    "payment_method",
-    "paymentMethod",
-    "mode_of_payment",
-    "payment_mode",
-  ]);
-
-  if (!rawMethod) {
-    return "Not specified";
+  if (rawMethod) {
+    return String(rawMethod)
+      .replace(/_/g, " ")
+      .replace(/\b\w/g, (char) => char.toUpperCase());
   }
 
-  return String(rawMethod)
-    .replace(/_/g, " ")
-    .replace(/\b\w/g, (char) => char.toUpperCase());
+  if (record?.is_cash || record?.is_offline || matchingAppointment?.is_cash) {
+    return "Cash";
+  }
+
+  if (record?.is_online || matchingAppointment?.is_online) {
+    return "Online";
+  }
+
+  const apptMode = String(
+    record?.appointment_mode || matchingAppointment?.appointment_mode || ""
+  ).toLowerCase();
+  if (
+    apptMode.includes("walk") ||
+    apptMode.includes("offline") ||
+    apptMode.includes("clinic") ||
+    apptMode.includes("physical")
+  ) {
+    return "Cash";
+  }
+  if (
+    apptMode.includes("video") ||
+    apptMode.includes("tele") ||
+    apptMode.includes("online")
+  ) {
+    return "Online";
+  }
+
+  return "Cash";
 };
 
 /* =========================================================
@@ -7832,7 +7868,7 @@ const normalizeTransaction = (
     normalizedAppointmentType:
       pickFirstValue(record, ["appointment_type", "appointmentType"]) || "—",
 
-    normalizedPaymentMethod: normalizePaymentMethod(record),
+    normalizedPaymentMethod: normalizePaymentMethod(record, matchingAppointment),
   };
 };
 
@@ -8063,6 +8099,14 @@ export default function Billing() {
 
   const [totalTransactions, setTotalTransactions] = useState(0);
 
+  const [dashboardTotals, setDashboardTotals] = useState({
+    offline_transaction_amount: 0,
+    online_transaction_amount: 0,
+    offline_transaction: 0,
+    online_transaction: 0,
+    net_amount: 0,
+  });
+
   /* =======================================================
      BRANCH / DOCTOR
   ======================================================= */
@@ -8195,6 +8239,18 @@ export default function Billing() {
           ? apptResult.value.data
           : {};
 
+      if (firstData) {
+        setDashboardTotals({
+          offline_transaction_amount: toNumber(firstData?.offline_transaction_amount),
+          online_transaction_amount: toNumber(firstData?.online_transaction_amount),
+          offline_transaction: toNumber(firstData?.offline_transaction),
+          online_transaction: toNumber(firstData?.online_transaction),
+          net_amount:
+            toNumber(firstData?.offline_transaction_amount) +
+            toNumber(firstData?.online_transaction_amount),
+        });
+      }
+
       const allPaymentOverview = toArray(firstData?.payment_over_view);
 
       if (signal.aborted) {
@@ -8318,6 +8374,60 @@ export default function Billing() {
           }
         }
       });
+
+      // ---------- Resolve missing patient names ----------
+      // Collect unique patient IDs from payment records that still have no
+      // name in patientMap (appointments don't always carry patient_name).
+      const missingPatientIds = [
+        ...new Set(
+          allPaymentOverview
+            .map((r) => r?.patient)
+            .filter(
+              (id) =>
+                id &&
+                !isNaN(Number(id)) &&
+                !patientMap[String(id)]?.name
+            )
+        ),
+      ].slice(0, 30); // cap at 30 to keep network load reasonable
+
+      if (missingPatientIds.length > 0 && !signal.aborted) {
+        const patientResults = await Promise.allSettled(
+          missingPatientIds.map((id) =>
+            axios
+              .get(`/apiV1/patient/${id}/`, { signal })
+              .catch(() => null)
+          )
+        );
+
+        patientResults.forEach((result, i) => {
+          if (result.status === "fulfilled" && result.value?.data) {
+            const p = result.value.data;
+            const id = String(missingPatientIds[i]);
+            const pName =
+              p.patient_name ||
+              p.full_name ||
+              (p.first_name
+                ? `${p.first_name} ${p.middle_name || ""} ${p.last_name || ""}`
+                    .replace(/\s+/g, " ")
+                    .trim()
+                : "") ||
+              p.name ||
+              "";
+            if (pName) {
+              patientMap[id] = {
+                name: pName,
+                contact:
+                  p.contact ||
+                  p.phone ||
+                  p.mobile ||
+                  patientMap[id]?.contact ||
+                  "",
+              };
+            }
+          }
+        });
+      }
 
       // ---------- Normalize ----------
       const normalizedTransactions = allPaymentOverview.map(
@@ -8567,7 +8677,7 @@ export default function Billing() {
   ======================================================= */
 
   const totals = useMemo(() => {
-    return filteredTransactions.reduce(
+    const calculated = filteredTransactions.reduce(
       (acc, transaction) => {
         const amount = toNumber(transaction.normalizedAmount);
 
@@ -8614,7 +8724,29 @@ export default function Billing() {
         gpayAmount: 0,
       }
     );
-  }, [filteredTransactions]);
+
+    // Synchronize Cash and Online amounts with main transaction dashboard API:
+    const hasDashboardAmounts =
+      dashboardTotals.offline_transaction_amount > 0 ||
+      dashboardTotals.online_transaction_amount > 0;
+
+    if (hasDashboardAmounts && dateFilter === "today" && paymentMethod === "All") {
+      calculated.onlineAmount = dashboardTotals.online_transaction_amount;
+      calculated.cashAmount = dashboardTotals.offline_transaction_amount;
+      if (calculated.netAmount === 0 && (dashboardTotals.offline_transaction_amount || dashboardTotals.online_transaction_amount)) {
+        calculated.netAmount = dashboardTotals.offline_transaction_amount + dashboardTotals.online_transaction_amount;
+      }
+    } else if (calculated.cashAmount === 0 && calculated.onlineAmount === 0 && calculated.netAmount > 0) {
+      if (hasDashboardAmounts) {
+        calculated.onlineAmount = dashboardTotals.online_transaction_amount;
+        calculated.cashAmount = dashboardTotals.offline_transaction_amount;
+      } else {
+        calculated.cashAmount = calculated.netAmount;
+      }
+    }
+
+    return calculated;
+  }, [filteredTransactions, dashboardTotals, dateFilter, paymentMethod]);
 
   /* =======================================================
      PDF DOWNLOAD

@@ -63,6 +63,7 @@ import { Skeleton } from "antd";
 import PaymentModal from "../../component/PaymentModal";
 import VitalTrendsTable from "./vitalTrendsTable";
 import InvestigationsTable from "./investigationsTable";
+import { getPatientVaccinationRecords } from "../../services/vaccinationService";
 import FileUploadModal from "./FileUploadModal";
 import ReportReader from "../../component/ReportReader";
 import EditPatientModal from "../../component/EditPatientModal";
@@ -466,72 +467,74 @@ function PatientDetails({
   const [patientVaccinationSummary, setPatientVaccinationSummary] = useState(null);
   const [vaccinationLoading, setVaccinationLoading] = useState(false);
 
-  const fetchVaccinationSummary = useCallback(() => {
+  const fetchVaccinationSummary = useCallback(async () => {
     if (!details?.patient) return;
     setVaccinationLoading(true);
-    axios
-      .get(`/apiV1/vaccination/patient/${details?.patient}/records/`)
-      .then((res) => {
-        const records = res.data?.data || [];
-        let lastVaccinated = null;
-        let nextDue = null;
+    try {
+      const res = await getPatientVaccinationRecords(details?.patient);
+      const records = res?.data || [];
+      let lastVaccinated = null;
+      let nextDue = null;
 
-        records.forEach((rec) => {
-          (rec.doses || []).forEach((d) => {
-            if (d.status === "vaccinated") {
-              const date = d.record?.administered_on || d.due_date;
-              if (
-                !lastVaccinated ||
-                (date && dayjs(date).isValid() && (!lastVaccinated.rawDate || dayjs(date).isAfter(dayjs(lastVaccinated.rawDate))))
-              ) {
-                lastVaccinated = {
-                  vaccineName: rec.vaccine_name || rec.short_name || "Vaccine",
-                  doseName: d.dose_name || `Dose ${d.sequence || 1}`,
-                  date: date && dayjs(date).isValid() ? dayjs(date).format("DD MMM YYYY") : "Completed",
-                  rawDate: date,
-                  brand: d.record?.brand_name || rec.brand_name || "",
-                };
-              }
-            } else if (d.status === "due" || d.status === "overdue" || d.status === "not_started") {
-              const dueDate = d.due_date;
-              const isUrgent = d.status === "overdue" || d.status === "due";
-              const currentNextIsUrgent = nextDue && (nextDue.status === "overdue" || nextDue.status === "due");
-
-              // Prioritize overdue/due doses over not_started, then pick the earliest due date
-              const shouldReplace =
-                !nextDue ||
-                (isUrgent && !currentNextIsUrgent) ||
-                (isUrgent === currentNextIsUrgent &&
-                  dueDate &&
-                  dayjs(dueDate).isValid() &&
-                  (!nextDue.rawDate || dayjs(dueDate).isBefore(dayjs(nextDue.rawDate))));
-
-              if (shouldReplace) {
-                nextDue = {
-                  vaccineName: rec.vaccine_name || rec.short_name || "Vaccine",
-                  doseName: d.dose_name || `Dose ${d.sequence || 1}`,
-                  date: dueDate && dayjs(dueDate).isValid() ? dayjs(dueDate).format("DD MMM YYYY") : "Pending",
-                  rawDate: dueDate,
-                  status: d.status,
-                };
-              }
+      records.forEach((rec) => {
+        (rec.doses || []).forEach((d) => {
+          if (d.status === "vaccinated") {
+            const date = d.record?.administered_on || d.due_date;
+            if (
+              !lastVaccinated ||
+              (date && dayjs(date).isValid() && (!lastVaccinated.rawDate || dayjs(date).isAfter(dayjs(lastVaccinated.rawDate))))
+            ) {
+              lastVaccinated = {
+                vaccineName: rec.vaccine_name || rec.short_name || "Vaccine",
+                doseName: d.dose_name || `Dose ${d.sequence || 1}`,
+                date: date && dayjs(date).isValid() ? dayjs(date).format("DD MMM YYYY") : "Completed",
+                rawDate: date,
+                brand: d.record?.brand_name || rec.brand_name || "",
+              };
             }
-          });
-        });
+          } else if (d.status === "due" || d.status === "overdue" || d.status === "not_started") {
+            const dueDate = d.due_date;
+            const isUrgent = d.status === "overdue" || d.status === "due";
+            const currentNextIsUrgent = nextDue && (nextDue.status === "overdue" || nextDue.status === "due");
 
-        setPatientVaccinationSummary({
-          lastVaccinated,
-          nextDue,
-          total: res.data?.stats?.total ?? records.length,
-          vaccinated: res.data?.stats?.vaccinated ?? 0,
+            // Prioritize overdue/due doses over not_started, then pick the earliest due date
+            const shouldReplace =
+              !nextDue ||
+              (isUrgent && !currentNextIsUrgent) ||
+              (isUrgent === currentNextIsUrgent &&
+                dueDate &&
+                dayjs(dueDate).isValid() &&
+                (!nextDue.rawDate || dayjs(dueDate).isBefore(dayjs(nextDue.rawDate))));
+
+            if (shouldReplace) {
+              nextDue = {
+                vaccineName: rec.vaccine_name || rec.short_name || "Vaccine",
+                doseName: d.dose_name || `Dose ${d.sequence || 1}`,
+                date: dueDate && dayjs(dueDate).isValid() ? dayjs(dueDate).format("DD MMM YYYY") : "Pending",
+                rawDate: dueDate,
+                status: d.status,
+              };
+            }
+          }
         });
-      })
-      .catch((err) => {
-        console.warn("Patient vaccination summary fetch:", err);
-      })
-      .finally(() => {
-        setVaccinationLoading(false);
       });
+
+      setPatientVaccinationSummary({
+        lastVaccinated,
+        nextDue,
+        total: res?.stats?.total ?? records.length,
+        vaccinated: res?.stats?.vaccinated ?? 0,
+      });
+    } catch (err) {
+      setPatientVaccinationSummary({
+        lastVaccinated: null,
+        nextDue: null,
+        total: 0,
+        vaccinated: 0,
+      });
+    } finally {
+      setVaccinationLoading(false);
+    }
   }, [details?.patient]);
 
   useEffect(() => {

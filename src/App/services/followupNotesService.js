@@ -57,6 +57,10 @@ const formatConfidence = (rawConf) => {
   return Math.round(num > 1 ? num : num * 100);
 };
 
+let isDoctorFollowupNotesEndpointSupported = true;
+let lastFollowup404Time = 0;
+const FOLLOWUP_RETRY_INTERVAL_MS = 30000;
+
 /**
  * Fetch doctor's follow-up note suggestions directly from Database API
  * GET /apiV1/doctor-followup-notes/?doctor={docId}&search={query}&ordering=-confidence
@@ -65,8 +69,10 @@ export const fetchDoctorFollowupNotes = async (doctorId, search = '') => {
   const docId = resolveDoctorId(doctorId);
   const query = typeof search === 'string' ? search.trim() : '';
 
-  // 1. Primary: Attempt database API fetch
-  if (docId) {
+  // 1. Primary: Attempt database API fetch if endpoint is supported by backend (or retry interval elapsed)
+  const now = Date.now();
+  const shouldAttemptApi = isDoctorFollowupNotesEndpointSupported || (now - lastFollowup404Time > FOLLOWUP_RETRY_INTERVAL_MS);
+  if (docId && shouldAttemptApi) {
     try {
       const response = await api.get('/doctor-followup-notes/', {
         params: {
@@ -77,6 +83,7 @@ export const fetchDoctorFollowupNotes = async (doctorId, search = '') => {
         },
       });
 
+      isDoctorFollowupNotesEndpointSupported = true;
       const results = response?.data?.results || (Array.isArray(response?.data) ? response.data : null);
       if (Array.isArray(results) && results.length > 0) {
         const formatted = results.map((item) => ({
@@ -94,8 +101,12 @@ export const fetchDoctorFollowupNotes = async (doctorId, search = '') => {
         return formatted;
       }
     } catch (err) {
-      // If endpoint returns 404 or fails, fallback to session cache or section state
-      console.warn('[FollowUpNotesService] DB API fetch note:', err?.message || err);
+      if (err?.response?.status === 404 || err?.response?.status === 501) {
+        // Backend has not deployed this endpoint yet - set retry interval
+        isDoctorFollowupNotesEndpointSupported = false;
+        lastFollowup404Time = Date.now();
+      }
+      console.warn('[FollowUpNotesService] DB API fetch note notice:', err?.message || err);
     }
   }
 

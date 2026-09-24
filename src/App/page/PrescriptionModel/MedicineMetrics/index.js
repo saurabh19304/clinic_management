@@ -48,8 +48,10 @@ import {
 
 const { Option } = Select;
 
-// /apiV1/dosage/ and /apiV1/dosage-recommendations/ are not implemented on current backend
-let isDosageRecommendationsSupported = process.env.REACT_APP_ENABLE_DOSAGE_RECOMMENDATIONS === 'true';
+// /apiV1/dosage/ and /apiV1/dosage-recommendations/ are wired with ML per-field confidence on backend
+let isDosageRecommendationsSupported = true;
+let lastDosage404Time = 0;
+const DOSAGE_RETRY_INTERVAL_MS = 60000;
 
 const normalizeDurationTypeValue = (val) => {
   if (!val) return undefined;
@@ -1197,7 +1199,9 @@ function MedicineMetrics({
     }, 10000);
 
     const fetchDosageRecommendations = async () => {
-      if (!isDosageRecommendationsSupported) {
+      const now = Date.now();
+      const shouldAttempt = isDosageRecommendationsSupported || (now - lastDosage404Time > DOSAGE_RETRY_INTERVAL_MS);
+      if (!shouldAttempt) {
         clearTimeout(timeoutId);
         setRecommendationsLoading(false);
         return;
@@ -1230,32 +1234,51 @@ function MedicineMetrics({
         if (patientAge) params.append("age", patientAge);
         if (patientWeight) params.append("weight", patientWeight);
 
+        const token = (
+          localStorage.getItem("authToken") ||
+          localStorage.getItem("jwt_token") ||
+          localStorage.getItem("token") ||
+          ""
+        ).trim();
+        const authHeader = token
+          ? { Authorization: token.startsWith("JWT ") || token.startsWith("Bearer ") ? token : `JWT ${token}` }
+          : {};
+
         let response;
         try {
+          // Single attempt: POST /apiV1/dosage-recommendations/
+          // On 404/405 → circuit-breaker trips immediately (no waterfall of 4 calls)
           response = await axios.post(
-            `/apiV1/dosage/`,
+            `/apiV1/dosage-recommendations/`,
             postPayload,
-            { signal: controller.signal },
+            { headers: { ...authHeader, "Content-Type": "application/json" }, signal: controller.signal },
           );
+          isDosageRecommendationsSupported = true;
         } catch (postErr) {
+          const status = postErr?.response?.status;
+          if (status === 404 || status === 405) {
+            // Endpoint does not exist on this backend — disable and return silently
+            isDosageRecommendationsSupported = false;
+            lastDosage404Time = Date.now();
+            clearTimeout(timeoutId);
+            setRecommendationsLoading(false);
+            return;
+          }
+          // For other errors (5xx, network), try a GET fallback once
           try {
             response = await axios.get(
-              `/apiV1/dosage/?${params.toString()}`,
-              { signal: controller.signal },
+              `/apiV1/dosage-recommendations/?${params.toString()}`,
+              { headers: authHeader, signal: controller.signal },
             );
-          } catch (getDosageErr) {
-            try {
-              response = await axios.get(
-                `/apiV1/dosage-recommendations/?${params.toString()}`,
-                { signal: controller.signal },
-              );
-            } catch (getRecsErr) {
-              response = await axios.post(
-                `/apiV1/dosage-recommendations/`,
-                postPayload,
-                { signal: controller.signal },
-              );
+            isDosageRecommendationsSupported = true;
+          } catch (getErr) {
+            if (getErr?.response?.status === 404 || getErr?.response?.status === 405) {
+              isDosageRecommendationsSupported = false;
+              lastDosage404Time = Date.now();
             }
+            clearTimeout(timeoutId);
+            setRecommendationsLoading(false);
+            return;
           }
         }
 

@@ -536,7 +536,9 @@ export default function AppointmentForm({
         signal: abortControllerRef.current.signal,
       })
       .then((res) => {
-        setSymptoms(res?.data || []);
+        // Handle both bare-array (legacy) and paginated {count, results} response shapes
+        const rawData = Array.isArray(res?.data) ? res.data : (res?.data?.results || []);
+        setSymptoms(rawData);
       })
       .catch((err) => {
 

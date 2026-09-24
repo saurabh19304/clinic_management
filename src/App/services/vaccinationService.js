@@ -22,6 +22,10 @@ const getAuthHeaders = () => {
   return {};
 };
 
+let isVaccinationRecordsEndpointSupported = true;
+let lastVaccination404Time = 0;
+const VACCINATION_RETRY_INTERVAL_MS = 60000;
+
 /**
  * 1. Primary Chart Endpoint — Patient-level vaccination history
  * Auto-generates PatientVaccine database rows for all standard NIS doses on call.
@@ -33,11 +37,42 @@ const getAuthHeaders = () => {
  */
 export const getPatientVaccinationRecords = async (patientId, status) => {
   if (!patientId) return { status: false, data: [] };
+
+  const now = Date.now();
+  if (!isVaccinationRecordsEndpointSupported && now - lastVaccination404Time < VACCINATION_RETRY_INTERVAL_MS) {
+    return {
+      status: true,
+      patient: { id: patientId },
+      total_vaccines: 0,
+      stats: { total: 0, vaccinated: 0, due: 0, overdue: 0 },
+      data: [],
+      is_fallback: true,
+    };
+  }
+
   const query = status && status !== 'all' ? `?status=${encodeURIComponent(status)}` : '';
-  const response = await axios.get(`${BASE_URL}/patient/${patientId}/records/${query}`, {
-    headers: getAuthHeaders(),
-  });
-  return response.data;
+  try {
+    const response = await axios.get(`${BASE_URL}/patient/${patientId}/records/${query}`, {
+      headers: getAuthHeaders(),
+    });
+    isVaccinationRecordsEndpointSupported = true;
+    return response.data;
+  } catch (error) {
+    if (error?.response?.status === 404) {
+      isVaccinationRecordsEndpointSupported = false;
+      lastVaccination404Time = Date.now();
+      console.warn(`[Vaccination Service] Backend endpoint ${BASE_URL}/patient/${patientId}/records/ returned 404. Falling back gracefully.`);
+      return {
+        status: true,
+        patient: { id: patientId },
+        total_vaccines: 0,
+        stats: { total: 0, vaccinated: 0, due: 0, overdue: 0 },
+        data: [],
+        is_fallback: true,
+      };
+    }
+    throw error;
+  }
 };
 
 /**
@@ -93,12 +128,19 @@ export const patchPatientVaccine = async (patientVaccineId, payload) => {
  */
 export const getVaccinationRecommendations = async (patientId) => {
   if (!patientId) return { data: { recommendations: [] } };
-  const response = await axios.post(
-    `${BASE_URL}/recommendation/`,
-    { patient_id: Number(patientId) },
-    { headers: getAuthHeaders() }
-  );
-  return response.data;
+  try {
+    const response = await axios.post(
+      `${BASE_URL}/recommendation/`,
+      { patient_id: Number(patientId) },
+      { headers: getAuthHeaders() }
+    );
+    return response.data;
+  } catch (error) {
+    if (error?.response?.status === 404) {
+      return { data: { recommendations: [] } };
+    }
+    throw error;
+  }
 };
 
 /**
@@ -123,11 +165,16 @@ export const createCustomVaccine = async (payload) => {
  */
 export const getVaccinesAutofill = async (search) => {
   if (!search || !search.trim()) return null;
-  const response = await axios.get(
-    `${BASE_URL}/vaccines/autofill/?search=${encodeURIComponent(search.trim())}`,
-    { headers: getAuthHeaders() }
-  );
-  return response.data;
+  try {
+    const response = await axios.get(
+      `${BASE_URL}/vaccines/autofill/?search=${encodeURIComponent(search.trim())}`,
+      { headers: getAuthHeaders() }
+    );
+    return response.data;
+  } catch (error) {
+    if (error?.response?.status === 404) return null;
+    throw error;
+  }
 };
 
 /**
@@ -138,10 +185,15 @@ export const getVaccinesAutofill = async (search) => {
  */
 export const getVaccines = async (search = '') => {
   const query = search ? `?search=${encodeURIComponent(search)}` : '';
-  const response = await axios.get(`${BASE_URL}/vaccines/${query}`, {
-    headers: getAuthHeaders(),
-  });
-  return response.data?.data || [];
+  try {
+    const response = await axios.get(`${BASE_URL}/vaccines/${query}`, {
+      headers: getAuthHeaders(),
+    });
+    return response.data?.data || [];
+  } catch (error) {
+    if (error?.response?.status === 404) return [];
+    throw error;
+  }
 };
 
 /**
@@ -152,10 +204,15 @@ export const getVaccines = async (search = '') => {
  */
 export const getManufacturers = async (vaccineId) => {
   const query = vaccineId ? `?vaccine=${encodeURIComponent(vaccineId)}` : '';
-  const response = await axios.get(`${BASE_URL}/manufacturers/${query}`, {
-    headers: getAuthHeaders(),
-  });
-  return response.data?.data || [];
+  try {
+    const response = await axios.get(`${BASE_URL}/manufacturers/${query}`, {
+      headers: getAuthHeaders(),
+    });
+    return response.data?.data || [];
+  } catch (error) {
+    if (error?.response?.status === 404) return [];
+    throw error;
+  }
 };
 
 /**
@@ -170,10 +227,15 @@ export const getBrands = async (vaccineId, manufacturerId) => {
   if (vaccineId) params.append('vaccine', vaccineId);
   if (manufacturerId) params.append('manufacturer', manufacturerId);
   const qs = params.toString() ? `?${params.toString()}` : '';
-  const response = await axios.get(`${BASE_URL}/brands/${qs}`, {
-    headers: getAuthHeaders(),
-  });
-  return response.data?.data || [];
+  try {
+    const response = await axios.get(`${BASE_URL}/brands/${qs}`, {
+      headers: getAuthHeaders(),
+    });
+    return response.data?.data || [];
+  } catch (error) {
+    if (error?.response?.status === 404) return [];
+    throw error;
+  }
 };
 
 /**
@@ -184,10 +246,15 @@ export const getBrands = async (vaccineId, manufacturerId) => {
  */
 export const getDoses = async (vaccineId) => {
   const query = vaccineId ? `?vaccine=${encodeURIComponent(vaccineId)}` : '';
-  const response = await axios.get(`${BASE_URL}/doses/${query}`, {
-    headers: getAuthHeaders(),
-  });
-  return response.data?.data || [];
+  try {
+    const response = await axios.get(`${BASE_URL}/doses/${query}`, {
+      headers: getAuthHeaders(),
+    });
+    return response.data?.data || [];
+  } catch (error) {
+    if (error?.response?.status === 404) return [];
+    throw error;
+  }
 };
 
 /**

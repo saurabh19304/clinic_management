@@ -69,12 +69,19 @@ export const fetchFindingsContextualSuggestions = async (
 };
 
 let isFindingsIntelligentSearchSupported = true;
+let lastFindings403Time = 0;
+const FINDINGS_INTELLIGENT_SEARCH_RETRY_MS = 5 * 60 * 1000; // 5 minutes
 
 export const fetchFindingsIntelligentSearch = async (
   doctorId: string,
   data: FindingsIntelligentSearchRequest
 ): Promise<FindingsIntelligentSearchResponse> => {
-  if (!isFindingsIntelligentSearchSupported) {
+  const now = Date.now();
+  const shouldAttempt =
+    isFindingsIntelligentSearchSupported ||
+    now - lastFindings403Time > FINDINGS_INTELLIGENT_SEARCH_RETRY_MS;
+
+  if (!shouldAttempt) {
     return { success: false, data: { results: [] } as any };
   }
   try {
@@ -82,10 +89,12 @@ export const fetchFindingsIntelligentSearch = async (
       `/findings/${doctorId}/intelligent-search/`,
       data
     );
+    isFindingsIntelligentSearchSupported = true;
     return response.data;
   } catch (error: any) {
     if (error?.response?.status === 403 || error?.response?.status === 404 || error?.response?.status === 500) {
       isFindingsIntelligentSearchSupported = false;
+      lastFindings403Time = Date.now();
       return { success: false, data: { results: [] } as any };
     }
     console.warn('Findings intelligent search error, falling back:', error?.message || error);
