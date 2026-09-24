@@ -1684,7 +1684,7 @@ function PrescriptionPreview({
     const genderVal = patient?.gender ? (String(patient.gender).charAt(0).toUpperCase() + String(patient.gender).slice(1).toLowerCase()) : 'Male';
     const ageGenderDisplay = `${ageVal} / ${genderVal}`;
     const addressDisplay = patient?.address || clinicDetails?.owner_details_address?.address || 'Ashok Nagar, Dhule - 424001';
-    const referredByDisplay = vitalSigns?.referred_by || patient?.referred_by || 'Dr. Dipak Sharma';
+    const referredByDisplay = vitalSigns?.referred_by || patient?.referred_by || '';
 
     // 3. Date & Barcode
     const dateDisplay = date || dayjs().format("DD/MM/YYYY");
@@ -1886,7 +1886,7 @@ function PrescriptionPreview({
               </div>
             </div>
 
-            {/* Right: 2x2 Patient Grid Card */}
+            {/* Right: Patient Grid Card */}
             <div
               style={{
                 flex: 1,
@@ -1894,7 +1894,6 @@ function PrescriptionPreview({
                 borderRadius: '4px',
                 display: 'grid',
                 gridTemplateColumns: '1fr 1fr',
-                gridTemplateRows: '1fr 1fr',
                 background: '#FFFFFF',
                 color: '#0F172A',
               }}
@@ -1907,14 +1906,23 @@ function PrescriptionPreview({
                 <div style={{ fontWeight: 700, color: '#64748B', fontSize: fFs(10), letterSpacing: '0.5px' }}>AGE / GENDER</div>
                 <div style={{ fontWeight: 600, color: '#0F172A', fontSize: fFs(13), marginTop: '3px' }}>{ageGenderDisplay}</div>
               </div>
-              <div style={{ padding: '8px 14px', borderRight: '1px solid #DCE3EB' }}>
-                <div style={{ fontWeight: 700, color: '#64748B', fontSize: fFs(10), letterSpacing: '0.5px' }}>ADRESS</div>
-                <div style={{ fontWeight: 500, color: '#0F172A', fontSize: fFs(12), marginTop: '3px' }}>{addressDisplay}</div>
-              </div>
-              <div style={{ padding: '8px 14px' }}>
-                <div style={{ fontWeight: 700, color: '#64748B', fontSize: fFs(10), letterSpacing: '0.5px' }}>REFERRED BY</div>
-                <div style={{ fontWeight: 600, color: '#0F172A', fontSize: fFs(12.5), marginTop: '3px' }}>{referredByDisplay}</div>
-              </div>
+              {isVaccination ? (
+                <div style={{ padding: '8px 14px', gridColumn: 'span 2' }}>
+                  <div style={{ fontWeight: 700, color: '#64748B', fontSize: fFs(10), letterSpacing: '0.5px' }}>ADDRESS</div>
+                  <div style={{ fontWeight: 500, color: '#0F172A', fontSize: fFs(12), marginTop: '3px' }}>{addressDisplay}</div>
+                </div>
+              ) : (
+                <>
+                  <div style={{ padding: '8px 14px', borderRight: '1px solid #DCE3EB' }}>
+                    <div style={{ fontWeight: 700, color: '#64748B', fontSize: fFs(10), letterSpacing: '0.5px' }}>ADDRESS</div>
+                    <div style={{ fontWeight: 500, color: '#0F172A', fontSize: fFs(12), marginTop: '3px' }}>{addressDisplay}</div>
+                  </div>
+                  <div style={{ padding: '8px 14px' }}>
+                    <div style={{ fontWeight: 700, color: '#64748B', fontSize: fFs(10), letterSpacing: '0.5px' }}>REFERRED BY</div>
+                    <div style={{ fontWeight: 600, color: '#0F172A', fontSize: fFs(12.5), marginTop: '3px' }}>{referredByDisplay || '—'}</div>
+                  </div>
+                </>
+              )}
             </div>
           </div>
 
@@ -2233,20 +2241,22 @@ function PrescriptionPreview({
             </div>
           </div>
 
-          {/* Marathi Callout Banner */}
-          <div
-            style={{
-              textAlign: 'center',
-              color: '#003893',
-              fontWeight: 700,
-              fontSize: fFs(16),
-              letterSpacing: '0.5px',
-              margin: '14px 0 10px 0',
-              fontFamily: "'Noto Sans Devanagari', system-ui, -apple-system, sans-serif",
-            }}
-          >
-            ★ परत येतांना हा कागद सोबत आणावा. ★
-          </div>
+          {/* Marathi Callout Banner (Omitted for vaccination chart) */}
+          {!isVaccination && (
+            <div
+              style={{
+                textAlign: 'center',
+                color: '#003893',
+                fontWeight: 700,
+                fontSize: fFs(16),
+                letterSpacing: '0.5px',
+                margin: '14px 0 10px 0',
+                fontFamily: "'Noto Sans Devanagari', system-ui, -apple-system, sans-serif",
+              }}
+            >
+              ★ परत येतांना हा कागद सोबत आणावा. ★
+            </div>
+          )}
 
           {/* Footer: Custom Uploaded Image OR Letterhead Spacer OR Clinic Address & Phone */}
           {effFooterImage ? (
