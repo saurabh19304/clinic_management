@@ -51,12 +51,17 @@ export const getAuthHeaders = () => {
 let isMedicinesDosageApiSupported = true;
 let lastMedicinesDosage404Time = 0;
 const MEDICINES_DOSAGE_RETRY_INTERVAL_MS = 60000;
+let isMedicinesDosageCheckInProgress = false; // prevents race: multiple rows before first 404 lands
+let hasLoggedMedicinesDosage404 = false;
 
 const fetchDosageRecommendations = async (params) => {
   const now = Date.now();
   const shouldAttempt = isMedicinesDosageApiSupported || (now - lastMedicinesDosage404Time > MEDICINES_DOSAGE_RETRY_INTERVAL_MS);
   if (!shouldAttempt) return {};
+  // Race-condition guard: if another medicine row is already fetching, skip
+  if (isMedicinesDosageCheckInProgress) return {};
 
+  isMedicinesDosageCheckInProgress = true;
   try {
     const postPayload = {
       composition: params.composition || params.medicine,
@@ -86,9 +91,13 @@ const fetchDosageRecommendations = async (params) => {
       return response.data;
     } catch (postErr) {
       if (postErr?.response?.status === 404 || postErr?.response?.status === 405) {
-        // Endpoint not deployed — disable silently, no further attempts
+        // Endpoint not deployed — disable silently
         isMedicinesDosageApiSupported = false;
         lastMedicinesDosage404Time = Date.now();
+        if (!hasLoggedMedicinesDosage404) {
+          hasLoggedMedicinesDosage404 = true;
+          console.warn('[Dosage] /apiV1/dosage-recommendations/ returned 404 — endpoint not deployed. Dosage ML disabled.');
+        }
         return {};
       }
       // For non-404 errors, try GET fallback once
@@ -106,6 +115,8 @@ const fetchDosageRecommendations = async (params) => {
     }
   } catch (error) {
     return {};
+  } finally {
+    isMedicinesDosageCheckInProgress = false;
   }
 };
 

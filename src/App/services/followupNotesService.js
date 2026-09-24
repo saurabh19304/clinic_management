@@ -59,7 +59,8 @@ const formatConfidence = (rawConf) => {
 
 let isDoctorFollowupNotesEndpointSupported = true;
 let lastFollowup404Time = 0;
-const FOLLOWUP_RETRY_INTERVAL_MS = 30000;
+const FOLLOWUP_RETRY_INTERVAL_MS = 10 * 60 * 1000; // 10 minutes — prevents 404 hammering
+let hasLoggedFollowup404 = false; // only warn once per session
 
 /**
  * Fetch doctor's follow-up note suggestions directly from Database API
@@ -102,11 +103,15 @@ export const fetchDoctorFollowupNotes = async (doctorId, search = '') => {
       }
     } catch (err) {
       if (err?.response?.status === 404 || err?.response?.status === 501) {
-        // Backend has not deployed this endpoint yet - set retry interval
+        // Backend has not deployed this endpoint yet — suppress for 10 minutes
         isDoctorFollowupNotesEndpointSupported = false;
         lastFollowup404Time = Date.now();
+        if (!hasLoggedFollowup404) {
+          hasLoggedFollowup404 = true;
+          console.warn('[FollowUpNotesService] /doctor-followup-notes/ endpoint not found (404). Feature disabled until backend deploys it. Will retry in 10 min.');
+        }
       }
-      console.warn('[FollowUpNotesService] DB API fetch note notice:', err?.message || err);
+      // Silently fall through to cache / defaults
     }
   }
 

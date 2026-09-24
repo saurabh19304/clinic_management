@@ -52,6 +52,8 @@ const { Option } = Select;
 let isDosageRecommendationsSupported = true;
 let lastDosage404Time = 0;
 const DOSAGE_RETRY_INTERVAL_MS = 60000;
+let isDosageCheckInProgress = false; // prevents race: multiple medicine rows firing before first 404 lands
+let hasLoggedDosage404 = false;
 
 const normalizeDurationTypeValue = (val) => {
   if (!val) return undefined;
@@ -1206,7 +1208,16 @@ function MedicineMetrics({
         setRecommendationsLoading(false);
         return;
       }
+      // Race-condition guard: if another medicine row's call is already in-flight,
+      // skip — the circuit-breaker will be set by the time that call resolves.
+      if (isDosageCheckInProgress) {
+        clearTimeout(timeoutId);
+        setRecommendationsLoading(false);
+        return;
+      }
       try {
+        // Mark in-flight to prevent concurrent calls from other medicine rows beating the circuit-breaker
+        isDosageCheckInProgress = true;
         // Mark as fetched for THIS specific drug
         mlFetchedRef.current = drugIdentifier;
         setRecommendationsLoading(true);
@@ -1499,13 +1510,16 @@ function MedicineMetrics({
       } catch (error) {
         if (error?.response?.status === 404 || error?.response?.status === 405) {
           isDosageRecommendationsSupported = false;
-        }
-        if (axios.isCancel(error)) {
-          // request cancelled or timed out
-        } else if (error?.response?.status !== 404) {
-          console.warn("Dosage recommendations notice:", error?.message || error);
+          lastDosage404Time = Date.now();
+          if (!hasLoggedDosage404) {
+            hasLoggedDosage404 = true;
+            console.warn('[Dosage] /apiV1/dosage-recommendations/ returned 404 — endpoint not deployed on this backend. Dosage ML disabled.');
+          }
+        } else if (!axios.isCancel(error)) {
+          console.warn('Dosage recommendations notice:', error?.message || error);
         }
       } finally {
+        isDosageCheckInProgress = false;
         setRecommendationsLoading(false);
       }
     };
