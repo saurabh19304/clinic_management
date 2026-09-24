@@ -2106,46 +2106,6 @@ function PatientDetails({
                 )}
               </div>
 
-              <div style={{
-                fontFamily: "Roboto, sans-serif",
-                fontWeight: "500",
-                fontSize: "14px",
-                lineHeight: "100%",
-                letterSpacing: "-0.02em",
-                textAlign: "center",
-                color: "#64748B",
-                width: "106px",
-                height: "16px",
-                opacity: 1,
-                marginBottom: "8px",
-                marginTop: "4px"
-              }}>
-                Uploaded Files
-              </div>
-              <div className="d-flex flex-column" style={{ gap: "10px" }}>
-                {[...(fileHistory || []), ...(extraFileList || [])]?.slice(0, 4).map((each, index) => {
-                  const getFileName = () => {
-                    if (each.file_name) return each.file_name;
-                    if (each.file && each.file.file_name) return each.file.file_name;
-                    const fileUrl = each.file_url || (each.file && each.file.file_url) || (typeof each.file === 'string' ? each.file : null);
-                    if (fileUrl && typeof fileUrl === 'string') {
-                      const parts = fileUrl.split('/');
-                      return parts[parts.length - 1] || 'Document';
-                    }
-                    return 'Document';
-                  };
-                  const isPdf = getFileName().toLowerCase().endsWith('.pdf');
-                  const getDocTypeLabel = () => {
-                    const type = each.document_type;
-                    if (type === 'prescription') return 'RX';
-                    if (type === 'lab_report') return 'Lab Report';
-                    if (type === 'dental_report') return 'Dental Report';
-                    if (type === 'x_ray') return 'X-Ray';
-                    return isPdf ? "Lab Report" : "RX";
-                  };
-                  const docType = each.document_type;
-                  const canExport = docType === 'prescription' || docType === 'lab_report' || !docType;
-
             <div style={{ 
               fontFamily: "Roboto, sans-serif",
               fontWeight: "500",
