@@ -790,12 +790,29 @@ const rankSearchOptions = (options, searchText, defaultOptions = []) => {
     const optId = opt.data?.id || opt.id;
     const form = opt.data?.drug_form || opt.data?.type || opt.data?.dosage_form || '';
     const comp = opt.data?.composition_name || opt.data?.generic_name || opt.data?.strength || '';
+    const isMedicine = Boolean(form || comp || opt.data?.brand_name || opt.data?.product_name || opt.data?.drug_name);
 
     const formClean = String(form || '').trim().toLowerCase();
     const compClean = String(comp || '').trim().toLowerCase();
-    const uniqueKey = optId ? `id_${optId}` : `${key.toLowerCase().trim()}__${formClean}__${compClean}`;
+    // For non-medicine items (findings, complaints, symptoms, diagnosis, advice), deduplicate strictly by canonical text!
+    const uniqueKey = isMedicine
+      ? (optId ? `id_${optId}` : `${key.toLowerCase().trim()}__${formClean}__${compClean}`)
+      : key.toLowerCase().trim();
 
-    if (optionsMap.has(uniqueKey)) return;
+    if (optionsMap.has(uniqueKey)) {
+      const existing = optionsMap.get(uniqueKey);
+      const existingConf = Number(existing?.data?.confidence ?? existing?.confidence ?? 0);
+      const newConf = Number(opt?.data?.confidence ?? opt?.confidence ?? 0);
+      if (newConf > existingConf) {
+        optionsMap.set(uniqueKey, {
+          ...opt,
+          value: key,
+          _minDist: existing._minDist,
+          _matchRank: existing._matchRank,
+        });
+      }
+      return;
+    }
 
     const lowerVal = key.toLowerCase();
 
@@ -9649,20 +9666,21 @@ function PrescriptionModel() {
           ? complaintMlSuggestions
           : (complaintsDefaultsRef.current || []);
 
-      const top10 = sourceList
-        .filter(s => {
-          const lbl = s.label || s.value || (typeof s === 'string' ? s : '');
-          return lbl && !selectedLabels.has(lbl.toLowerCase());
-        })
-        .slice(0, 10)
-        .map(s => {
-          const lbl = s.label || s.value || (typeof s === 'string' ? s : '');
-          return {
+      const seen = new Set();
+      const top10 = [];
+      for (const s of sourceList) {
+        const lbl = s.label || s.value || (typeof s === 'string' ? s : '');
+        const norm = lbl.toLowerCase().trim();
+        if (norm && !selectedLabels.has(norm) && !seen.has(norm)) {
+          seen.add(norm);
+          top10.push({
             value: lbl,
             label: lbl,
             data: s,
-          };
-        });
+          });
+          if (top10.length >= 10) break;
+        }
+      }
       setSymptomOptions(top10);
     }
   }, [isSynonymMode, symptomFieldValue, selectedDoctor, selectedSymptoms, complaintMlSuggestions, emrSuggestions]);
@@ -12721,22 +12739,23 @@ function PrescriptionModel() {
             ? findingsMlSuggestions
             : (findingsDefaultsRef.current || []));
 
-      const top10 = sourceList
-        .filter(s => {
-          const lbl = s.label || s.value || (typeof s === 'string' ? s : '');
-          return lbl && !selectedLabels.has(lbl.toLowerCase());
-        })
-        .slice(0, 10)
-        .map(s => {
-          const lbl = s.label || s.value || (typeof s === 'string' ? s : '');
+      const seen = new Set();
+      const top10 = [];
+      for (const s of sourceList) {
+        const lbl = s.label || s.value || (typeof s === 'string' ? s : '');
+        const norm = lbl.toLowerCase().trim();
+        if (norm && !selectedLabels.has(norm) && !seen.has(norm)) {
+          seen.add(norm);
           const conf = getCanonicalConfidence('findings', lbl, s.confidence ?? s.relevance_score ?? s.score);
-          return {
+          top10.push({
             value: lbl,
             label: lbl,
             confidence: conf,
             data: { ...s, confidence: conf },
-          };
-        });
+          });
+          if (top10.length >= 10) break;
+        }
+      }
       setFindingsSearchOptions(top10);
     }
   }, [

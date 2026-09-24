@@ -117,6 +117,7 @@ const HeaderSearchDropdown = ({
 }) => {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [isHeaderHovered, setIsHeaderHovered] = useState(false);
 
   const filteredItems = useMemo(() => {
     let list = [...(items || [])];
@@ -253,55 +254,6 @@ const HeaderSearchDropdown = ({
           ))
         )}
       </div>
-      {onClear && (
-        <div
-          style={{
-            padding: "6px 8px",
-            borderTop: "1px solid #F1F5F9",
-            background: "#F8FAFC",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
-          <span style={{ fontSize: "11px", color: "#64748B", fontWeight: 500 }}>Column Action</span>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onClear();
-              setOpen(false);
-              setSearch("");
-            }}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "4px",
-              padding: "3px 8px",
-              border: "1px solid #FECDD3",
-              borderRadius: "5px",
-              background: "#FFF1F2",
-              color: "#E11D48",
-              fontSize: "12px",
-              fontWeight: 600,
-              cursor: "pointer",
-              transition: "all 0.15s ease",
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = "#FFE4E6";
-              e.currentTarget.style.borderColor = "#FDA4AF";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = "#FFF1F2";
-              e.currentTarget.style.borderColor = "#FECDD3";
-            }}
-            title="Clear all values in this column"
-          >
-            <CloseOutlined style={{ fontSize: "11px" }} />
-            Clear Column
-          </button>
-        </div>
-      )}
     </div>
   );
 
@@ -314,6 +266,8 @@ const HeaderSearchDropdown = ({
     >
       <div
         className={`col-header ${colClass}`}
+        onMouseEnter={() => setIsHeaderHovered(true)}
+        onMouseLeave={() => setIsHeaderHovered(false)}
         style={{
           cursor: "pointer",
           display: "flex",
@@ -322,10 +276,48 @@ const HeaderSearchDropdown = ({
           width: "100%",
           height: "100%",
           userSelect: "none",
+          position: "relative",
         }}
       >
-        <span>{title}</span>
-        <CaretDownOutlined style={{ fontSize: 10, color: "#64748B", marginLeft: 4 }} />
+        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</span>
+        <div style={{ display: "flex", alignItems: "center", gap: 3, flexShrink: 0 }}>
+          {onClear && isHeaderHovered && (
+            <Tooltip title="Clear column">
+              <span
+                role="button"
+                tabIndex={0}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onClear();
+                }}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  width: 18,
+                  height: 18,
+                  borderRadius: 3,
+                  color: "#E11D48",
+                  background: "#FFE4E6",
+                  border: "1px solid #FDA4AF",
+                  cursor: "pointer",
+                  transition: "all 0.15s ease",
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.background = "#FECDD3";
+                  e.currentTarget.style.color = "#BE123C";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = "#FFE4E6";
+                  e.currentTarget.style.color = "#E11D48";
+                }}
+              >
+                <CloseOutlined style={{ fontSize: 10, fontWeight: 700 }} />
+              </span>
+            </Tooltip>
+          )}
+          <CaretDownOutlined style={{ fontSize: 10, color: "#64748B", marginLeft: 2 }} />
+        </div>
       </div>
     </Dropdown>
   );
@@ -340,6 +332,7 @@ const HeaderDateRangeDropdown = ({
 }) => {
   const [open, setOpen] = useState(false);
   const [selectedRange, setSelectedRange] = useState(null);
+  const [isHeaderHovered, setIsHeaderHovered] = useState(false);
 
   const presets = [
     { label: "3 Days", days: 3 },
@@ -426,55 +419,6 @@ const HeaderDateRangeDropdown = ({
           }
         }}
       />
-      {onClear && (
-        <div
-          style={{
-            paddingTop: "10px",
-            marginTop: "10px",
-            borderTop: "1px solid #F1F5F9",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
-          <span style={{ fontSize: "11px", color: "#64748B", fontWeight: 500 }}>Column Action</span>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onClear();
-              setSelectedRange(null);
-              setOpen(false);
-            }}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "4px",
-              padding: "3px 8px",
-              border: "1px solid #FECDD3",
-              borderRadius: "5px",
-              background: "#FFF1F2",
-              color: "#E11D48",
-              fontSize: "12px",
-              fontWeight: 600,
-              cursor: "pointer",
-              transition: "all 0.15s ease",
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = "#FFE4E6";
-              e.currentTarget.style.borderColor = "#FDA4AF";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = "#FFF1F2";
-              e.currentTarget.style.borderColor = "#FECDD3";
-            }}
-            title="Clear all values in this column"
-          >
-            <CloseOutlined style={{ fontSize: "12px" }} />
-            Clear Column
-          </button>
-        </div>
-      )}
     </div>
   );
 
@@ -487,6 +431,8 @@ const HeaderDateRangeDropdown = ({
     >
       <div
         className={`col-header ${colClass}`}
+        onMouseEnter={() => setIsHeaderHovered(true)}
+        onMouseLeave={() => setIsHeaderHovered(false)}
         style={{
           cursor: "pointer",
           display: "flex",
@@ -495,10 +441,49 @@ const HeaderDateRangeDropdown = ({
           width: "100%",
           height: "100%",
           userSelect: "none",
+          position: "relative",
         }}
       >
-        <span>{title}</span>
-        <CaretDownOutlined style={{ fontSize: 10, color: "#64748B", marginLeft: 4 }} />
+        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</span>
+        <div style={{ display: "flex", alignItems: "center", gap: 3, flexShrink: 0 }}>
+          {onClear && isHeaderHovered && (
+            <Tooltip title="Clear column">
+              <span
+                role="button"
+                tabIndex={0}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onClear();
+                  setSelectedRange(null);
+                }}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  width: 18,
+                  height: 18,
+                  borderRadius: 3,
+                  color: "#E11D48",
+                  background: "#FFE4E6",
+                  border: "1px solid #FDA4AF",
+                  cursor: "pointer",
+                  transition: "all 0.15s ease",
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.background = "#FECDD3";
+                  e.currentTarget.style.color = "#BE123C";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = "#FFE4E6";
+                  e.currentTarget.style.color = "#E11D48";
+                }}
+              >
+                <CloseOutlined style={{ fontSize: 10, fontWeight: 700 }} />
+              </span>
+            </Tooltip>
+          )}
+          <CaretDownOutlined style={{ fontSize: 10, color: "#64748B", marginLeft: 2 }} />
+        </div>
       </div>
     </Dropdown>
   );
@@ -590,10 +575,30 @@ const MedicineTableHeader = ({
 
   const updateAllRows = (property, value, extraPropertyUpdates = null) => {
     if (!setPrescription || !prescription || prescription.length === 0) return;
+    const isClearing = value === "" || value === null || value === undefined;
     setPrescription((prevPrescription) => {
       return prevPrescription.map((med) => {
+        const extraCleared = {};
+        if (extraPropertyUpdates) {
+          Object.keys(extraPropertyUpdates).forEach((prop) => {
+            const extraVal = extraPropertyUpdates[prop](med, value);
+            if (extraVal === "" || extraVal === null || extraVal === undefined) {
+              extraCleared[prop] = true;
+            }
+          });
+        }
+
         const updatedMed = {
           ...med,
+          _userModified: {
+            ...(med._userModified || {}),
+            [property]: true,
+          },
+          _userCleared: {
+            ...(med._userCleared || {}),
+            [property]: isClearing,
+            ...extraCleared,
+          },
           taperingSteps: med.taperingSteps
             ? med.taperingSteps.map((step) => ({ ...step }))
             : undefined,

@@ -855,6 +855,16 @@ function MedicineMetrics({
   const instructionChoicesRef = useRef(instructionChoices);
   const routeChoicesRef = useRef(routeChoices);
 
+  const effectiveTypeChoicesRef = useRef([]);
+  const effectiveDosageChoicesRef = useRef([]);
+  const effectiveInstructionChoicesRef = useRef([]);
+  const effectiveDurationTypeChoicesRef = useRef([]);
+  const effectiveDurationChoicesRef = useRef([]);
+  const effectiveQuantityChoicesRef = useRef([]);
+  const effectiveRouteChoicesRef = useRef([]);
+  const effectiveInternalNotesChoicesRef = useRef([]);
+  const syncedChoicesCacheRef = useRef(new Set());
+
   useEffect(() => {
     prescriptionRef.current = prescription;
   }, [prescription]);
@@ -1114,8 +1124,20 @@ function MedicineMetrics({
                   hour: "Hours",
                   hourly: "Hours",
                 };
-                updatedMed["durationType"] = unitMap[lower] || formatDurationLabel(valueToStore);
-                updatedMed["duration"] = unitMap[lower] || "Days";
+                const formattedUnit = unitMap[lower] || formatDurationLabel(valueToStore) || valueToStore;
+                updatedMed["durationType"] = formattedUnit;
+                if (updatedMed.durationNumber) {
+                  updatedMed["duration"] = `${String(updatedMed.durationNumber).trim()} ${formattedUnit}`.trim();
+                } else {
+                  updatedMed["duration"] = formattedUnit || "Days";
+                }
+              }
+            } else if (property === "durationNumber") {
+              updatedMed["durationNumber"] = valueToStore;
+              if (valueToStore && updatedMed.durationType) {
+                updatedMed["duration"] = `${String(valueToStore).trim()} ${formatDurationLabel(updatedMed.durationType) || updatedMed.durationType}`.trim();
+              } else if (!valueToStore) {
+                updatedMed["duration"] = updatedMed.durationType || "";
               }
             }
           }
@@ -2216,6 +2238,10 @@ const renderDeletableOption = (
       const strVal = String(val).trim();
       if (!strVal) return;
 
+      const cacheKey = `${field}:${strVal.toLowerCase()}:${conf || ''}`;
+      if (syncedChoicesCacheRef.current.has(cacheKey)) return;
+      syncedChoicesCacheRef.current.add(cacheKey);
+
       const setChoicesMap = {
         frequency: setDosageChoices,
         instruction: setInstructionChoices,
@@ -2235,16 +2261,20 @@ const renderDeletableOption = (
           if (exists) {
             if (conf != null) {
               const numConf = Number(conf) > 1 ? Number(conf) / 100 : Number(conf);
-              const cappedConf = Math.min(0.38, numConf);
-              return list.map((item) =>
-                String(item?.title || item?.label || item?.value || '').trim().toLowerCase() === strVal.toLowerCase()
-                  ? { ...item, confidence_score: cappedConf }
-                  : item
-              );
+              return list.map((item) => {
+                if (String(item?.title || item?.label || item?.value || '').trim().toLowerCase() === strVal.toLowerCase()) {
+                  const currentConf = item.confidence_score != null ? Number(item.confidence_score) : 0;
+                  return {
+                    ...item,
+                    confidence_score: Math.max(currentConf, numConf),
+                  };
+                }
+                return item;
+              });
             }
             return list;
           }
-          const numConf = conf != null ? (Number(conf) > 1 ? Number(conf) / 100 : Number(conf)) : 0.30;
+          const numConf = conf != null ? (Number(conf) > 1 ? Number(conf) / 100 : Number(conf)) : null;
           return [
             ...list,
             {
@@ -2252,7 +2282,7 @@ const renderDeletableOption = (
               title: strVal,
               label: strVal,
               value: strVal,
-              confidence_score: Math.min(0.38, numConf),
+              confidence_score: numConf,
             },
           ];
         });
@@ -2708,10 +2738,24 @@ const renderDeletableOption = (
       if (!typeStr) return 0;
       const target = typeStr.toLowerCase().trim();
 
-      let fallback = BASELINE_CONFIDENCE.type?.[target];
+      let fallback = null;
       if (typeof typeItem === 'object') {
         if (typeItem.confidence_score != null) fallback = typeItem.confidence_score;
         else if (typeItem.confidence != null) fallback = typeItem.confidence;
+      }
+
+      if (fallback == null) {
+        const match = effectiveTypeChoicesRef.current?.find((x) => {
+          const s = String(typeof x === 'object' ? x?.title || x?.value || x?.label : x || '').toLowerCase().trim();
+          return s === target;
+        });
+        if (match && (match.confidence_score != null || match.confidence != null)) {
+          fallback = match.confidence_score ?? match.confidence;
+        }
+      }
+
+      if (fallback == null) {
+        fallback = BASELINE_CONFIDENCE.type?.[target];
       }
 
       return calculateDoctorConfidenceScore(doctorId, 'type', target, fallback);
@@ -2726,10 +2770,39 @@ const renderDeletableOption = (
       const target = (typeof dosage === 'object' ? dosage.title || dosage.value : String(dosage)).toLowerCase().trim();
       if (!target) return 0;
 
-      let fallback = BASELINE_CONFIDENCE.frequency?.[target];
+      let fallback = null;
       if (typeof dosage === 'object') {
         if (dosage.confidence_score != null) fallback = dosage.confidence_score;
         else if (dosage.confidence != null) fallback = dosage.confidence;
+      }
+
+      // If string or item without explicit confidence, look up in effective choices ref or dosage choices
+      if (fallback == null) {
+        const norm = (s) => String(s || '').toLowerCase().trim().replace(/[\s_—–-]+/g, '');
+        const targetNorm = norm(target);
+        const match = effectiveDosageChoicesRef.current?.find((x) => {
+          const s = String(x?.title || x?.value || '').toLowerCase().trim();
+          return s === target || norm(s) === targetNorm;
+        });
+        if (match && (match.confidence_score != null || match.confidence != null)) {
+          fallback = match.confidence_score ?? match.confidence;
+        }
+      }
+
+      if (fallback == null) {
+        const norm = (s) => String(s || '').toLowerCase().trim().replace(/[\s_—–-]+/g, '');
+        const targetNorm = norm(target);
+        const inChoices = dosageChoicesRef.current?.find((x) => {
+          const s = String(x?.title || x?.value || '').toLowerCase().trim();
+          return s === target || norm(s) === targetNorm;
+        });
+        if (inChoices && (inChoices.confidence_score != null || inChoices.confidence != null)) {
+          fallback = inChoices.confidence_score ?? inChoices.confidence;
+        }
+      }
+
+      if (fallback == null) {
+        fallback = BASELINE_CONFIDENCE.frequency?.[target];
       }
 
       return calculateDoctorConfidenceScore(doctorId, 'frequency', target, fallback);
@@ -2745,10 +2818,26 @@ const renderDeletableOption = (
       const target = String(titleStr || '').toLowerCase().trim();
       if (!target) return 0;
 
-      let fallback = BASELINE_CONFIDENCE.instruction?.[target];
+      let fallback = null;
       if (typeof instruction === 'object') {
         if (instruction.confidence_score != null) fallback = instruction.confidence_score;
         else if (instruction.confidence != null) fallback = instruction.confidence;
+      }
+
+      if (fallback == null) {
+        const norm = (s) => String(s || '').toLowerCase().trim().replace(/[\s_-]+/g, '');
+        const targetNorm = norm(target);
+        const match = effectiveInstructionChoicesRef.current?.find((x) => {
+          const s = String(x?.title || x?.value || x?.rawValue || '').toLowerCase().trim();
+          return s === target || norm(s) === targetNorm;
+        });
+        if (match && (match.confidence_score != null || match.confidence != null)) {
+          fallback = match.confidence_score ?? match.confidence;
+        }
+      }
+
+      if (fallback == null) {
+        fallback = BASELINE_CONFIDENCE.instruction?.[target];
       }
 
       return calculateDoctorConfidenceScore(doctorId, 'instruction', target, fallback);
@@ -2763,10 +2852,24 @@ const renderDeletableOption = (
       if (!titleStr) return 0;
       const target = titleStr.toLowerCase().trim();
 
-      let fallback = BASELINE_CONFIDENCE.durationType?.[target];
+      let fallback = null;
       if (typeof durationType === 'object') {
         if (durationType.confidence_score != null) fallback = durationType.confidence_score;
         else if (durationType.confidence != null) fallback = durationType.confidence;
+      }
+
+      if (fallback == null) {
+        const match = effectiveDurationTypeChoicesRef.current?.find((x) => {
+          const s = String(typeof x === 'object' ? x?.title || x?.value || x?.rawValue : x || '').toLowerCase().trim();
+          return s === target;
+        });
+        if (match && (match.confidence_score != null || match.confidence != null)) {
+          fallback = match.confidence_score ?? match.confidence;
+        }
+      }
+
+      if (fallback == null) {
+        fallback = BASELINE_CONFIDENCE.durationType?.[target];
       }
 
       return calculateDoctorConfidenceScore(doctorId, 'durationType', target, fallback);
@@ -2781,10 +2884,24 @@ const renderDeletableOption = (
       if (!numStr) return 0;
       const target = String(numStr).trim().replace(/\.0$/, '');
 
-      let fallback = BASELINE_CONFIDENCE.duration?.[target];
+      let fallback = null;
       if (typeof durationNum === 'object') {
         if (durationNum.confidence_score != null) fallback = durationNum.confidence_score;
         else if (durationNum.confidence != null) fallback = durationNum.confidence;
+      }
+
+      if (fallback == null) {
+        const match = effectiveDurationChoicesRef.current?.find((x) => {
+          const s = String(x?.title ?? x?.value ?? x?.rawValue ?? '').trim().replace(/\.0$/, '');
+          return s === target;
+        });
+        if (match && (match.confidence_score != null || match.confidence != null)) {
+          fallback = match.confidence_score ?? match.confidence;
+        }
+      }
+
+      if (fallback == null) {
+        fallback = BASELINE_CONFIDENCE.duration?.[target];
       }
 
       return calculateDoctorConfidenceScore(doctorId, 'duration', target, fallback);
@@ -2799,10 +2916,24 @@ const renderDeletableOption = (
       if (qtyStr === undefined || qtyStr === null || qtyStr === '') return 0;
       const target = String(qtyStr).trim();
 
-      let fallback = BASELINE_CONFIDENCE.quantity?.[target];
+      let fallback = null;
       if (typeof qtyItem === 'object') {
         if (qtyItem.confidence_score != null) fallback = qtyItem.confidence_score;
         else if (qtyItem.confidence != null) fallback = qtyItem.confidence;
+      }
+
+      if (fallback == null) {
+        const match = effectiveQuantityChoicesRef.current?.find((x) => {
+          const s = String(typeof x === 'object' ? x?.title ?? x?.value ?? x?.rawValue : x ?? '').trim();
+          return s === target;
+        });
+        if (match && (match.confidence_score != null || match.confidence != null)) {
+          fallback = match.confidence_score ?? match.confidence;
+        }
+      }
+
+      if (fallback == null) {
+        fallback = BASELINE_CONFIDENCE.quantity?.[target];
       }
 
       return calculateDoctorConfidenceScore(doctorId, 'quantity', target, fallback);
@@ -2817,10 +2948,24 @@ const renderDeletableOption = (
       if (!rtStr) return 0;
       const target = rtStr.toLowerCase().trim();
 
-      let fallback = BASELINE_CONFIDENCE.route?.[target];
+      let fallback = null;
       if (typeof rtItem === 'object') {
         if (rtItem.confidence_score != null) fallback = rtItem.confidence_score;
         else if (rtItem.confidence != null) fallback = rtItem.confidence;
+      }
+
+      if (fallback == null) {
+        const match = effectiveRouteChoicesRef.current?.find((x) => {
+          const s = String(typeof x === 'object' ? x?.label || x?.title || x?.value : x || '').toLowerCase().trim();
+          return s === target;
+        });
+        if (match && (match.confidence_score != null || match.confidence != null)) {
+          fallback = match.confidence_score ?? match.confidence;
+        }
+      }
+
+      if (fallback == null) {
+        fallback = BASELINE_CONFIDENCE.route?.[target];
       }
 
       return calculateDoctorConfidenceScore(doctorId, 'route', target, fallback);
@@ -2835,10 +2980,24 @@ const renderDeletableOption = (
       if (!noteStr) return 0;
       const target = noteStr.toLowerCase().trim();
 
-      let fallback = BASELINE_CONFIDENCE.internalNotes?.[target];
+      let fallback = null;
       if (typeof noteItem === 'object') {
         if (noteItem.confidence_score != null) fallback = noteItem.confidence_score;
         else if (noteItem.confidence != null) fallback = noteItem.confidence;
+      }
+
+      if (fallback == null) {
+        const match = effectiveInternalNotesChoicesRef.current?.find((x) => {
+          const s = String(typeof x === 'object' ? x?.title || x?.note || x?.label || x?.value : x || '').toLowerCase().trim();
+          return s === target;
+        });
+        if (match && (match.confidence_score != null || match.confidence != null)) {
+          fallback = match.confidence_score ?? match.confidence;
+        }
+      }
+
+      if (fallback == null) {
+        fallback = BASELINE_CONFIDENCE.internalNotes?.[target];
       }
 
       return calculateDoctorConfidenceScore(doctorId, 'internalNotes', target, fallback);
@@ -2938,6 +3097,7 @@ const renderDeletableOption = (
 
     return sorted;
   }, [dosageChoices, mlSuggestionsMap?.frequency, dosageRecommendations, getConfidenceForDosage, dosageFreqSearchInput, globalStoreVersion]);
+  effectiveDosageChoicesRef.current = effectiveDosageChoices;
 
   const effectiveInstructionChoices = useMemo(() => {
     const list = [...(instructionChoices || []), ...(globalMedicineChoicesRegistry.instruction || [])];
@@ -3025,6 +3185,7 @@ const renderDeletableOption = (
 
     return sorted;
   }, [instructionChoices, mlSuggestionsMap?.instruction, dosageRecommendations, getConfidenceForInstruction, instructionSearchInput, globalStoreVersion]);
+  effectiveInstructionChoicesRef.current = effectiveInstructionChoices;
 
   const effectiveDurationTypeChoices = useMemo(() => {
     const list = [...(durationTypeChoices || []), ...(globalMedicineChoicesRegistry.durationType || [])].filter((type) => !/^\d+$/.test(String(type?.title || "").trim()));
@@ -3109,11 +3270,13 @@ const renderDeletableOption = (
       .sort((a, b) => {
         const scoreA = getConfidenceForDurationType(a);
         const scoreB = getConfidenceForDurationType(b);
-        return scoreB - scoreA;
+        if (scoreB !== scoreA) return scoreB - scoreA;
+        return String(a.title || a.value || '').localeCompare(String(b.title || b.value || ''));
       });
 
     return sorted;
   }, [durationTypeChoices, mlSuggestionsMap?.durationType, dosageRecommendations, getConfidenceForDurationType, durationTypeSearchInput, globalStoreVersion]);
+  effectiveDurationTypeChoicesRef.current = effectiveDurationTypeChoices;
 
   const effectiveDurationChoices = useMemo(() => {
     const list = [...(durationChoices || []), ...(globalMedicineChoicesRegistry.duration || [])];
@@ -3190,11 +3353,13 @@ const renderDeletableOption = (
       .sort((a, b) => {
         const scoreA = getConfidenceForDuration(a);
         const scoreB = getConfidenceForDuration(b);
-        return scoreB - scoreA;
+        if (scoreB !== scoreA) return scoreB - scoreA;
+        return (Number(a.title || a.value) || 0) - (Number(b.title || b.value) || 0);
       });
 
     return sorted;
   }, [durationChoices, mlSuggestionsMap?.duration, dosageRecommendations, getConfidenceForDuration, durationSearchInput, globalStoreVersion]);
+  effectiveDurationChoicesRef.current = effectiveDurationChoices;
 
   const effectiveTypeChoices = useMemo(() => {
     const list = [
@@ -3298,6 +3463,7 @@ const renderDeletableOption = (
 
     return sorted;
   }, [medicineTypeOptions, mlSuggestionsMap?.type, dosageRecommendations, getConfidenceForType, typeSearchInput, globalStoreVersion]);
+  effectiveTypeChoicesRef.current = effectiveTypeChoices;
 
   const effectiveQuantityChoices = useMemo(() => {
     const list = [...(quantityChoices || []), ...(globalMedicineChoicesRegistry.quantity || [])];
@@ -3387,6 +3553,7 @@ const renderDeletableOption = (
 
     return sorted;
   }, [quantityChoices, mlSuggestionsMap?.quantity, dosageRecommendations, getConfidenceForQuantity, quantitySearchInput, globalStoreVersion]);
+  effectiveQuantityChoicesRef.current = effectiveQuantityChoices;
 
   const effectiveRouteChoices = useMemo(() => {
     const list = [
@@ -3472,6 +3639,7 @@ const renderDeletableOption = (
 
     return sorted;
   }, [routeChoices, mlSuggestionsMap?.route, dosageRecommendations, getConfidenceForRoute, routeText, globalStoreVersion]);
+  effectiveRouteChoicesRef.current = effectiveRouteChoices;
 
   const effectiveInternalNotesChoices = useMemo(() => {
     const list = [
@@ -3518,6 +3686,7 @@ const renderDeletableOption = (
 
     return sorted;
   }, [internalNotesChoices, internalNotesSearchInput, getConfidenceForInternalNotes, globalStoreVersion]);
+  effectiveInternalNotesChoicesRef.current = effectiveInternalNotesChoices;
 
   // Sync any prefilled or suggestion-chip selected values to dropdowns & backend database
   useEffect(() => {
@@ -3737,7 +3906,7 @@ const renderDeletableOption = (
 
   // Auto-fill highest confidence score / suggested data into un-modified columns.
   // CRITICAL FIX: Auto-selection MUST happen ONLY ONCE when the medicine is first selected.
-  // Auto-selection of highest confidence score options
+  // Auto-selection of highest confidence score options across all tabs
   useEffect(() => {
     if (!medicine?.drug_name) return;
 
@@ -3753,8 +3922,9 @@ const renderDeletableOption = (
     let durVal = currentMed.duration;
     let durNumVal = currentMed.durationNumber;
     let routeVal = currentMed.route_of_administration;
+    let qtyVal = currentMed.quantity;
 
-    // 1. Type (Form) - Auto-select highest confidence score form
+    // 1. Type (Form) - Auto-select ONLY highest confidence score form
     if (!currentMed._userCleared?.type && !currentMed._userModified?.type && effectiveTypeChoices?.length > 0) {
       let highestChoice = effectiveTypeChoices[0];
       let highestScore = getConfidenceForType(highestChoice);
@@ -3766,8 +3936,15 @@ const renderDeletableOption = (
         }
       }
       const val = typeof highestChoice === 'string' ? highestChoice : (highestChoice.value || highestChoice.title);
-      const currentScore = typeVal ? getConfidenceForType(typeVal) : 0;
-      if (val && val !== typeVal && (!typeVal || highestScore > currentScore)) {
+      const currentTypeChoice = typeVal
+        ? effectiveTypeChoices.find((x) => {
+            const xVal = typeof x === 'string' ? x : (x?.value || x?.title || x?.label);
+            return String(xVal || '').toLowerCase().trim() === String(typeVal || '').toLowerCase().trim();
+          })
+        : null;
+      const currentScore = currentTypeChoice ? getConfidenceForType(currentTypeChoice) : (typeVal ? getConfidenceForType(typeVal) : 0);
+
+      if (val && val !== typeVal && (!typeVal || highestScore > currentScore || (!currentMed._autoFilled && highestScore >= currentScore))) {
         typeVal = val;
         changed = true;
       }
@@ -3786,17 +3963,26 @@ const renderDeletableOption = (
       }
 
       const topVal = normalizeDosageFrequencyLabel(highestChoice.title || highestChoice.value);
-      const currentScore = freqVal ? getConfidenceForDosage(freqVal) : 0;
+      const normFreq = (s) => String(s || '').toLowerCase().trim().replace(/[\s_—–-]+/g, '');
+      const currentFreqChoice = freqVal
+        ? effectiveDosageChoices.find((x) => {
+            const xTitle = String(x?.title || x?.value || '');
+            return xTitle.toLowerCase().trim() === freqVal.toLowerCase().trim() ||
+              normFreq(xTitle) === normFreq(freqVal) ||
+              normalizeDosageFrequencyLabel(xTitle) === normalizeDosageFrequencyLabel(freqVal);
+          })
+        : null;
+      const currentScore = currentFreqChoice ? getConfidenceForDosage(currentFreqChoice) : (freqVal ? getConfidenceForDosage(freqVal) : 0);
 
       // Always auto-select highest confidence option if not manually modified by user
-      if (topVal && topVal !== freqVal && (!freqVal || highestScore > currentScore)) {
+      if (topVal && topVal !== freqVal && (!freqVal || highestScore > currentScore || (!currentMed._autoFilled && highestScore >= currentScore))) {
         freqVal = topVal;
         freqObj = highestChoice;
         changed = true;
       }
     }
 
-    // 3. Intake / Instructions - Auto-select highest confidence score instruction
+    // 3. Intake / Instructions - Auto-select ONLY highest confidence score instruction
     if (!currentMed._userCleared?.Intake && !currentMed._userModified?.Intake && effectiveInstructionChoices?.length > 0) {
       let highestChoice = effectiveInstructionChoices[0];
       let highestScore = getConfidenceForInstruction(highestChoice);
@@ -3808,15 +3994,24 @@ const renderDeletableOption = (
         }
       }
       const topVal = highestChoice.title || highestChoice.value;
-      const currentScore = intakeVal ? getConfidenceForInstruction(intakeVal) : 0;
-      if (topVal && topVal !== intakeVal && (!intakeVal || highestScore > currentScore)) {
+      const normInst = (s) => String(s || '').toLowerCase().trim().replace(/[\s_-]+/g, '');
+      const currentIntakeChoice = intakeVal
+        ? effectiveInstructionChoices.find((x) => {
+            const xTitle = String(x?.title || x?.value || x?.rawValue || '');
+            return xTitle.toLowerCase().trim() === String(intakeVal || '').toLowerCase().trim() ||
+              normInst(xTitle) === normInst(intakeVal);
+          })
+        : null;
+      const currentScore = currentIntakeChoice ? getConfidenceForInstruction(currentIntakeChoice) : (intakeVal ? getConfidenceForInstruction(intakeVal) : 0);
+
+      if (topVal && topVal !== intakeVal && (!intakeVal || highestScore > currentScore || (!currentMed._autoFilled && highestScore >= currentScore))) {
         intakeVal = topVal;
         intakeObj = highestChoice;
         changed = true;
       }
     }
 
-    // 4. Duration Type - Auto-select highest confidence score duration type
+    // 4. Duration Type - Auto-select ONLY highest confidence score duration type (consistent with other tabs)
     if (!currentMed._userCleared?.durationType && !currentMed._userModified?.durationType && effectiveDurationTypeChoices?.length > 0) {
       let highestChoice = effectiveDurationTypeChoices[0];
       let highestScore = getConfidenceForDurationType(highestChoice);
@@ -3827,16 +4022,24 @@ const renderDeletableOption = (
           highestChoice = effectiveDurationTypeChoices[i];
         }
       }
-      const rawDt = typeof highestChoice === 'string' ? highestChoice : (highestChoice.value || highestChoice.title);
-      const cleanDt = rawDt ? String(rawDt).toLowerCase() : "";
-      const currentScore = durTypeVal ? getConfidenceForDurationType(durTypeVal) : 0;
-      if (cleanDt && !/^\d+$/.test(cleanDt) && cleanDt !== durTypeVal && (!durTypeVal || highestScore > currentScore)) {
-        durTypeVal = cleanDt;
+      const rawDt = typeof highestChoice === 'string' ? highestChoice : (highestChoice.title || highestChoice.value);
+      const topVal = formatDurationLabel(rawDt) || "Days";
+      const currentDurTypeChoice = durTypeVal
+        ? effectiveDurationTypeChoices.find((x) => {
+            const xTitle = typeof x === 'string' ? x : (x?.title || x?.value || x?.rawValue);
+            return String(xTitle || '').toLowerCase().trim() === String(durTypeVal || '').toLowerCase().trim();
+          })
+        : null;
+      const currentScore = currentDurTypeChoice ? getConfidenceForDurationType(currentDurTypeChoice) : (durTypeVal ? getConfidenceForDurationType(durTypeVal) : 0);
+      const isSameVal = String(topVal).toLowerCase().trim() === String(durTypeVal || '').toLowerCase().trim();
+
+      if (topVal && !isSameVal && (!durTypeVal || highestScore > currentScore || (!currentMed._autoFilled && highestScore >= currentScore))) {
+        durTypeVal = topVal;
         changed = true;
       }
     }
 
-    // 5. Duration Number - Auto-select highest confidence score duration number
+    // 5. Duration Number - Auto-select ONLY highest confidence score duration number (consistent with other tabs)
     if (!currentMed._userCleared?.durationNumber && !currentMed._userModified?.durationNumber && effectiveDurationChoices?.length > 0) {
       let highestChoice = effectiveDurationChoices[0];
       let highestScore = getConfidenceForDuration(highestChoice);
@@ -3847,26 +4050,34 @@ const renderDeletableOption = (
           highestChoice = effectiveDurationChoices[i];
         }
       }
-      const val = highestChoice.title || highestChoice.value;
-      const numVal = val !== undefined && val !== null && val !== '' ? (Number(val) || val) : null;
-      const currentScore = durNumVal ? getConfidenceForDuration(durNumVal) : 0;
-      if (numVal != null && numVal !== durNumVal && (!durNumVal || highestScore > currentScore)) {
-        durNumVal = numVal;
+      const rawVal = highestChoice.title !== undefined ? highestChoice.title : highestChoice.value;
+      const topNumVal = rawVal !== undefined && rawVal !== null && rawVal !== '' ? (Number(rawVal) || rawVal) : null;
+      const currentDurNumChoice = durNumVal != null && durNumVal !== ''
+        ? effectiveDurationChoices.find((x) => {
+            const xVal = x?.title ?? x?.value ?? x?.rawValue;
+            return String(xVal).trim() === String(durNumVal).trim();
+          })
+        : null;
+      const currentScore = currentDurNumChoice ? getConfidenceForDuration(currentDurNumChoice) : (durNumVal != null && durNumVal !== '' ? getConfidenceForDuration(durNumVal) : 0);
+      const isSameVal = String(topNumVal ?? '').trim() === String(durNumVal ?? '').trim();
+
+      if (topNumVal != null && topNumVal !== '' && !isSameVal && (!durNumVal || highestScore > currentScore || (!currentMed._autoFilled && highestScore >= currentScore))) {
+        durNumVal = topNumVal;
         changed = true;
       }
     }
 
     // Format composite duration string if both number and type are available
     if (durNumVal && durTypeVal) {
-      const newDur = `${durNumVal} ${formatDurationLabel(durTypeVal) || durTypeVal}`;
-      if (newDur !== durVal) {
+      const newDur = `${String(durNumVal).trim()} ${formatDurationLabel(durTypeVal) || durTypeVal}`.trim();
+      if (newDur !== String(durVal || '').trim()) {
         durVal = newDur;
         changed = true;
       }
     }
 
-    // 6. Route of administration - Auto-select highest confidence score route
-    if (!routeVal && !currentMed._userCleared?.route_of_administration && !currentMed._userModified?.route_of_administration && effectiveRouteChoices?.length > 0) {
+    // 6. Route of administration - Auto-select ONLY highest confidence score route
+    if (!currentMed._userCleared?.route_of_administration && !currentMed._userModified?.route_of_administration && effectiveRouteChoices?.length > 0) {
       let highestChoice = effectiveRouteChoices[0];
       let highestScore = getConfidenceForRoute(highestChoice);
       for (let i = 1; i < effectiveRouteChoices.length; i++) {
@@ -3877,9 +4088,42 @@ const renderDeletableOption = (
         }
       }
       const val = typeof highestChoice === 'string' ? highestChoice : (highestChoice.title || highestChoice.label || highestChoice.value);
-      const currentScore = routeVal ? getConfidenceForRoute(routeVal) : 0;
-      if (val && val !== routeVal && (!routeVal || highestScore > currentScore)) {
+      const currentRouteChoice = routeVal
+        ? effectiveRouteChoices.find((x) => {
+            const xVal = typeof x === 'string' ? x : (x?.label || x?.title || x?.value);
+            return String(xVal || '').toLowerCase().trim() === String(routeVal || '').toLowerCase().trim();
+          })
+        : null;
+      const currentScore = currentRouteChoice ? getConfidenceForRoute(currentRouteChoice) : (routeVal ? getConfidenceForRoute(routeVal) : 0);
+
+      if (val && val !== routeVal && (!routeVal || highestScore > currentScore || (!currentMed._autoFilled && highestScore >= currentScore))) {
         routeVal = val;
+        changed = true;
+      }
+    }
+
+    // 7. Quantity - Auto-select ONLY highest confidence score quantity
+    if (!currentMed._userCleared?.quantity && !currentMed._userModified?.quantity && effectiveQuantityChoices?.length > 0) {
+      let highestChoice = effectiveQuantityChoices[0];
+      let highestScore = getConfidenceForQuantity(highestChoice);
+      for (let i = 1; i < effectiveQuantityChoices.length; i++) {
+        const itemScore = getConfidenceForQuantity(effectiveQuantityChoices[i]);
+        if (itemScore > highestScore) {
+          highestScore = itemScore;
+          highestChoice = effectiveQuantityChoices[i];
+        }
+      }
+      const val = typeof highestChoice === 'string' ? highestChoice : (highestChoice.title || highestChoice.value || highestChoice.rawValue);
+      const currentQtyChoice = qtyVal != null && qtyVal !== ''
+        ? effectiveQuantityChoices.find((x) => {
+            const xVal = typeof x === 'string' ? x : (x?.title || x?.value || x?.rawValue);
+            return String(xVal).trim() === String(qtyVal).trim();
+          })
+        : null;
+      const currentScore = currentQtyChoice ? getConfidenceForQuantity(currentQtyChoice) : (qtyVal != null && qtyVal !== '' ? getConfidenceForQuantity(qtyVal) : 0);
+
+      if (val != null && val !== '' && val !== qtyVal && (!qtyVal || highestScore > currentScore || (!currentMed._autoFilled && highestScore >= currentScore))) {
+        qtyVal = val;
         changed = true;
       }
     }
@@ -3891,6 +4135,7 @@ const renderDeletableOption = (
           return {
             ...med,
             _autoFilled: true,
+            _autoFilledDuration: true,
             _autoSelectedOnce: true,
             type: typeVal,
             frequency: freqVal,
@@ -3901,6 +4146,7 @@ const renderDeletableOption = (
             duration: durVal,
             durationNumber: durNumVal,
             route_of_administration: routeVal,
+            quantity: qtyVal,
           };
         });
       });
@@ -3914,6 +4160,7 @@ const renderDeletableOption = (
     effectiveDurationTypeChoices,
     effectiveDurationChoices,
     effectiveRouteChoices,
+    effectiveQuantityChoices,
     index,
     setPrescription,
     getConfidenceForDosage,
@@ -3922,6 +4169,7 @@ const renderDeletableOption = (
     getConfidenceForDurationType,
     getConfidenceForDuration,
     getConfidenceForRoute,
+    getConfidenceForQuantity,
   ]);
 
   const renderStepSelects = (step, stepIndex) => {
