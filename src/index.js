@@ -14,8 +14,8 @@ import { store } from "./App/redux/store";
 (function () {
   const isExtNoise = (val) => {
     if (!val) return false;
-    const str = typeof val === 'string' ? val : (val?.message || val?.stack || (typeof val?.toString === 'function' ? val.toString() : ''));
-    return /chrome-extension:\/\/|moz-extension:\/\/|safari-extension:\/\/|couponCollection|ObjectMultiplex|background-liveness|\[BHK\]|contentscript\.js|ERR_FAILED chrome-extension/i.test(str);
+    const str = typeof val === 'string' ? val : (val?.message || val?.stack || val?.reason || (typeof val?.toString === 'function' ? val.toString() : ''));
+    return /chrome-extension:\/\/|moz-extension:\/\/|safari-extension:\/\/|MetaMask|metamask|inpage\.js|nkbihfbeogaeaoehlefnkodbefgpgknn|couponCollection|ObjectMultiplex|background-liveness|\[BHK\]|contentscript\.js|ERR_FAILED chrome-extension/i.test(str);
   };
 
   window.addEventListener("error", (e) => {

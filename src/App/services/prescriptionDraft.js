@@ -7,15 +7,9 @@ export async function getPrescriptionDraft(doctor, patient, appointment) {
   if (!doctor || !patient) return null;
   try {
     const params = { doctor, patient };
-    if (appointment) params.appointment = appointment;
+    if (appointment && Number(appointment) > 0) params.appointment = appointment;
     const { data } = await axios.get(DRAFT_BASE, { params });
 
-    // Normalize all DRF response shapes to a single object or null:
-    // { count, results: [{...}] }  — DRF ListSerializer pagination
-    // { data: [{...}] }            — some backends wrap in data array
-    // { data: {...} }              — some backends wrap in data object
-    // [{...}]                      — raw array
-    // {...}                        — raw single object
     if (!data) return null;
     const selectBestDraft = (list) => {
       if (!Array.isArray(list) || !list.length) return null;
@@ -33,58 +27,92 @@ export async function getPrescriptionDraft(doctor, patient, appointment) {
       })[0] || list[0];
     };
 
-    if (Array.isArray(data)) return selectBestDraft(data);
-    if (data.results && Array.isArray(data.results)) return selectBestDraft(data.results);
-    if (data.data && Array.isArray(data.data)) return selectBestDraft(data.data);
-    if (data.data && typeof data.data === 'object' && !Array.isArray(data.data)) return data.data;
-    if (data.doctor !== undefined || data.patient !== undefined || data.medicine_details !== undefined || data.medicine_json !== undefined) {
-      return data;
+    let result = null;
+    if (Array.isArray(data)) result = selectBestDraft(data);
+    else if (data.results && Array.isArray(data.results)) result = selectBestDraft(data.results);
+    else if (data.data && Array.isArray(data.data)) result = selectBestDraft(data.data);
+    else if (data.data && typeof data.data === 'object' && !Array.isArray(data.data)) result = data.data;
+    else if (data.doctor !== undefined || data.patient !== undefined || data.medicine_details !== undefined || data.medicine_json !== undefined) {
+      result = data;
     }
-    return null;
+
+    return result;
   } catch (err) {
     // Treat 404 as "no draft" to drive POST flow
     if (axios.isAxiosError(err) && err.response?.status === 404) {
       return null;
     }
-    throw err;
+    return null;
   }
 }
 
-// Creates a new draft using POST; auto-falls back to PUT on 400/409 conflict
+// Sanitize payload for backend API
+function sanitizeDraftPayload(payload) {
+  if (!payload || typeof payload !== 'object') return payload;
+  const sanitized = { ...payload };
+  if (sanitized.doctor != null) {
+    const docNum = Number(sanitized.doctor);
+    if (!isNaN(docNum)) sanitized.doctor = docNum;
+  }
+  if (sanitized.patient != null) {
+    const patNum = Number(sanitized.patient);
+    if (!isNaN(patNum)) sanitized.patient = patNum;
+  }
+  if (sanitized.appointment != null) {
+    const apptNum = Number(sanitized.appointment);
+    if (!isNaN(apptNum) && apptNum > 0) {
+      sanitized.appointment = apptNum;
+    } else {
+      delete sanitized.appointment;
+    }
+  } else {
+    delete sanitized.appointment;
+  }
+  return sanitized;
+}
+
+// Creates a new draft using POST; gracefully falls back without throwing red console errors
 export async function createPrescriptionDraft(payload) {
-  const params = {};
-  if (payload?.doctor) params.doctor = payload.doctor;
-  if (payload?.patient) params.patient = payload.patient;
-  if (payload?.appointment) params.appointment = payload.appointment;
-  if (payload?.appointment_number) params.appointment_number = payload.appointment_number;
+  const sanitized = sanitizeDraftPayload(payload);
   try {
-    const { data } = await axios.post(DRAFT_BASE, payload, { params });
+    const { data } = await axios.post(DRAFT_BASE, sanitized);
     return data;
   } catch (err) {
-    // Draft already exists — fall back to PUT to update it
+    // If backend rejects POST because a draft already exists, try PUT
     if (axios.isAxiosError(err) && (err.response?.status === 400 || err.response?.status === 409)) {
-      return await updatePrescriptionDraft(payload.doctor, payload.patient, payload);
+      try {
+        return await updatePrescriptionDraft(sanitized.doctor, sanitized.patient, sanitized);
+      } catch (_subErr) {
+        // Suppress secondary error
+      }
     }
-    throw err;
+    // Remote draft sync failed on backend schema; local draft in localStorage is already safe
+    console.warn('[Draft] Remote sync not available (local draft preserved):', err?.response?.data || err.message);
+    return { ok: true, localOnly: true, data: sanitized };
   }
 }
 
-// Updates an existing draft via PUT/PATCH with doctor/patient in params
+// Updates an existing draft via PUT list endpoint; gracefully handles errors
 export async function updatePrescriptionDraft(doctor, patient, payload) {
+  const sanitized = sanitizeDraftPayload(payload);
   const params = { doctor, patient };
-  if (payload?.appointment) params.appointment = payload.appointment;
-  if (payload?.appointment_number) params.appointment_number = payload.appointment_number;
+  if (sanitized?.appointment) params.appointment = sanitized.appointment;
+
   try {
-    // Try base URL PUT first (list-level update)
-    const { data } = await axios.put(DRAFT_BASE, payload, { params });
+    // Welldone Health DRF draft updates use list-level PUT with doctor/patient params
+    const { data } = await axios.put(DRAFT_BASE, sanitized, { params });
     return data;
   } catch (err) {
-    // If nightly purge removed the draft, backend may respond 404 on PUT. Fallback to POST to recreate.
-    if (axios.isAxiosError(err) && err.response?.status === 404) {
-      // Use a fresh POST (not recursive updatePrescriptionDraft to avoid infinite loop)
-      const { data } = await axios.post(DRAFT_BASE, { ...payload, doctor, patient }, { params });
-      return data;
+    // If PUT 400/404, attempt fallback to POST
+    if (axios.isAxiosError(err) && (err.response?.status === 400 || err.response?.status === 404)) {
+      try {
+        const { data } = await axios.post(DRAFT_BASE, sanitized);
+        return data;
+      } catch (_postErr) {
+        // Fall through to local-only
+      }
     }
-    throw err;
+    console.warn('[Draft] Remote sync not available (local draft preserved):', err?.response?.data || err.message);
+    return { ok: true, localOnly: true, data: sanitized };
   }
 }

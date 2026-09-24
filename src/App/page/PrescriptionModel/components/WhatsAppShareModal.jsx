@@ -189,7 +189,7 @@ export const WhatsAppShareModal = ({
       ]}
       width={520}
       centered
-      destroyOnClose
+      destroyOnHidden
     >
       <div style={{ marginTop: "16px" }}>
         <div style={{ marginBottom: "12px" }}>

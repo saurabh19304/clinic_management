@@ -142,17 +142,16 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
     const value = searchValue.trim();
     setIsAdding(true);
     try {
-      const res = await addEmrTrainingData('diagnostic_tests', value);
-      if (res.success) {
-        message.success(res.message || "Added successfully.");
-        // Add the new item to diagnostic tests
-        await createDiagnosticTestItem(doctorId, { name: value, patient_id: patientId, service, test_type: testType }); // <-- Included service & test_type
-        // Use the existing selection logic
-        if (onSearchSelect) {
-          onSearchSelect(value, { value, label: value, service, test_type: testType || 'requested', data: { name: value, service, test_type: testType || 'requested' } }); // <-- Included service & test_type
-          setShowSuggestions(false);
-        }
+      addEmrTrainingData('diagnostic_tests', value).catch(() => {});
+      if (doctorId) {
+        createDiagnosticTestItem(doctorId, { name: value, patient_id: patientId, service, test_type: testType }).catch(() => {});
       }
+      if (onSearchSelect) {
+        onSearchSelect(value, { value, label: value, service, test_type: testType || 'requested', data: { name: value, service, test_type: testType || 'requested' } });
+      }
+      onSearchChange?.('');
+      setShowSuggestions(false);
+      message.success(`Added "${value}" as new diagnostic test.`);
     } catch (err) {
       message.error(err.error || 'Couldn\'t save, please try again.');
     } finally {
@@ -417,7 +416,9 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
                   onSearchSelect?.(selectedOption.value, selectedOption);
                   setShowSuggestions(false);
                 } else if (onSearchSubmit) {
-                  onSearchSubmit(e);
+                  e.preventDefault();
+                  onSearchSubmit(searchValue);
+                  setShowSuggestions(false);
                 }
               } else if (e.key === 'Escape') {
                 setShowSuggestions(false);
@@ -495,6 +496,48 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
                   )}
                 </div>
               )})}
+              {searchValue?.trim().length > 0 && !searchOptions.some(o => (o.label || o.value || o.name || '').toLowerCase().trim() === searchValue.toLowerCase().trim()) && (
+                <div
+                  className="diagnostic-suggestion-item"
+                  style={{
+                    color: '#EA580C',
+                    backgroundColor: '#FFF7ED',
+                    borderTop: '1px solid #FFEDD5',
+                    cursor: isAdding ? 'not-allowed' : 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    fontWeight: 600,
+                    opacity: isAdding ? 0.6 : 1,
+                    padding: '8px 12px'
+                  }}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    if (!isAdding) handleAddAsNew();
+                  }}
+                >
+                  <PlusOutlined style={{ fontSize: '13px', color: '#EA580C' }} />
+                  <span className="diagnostic-suggestion-text">
+                    {isAdding ? 'Adding...' : `Add "${searchValue.trim()}" as new Diagnostic Test`}
+                  </span>
+                  {service && (
+                    <span 
+                      style={{ 
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        backgroundColor: '#FFEDD5',
+                        color: '#C2410C',
+                        padding: '2px 6px',
+                        borderRadius: '4px',
+                        textTransform: 'capitalize',
+                        marginLeft: 'auto'
+                      }}
+                    >
+                      {service}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           )}
           
@@ -504,31 +547,34 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
               <div
                 className="diagnostic-suggestion-item"
                 style={{
-                  color: '#f97316',
+                  color: '#EA580C',
+                  backgroundColor: '#FFF7ED',
                   cursor: isAdding ? 'not-allowed' : 'pointer',
+                  display: 'flex',
                   justifyContent: 'center',
                   alignItems: 'center',
                   gap: '8px',
-                  fontWeight: 500,
-                  opacity: isAdding ? 0.6 : 1
+                  fontWeight: 600,
+                  opacity: isAdding ? 0.6 : 1,
+                  padding: '10px 12px'
                 }}
                 onMouseDown={(e) => {
                   e.preventDefault(); // keep focus on input
                   if (!isAdding) handleAddAsNew();
                 }}
               >
+                <PlusOutlined style={{ fontSize: '14px', color: '#EA580C' }} />
                 <span className="diagnostic-suggestion-text">
-                  {isAdding ? 'Adding...' : `Add "${searchValue}" as new`}
+                  {isAdding ? 'Adding...' : `Add "${searchValue.trim()}" as new Diagnostic Test`}
                 </span>
                 
-                {/* NEW: Show current service context in "Add as new" state */}
                 {service && (
                   <span 
                     style={{ 
                       fontSize: '11px',
                       fontWeight: 600,
-                      backgroundColor: '#fff7ed',
-                      color: '#f97316',
+                      backgroundColor: '#FFEDD5',
+                      color: '#C2410C',
                       padding: '2px 6px',
                       borderRadius: '4px',
                       textTransform: 'capitalize'

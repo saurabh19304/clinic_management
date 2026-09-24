@@ -42,6 +42,9 @@ import {
 
 const { Option } = Select;
 
+// /apiV1/dosage/ and /apiV1/dosage-recommendations/ are not implemented on current backend
+let isDosageRecommendationsSupported = process.env.REACT_APP_ENABLE_DOSAGE_RECOMMENDATIONS === 'true';
+
 const normalizeDurationTypeValue = (val) => {
   if (!val) return undefined;
   const s = String(val).trim().toLowerCase();
@@ -759,7 +762,8 @@ function MedicineMetrics({
     return globalMedicineChoicesRegistry.subscribe(() => setGlobalStoreVersion((v) => v + 1));
   }, []);
 
-  const [routeText, setRouteText] = useState(false);
+  const [routeText, setRouteText] = useState("");
+  const routeSearchInput = typeof routeText === "string" ? routeText : "";
   const [routeChoices, setRouteChoices] = useState([]);
   const [instructionChoices, setInstructionChoices] = useState([]);
   const [dosageChoices, setDosageChoices] = useState([]);
@@ -771,7 +775,19 @@ function MedicineMetrics({
   const [instructionSearchInput, setInstructionSearchInput] = useState("");
   const [addNewInput, setAddNewInput] = useState("");
   const [addNewLoading, setAddNewLoading] = useState(false);
-  const compositionName = medicine?.composition_name || medicine?.composition || medicine?.data?.composition_name || "";
+  const compositionName =
+    medicine?.composition_name ||
+    medicine?.composition ||
+    medicine?.generic_name ||
+    medicine?.salt ||
+    medicine?.drug_composition ||
+    medicine?.data?.composition_name ||
+    medicine?.data?.composition ||
+    medicine?.data?.generic_name ||
+    medicine?.data?.salt ||
+    medicine?.additional?.composition_name ||
+    medicine?.additional?.composition ||
+    "";
   const doctorId = dataValue?.dataState?.selectedDoctor;
   const [durationTypeChoices, setDurationTypeChoices] = useState([]);
   const [durationChoices, setDurationChoices] = useState([]);
@@ -1029,6 +1045,11 @@ function MedicineMetrics({
             }
           } else {
             updatedMed[property] = valueToStore;
+            if (property === "composition_name") {
+              updatedMed["composition"] = valueToStore;
+            } else if (property === "composition") {
+              updatedMed["composition_name"] = valueToStore;
+            }
             if (actualObject) {
               if (property === "route_of_administration") {
                 updatedMed["route_obj"] = actualObject;
@@ -1125,6 +1146,11 @@ function MedicineMetrics({
     }, 10000);
 
     const fetchDosageRecommendations = async () => {
+      if (!isDosageRecommendationsSupported) {
+        clearTimeout(timeoutId);
+        setRecommendationsLoading(false);
+        return;
+      }
       try {
         // Mark as fetched for THIS specific drug
         mlFetchedRef.current = drugIdentifier;
@@ -1455,12 +1481,13 @@ function MedicineMetrics({
           }
         }
       } catch (error) {
+        if (error?.response?.status === 404 || error?.response?.status === 405) {
+          isDosageRecommendationsSupported = false;
+        }
         if (axios.isCancel(error)) {
-          console.log(
-            "Dosage recommendations API request cancelled or timed out",
-          );
-        } else {
-          console.log("Dosage recommendations API error:", error);
+          // request cancelled or timed out
+        } else if (error?.response?.status !== 404) {
+          console.warn("Dosage recommendations notice:", error?.message || error);
         }
       } finally {
         setRecommendationsLoading(false);
@@ -2363,23 +2390,23 @@ const renderDeletableOption = (
 
     fetchMedicineSettingCached(selectedDoctor, "dosage_frequency")
       .then((r) => {
-        const results = r.data.results || [];
+        const results = Array.isArray(r?.data?.results) ? r.data.results : (Array.isArray(r?.data) ? r.data : []);
         setDosageChoices(results);
         globalMedicineChoicesRegistry.syncChoices("dosage", results);
       })
-      .catch(console.error);
+      .catch((err) => console.warn("dosage_frequency fetch:", err));
 
     fetchMedicineSettingCached(selectedDoctor, "instruction")
       .then((r) => {
-        const results = r.data.results || [];
+        const results = Array.isArray(r?.data?.results) ? r.data.results : (Array.isArray(r?.data) ? r.data : []);
         setInstructionChoices(results);
         globalMedicineChoicesRegistry.syncChoices("instruction", results);
       })
-      .catch(console.error);
+      .catch((err) => console.warn("instruction fetch:", err));
 
     fetchMedicineSettingCached(selectedDoctor, "route_of_administration")
       .then((r) => {
-        const results = r.data.results?.length ? r.data.results : routedata;
+        const results = Array.isArray(r?.data?.results) && r.data.results.length ? r.data.results : (Array.isArray(r?.data) && r.data.length ? r.data : routedata);
         setRouteChoices(results);
         globalMedicineChoicesRegistry.syncChoices("route", results);
       })
@@ -2387,29 +2414,30 @@ const renderDeletableOption = (
 
     fetchMedicineSettingCached(selectedDoctor, "duration_type")
       .then((r) => {
-        const valid = (r.data.results || []).filter(
+        const list = Array.isArray(r?.data?.results) ? r.data.results : (Array.isArray(r?.data) ? r.data : []);
+        const valid = list.filter(
           (item) => !/^\d+$/.test(String(item?.title || "").trim()),
         );
         setDurationTypeChoices(valid);
         globalMedicineChoicesRegistry.syncChoices("durationType", valid);
       })
-      .catch(console.error);
+      .catch((err) => console.warn("duration_type fetch:", err));
 
     fetchMedicineSettingCached(selectedDoctor, "duration")
       .then((r) => {
-        const results = r.data.results || [];
+        const results = Array.isArray(r?.data?.results) ? r.data.results : (Array.isArray(r?.data) ? r.data : []);
         setDurationChoices(results);
         globalMedicineChoicesRegistry.syncChoices("duration", results);
       })
-      .catch(console.error);
+      .catch((err) => console.warn("duration fetch:", err));
 
     fetchMedicineSettingCached(selectedDoctor, "quantity")
       .then((r) => {
-        const results = r.data.results || [];
+        const results = Array.isArray(r?.data?.results) ? r.data.results : (Array.isArray(r?.data) ? r.data : []);
         setQuantityChoices(results);
         globalMedicineChoicesRegistry.syncChoices("quantity", results);
       })
-      .catch(console.error);
+      .catch((err) => console.warn("quantity fetch:", err));
 
     const loadInternalNotes = async () => {
       try {
@@ -3998,8 +4026,9 @@ const renderDeletableOption = (
                 "dosage_frequency",
                 cleanValue,
               ).then((response) => {
-                setDosageChoices(response.data.results || []);
-              });
+                const results = Array.isArray(response?.data?.results) ? response.data.results : (Array.isArray(response?.data) ? response.data : []);
+                setDosageChoices(results);
+              }).catch(() => {});
             }}
             filterOption={(input, option) => {
               if (!input || !input.trim()) return true;
@@ -4135,9 +4164,10 @@ const renderDeletableOption = (
               if (!value) return;
               fetchMedicineSettingCached(doctorId, "instruction", value).then(
                 (response) => {
-                  setInstructionChoices(response.data.results || []);
+                  const results = Array.isArray(response?.data?.results) ? response.data.results : (Array.isArray(response?.data) ? response.data : []);
+                  setInstructionChoices(results);
                 },
-              );
+              ).catch(() => {});
             }}
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
             onChange={(value) => {
@@ -4726,7 +4756,7 @@ const renderDeletableOption = (
                       >
                         {score || 0}%
                       </Tag>,
-                      routeText,
+                      routeSearchInput,
                       isSelected
                     )}
                   </Option>

@@ -474,9 +474,6 @@ label {
   display: block;
 }
 
-/* .th-header-dropdown:hover .th-header-dropbtn {
-  color: #609A33;
-} */
 
 
 .th-side-drawer-backdrop {
@@ -629,7 +626,8 @@ label {
   background-color: white;
   border-radius: 4px;
   
-  box-shadow: rgb(0 0 0 / 8%) 0px 1px 8px 0px;
+  /* box-shadow: rgb(0 0 0 / 8%) 0px 1px 8px 0px; */
+  box-shadow: rgba(0, 0, 0, 0.08) 0px 1px 8px 0px;
   z-index: 2000;
   /* padding: 1.5rem; */
 }
@@ -638,7 +636,8 @@ label {
 }
 
 .th-vt-hr {
-  border-left: 1px solid rgb(0 0 0 / 8%);
+  /* border-left: 1px solid rgb(0 0 0 / 8%); */
+  border-left: 1px solid rgba(0, 0, 0, 0.08);
   /* height: 100px;  */
 }
 

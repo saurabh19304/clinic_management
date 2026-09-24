@@ -207,29 +207,51 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
     pollCount.current = 0;
   }, []);
 
-  const fetchStatus = useCallback(async () => {
-    if (!patientId) return null;
+// /apiV1/abdm/panel/<id>/request-records/status/ is only queried if active or initiated
+let isAbdmPanelStatusSupported = process.env.REACT_APP_ENABLE_ABDM_PANEL_STATUS === 'true';
+
+  const fetchStatus = useCallback(async (force = false) => {
+    if (!patientId || !isLinked || (!force && !isAbdmPanelStatusSupported)) {
+      setConsentData({ status: 'NONE' });
+      return null;
+    }
     try {
       const { data } = await axios.get(
         `/apiV1/abdm/panel/${patientId}/request-records/status/`
       );
+      isAbdmPanelStatusSupported = true;
       setConsentData(data);
       return data;
     } catch (e) {
       if (e?.response?.status === 404) {
+        isAbdmPanelStatusSupported = false;
         setConsentData({ status: 'NONE' });
       }
       return null;
     }
-  }, [patientId]);
+  }, [patientId, isLinked]);
 
   const fetchCareContexts = useCallback(async () => {
-    if (!patientId) return;
+    if (!patientId || !isLinked) {
+      setCareContexts([]);
+      return;
+    }
     setContextsLoading(true);
     try {
-      const { data } = await axios.get(`/apiV1/patient/${patientId}/care-context/`);
-      const visits = data?.visits || [];
-      const mapped = visits.map(v => ({
+      let res;
+      try {
+        res = await axios.get('/apiV1/abdm/consent/care-context/list/', {
+          params: { patient_id: patientId }
+        });
+      } catch (firstErr) {
+        if (firstErr?.response?.status === 404) {
+          res = await axios.get(`/apiV1/patient/${patientId}/care-context/`);
+        } else {
+          throw firstErr;
+        }
+      }
+      const visits = res?.data?.visits || res?.data?.data || [];
+      const mapped = (Array.isArray(visits) ? visits : []).map(v => ({
         id: v.visit_id || v.id,
         date: v.visit_date || v.date,
         type: v.visit_type || v.type,
@@ -237,16 +259,19 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
       }));
       setCareContexts(mapped);
     } catch (err) {
-      console.error("Failed to fetch care contexts", err);
+      if (err?.response?.status !== 404) {
+        console.warn("Notice: could not fetch care contexts", err?.message);
+      }
+      setCareContexts([]);
     } finally {
       setContextsLoading(false);
     }
-  }, [patientId]);
+  }, [patientId, isLinked]);
 
   const handleRefresh = useCallback(async () => {
     setPanelLoading(true);
     fetchCareContexts(); // also refresh care contexts
-    const data = await fetchStatus();
+    const data = await fetchStatus(true);
     if (data?.status?.toUpperCase() === 'GRANTED' && data?.consent_request_id) {
       if (onViewRecords) {
         onViewRecords(data.consent_request_id);
@@ -277,12 +302,17 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
     let mounted = true;
     (async () => {
       setPanelLoading(true);
-      await fetchCareContexts();
-      const data = await fetchStatus();
-      if (!mounted) return;
-      const st = data?.status?.toUpperCase?.() || 'NONE';
-      if (['PENDING', 'REQUESTED'].includes(st)) {
-        startPolling();
+      if (isLinked) {
+        await fetchCareContexts();
+        const data = await fetchStatus();
+        if (!mounted) return;
+        const st = data?.status?.toUpperCase?.() || 'NONE';
+        if (['PENDING', 'REQUESTED'].includes(st)) {
+          startPolling();
+        }
+      } else {
+        setConsentData({ status: 'NONE' });
+        setCareContexts([]);
       }
       setPanelLoading(false);
     })();
@@ -291,7 +321,7 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
       mounted = false;
       clearPoll();
     };
-  }, [patientId, fetchStatus, fetchCareContexts, startPolling, clearPoll]);
+  }, [patientId, isLinked, fetchStatus, fetchCareContexts, startPolling, clearPoll]);
 
   // ── "Request Medical Records" handler ────────────────────────────────────
 
@@ -304,7 +334,7 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
     try {
       const { data: postData } = await axios.post(`/apiV1/abdm/panel/${patientId}/request-records/`);
       console.log('[ConsentRequestPanel] POST response:', postData);
-      const statusData = await fetchStatus();
+      const statusData = await fetchStatus(true);
       console.log('[ConsentRequestPanel] Status after request:', statusData);
       startPolling();
     } catch (e) {

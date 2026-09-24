@@ -64,14 +64,16 @@ export const formatDosageWithParentheses = (dosagePart) => {
 };
 
 const parseLeadingParentheses = (str) => {
-  if (!str || !str.startsWith('(')) return null;
+  if (!str) return null;
+  const s = String(str);
+  if (!s.startsWith('(')) return null;
   let depth = 0;
-  for (let i = 0; i < str.length; i++) {
-    if (str[i] === '(') depth++;
-    else if (str[i] === ')') depth--;
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '(') depth++;
+    else if (s[i] === ')') depth--;
     if (depth === 0) {
-      const dosagePart = str.slice(1, i).trim();
-      const schedulePart = str.slice(i + 1).trim();
+      const dosagePart = s.slice(1, i).trim();
+      const schedulePart = s.slice(i + 1).trim();
       return { dosagePart, schedulePart };
     }
   }
@@ -768,8 +770,8 @@ function PrescriptionPreview({
   customLayout,
   topMargin = 0,
   bottomMargin = 0,
-  leftMargin = 1.5,
-  rightMargin = 1.5,
+  leftMargin = 1,
+  rightMargin = 1,
   symptoms: propSymptoms,
   observations: propObservations,
   findings: propFindings,
@@ -2250,8 +2252,8 @@ function PrescriptionPreview({
 
   const resolvedTopMargin = topMargin !== undefined && topMargin !== 0 ? topMargin : (settings?.topMargin ?? topMargin);
   const resolvedBottomMargin = bottomMargin !== undefined && bottomMargin !== 0 ? bottomMargin : (settings?.bottomMargin ?? bottomMargin);
-  const resolvedLeftMargin = leftMargin !== undefined && leftMargin !== 1.5 ? leftMargin : (settings?.leftMargin ?? leftMargin);
-  const resolvedRightMargin = rightMargin !== undefined && rightMargin !== 1.5 ? rightMargin : (settings?.rightMargin ?? rightMargin);
+  const resolvedLeftMargin = leftMargin !== undefined && leftMargin !== 1 ? leftMargin : (settings?.leftMargin ?? (leftMargin ?? 1));
+  const resolvedRightMargin = rightMargin !== undefined && rightMargin !== 1 ? rightMargin : (settings?.rightMargin ?? (rightMargin ?? 1));
 
   const fs = (n) => `${n * fontScale}px`;
 
@@ -2459,7 +2461,7 @@ function PrescriptionPreview({
   const findingsText = (Array.isArray(findings) ? findings : [findings])
     .map((f) =>
       typeof f === "object" && f !== null
-        ? f.name || f.finding || f.label || ""
+        ? f.label || f.name || f.value || f.finding || ""
         : String(f || "").trim()
     )
     .filter(Boolean)
@@ -2488,14 +2490,14 @@ function PrescriptionPreview({
       med.product_name ||
       ""
     ).toUpperCase();
-    const composition = (
+    const composition = String(
       med.composition_name ||
       med.composition ||
       med.data?.composition_name ||
       ""
     ).trim();
 
-    const rawFreq = (
+    const rawFreq = String(
       med.frequency ||
       med.frequency_obj?.title ||
       med.dosage_frequency ||
@@ -2516,7 +2518,7 @@ function PrescriptionPreview({
       dosagePart = rawFreq || getMedicineDosage(med, language);
     }
 
-    const rawTiming = (
+    const rawTiming = String(
       med.Intake ||
       med.Intake_obj?.title ||
       med.instructions ||
@@ -2541,13 +2543,13 @@ function PrescriptionPreview({
       type,
       name,
       composition,
-      dosagePart: dosagePart || "—",
+      dosagePart: (dosagePart && dosagePart !== "—") ? dosagePart : "",
       schedulePart,
       instruction: instruction && instruction !== "—" ? instruction : "",
-      timing: timing || "",
+      timing: (timing && timing !== "—") ? timing : "",
       notes,
       route,
-      duration: duration || "—",
+      duration: (duration && duration !== "—") ? duration : "",
       isTapering: Boolean(
         med.isTapering ||
           med.is_tapering ||
@@ -2559,7 +2561,7 @@ function PrescriptionPreview({
         ? (med.taperingSteps || med.taper_schedule || med.steps)
         : []
       ).map((step, sIdx) => {
-        const rawStepFreq = (
+        const rawStepFreq = String(
           step.frequency ||
           step.frequency_obj?.title ||
           step.dosage_frequency ||
@@ -2579,7 +2581,7 @@ function PrescriptionPreview({
           stepDosagePart = rawStepFreq || getMedicineDosage(step, language);
         }
 
-        const rawStepTiming = (
+        const rawStepTiming = String(
           step.Intake ||
           step.Intake_obj?.title ||
           step.instructions ||
@@ -2607,13 +2609,13 @@ function PrescriptionPreview({
         return {
           ...step,
           doseLabel: `Dose ${sIdx + 2}`,
-          dosagePart: stepDosagePart || "—",
+          dosagePart: (stepDosagePart && stepDosagePart !== "—") ? stepDosagePart : "",
           schedulePart: stepSchedulePart,
           instruction: stepInstruction && stepInstruction !== "—" ? stepInstruction : "",
-          timing: stepTiming || "",
+          timing: (stepTiming && stepTiming !== "—") ? stepTiming : "",
           notes: stepNotes,
           route: stepRoute,
-          duration: stepDuration || "—",
+          duration: (stepDuration && stepDuration !== "—") ? stepDuration : "",
         };
       }),
     };
@@ -2849,7 +2851,7 @@ const UnifiedPatientHeader = ({
   const getFindingsStr = () => {
     if (!findings || (Array.isArray(findings) && findings.length === 0)) return "";
     return (Array.isArray(findings) ? findings : [findings])
-      .map((f) => typeof f === "object" && f !== null ? (f.name || f.finding || f.label || "") : String(f || "").trim())
+      .map((f) => typeof f === "object" && f !== null ? (f.label || f.name || f.value || f.finding || "") : String(f || "").trim())
       .filter(Boolean)
       .join(", ");
   };

@@ -399,7 +399,7 @@ export const Template1 = ({
                           color: "#000000",
                         }}
                       >
-                        {med.dosagePart}
+                        {med.dosagePart && med.dosagePart !== "—" ? med.dosagePart : ""}
                       </td>
 
                       {/* Instructions */}
@@ -411,7 +411,9 @@ export const Template1 = ({
                           lineHeight: 1.3,
                         }}
                       >
-                        <div style={{ fontWeight: 600 }}>{med.instruction}</div>
+                        {med.instruction && med.instruction !== "—" && (
+                          <div style={{ fontWeight: 600 }}>{med.instruction}</div>
+                        )}
                         {med.notes && (
                           <div style={{ color: "#1E293B", fontSize: fs(10), fontWeight: 500, marginTop: "2px" }}>
                             Note: {med.notes}
@@ -433,7 +435,7 @@ export const Template1 = ({
                           fontWeight: 500,
                         }}
                       >
-                        {med.timing}
+                        {med.timing && med.timing !== "—" ? med.timing : ""}
                       </td>
 
                       {/* Duration */}
@@ -446,7 +448,7 @@ export const Template1 = ({
                           color: "#000000",
                         }}
                       >
-                        {med.duration}
+                        {med.duration && med.duration !== "—" ? med.duration : ""}
                       </td>
                     </tr>
 
@@ -465,10 +467,12 @@ export const Template1 = ({
                             ↳ {step.doseLabel || `Dose ${sIdx + 2}`}
                           </td>
                           <td style={{ padding: "4px 8px", textAlign: "center", fontWeight: 600, color: "#1E293B" }}>
-                            {step.dosagePart || step.dosage || step.frequency || "—"}
+                            {step.dosagePart && step.dosagePart !== "—" ? step.dosagePart : (step.dosage || step.frequency || "")}
                           </td>
                           <td style={{ padding: "4px 8px", color: "#1E293B", lineHeight: 1.3 }}>
-                            <div style={{ fontWeight: 600 }}>{step.instruction || "—"}</div>
+                            {step.instruction && step.instruction !== "—" && (
+                              <div style={{ fontWeight: 600 }}>{step.instruction}</div>
+                            )}
                             {step.notes && (
                               <div style={{ color: "#1E293B", fontSize: fs(10), fontWeight: 500 }}>
                                 Note: {step.notes}
@@ -481,10 +485,10 @@ export const Template1 = ({
                             )}
                           </td>
                           <td style={{ padding: "4px 8px", color: "#1E293B", fontWeight: 500 }}>
-                            {step.timing || "—"}
+                            {step.timing && step.timing !== "—" ? step.timing : ""}
                           </td>
                           <td style={{ padding: "4px 8px", textAlign: "right", fontWeight: 700, color: "#0F2547" }}>
-                            {step.duration || "—"}
+                            {step.duration && step.duration !== "—" ? step.duration : ""}
                           </td>
                         </tr>
                       ))}

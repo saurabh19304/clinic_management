@@ -4,7 +4,7 @@ import { check } from 'k6'
 
 function generateSignupOTP() {
     try {
-        const url = "https://staging-api.welldonehealth.in/apiV1/generate-signup-otp/"
+        const url = "https://apidemo.welldonehealth.in/apiV1/generate-signup-otp/"
 
         const payload = JSON.stringify({
             contact: 7425949833,

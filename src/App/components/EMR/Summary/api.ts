@@ -91,34 +91,77 @@ export const finalizeAppointment = async (
   }
 };
 
+let isDualSummarySupported = true;
+
+const EMPTY_DUAL_SUMMARY: GenerateDualSummaryResponse = {
+  success: false,
+  data: {
+    manual_summary: null,
+    ml_summary: '',
+    quality_score: 0,
+    selected_sections: [],
+    generated_at: '',
+  },
+};
+
 export const generateDualSummary = async (
   doctorId: string,
   data: GenerateDualSummaryRequest
 ): Promise<GenerateDualSummaryResponse> => {
+  if (!isDualSummarySupported) {
+    return EMPTY_DUAL_SUMMARY;
+  }
   try {
     const response = await api.post<GenerateDualSummaryResponse>(
       `/summary/${doctorId}/generate-dual-summary/`,
       data
     );
     return response.data;
-  } catch (error) {
-    console.error('Error generating dual summary:', error);
-    throw error;
+  } catch (error: any) {
+    if (error?.response?.status === 404 || error?.response?.status === 500) {
+      isDualSummarySupported = false;
+    }
+    return EMPTY_DUAL_SUMMARY;
   }
+};
+
+let isQuickSuggestionsSupported = process.env.REACT_APP_ENABLE_QUICK_SUGGESTIONS === 'true';
+
+const EMPTY_QUICK_SUGGESTIONS: QuickSuggestionsResponse = {
+  success: true,
+  data: {
+    recommended_sections: [],
+    suggestions: [],
+    quick_narrative: '',
+  },
 };
 
 export const fetchQuickSuggestions = async (
   doctorId: string,
   params: QuickSuggestionsRequest
 ): Promise<QuickSuggestionsResponse> => {
+  if (!isQuickSuggestionsSupported) {
+    return EMPTY_QUICK_SUGGESTIONS;
+  }
   try {
     const response = await api.get<QuickSuggestionsResponse>(
       `/summary/${doctorId}/quick-suggestions/`,
       { params }
     );
     return response.data;
-  } catch (error) {
-    console.error('Error fetching quick suggestions:', error);
-    throw error;
+  } catch (error: any) {
+    if (error?.response?.status === 404 || error?.response?.status === 400 || error?.response?.status === 501) {
+      isQuickSuggestionsSupported = false;
+      return EMPTY_QUICK_SUGGESTIONS;
+    }
+    console.warn('Error fetching quick suggestions:', error);
+    return {
+      success: false,
+      data: {
+        recommended_sections: [],
+        suggestions: [],
+        quick_narrative: '',
+      },
+    };
   }
 };

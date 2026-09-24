@@ -11,6 +11,7 @@ import Plan from "./Plan";
 import Billing from "./Billing";
 import End from "./End";
 import axios from "axios";
+import { loadRazorpay } from "../../../../utils/loadRazorpay";
 const steps = [
   {
     key: 0,
@@ -81,7 +82,13 @@ const StepWiseForm = ({ onClose }) => {
       });
   };
 
-  const openRazorPay = (orderId, planUserMappingId, plan) => {
+  const openRazorPay = async (orderId, planUserMappingId, plan) => {
+    const Razorpay = await loadRazorpay();
+    if (!Razorpay) {
+      setPaymentLoading(false);
+      message.error("Payment SDK could not be loaded. Please check your internet connection.");
+      return;
+    }
     const RZP_KEY = process.env.RZP_KEY;
 
     var options = {
@@ -101,7 +108,7 @@ const StepWiseForm = ({ onClose }) => {
         color: "#42BAF8",
       },
     };
-    var rzp1 = new window.Razorpay(options);
+    var rzp1 = new Razorpay(options);
 
     rzp1.on("payment.failed", function (response) {
       const responseObj = {

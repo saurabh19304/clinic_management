@@ -121,9 +121,13 @@ const DashboardLayout = ({ children, visible }) => {
   };
 
   useEffect(() => {
-    if (openAppointmentModal) {
-      setModalOpen(openAppointmentModal);
-    }
+    try {
+      localStorage.removeItem("openAppointmentModal");
+    } catch (_e) {}
+  }, []);
+
+  useEffect(() => {
+    setModalOpen(Boolean(openAppointmentModal));
   }, [openAppointmentModal]);
 
   useEffect(() => {

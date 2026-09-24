@@ -53,6 +53,11 @@ export const SECTION_TO_ML_TAB_MAP = {
   vitals:            "vitals",
 };
 
+let lastPredictAllFailTime = 0;
+const PREDICT_ALL_BACKOFF_MS = 60000;
+
+let isMlPredictAllSupported = process.env.REACT_APP_ENABLE_AI_FEATURES === 'true';
+
 /**
  * Fetch suggestions for all tabs at once using the global predict-all API.
  */
@@ -65,7 +70,12 @@ export const fetchEMRPredictAll = async ({
   vitals = {},
   limit = 20,
 }) => {
-  if (!patientId) return {};
+  if (!patientId || !isMlPredictAllSupported) return {};
+
+  // If endpoint previously failed (e.g. 500 on staging), wait 60s before retrying to prevent spamming
+  if (Date.now() - lastPredictAllFailTime < PREDICT_ALL_BACKOFF_MS) {
+    return {};
+  }
 
   try {
     const payload = {
@@ -82,6 +92,7 @@ export const fetchEMRPredictAll = async ({
     const res = await axios.post("/apiV1/ml/predict-all/", payload);
 
     if (res.data && res.data.success && res.data.data?.predictions) {
+      lastPredictAllFailTime = 0;
       const predictions = res.data.data.predictions;
       const mappedResult = {};
 
@@ -96,12 +107,16 @@ export const fetchEMRPredictAll = async ({
         }));
       });
 
-      // console.log("[EMR ML Client] Predict All retrieved successfully", Object.keys(mappedResult));
       return mappedResult;
     }
     return {};
   } catch (error) {
-    console.warn("[EMR ML Client] Predict All failed:", error?.message || error);
+    if (error?.response?.status === 404) {
+      isMlPredictAllSupported = false;
+    } else {
+      lastPredictAllFailTime = Date.now();
+      console.warn("[EMR ML Client] Predict All unavailable (cooling down 60s):", error?.message || error);
+    }
     return {};
   }
 };
@@ -186,13 +201,15 @@ export const fetchEMRContextUpdate = async ({
  * @param {number} params.appointmentId - Optional
  * @returns {object|null} Dosage fields or null if ML unavailable
  */
+let isMlDosageSupported = process.env.REACT_APP_ENABLE_AI_FEATURES === 'true';
+
 export const fetchEMRDosagePrediction = async ({
   patientId,
   productName   = "",
   composition   = "",
   appointmentId = null,
 }) => {
-  if (!patientId || (!productName && !composition)) return null;
+  if (!isMlDosageSupported || !patientId || (!productName && !composition)) return null;
 
   try {
     const payload = {
@@ -223,7 +240,11 @@ export const fetchEMRDosagePrediction = async ({
       note: d.note || "ML suggested dosage — please review before saving.",
     };
   } catch (error) {
-    console.warn("[EMR ML] dosage prediction failed:", error?.message || error);
+    if (error?.response?.status === 404 || error?.response?.status === 501 || error?.response?.status === 400) {
+      isMlDosageSupported = false;
+    } else {
+      console.warn("[EMR ML] dosage prediction failed:", error?.message || error);
+    }
     return null;
   }
 };

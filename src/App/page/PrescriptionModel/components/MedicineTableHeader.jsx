@@ -258,7 +258,7 @@ const HeaderSearchDropdown = ({
     <Dropdown
       open={open}
       onOpenChange={setOpen}
-      dropdownRender={() => overlay}
+      popupRender={() => overlay}
       trigger={["click"]}
     >
       <div
@@ -381,7 +381,7 @@ const HeaderDateRangeDropdown = ({
     <Dropdown
       open={open}
       onOpenChange={setOpen}
-      dropdownRender={() => overlay}
+      popupRender={() => overlay}
       trigger={["click"]}
     >
       <div

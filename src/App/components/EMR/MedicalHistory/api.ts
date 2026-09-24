@@ -158,6 +158,8 @@ export const fetchUnifiedMLSuggestions = async (
  * Fetch Common Suggestions
  * Returns common suggestions for a tab, ML-boosted by patient context
  */
+let isCommonSuggestionsSupported = process.env.REACT_APP_ENABLE_AI_FEATURES === 'true';
+
 export const fetchCommonSuggestions = async (
   doctorId: string,
   params: {
@@ -169,6 +171,10 @@ export const fetchCommonSuggestions = async (
     limit?: number;
   }
 ): Promise<any> => {
+  if (!isCommonSuggestionsSupported) {
+    return { suggestions: [] };
+  }
+
   const docId = String(doctorId || localStorage.getItem('selectedDoctor') || localStorage.getItem('doctorId') || '1');
   const payload = {
     doctor_id: docId,
@@ -182,13 +188,19 @@ export const fetchCommonSuggestions = async (
   try {
     const response = await api.post(`/medical-history/${docId}/common-suggestions/`, payload);
     return response.data;
-  } catch (error) {
+  } catch (error: any) {
+    if (error?.response?.status === 404 || error?.response?.status === 400 || error?.response?.status === 501) {
+      isCommonSuggestionsSupported = false;
+      return { suggestions: [] };
+    }
     try {
       const fallbackResponse = await api.post(`/emr-training-data/common-suggestions/`, payload);
       return fallbackResponse.data;
-    } catch (e) {
-      console.error('Error fetching common suggestions:', error);
-      throw error;
+    } catch (e: any) {
+      if (e?.response?.status === 404 || e?.response?.status === 400 || e?.response?.status === 501) {
+        isCommonSuggestionsSupported = false;
+      }
+      return { suggestions: [] };
     }
   }
 };

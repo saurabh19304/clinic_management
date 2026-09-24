@@ -40,7 +40,11 @@ export const getAuthToken = () => {
   return localStorage.getItem("authToken") || "";
 };
 
+// /apiV1/dosage/ and /apiV1/dosage-recommendations/ are not implemented on current backend
+let isMedicinesDosageApiSupported = process.env.REACT_APP_ENABLE_DOSAGE_RECOMMENDATIONS === 'true';
+
 const fetchDosageRecommendations = async (params) => {
+  if (!isMedicinesDosageApiSupported) return {};
   try {
     const postPayload = {
       composition: params.composition || params.medicine,
@@ -87,13 +91,11 @@ const fetchDosageRecommendations = async (params) => {
       }
     }
   } catch (error) {
-    const msg =
-      error.response?.data?.message ||
-      error.response?.data?.detail ||
-      error.message ||
-      `Request failed (${error.response?.status || "unknown"})`;
-
-    throw new Error(msg);
+    if (error?.response?.status === 404 || error?.response?.status === 405) {
+      isMedicinesDosageApiSupported = false;
+      return {};
+    }
+    return {};
   }
 };
 

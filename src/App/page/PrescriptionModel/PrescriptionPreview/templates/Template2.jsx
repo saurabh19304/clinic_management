@@ -399,7 +399,7 @@ export const Template2 = ({
                       color: "#000000",
                     }}
                   >
-                    {med.duration}
+                    {med.duration && med.duration !== "—" ? med.duration : ""}
                   </div>
                 </div>
 
@@ -462,7 +462,7 @@ export const Template2 = ({
                           marginTop: "2px",
                         }}
                       >
-                        {step.duration || "—"}
+                        {step.duration && step.duration !== "—" ? step.duration : ""}
                       </div>
                     </div>
                   ))}

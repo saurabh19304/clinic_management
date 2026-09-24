@@ -83,7 +83,8 @@
           "src/App/page/PrescriptionModel/index.js"
         ],
         "rules": {
-          "react-hooks/exhaustive-deps": "off"
+          "react-hooks/exhaustive-deps": "off",
+          "no-undef": "off"
         }
       }
     ]

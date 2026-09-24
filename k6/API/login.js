@@ -4,7 +4,7 @@ import { check, sleep } from "k6";
 
 
 function loginAndSingup() {
-    const url = ("https://staging-api.welldonehealth.in/token/");
+    const url = ("https://apidemo.welldonehealth.in/token/");
     const payload = JSON.stringify({
         contact: 8806010415,
         password: "Rakesh@0011",

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import axios from "axios";
 import { message } from "antd";
+import { loadRazorpay } from "../../App/utils/loadRazorpay";
 
 const usePayment = (callbackFunc) => {
   const [paymentLoading, setPaymentLoading] = useState(false);
@@ -19,16 +20,19 @@ const usePayment = (callbackFunc) => {
         openRazorPay(res.data?.order_id, price);
       })
       .catch((err) => {
-        console.error({ err });
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
-      })
-      .finally(() => {
         setPaymentLoading(false);
+        message.error("Failed to initiate payment. Please try again.");
       });
   };
 
 
-  const openRazorPay = (orderId, price) => {
+  const openRazorPay = async (orderId, price) => {
+    const Razorpay = await loadRazorpay();
+    if (!Razorpay) {
+      setPaymentLoading(false);
+      message.error("Payment SDK could not be loaded. Please check your internet connection.");
+      return;
+    }
     const RZP_KEY = process.env.RZP_KEY;
 
     const options = {
@@ -57,7 +61,7 @@ const usePayment = (callbackFunc) => {
       },
     };
 
-    const rzp1 = new window.Razorpay(options);
+    const rzp1 = new Razorpay(options);
 
     rzp1.on("payment.failed", function (response) {
       const responseObj = {

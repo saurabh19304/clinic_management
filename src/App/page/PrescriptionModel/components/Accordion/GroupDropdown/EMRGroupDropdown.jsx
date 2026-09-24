@@ -227,7 +227,9 @@ const EMRGroupDropdown = ({
                           </svg>
                         )}
                       </span>
-                      <span className="emr-group-label" title={option.label}>{option.label}</span>
+                      <span className="emr-group-label" title={typeof option?.label === 'object' ? (option?.label?.name || option?.label?.label || option?.label?.value || '') : String(option?.label || option?.value || '')}>
+                        {typeof option?.label === 'object' ? (option?.label?.name || option?.label?.label || option?.label?.value || '') : String(option?.label || option?.value || '')}
+                      </span>
                     </button>
 
                     {onDeleteGroup && (

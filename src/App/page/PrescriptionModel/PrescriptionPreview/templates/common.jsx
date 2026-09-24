@@ -490,7 +490,22 @@ export const RxBottomSection = ({
         pageBreakInside: "avoid",
       }}
     >
-      {/* Left side: Clinical Notes */}
+      {/* Left side: QR Code */}
+      <div
+        style={{
+          padding: "2px",
+          background: "#fff",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "flex-start",
+          justifyContent: "flex-end",
+          flexShrink: 0,
+        }}
+      >
+        <QRCodeSVG value={qrValue || "https://welldonehealth.in"} size={54} level="M" />
+      </div>
+
+      {/* Middle: Clinical Notes */}
       <div
         style={{
           flex: 1,
@@ -624,7 +639,7 @@ export const RxBottomSection = ({
         </table>
       </div>
 
-      {/* Right side: Signature + Doctor Name + QR Code */}
+      {/* Right side: Signature + Doctor Name */}
       <div
         style={{
           display: "flex",
@@ -657,18 +672,6 @@ export const RxBottomSection = ({
               (Reg No : {doctorRegNo})
             </div>
           )}
-        </div>
-
-        <div
-          style={{
-            padding: "2px",
-            background: "#fff",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <QRCodeSVG value={qrValue || "https://welldonehealth.in"} size={54} level="M" />
         </div>
       </div>
     </div>

@@ -15,6 +15,8 @@ import printPrescription from "../../utils/printPrescription";
 import { getAllTranslated, translatePrescriptionForPreview } from "../../utils/getTranslations";
 import axios from "axios";
 
+let isSupportedLanguagesSupported = process.env.REACT_APP_ENABLE_TRANSLATION_LANGUAGES === 'true';
+
 const styles = {
   container: {
     width: "100%",
@@ -220,6 +222,7 @@ function PrescriptionHistory({
 
   // Fetch supported languages dynamically
   useEffect(() => {
+    if (!isSupportedLanguagesSupported) return;
     let isMounted = true;
     axios
       .get('/apiV1/prescription/supported-languages/')
@@ -245,7 +248,9 @@ function PrescriptionHistory({
         }
       })
       .catch((err) => {
-        console.warn('Could not load supported languages from backend, using fallback:', err);
+        if (err?.response?.status === 404 || err?.response?.status === 501) {
+          isSupportedLanguagesSupported = false;
+        }
       });
 
     return () => {

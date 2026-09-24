@@ -176,7 +176,7 @@ const EMRInvestigationAccordion = forwardRef(({
               </div>
             ))}
           </div>
-          {previewInvestigations.slice(0, 3).map((inv, i) => (
+          {previewInvestigations.map((inv, i) => (
             <div key={inv.id || i} className="investigation-collapsed-table-row">
               <div className="investigation-collapsed-table-cell"><HolderOutlined style={{ color: '#9CA3AF' }} /></div>
               <div className="investigation-collapsed-table-cell">{inv.parameter || inv.name || 'Test'}</div>
@@ -251,7 +251,7 @@ const EMRInvestigationAccordion = forwardRef(({
                   // Only past dates (including today) are selectable
                   disabledDate={(current) => current && current > dayjs().endOf('day')}
                   className="investigation-datepicker-custom"
-                  popupClassName="investigation-datepicker-popup"
+                  classNames={{ popup: { root: 'investigation-datepicker-popup' } }}
                   placeholder="Select past date"
                   style={{
                     background: 'transparent',

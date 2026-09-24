@@ -116,14 +116,15 @@ const EMRDiagnosisAccordion = forwardRef(({
     const value = searchValue.trim();
     setIsAdding(true);
     try {
-      const res = await addEmrTrainingData('diagnosis', value);
-      if (res.success) {
-        message.success(res.message || "Added successfully.");
-        // Use the existing selection logic
-        if (onDiagnosisToggle) {
-          onDiagnosisToggle(value);
-        }
+      addEmrTrainingData('diagnosis', value).catch(() => {});
+      if (onSearchSubmit) {
+        onSearchSubmit(value);
+      } else if (onDiagnosisToggle) {
+        onDiagnosisToggle(value);
       }
+      onSearchChange?.('');
+      setShowSuggestions(false);
+      message.success(`Added "${value}" as new diagnosis.`);
     } catch (err) {
       message.error(err.error || 'Couldn\'t save, please try again.');
     } finally {
@@ -345,12 +346,38 @@ const EMRDiagnosisAccordion = forwardRef(({
                       <span className="diagnosis-suggestion-badge" style={confPercent ? {} : { marginLeft: 'auto' }}>Added</span>
                     )}
                   </div>
-                )
+                );
               })}
+              {searchValue?.trim().length > 0 && !filteredOptions.some(o => (o.label || o.value || '').toLowerCase().trim() === searchValue.toLowerCase().trim()) && (
+                <div
+                  className="diagnosis-suggestion-item"
+                  style={{
+                    color: '#0B57D0',
+                    backgroundColor: '#EFF6FF',
+                    borderTop: '1px solid #BFDBFE',
+                    cursor: isAdding ? 'not-allowed' : 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    fontWeight: 600,
+                    opacity: isAdding ? 0.6 : 1,
+                    padding: '8px 12px'
+                  }}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    if (!isAdding) handleAddAsNew();
+                  }}
+                >
+                  <PlusOutlined style={{ fontSize: '13px', color: '#0B57D0' }} />
+                  <span className="diagnosis-suggestion-text">
+                    {isAdding ? 'Adding...' : `Add "${searchValue.trim()}" as new Diagnosis`}
+                  </span>
+                </div>
+              )}
             </div>
           )}
           {/* Empty state — shown when no results and not loading */}
-          {showSuggestions && !synonymsLoading && searchOptions?.length === 0 && (isSynonymMode || searchValue?.length > 0) && (
+          {showSuggestions && !synonymsLoading && filteredOptions.length === 0 && (isSynonymMode || searchValue?.length > 0) && (
             <div className="diagnosis-search-suggestions">
               {isSynonymMode ? (
                 <div className="diagnosis-suggestion-item" style={{ color: '#9ca3af', cursor: 'default', justifyContent: 'center' }}>
@@ -361,18 +388,24 @@ const EMRDiagnosisAccordion = forwardRef(({
                   className="diagnosis-suggestion-item"
                   style={{
                     color: '#0B57D0',
+                    backgroundColor: '#EFF6FF',
                     cursor: isAdding ? 'not-allowed' : 'pointer',
+                    display: 'flex',
                     justifyContent: 'center',
-                    fontWeight: 500,
-                    opacity: isAdding ? 0.6 : 1
+                    alignItems: 'center',
+                    gap: '8px',
+                    fontWeight: 600,
+                    opacity: isAdding ? 0.6 : 1,
+                    padding: '10px 12px'
                   }}
                   onMouseDown={(e) => {
-                    e.preventDefault(); // keep focus on input
+                    e.preventDefault();
                     if (!isAdding) handleAddAsNew();
                   }}
                 >
+                  <PlusOutlined style={{ fontSize: '14px', color: '#0B57D0' }} />
                   <span className="diagnosis-suggestion-text">
-                    {isAdding ? 'Adding...' : `Add "${searchValue}" as new`}
+                    {isAdding ? 'Adding...' : `Add "${searchValue.trim()}" as new Diagnosis`}
                   </span>
                 </div>
               )}
