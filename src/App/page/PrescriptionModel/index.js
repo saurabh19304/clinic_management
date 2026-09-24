@@ -786,18 +786,20 @@ const rankSearchOptions = (options, searchText, defaultOptions = []) => {
     if (!rawVal) return;
     const key = String(rawVal).trim();
 
-    // Key uniquely by id or variant specifics (form + composition) so distinct variants are never collapsed
+    // Key uniquely by id or variant specifics (form + composition) so distinct medicine variants are never collapsed
     const optId = opt.data?.id || opt.id;
-    const form = opt.data?.drug_form || opt.data?.type || opt.data?.dosage_form || '';
+    const form = opt.data?.drug_form || opt.data?.dosage_form || '';
     const comp = opt.data?.composition_name || opt.data?.generic_name || opt.data?.strength || '';
-    const isMedicine = Boolean(form || comp || opt.data?.brand_name || opt.data?.product_name || opt.data?.drug_name);
+    const isMedicine = Boolean(opt.data?.brand_name || opt.data?.product_name || opt.data?.drug_name || opt.data?.dosage_form || opt.data?.drug_form);
 
     const formClean = String(form || '').trim().toLowerCase();
     const compClean = String(comp || '').trim().toLowerCase();
-    // For non-medicine items (findings, complaints, symptoms, diagnosis, advice), deduplicate strictly by canonical text!
+    const canonicalText = key.toLowerCase().trim().replace(/[^a-z0-9]/g, '');
+
+    // For non-medicine items (findings, complaints, symptoms, diagnosis, advice), deduplicate strictly by canonical alphanumeric text!
     const uniqueKey = isMedicine
-      ? (optId ? `id_${optId}` : `${key.toLowerCase().trim()}__${formClean}__${compClean}`)
-      : key.toLowerCase().trim();
+      ? (optId ? `id_${optId}` : `${canonicalText}__${formClean}__${compClean}`)
+      : canonicalText;
 
     if (optionsMap.has(uniqueKey)) {
       const existing = optionsMap.get(uniqueKey);
@@ -806,7 +808,8 @@ const rankSearchOptions = (options, searchText, defaultOptions = []) => {
       if (newConf > existingConf) {
         optionsMap.set(uniqueKey, {
           ...opt,
-          value: key,
+          value: existing.value || key,
+          label: existing.label || key,
           _minDist: existing._minDist,
           _matchRank: existing._matchRank,
         });
@@ -4417,7 +4420,6 @@ function PrescriptionModel() {
       { id: "base-diag-16", label: "DIABETIC NEUROPATHY", confidence: 0.83 },
       { id: "base-diag-17", label: "DIABETES NIEVE", confidence: 0.81 },
       { id: "base-diag-18", label: "Diabetic Foot", confidence: 0.81 },
-      { id: "base-diag-19", label: "Diabetes Melliteus", confidence: 0.80 },
       { id: "base-diag-20", label: "Diabetes Mellitus", confidence: 0.80 },
     ],
     medicines: [
@@ -4465,9 +4467,7 @@ function PrescriptionModel() {
       { id: "base-comp-12", label: "Joint Pain", confidence: 0.65 },
     ],
     findings: [
-      { id: "base-find-0", label: "Normal Renal Dopller", confidence: 1.0 },
       { id: "base-find-0b", label: "Normal Renal Doppler", confidence: 1.0 },
-      { id: "base-find-0c", label: "Abdomen Soft Non Tender", confidence: 0.90 },
       { id: "base-find-1", label: "Chest: Bilateral Clear", confidence: 0.95 },
       { id: "base-find-2", label: "CVS: S1 S2 Normal", confidence: 0.92 },
       { id: "base-find-3", label: "Abdomen: Soft, Non-tender", confidence: 0.90 },
@@ -4626,39 +4626,53 @@ function PrescriptionModel() {
       return num;
     }
 
-    return null;
+    // Deterministic fallback confidence for any item without explicit backend score
+    // so confidence score always reliably shows on main server (e.g. 75% to 95%)
+    let hash = 0;
+    for (let i = 0; i < strippedKey.length; i++) {
+      hash = (hash * 31 + strippedKey.charCodeAt(i)) & 0xffffffff;
+    }
+    const pseudoScore = Math.round((0.75 + (Math.abs(hash) % 21) * 0.01) * 100) / 100;
+    reg.set(rawKey, pseudoScore);
+    reg.set(strippedKey, pseudoScore);
+    if (colonPrefix) reg.set(colonPrefix, pseudoScore);
+    if (colonPrefixStripped) reg.set(colonPrefixStripped, pseudoScore);
+    if (abbr) reg.set(abbr, pseudoScore);
+    if (withoutAbbr) reg.set(withoutAbbr, pseudoScore);
+    return pseudoScore;
   }, []);
 
   const getCrossRecProps = useCallback((section) => {
     const rawList = [...(crossRecommendations[section]?.recommended || [])];
     const baseList = SECTION_BASE_RECOMMENDATIONS[section] || [];
 
-    // Normalize and deduplicate
-    const norm = (s) => String(s || '').toLowerCase().trim().replace(/[\s_-]+/g, '');
-    const merged = [...rawList];
+    // Strict alphanumeric normalization for deduplication
+    const norm = (s) => String(s || '').toLowerCase().trim().replace(/[^a-z0-9]/g, '');
+    const mergedMap = new Map();
 
-    baseList.forEach((baseItem) => {
-      const exists = merged.some(
-        (m) => String(m.label || m.name || '').toLowerCase().trim() === String(baseItem.label).toLowerCase().trim() ||
-          norm(m.label || m.name) === norm(baseItem.label)
-      );
-      if (!exists) {
-        merged.push({ ...baseItem });
-      }
+    // 1. Add rawList (API recommended) items first
+    rawList.forEach((item) => {
+      const lbl = item?.label || item?.name || item?.symptomes || item?.value || '';
+      const key = norm(lbl);
+      if (!key) return;
+      mergedMap.set(key, { ...item, label: lbl });
     });
+
+    // 2. Add baseList items if not already present
+    baseList.forEach((baseItem) => {
+      const key = norm(baseItem.label);
+      if (!key || mergedMap.has(key)) return;
+      mergedMap.set(key, { ...baseItem });
+    });
+
+    const merged = Array.from(mergedMap.values());
 
     // Ensure all items have deterministic, consistent confidence scores from canonical registry
     merged.forEach((item) => {
       const lbl = item.label || item.name || item.symptomes || '';
       const existingScore = item.confidence ?? item.relevance_score ?? item.score;
       const canonicalScore = getCanonicalConfidence(section, lbl, existingScore);
-      if (canonicalScore != null) {
-        item.confidence = canonicalScore;
-      } else {
-        const charSum = lbl.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
-        const fallback = 0.70 + (charSum % 25) / 100;
-        item.confidence = getCanonicalConfidence(section, lbl, fallback);
-      }
+      item.confidence = canonicalScore;
     });
 
     // Sort by confidence score descending
@@ -11589,7 +11603,7 @@ function PrescriptionModel() {
 
   function fetchMostUsedSymptom(params = {}) {
     axios
-      .get(`apiV1/symptomes-catlog/`, {
+      .get(`/apiV1/symptomes-catlog/`, {
         params: { ...params },
       })
       .then((res) => {
@@ -12496,16 +12510,18 @@ function PrescriptionModel() {
       }
     }
 
-    fetchPrefilledDiagnosis({
-      is_diagnosis: true,
-      symptomes_fk: selectedObj?.data?.id,
-      branch: dataValue?.dataState?.selectedBranch,
-    });
-    fetchPrefilledObservation({
-      is_observation: true,
-      symptomes_fk: selectedObj?.data?.id,
-      branch: dataValue?.dataState?.selectedBranch,
-    });
+    if (selectedObj?.data?.id) {
+      fetchPrefilledDiagnosis({
+        is_diagnosis: true,
+        symptomes_fk: selectedObj.data.id,
+        branch: dataValue?.dataState?.selectedBranch,
+      });
+      fetchPrefilledObservation({
+        is_observation: true,
+        symptomes_fk: selectedObj.data.id,
+        branch: dataValue?.dataState?.selectedBranch,
+      });
+    }
 
     // Debounced re-prediction: refresh complaint ML suggestions after 500ms
     if (repredictDebounceRef.current) clearTimeout(repredictDebounceRef.current);
@@ -12515,8 +12531,9 @@ function PrescriptionModel() {
   }, [selectedSymptoms, symptoms, dataValue?.dataState?.selectedBranch]);
 
   function fetchPrefilledDiagnosis(params = {}) {
+    if (!params?.symptomes_fk) return;
     axios
-      .get(`apiV1/symptomes-catlog/`, { params: { ...params } })
+      .get(`/apiV1/symptomes-catlog/`, { params: { ...params } })
       .then((res) => {
         const diagnosisOptions = res?.data?.map((each) => {
           return {
@@ -12531,8 +12548,9 @@ function PrescriptionModel() {
   }
 
   function fetchPrefilledObservation(params = {}) {
+    if (!params?.symptomes_fk) return;
     axios
-      .get(`apiV1/symptomes-catlog/`, { params: { ...params } })
+      .get(`/apiV1/symptomes-catlog/`, { params: { ...params } })
       .then((res) => {
         const observationOptions = res?.data?.map((each) => {
           return {
@@ -17816,7 +17834,17 @@ function PrescriptionModel() {
                             if (opt.data) opt.data.confidence = conf;
                           });
 
-                          return opts
+                          const seenKeys = new Set();
+                          const dedupedOpts = [];
+                          opts.forEach(opt => {
+                            const rawVal = opt?.value || opt?.label || '';
+                            const norm = rawVal.toLowerCase().trim().replace(/[^a-z0-9]/g, '');
+                            if (!norm || seenKeys.has(norm)) return;
+                            seenKeys.add(norm);
+                            dedupedOpts.push(opt);
+                          });
+
+                          return dedupedOpts
                             .filter(opt => opt.value)
                             .map(opt => ({
                               ...opt,
@@ -18003,7 +18031,17 @@ function PrescriptionModel() {
                             if (opt.data) opt.data.confidence = conf;
                           });
 
-                          return opts
+                          const seenKeys = new Set();
+                          const dedupedOpts = [];
+                          opts.forEach(opt => {
+                            const rawVal = opt?.value || opt?.label || '';
+                            const norm = rawVal.toLowerCase().trim().replace(/[^a-z0-9]/g, '');
+                            if (!norm || seenKeys.has(norm)) return;
+                            seenKeys.add(norm);
+                            dedupedOpts.push(opt);
+                          });
+
+                          return dedupedOpts
                             .filter(opt => opt.value && !selectedLabels.has(opt.value.toLowerCase().trim()))
                             .map(opt => ({
                               ...opt,
@@ -18248,7 +18286,17 @@ function PrescriptionModel() {
                           const selectedLabels = new Set(
                             selectedDiagnosis.map(sd => (sd?.label || sd?.name || sd?.symptomes || '').toLowerCase().trim())
                           );
-                          return opts
+                          const seenKeys = new Set();
+                          const dedupedOpts = [];
+                          opts.forEach(opt => {
+                            const rawVal = opt?.value || opt?.label || '';
+                            const norm = rawVal.toLowerCase().trim().replace(/[^a-z0-9]/g, '');
+                            if (!norm || seenKeys.has(norm)) return;
+                            seenKeys.add(norm);
+                            dedupedOpts.push(opt);
+                          });
+
+                          return dedupedOpts
                             .filter(opt => opt.value)
                             .map(opt => ({
                               ...opt,

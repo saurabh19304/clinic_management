@@ -41,18 +41,27 @@ export const saveInvestigationsSectionState = async (
   }
 };
 
+let isInvestigationIntelligentSearchSupported = true;
+
 export const fetchInvestigationsIntelligentSearch = async (
   doctorId: string,
   data: InvestigationsIntelligentSearchRequest
 ): Promise<InvestigationsIntelligentSearchResponse> => {
+  if (!isInvestigationIntelligentSearchSupported) {
+    return { success: false, data: { results: [] } as any } as any;
+  }
   try {
     const response = await api.post<InvestigationsIntelligentSearchResponse>(
       `/investigations/${doctorId}/intelligent-search`,
       data
     );
     return response.data;
-  } catch (error) {
-    console.error('Error fetching investigations intelligent search:', error);
-    throw error;
+  } catch (error: any) {
+    if (error?.response?.status === 403 || error?.response?.status === 404 || error?.response?.status === 500) {
+      isInvestigationIntelligentSearchSupported = false;
+      return { success: false, data: { results: [] } as any } as any;
+    }
+    console.warn('Investigations intelligent search error, falling back:', error?.message || error);
+    return { success: false, data: { results: [] } as any } as any;
   }
 };

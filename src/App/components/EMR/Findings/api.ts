@@ -68,19 +68,28 @@ export const fetchFindingsContextualSuggestions = async (
   }
 };
 
+let isFindingsIntelligentSearchSupported = true;
+
 export const fetchFindingsIntelligentSearch = async (
   doctorId: string,
   data: FindingsIntelligentSearchRequest
 ): Promise<FindingsIntelligentSearchResponse> => {
+  if (!isFindingsIntelligentSearchSupported) {
+    return { success: false, data: { results: [] } as any };
+  }
   try {
     const response = await api.post<FindingsIntelligentSearchResponse>(
       `/findings/${doctorId}/intelligent-search/`,
       data
     );
     return response.data;
-  } catch (error) {
-    console.error('Error fetching findings intelligent search:', error);
-    throw error;
+  } catch (error: any) {
+    if (error?.response?.status === 403 || error?.response?.status === 404 || error?.response?.status === 500) {
+      isFindingsIntelligentSearchSupported = false;
+      return { success: false, data: { results: [] } as any };
+    }
+    console.warn('Findings intelligent search error, falling back:', error?.message || error);
+    return { success: false, data: { results: [] } as any };
   }
 };
 

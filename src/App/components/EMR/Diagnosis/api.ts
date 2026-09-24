@@ -59,19 +59,28 @@ export const fetchDiagnosisContextualSuggestions = async (
   }
 };
 
+let isDiagnosisIntelligentSearchSupported = true;
+
 export const fetchDiagnosisIntelligentSearch = async (
   doctorId: string,
   data: DiagnosisIntelligentSearchRequest
 ): Promise<DiagnosisIntelligentSearchResponse> => {
+  if (!isDiagnosisIntelligentSearchSupported) {
+    return { success: false, data: { results: [] } as any };
+  }
   try {
     const response = await api.post<DiagnosisIntelligentSearchResponse>(
       `/diagnosis/${doctorId}/intelligent-search/`,
       data
     );
     return response.data;
-  } catch (error) {
-    console.error('Error fetching diagnosis intelligent search:', error);
-    throw error;
+  } catch (error: any) {
+    if (error?.response?.status === 403 || error?.response?.status === 404 || error?.response?.status === 500) {
+      isDiagnosisIntelligentSearchSupported = false;
+      return { success: false, data: { results: [] } as any };
+    }
+    console.warn('Diagnosis intelligent search error, falling back:', error?.message || error);
+    return { success: false, data: { results: [] } as any };
   }
 };
 

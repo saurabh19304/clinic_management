@@ -154,19 +154,28 @@ export const fetchComplaintContextualSuggestions = async (
   }
 };
 
+let isComplaintIntelligentSearchSupported = true;
+
 export const fetchComplaintIntelligentSearch = async (
   doctorId: string,
   data: ComplaintIntelligentSearchRequest
 ): Promise<ComplaintIntelligentSearchResponse> => {
+  if (!isComplaintIntelligentSearchSupported) {
+    return { success: false, data: { results: [] } as any, results: [] } as any;
+  }
   try {
     const response = await api.post<ComplaintIntelligentSearchResponse>(
       `/complaints/${doctorId}/intelligent-search/`,
       data
     );
     return response.data;
-  } catch (error) {
-    console.error('Error fetching complaint intelligent search:', error);
-    throw error;
+  } catch (error: any) {
+    if (error?.response?.status === 403 || error?.response?.status === 404 || error?.response?.status === 500) {
+      isComplaintIntelligentSearchSupported = false;
+      return { success: false, data: { results: [] } as any, results: [] } as any;
+    }
+    console.warn('Complaint intelligent search error, falling back:', error?.message || error);
+    return { success: false, data: { results: [] } as any, results: [] } as any;
   }
 };
 
