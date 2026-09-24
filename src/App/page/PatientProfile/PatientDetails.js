@@ -2235,7 +2235,8 @@ function PatientDetails({
               )}
             </div>
           </div>
-        )}
+        </div>
+      )}
 
         {/* BOTTOM LEFT (SPAN 2 COLUMNS) — Patient Health Trends */}
         <div style={{
