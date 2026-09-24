@@ -129,11 +129,11 @@ export interface GenerateBillingCodesResponse {
 }
 
 export interface MLFeedbackRequest {
-  appointment_id: string | number;
-  patient_id: string | number;
+  appointment_id?: string | number | null;
+  patient_id?: string | number | null;
   feedback_type: 'accepted' | 'modified' | 'rejected';
   ml_summary_text: string;
-  rating: number;
+  rating?: number;
 }
 
 export interface GenerateDualSummaryRequest {

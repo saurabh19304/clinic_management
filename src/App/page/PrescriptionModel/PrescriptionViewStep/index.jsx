@@ -561,7 +561,6 @@ function PrescriptionViewStep({
               setSelectedCard={setReferredDoctor}
             />
           </aside>
-        )}
       </div>
 
       {!hideSaveTemplate && Boolean(saveAsTemplate) && (

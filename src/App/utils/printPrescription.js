@@ -15,13 +15,6 @@ function printPrescription({
   language = 'en',
   callbackFunction,
 }) {
-  const newWindow = window.open("", "_blank");
-  if (!newWindow) {
-    const { message } = require("antd");
-    message.error("Popup blocked. Please allow popups for this site to print.");
-    return;
-  }
-  
   const barcodeValue = resolvePatientBarcodeRaw(patient);
   let generatedBarcodeUrl = "";
   if (barcodeValue && typeof document !== "undefined") {
@@ -91,7 +84,7 @@ function printPrescription({
       : null,
   };
 
-  newWindow.document.write(`
+  const printHtml = `
 <!DOCTYPE html>
 <html>
   <head>
@@ -275,46 +268,46 @@ function printPrescription({
           print-color-adjust: exact !important;
         }
       }
-    </style>
-    <!-- JsBarcode library for generating the barcode dynamically in the print window if needed -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
     <script>
-      window.onload = function() {
-        const barcodeVal = "${barcodeValue}";
-        const pregeneratedUrl = "${generatedBarcodeUrl}";
-        const imgs = document.querySelectorAll(".barcode-img");
-        if (pregeneratedUrl) {
-          imgs.forEach(function(img) {
-            if (!img.src || img.src === window.location.href || img.src.indexOf("data:") !== 0) {
-              img.src = pregeneratedUrl;
-            }
-          });
-        } else if (barcodeVal && barcodeVal !== "undefined" && barcodeVal !== "null" && barcodeVal.trim() !== "") {
+      (function() {
+        var hasPrinted = false;
+        function doPrint() {
+          if (hasPrinted) return;
+          hasPrinted = true;
           try {
-            const canvas = document.createElement("canvas");
-            JsBarcode(canvas, barcodeVal, {
-              format: "CODE128",
-              displayValue: false,
-              width: 2.0,
-              height: 60,
-              margin: 0,
-              lineColor: "#000000"
-            });
-            const dataUrl = canvas.toDataURL("image/png");
-            imgs.forEach(function(img) {
-              img.src = dataUrl;
-            });
+            window.focus();
+            window.print();
           } catch (e) {
-            console.error("Barcode generation failed in print window:", e);
+            console.error("Print trigger failed:", e);
           }
         }
-        setTimeout(function() {
-          window.print();
-        }, 100);
-      };
-      window.onafterprint = function() {
-        try { window.close(); } catch(e) {}
-      };
+
+        var pregeneratedUrl = "${generatedBarcodeUrl}";
+        if (pregeneratedUrl) {
+          var imgs = document.querySelectorAll(".barcode-img");
+          for (var i = 0; i < imgs.length; i++) {
+            if (!imgs[i].src || imgs[i].src === window.location.href || imgs[i].src.indexOf("data:") !== 0) {
+              imgs[i].src = pregeneratedUrl;
+            }
+          }
+        }
+
+        if (document.readyState === "complete" || document.readyState === "interactive") {
+          setTimeout(doPrint, 150);
+        } else {
+          window.addEventListener("DOMContentLoaded", function() { setTimeout(doPrint, 150); });
+          window.addEventListener("load", function() { setTimeout(doPrint, 150); });
+        }
+        setTimeout(doPrint, 600);
+
+        window.onafterprint = function() {
+          try {
+            if (window.opener && window.name !== "prescription-print-frame") {
+              window.close();
+            }
+          } catch(e) {}
+        };
+      })();
     </script>
   </head>
   <body >
@@ -362,15 +355,67 @@ function printPrescription({
     )}
   </body>
 </html>
-`);
+`;
 
-  newWindow.document.close();
-  
-  if (callbackFunction) {
-    setTimeout(() => {
-      callbackFunction();
-    }, 500);
+  function openPrintPopup(html, callback) {
+    try {
+      const pop = window.open("", "_blank");
+      if (pop && pop.document) {
+        pop.document.open();
+        pop.document.write(html);
+        pop.document.close();
+        setTimeout(() => {
+          try {
+            pop.focus();
+            pop.print();
+          } catch (_) {}
+          if (callback) callback();
+        }, 350);
+        return;
+      }
+    } catch (_) {}
+    try {
+      window.print();
+    } catch (_) {}
+    if (callback) callback();
   }
+
+  // Primary mechanism: Print directly using hidden iframe (immune to popup blocking)
+  try {
+    let iframe = document.getElementById("prescription-print-iframe");
+    if (!iframe) {
+      iframe = document.createElement("iframe");
+      iframe.id = "prescription-print-iframe";
+      iframe.name = "prescription-print-frame";
+      iframe.setAttribute(
+        "style",
+        "position: fixed; top: 0; left: 0; width: 1000px; height: 1000px; opacity: 0.001; pointer-events: none; z-index: -9999; border: none;"
+      );
+      document.body.appendChild(iframe);
+    }
+    const doc = iframe.contentWindow?.document || iframe.contentDocument;
+    if (doc) {
+      doc.open();
+      doc.write(printHtml);
+      doc.close();
+      setTimeout(() => {
+        try {
+          iframe.contentWindow?.focus();
+          iframe.contentWindow?.print();
+        } catch (e) {
+          console.warn("Iframe print error, falling back to popup:", e);
+          openPrintPopup(printHtml, callbackFunction);
+          return;
+        }
+        if (callbackFunction) callbackFunction();
+      }, 350);
+      return;
+    }
+  } catch (err) {
+    console.warn("Hidden iframe setup failed, using popup window:", err);
+  }
+
+  openPrintPopup(printHtml, callbackFunction);
 }
 
 export default printPrescription;

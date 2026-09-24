@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { message, Skeleton, Row, Col, Card } from "antd";
 import dayjs from "dayjs";
 import { now } from "../../utils/timeProvider";
@@ -333,7 +333,44 @@ function PatientProfile() {
     } catch (_) {}
     return null;
   });
-  const [prescriptionHistory, setPrescriptionHistory] = useState([]);
+  const [prescriptionHistory, setPrescriptionHistory] = useState(() => {
+    try {
+      const searchParams = new URLSearchParams(window.location.search);
+      const urlPatientId = searchParams.get("patientId");
+      if (urlPatientId) {
+        const cached = sessionStorage.getItem(`patient_prescriptions_cache_${urlPatientId}`);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+        const local = localStorage.getItem(`patient_submitted_prescriptions_${urlPatientId}`);
+        if (local) {
+          const parsedLocal = JSON.parse(local);
+          if (Array.isArray(parsedLocal) && parsedLocal.length > 0) return parsedLocal;
+        }
+      }
+    } catch (_) {}
+    return [];
+  });
+  const [prescriptionLoading, setPrescriptionLoading] = useState(() => {
+    try {
+      const searchParams = new URLSearchParams(window.location.search);
+      const urlPatientId = searchParams.get("patientId");
+      if (urlPatientId) {
+        const cached = sessionStorage.getItem(`patient_prescriptions_cache_${urlPatientId}`);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (Array.isArray(parsed) && parsed.length > 0) return false;
+        }
+        const local = localStorage.getItem(`patient_submitted_prescriptions_${urlPatientId}`);
+        if (local) {
+          const parsedLocal = JSON.parse(local);
+          if (Array.isArray(parsedLocal) && parsedLocal.length > 0) return false;
+        }
+      }
+    } catch (_) {}
+    return true;
+  });
   const [fileHistory, setFileHistory] = useState([]);
   const [vitalTrends, setVitalTrends] = useState([]);
   const [extraFileList, setExtraFileList] = useState([]);
@@ -354,19 +391,25 @@ function PatientProfile() {
   });
 
   const navigate = useNavigate();
+  const lastLoadedPatientIdRef = React.useRef(null);
 
   // On mount / URL change — load patient from URL patientId param
   useEffect(() => {
     const searchParams = new URLSearchParams(location.search);
     const urlPatientId = searchParams.get("patientId");
-    const urlTab = searchParams.get("selectedTab") ?? "Queue";
+    const urlTab = searchParams.get("selectedTab") ?? "All";
 
     if (urlPatientId) {
+      if (lastLoadedPatientIdRef.current === urlPatientId && selectedPatient) {
+        // Patient already loaded; skip redundant API calls
+        return;
+      }
+      lastLoadedPatientIdRef.current = urlPatientId;
       fetchPatientFromQueue(urlPatientId, urlTab);
     } else {
       setLoading(false);
     }
-  }, [location.search]);
+  }, [location.search, selectedPatient]);
 
   function fetchPatientFromQueue(patientId, tab) {
     // Fast-path: check if patient details are already in sessionStorage
@@ -403,13 +446,20 @@ function PatientProfile() {
         },
       })
       .then((res) => {
+        const isGenerated = (e) => {
+          if (e.is_prescription_generated) return true;
+          if (e.id && localStorage.getItem(`prescription_submitted_appt_${e.id}`)) return true;
+          if (e.patient && localStorage.getItem(`prescription_submitted_${e.patient}`)) return true;
+          return false;
+        };
         const inQueue = [
-          ...(res.data?.accepted || []).filter((e) => !e.is_prescription_generated),
-          ...(res.data?.equeue || []),
+          ...(res.data?.accepted || []).filter((e) => !isGenerated(e)),
+          ...(res.data?.equeue || []).filter((e) => !isGenerated(e)),
         ];
-        const recentList = (res.data?.accepted || []).filter(
-          (e) => e.is_prescription_generated
-        );
+        const recentList = [
+          ...(res.data?.accepted || []).filter((e) => isGenerated(e)),
+          ...(res.data?.equeue || []).filter((e) => isGenerated(e)),
+        ];
         const delayList = res.data?.delayed || [];
 
         const allPatients = [...inQueue, ...recentList, ...delayList];
@@ -420,6 +470,10 @@ function PatientProfile() {
         if (found) {
           setSelectedPatient((prev) => ({ ...(prev || {}), ...found }));
           setLoading(false);
+          // If found patient ID is different from url patientId param, ensure prescriptions are fetched for the canonical patient ID
+          if (found.patient && String(found.patient) !== String(patientId)) {
+            fetchPrescriptionHistory({ patient: found.patient });
+          }
         } else if (!fastFound) {
           // Fallback: fetch patient details directly from API so direct URLs always work
           getPatientCached(patientId)
@@ -452,15 +506,30 @@ function PatientProfile() {
 
   function fetchPrescriptionHistory(params = {}) {
     const pid = params.patient || selectedPatient?.patient || selectedPatient?.id;
+    if (!pid) return;
+
     let localSubmitted = [];
-    if (pid) {
-      try {
-        const stored = localStorage.getItem(`patient_submitted_prescriptions_${pid}`);
-        if (stored) localSubmitted = JSON.parse(stored) || [];
-      } catch (_e) { }
+    let cachedPrescriptions = [];
+    try {
+      const stored = localStorage.getItem(`patient_submitted_prescriptions_${pid}`);
+      if (stored) localSubmitted = JSON.parse(stored) || [];
+    } catch (_e) { }
+
+    try {
+      const sessionData = sessionStorage.getItem(`patient_prescriptions_cache_${pid}`);
+      if (sessionData) cachedPrescriptions = JSON.parse(sessionData) || [];
+    } catch (_e) { }
+
+    // Fast-path: display cached or locally submitted prescriptions immediately so "Check last record" loads in 0ms
+    const fastList = cachedPrescriptions.length > 0 ? cachedPrescriptions : localSubmitted;
+    if (fastList.length > 0) {
+      setPrescriptionHistory((prev) => (prev && prev.length > 0 ? prev : fastList));
+      setPrescriptionLoading(false);
+    } else {
+      setPrescriptionLoading(true);
     }
 
-    getPrescriptionHistoryCached(pid, { ordering: '-created_at', limit: 100, ...params })
+    getPrescriptionHistoryCached(pid, { ordering: '-created_at', limit: 50, ...params })
       .then((res) => {
         const items = Array.isArray(res?.results)
           ? res.results
@@ -546,15 +615,23 @@ function PatientProfile() {
           (a, b) => dayjs(b.submitted_at || b.created_at || b.date).valueOf() - dayjs(a.submitted_at || a.created_at || a.date).valueOf()
         );
         setPrescriptionHistory(sorted);
+        try {
+          sessionStorage.setItem(`patient_prescriptions_cache_${pid}`, JSON.stringify(sorted));
+        } catch (_e) { }
       })
       .catch((err) => {
         if (localSubmitted.length > 0) {
           setPrescriptionHistory(localSubmitted);
+        } else if (cachedPrescriptions.length > 0) {
+          setPrescriptionHistory(cachedPrescriptions);
         } else {
           message.error(err?.response?.data?.message ?? "Something Went Wrong!");
         }
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        setPrescriptionLoading(false);
+        setLoading(false);
+      });
   }
 
   function fetchPatientTrends(params = {}) {
@@ -678,7 +755,7 @@ function PatientProfile() {
       referred_by: data?.patient__referred_by,
       prefix: data?.patient__prefix,
       avatar: data?.patient__avatar,
-      uhid: data?.patient__uhid,
+      uhid: data?.patient__uhid || data?.uhid || data?.patient?.uhid || data?.patient_uhid || '',
       abha_number: data?.patient__abha_number,
       abha: data?.patient__abha,
       address: [
@@ -694,7 +771,7 @@ function PatientProfile() {
     sessionStorage.setItem("patientData", JSON.stringify(obj));
     sessionStorage.setItem("appointmentDetails", JSON.stringify(selectedPatient));
     sessionStorage.setItem("filterDate", dayjs(selectedDate).format("YYYY-MM-DD"));
-    sessionStorage.setItem("selectedTab", currentTab || "Recent");
+    sessionStorage.setItem("selectedTab", currentTab || "All");
     if (options?.lastVisit) {
       try {
         sessionStorage.setItem("lastCaseData", JSON.stringify(options.lastVisit));
@@ -754,6 +831,7 @@ function PatientProfile() {
             )
           }
           prescriptionHistory={prescriptionHistory}
+          loadingPrescriptions={prescriptionLoading}
           vitalTrends={vitalTrends}
           fileHistory={fileHistory}
           extraFileList={extraFileList}
@@ -771,7 +849,7 @@ function PatientProfile() {
           <p style={{ fontSize: 15, color: "#94a3b8" }}>
             No patient selected. Go back to{" "}
             <span
-              onClick={() => navigate("/patient-profile/patients")}
+              onClick={() => navigate("/patient-profile/patients", { state: { selectedTab: "All" } })}
               style={{ color: "#01549A", cursor: "pointer", textDecoration: "underline" }}
             >
               Patient List

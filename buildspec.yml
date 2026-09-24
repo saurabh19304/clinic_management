@@ -9,15 +9,7 @@ phases:
   pre_build:
     commands:
       - npm run build:clean
-      - |
-        BRANCH="${CODEBUILD_WEBHOOK_HEAD_REF:-$BRANCH_NAME}"
-        if [ "$BRANCH" = "refs/heads/main" ] || [ "$BRANCH" = "main" ] || [ "$BRANCH" = "production" ]; then
-          echo "REACT_APP_API_URL=https://api.welldonehealth.in/" > .env.production
-          echo "REACT_APP_WS_URL=wss://api.welldonehealth.in/ws" >> .env.production
-        else
-          echo "REACT_APP_API_URL=https://apidemo.welldonehealth.in/" > .env.production
-          echo "REACT_APP_WS_URL=wss://apidemo.welldonehealth.in/ws" >> .env.production
-        fi
+
   build:
     commands:
       - npm run build

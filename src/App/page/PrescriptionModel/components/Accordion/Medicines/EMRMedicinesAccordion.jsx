@@ -23,6 +23,7 @@ import { addEmrTrainingData } from "../../../../../services/emrTrainingDataServi
 import axios from "axios";
 import { useDispatch } from "react-redux";
 import { setMedcineInfo } from "../../../../../redux/features/searchDataSlicer";
+import { recordDoctorOptionUsage } from "../../../../../utils/doctorUsageConfidence";
 
 // ---------------------------------------------------------------------------
 // Dosage Recommendations API
@@ -279,6 +280,7 @@ const EMRMedicinesAccordion = forwardRef(({
   patientId, // optional — improves recommendation ranking if you have it available here
 }, ref) => {
   const [isAdding, setIsAdding] = React.useState(false);
+  const [showSuggestions, setShowSuggestions] = React.useState(false);
 
   const [recsByRow, setRecsByRow] = React.useState({});
   const [openRecIndex, setOpenRecIndex] = React.useState(null);
@@ -298,15 +300,15 @@ const EMRMedicinesAccordion = forwardRef(({
     const value = searchValue.trim();
     setIsAdding(true);
     try {
-      const res = await addEmrTrainingData('medicines', value);
-      if (res.success) {
-        message.success(res.message || "Added successfully.");
-        if (onSearchSelect) {
-          onSearchSelect(value, { value, label: value });
-        }
+      addEmrTrainingData('medicines', value).catch(() => {});
+      if (onSearchSelect) {
+        onSearchSelect(value, { value, label: value });
       }
+      onSearchChange?.('');
+      setShowSuggestions(false);
+      message.success(`Added "${value}" as new medicine.`);
     } catch (err) {
-      message.error(err.error || 'Couldn\'t save, please try again.');
+      message.error(err?.error || err?.message || 'Couldn\'t save, please try again.');
     } finally {
       setIsAdding(false);
     }
@@ -377,6 +379,34 @@ const EMRMedicinesAccordion = forwardRef(({
         }];
       }
 
+      // Adjust confidence scores based on doctor's specific prescription history for this medicine
+      try {
+        const docId = (typeof localStorage !== 'undefined' && (localStorage.getItem('selectedDoctor') || localStorage.getItem('doctorId'))) || '';
+        if (docId) {
+          const raw = localStorage.getItem(`welldone_doc_med_freq_${docId}`);
+          if (raw) {
+            const store = JSON.parse(raw);
+            const norm = String(medicineName).toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
+            const docMed = store[norm] || store[medicineName.toLowerCase()];
+            if (docMed) {
+              recs = recs.map(r => {
+                let conf = Number(r.confidence_score ?? 0.85);
+                const rDose = String(r.dose || r.strength || '').toLowerCase().trim();
+                const rFreq = String(r.frequency || '').toLowerCase().trim();
+                const doseCount = docMed.doses?.[rDose] || 0;
+                const freqCount = docMed.frequencies?.[rFreq] || 0;
+                if (doseCount > 0 || freqCount > 0) {
+                  conf = Math.min(0.98, conf + 0.10 + (doseCount * 0.02) + (freqCount * 0.02));
+                } else if (docMed.count > 3) {
+                  conf = Math.max(0.40, conf - 0.15);
+                }
+                return { ...r, confidence_score: conf };
+              }).sort((a, b) => (b.confidence_score || 0) - (a.confidence_score || 0));
+            }
+          }
+        }
+      } catch (_) {}
+
       setRecsByRow((prev) => ({
         ...prev,
         [index]: {
@@ -441,6 +471,11 @@ const EMRMedicinesAccordion = forwardRef(({
     onMedicineChange(index, 'max_daily_dose', rec.max_daily_dose);
     onMedicineChange(index, 'dosage_recommendation_id', rec.id);
 
+    const docId = (typeof localStorage !== 'undefined' && (localStorage.getItem('selectedDoctor') || localStorage.getItem('doctorId'))) || '';
+    if (docId && rec.frequency) {
+      recordDoctorOptionUsage(docId, 'frequency', rec.frequency);
+    }
+
     // Remember this recommendation's confidence so it can be shown next to
     // the frequency field, since frequency is the field the doctor edits most.
     setConfidenceByRow((prev) => ({
@@ -457,6 +492,10 @@ const EMRMedicinesAccordion = forwardRef(({
   // their edited value, so clear the badge for that row.
   const handleFrequencyChange = (index, val) => {
     onMedicineChange(index, 'dosage_frequency', val);
+    const docId = (typeof localStorage !== 'undefined' && (localStorage.getItem('selectedDoctor') || localStorage.getItem('doctorId'))) || '';
+    if (docId && val) {
+      recordDoctorOptionUsage(docId, 'frequency', val);
+    }
     setConfidenceByRow((prev) => {
       if (!prev[index]) return prev;
       const next = { ...prev };

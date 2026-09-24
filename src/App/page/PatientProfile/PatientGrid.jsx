@@ -74,7 +74,7 @@ const PatientCard = ({ patient, onClick, index, searchQuery = "" }) => {
   const dynamicAbha = useDynamicAbha(patient?.patient, patient?.patient__abha_number);
   const abhaNumber = dynamicAbha || "Not Available";
   const isAbhaLinked = Boolean(dynamicAbha);
-  const token = patient?.waiting_no || (index + 1);
+  const token = patient?.equeue_no || patient?.waiting_no || patient?.token_no || "—";
   const visitType = patient?.is_first_visit === false ? "FOLLOW UP" : "GENERAL CONSULTATION";
 
   const age = patient?.patient__age ? calculateAge(patient.patient__age) : "";
@@ -238,7 +238,19 @@ const PatientGrid = () => {
   const { selectedDoctor, selectedDoctorDetails, appointmentCounter } = storedData;
 
   const [selectedDate] = useState(now());
-  const [selectedTab, setSelectedTab] = useState("All");
+  const [selectedTab, setSelectedTab] = useState(() => {
+    return location?.state?.selectedTab || "All";
+  });
+
+  useEffect(() => {
+    if (location?.state?.selectedTab) {
+      setSelectedTab(location.state.selectedTab);
+    } else {
+      setSelectedTab("All");
+    }
+    sessionStorage.setItem("selectedTab", location?.state?.selectedTab || "All");
+  }, [location?.state?.selectedTab]);
+
   const [viewMode, setViewMode] = useState("tiles");
   const [queueData, setQueueData] = useState([]);
   const [inQueue, setInQueue] = useState([]);
@@ -256,15 +268,23 @@ const PatientGrid = () => {
       })
       .then((res) => {
         setQueueData(res.data);
+        const isGenerated = (e) => {
+          if (e.is_prescription_generated) return true;
+          if (e.id && localStorage.getItem(`prescription_submitted_appt_${e.id}`)) return true;
+          if (e.patient && localStorage.getItem(`prescription_submitted_${e.patient}`)) return true;
+          return false;
+        };
 
         let in_queue = [
-          ...(res.data?.accepted || [])?.filter((e) => !e.is_prescription_generated),
-          ...(res.data?.equeue || []),
+          ...(res.data?.accepted || [])?.filter((e) => !isGenerated(e)),
+          ...(res.data?.equeue || [])?.filter((e) => !isGenerated(e)),
         ].map(p => ({ ...p, _category: 'Queue' }));
         setInQueue([...in_queue]);
 
-        const recentList = ((res.data?.accepted || [])?.filter((e) => e.is_prescription_generated) || [])
-          .map(p => ({ ...p, _category: 'Recent' }));
+        const recentList = [
+          ...((res.data?.accepted || [])?.filter((e) => isGenerated(e)) || []),
+          ...((res.data?.equeue || [])?.filter((e) => isGenerated(e)) || []),
+        ].map(p => ({ ...p, _category: 'Recent' }));
         setRecent(recentList);
         
         const delayList = ((res.data?.delayed || []) || [])
@@ -313,7 +333,7 @@ const PatientGrid = () => {
       ].join(" ").toLowerCase();
       const appointmentNumber = (patient?.appointment_number || "").toString().toLowerCase();
       const contactNumber = (patient?.patient__contact || patient?.patient__phone || patient?.patient__mobile || "").toString().toLowerCase();
-      const token = (patient?.waiting_no || patient?.equeue_no || "").toString().toLowerCase();
+      const token = (patient?.equeue_no || patient?.waiting_no || patient?.token_no || "").toString().toLowerCase();
       const uhid = (patient?.patient__uhid || patient?.uhid || "").toString().toLowerCase();
       const abha = (patient?.patient__abha_number || patient?.abha_number || "").toString().toLowerCase();
       const category = (patient?._category || "").toLowerCase();
@@ -522,9 +542,9 @@ const PatientGrid = () => {
     {
       title: 'Token NO',
       key: 'token',
-      render: (_, record, index) => (
+      render: (_, record) => (
         <span style={{ color: "#006cc7", fontWeight: 700, fontSize: "14px" }}>
-          {record.waiting_no || (index + 1)}
+          {record.equeue_no || record.waiting_no || record.token_no || "—"}
         </span>
       ),
       width: '10%'

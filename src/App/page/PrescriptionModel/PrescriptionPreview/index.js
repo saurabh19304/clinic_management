@@ -645,6 +645,44 @@ const formatInvestigation = (inv) => {
   return finalRes ? `${name} - ${finalRes}` : name;
 };
 
+const DIAGNOSTIC_TEST_TYPE_LABELS = {
+  requested: "Tests Requested",
+  "tests-requested": "Tests Requested",
+  "tests requested": "Tests Requested",
+  "next-visit": "Test for next visit",
+  "test-for-next-visit": "Test for next visit",
+  "test for next visit": "Test for next visit",
+};
+
+export const formatSingleDiagnosticTest = (t) => {
+  if (!t) return "";
+  if (typeof t === "string") return t.trim();
+  const name = t.name || t.label || t.title || t.value || "";
+  if (!name) return "";
+  const rawType = t.test_type || t.testType || t.type || "";
+  let typeLabel = "";
+  if (rawType) {
+    const lower = String(rawType).toLowerCase().trim();
+    typeLabel = DIAGNOSTIC_TEST_TYPE_LABELS[lower] || rawType;
+  }
+  return typeLabel ? `${name} (${typeLabel})` : name;
+};
+
+export const formatDiagnosticTests = (tests) => {
+  if (!tests) return "";
+  if (Array.isArray(tests)) {
+    return tests
+      .filter(Boolean)
+      .map(formatSingleDiagnosticTest)
+      .filter(Boolean)
+      .join(", ");
+  }
+  if (typeof tests === "object" && tests !== null) {
+    return formatSingleDiagnosticTest(tests);
+  }
+  return String(tests).trim();
+};
+
 const formatText = (data, language = "en") => {
   if (!data) return "";
   let res = "";
@@ -1005,14 +1043,15 @@ function PrescriptionPreview({
     };
 
     if (key === "temperature") {
-      if (!isVitalVisible("temperature")) return null;
+      if (!isVitalVisible("temperature") && !isVitalVisible("temperature_method")) return null;
       const tUnit = vitalSigns?.temperature_unit || "°F";
       const methodKey = vitalSigns?.temperature_method ? String(vitalSigns.temperature_method).toLowerCase() : "";
       const methodLabel = tempMethodLabels[methodKey] || vitalSigns?.temperature_method || "";
       return `Temperature : ${vitalSigns[key]}${tUnit}${methodLabel ? ` (${methodLabel})` : ""}`;
     }
     if (key === "temperature_method") {
-      if (!isVitalVisible("temperature_method") && !vitalSigns?.temperature_method) return null;
+      if ((!isVitalVisible("temperature_method") && !isVitalVisible("temperature")) || !vitalSigns?.temperature_method) return null;
+      if (vitalSigns?.temperature) return null; // already formatted in Temperature
       const methodKey = String(vitalSigns[key] || "").toLowerCase();
       const methodLabel = tempMethodLabels[methodKey] || vitalSigns[key];
       return `Temperature Method : ${methodLabel}`;
@@ -1289,14 +1328,14 @@ function PrescriptionPreview({
     const tempMethodKey = vitalSigns?.temperature_method ? String(vitalSigns.temperature_method).toLowerCase() : "";
     const tempMethodLabel = tempMethodLabels[tempMethodKey] || vitalSigns?.temperature_method || "";
 
-    if (isVitalVisible("temperature") && hasVal(vitalSigns?.temperature)) {
+    if ((isVitalVisible("temperature") || isVitalVisible("temperature_method")) && hasVal(vitalSigns?.temperature)) {
       const tUnit = vitalSigns?.temperature_unit || "°F";
       rows.push({
         label: "Temp",
-        value: `${vitalSigns.temperature}${tUnit}${tempMethodLabel && !isVitalVisible("temperature_method") ? ` (${tempMethodLabel})` : ""}`,
+        value: `${vitalSigns.temperature}${tUnit}${tempMethodLabel ? ` (${tempMethodLabel})` : ""}`,
       });
     }
-    if (isVitalVisible("temperature_method") && hasVal(vitalSigns?.temperature_method) && !hasVal(vitalSigns?.temperature)) {
+    if ((isVitalVisible("temperature_method") || isVitalVisible("temperature")) && hasVal(vitalSigns?.temperature_method) && !hasVal(vitalSigns?.temperature)) {
       rows.push({
         label: "Temp Method",
         value: tempMethodLabel,
@@ -1483,16 +1522,40 @@ function PrescriptionPreview({
     clinicDetails?.clinic_name ||
     "";
   const qrValue = "https://welldonehealth.in";
-  // Barcode value (UHID / ABHA) — raw digits for CODE128 encoding
-  const barcodeRaw = resolvePatientBarcodeRaw(patient);
-  const barcodeValue = hasPatientBarcode(patient) ? barcodeRaw : "0000000000";
-  const barcodeDisplaySource =
+  const formatAbhaForDisplay = (val) => {
+    if (!val) return val;
+    const str = String(val).trim();
+    if (str.includes("-")) return str;
+
+    const digits = str.replace(/\D/g, "");
+    // If purely 14 digits (ABHA), format as 2-4-4-4
+    if (digits.length === 14) {
+      return `${digits.slice(0, 2)}-${digits.slice(2, 6)}-${digits.slice(6, 10)}-${digits.slice(10, 14)}`;
+    }
+    // If purely 10 digits (Standardized UHID), format as 4-3-3 (e.g. 0212030196 -> 0212-030-196)
+    if (digits.length === 10) {
+      return `${digits.slice(0, 4)}-${digits.slice(4, 7)}-${digits.slice(7, 10)}`;
+    }
+    return str;
+  };
+
+  // Barcode value (UHID / ABHA) — reliably resolves actual patient UHID
+  const barcodeRaw =
+    resolvePatientBarcodeRaw(patient) ||
     patient?.uhid ||
+    patient?.patient_uhid ||
     patient?.patient__uhid ||
+    patient?.patient?.uhid ||
+    patient?.details?.uhid ||
+    patient?.appointment?.uhid ||
+    patient?.appointment?.patient?.uhid ||
     patient?.abha_number ||
     patient?.abha ||
-    barcodeRaw ||
-    "0000000000";
+    "";
+  
+  const formattedUhid = formatAbhaForDisplay(barcodeRaw);
+  const barcodeValue = formattedUhid || barcodeRaw;
+  const barcodeDisplaySource = formattedUhid || barcodeRaw || "—";
 
   const generateBarcodeUrl = (val) => {
     if (typeof document !== "undefined" && val) {
@@ -1540,23 +1603,6 @@ function PrescriptionPreview({
       setBarcodeDataUrl("");
     }
   }, [barcodeValue, propBarcodeDataUrl, isModern, pageSize, fontScale, format]);
-
-  const formatAbhaForDisplay = (val) => {
-    if (!val) return val;
-    // If already contains dashes, leave as-is
-    if (val.includes("-")) return val;
-
-    const digits = val.replace(/\D/g, "");
-    // If purely 14 digits (ABHA), format as 2-4-4-4
-    if (digits.length === 14) {
-      return `${digits.slice(0, 2)}-${digits.slice(2, 6)}-${digits.slice(6, 10)}-${digits.slice(10, 14)}`;
-    }
-    // If purely 10 digits (Standardized UHID), format as 4-3-3 (e.g. 0212030196 -> 0212-030-196)
-    if (digits.length === 10) {
-      return `${digits.slice(0, 4)}-${digits.slice(4, 7)}-${digits.slice(7, 10)}`;
-    }
-    return val;
-  };
   const resolvedFormat =
     format ||
     settings?.format ||
@@ -2335,6 +2381,15 @@ function PrescriptionPreview({
     .join(" / ");
 
   const patientAddress = patient?.address || "";
+  const patientPhone =
+    patient?.contact ||
+    patient?.mobile ||
+    patient?.phone ||
+    patient?.phone_number ||
+    patient?.mobile_number ||
+    patient?.contact_no ||
+    patient?.additional_contact ||
+    "";
   const patientReferral =
     vitalSigns?.referred_by ||
     patient?.referred_by ||
@@ -2402,16 +2457,19 @@ function PrescriptionPreview({
       .toLowerCase();
   })();
 
-  const uhidDisplay = formatAbhaForDisplay(
-    String(
-      patient?.appointment_number ||
+  const uhidDisplay =
+    formattedUhid ||
+    formatAbhaForDisplay(
+      String(
         patient?.uhid ||
-        patient?.appointment__appointment_number ||
-        appointment_number ||
-        barcodeValue ||
-        ""
-    )
-  );
+          patient?.patient_uhid ||
+          patient?.patient__uhid ||
+          patient?.patient?.uhid ||
+          barcodeValue ||
+          patient?.appointment_number ||
+          ""
+      )
+    );
 
   // Vitals representations
   const vitalsLine = vitalsBar
@@ -2517,6 +2575,9 @@ function PrescriptionPreview({
     } else {
       dosagePart = rawFreq || getMedicineDosage(med, language);
     }
+    if (dosagePart) {
+      dosagePart = String(dosagePart).replace(/(\d+)\s*[-–—]\s*(?=\d+)/g, "$1 - ");
+    }
 
     const rawTiming = String(
       med.Intake ||
@@ -2580,6 +2641,9 @@ function PrescriptionPreview({
         } else {
           stepDosagePart = rawStepFreq || getMedicineDosage(step, language);
         }
+        if (stepDosagePart) {
+          stepDosagePart = String(stepDosagePart).replace(/(\d+)\s*[-–—]\s*(?=\d+)/g, "$1 - ");
+        }
 
         const rawStepTiming = String(
           step.Intake ||
@@ -2628,7 +2692,7 @@ function PrescriptionPreview({
   const investigationsText = investigations?.length
     ? investigations.map(formatInvestigation).join(", ")
     : "";
-  const diagnosticTestsText = formatText(tests);
+  const diagnosticTestsText = formatDiagnosticTests(tests);
   const testsText = investigationsText || diagnosticTestsText;
   const adviceText = formatText(advice, "en");
   const instructionText = formatText(instruction, language);
@@ -2704,6 +2768,7 @@ function PrescriptionPreview({
     clinicDetails,
     signature,
     patientFullName,
+    patientPhone,
     patientAgeGender,
     patientAgeGenderSlash,
     patientAgeGenderYears,
@@ -2941,6 +3006,11 @@ const UnifiedPatientHeader = ({
                   <strong style={{ textTransform: "uppercase" }}>
                     {patientName || "—"}
                   </strong>
+                  {(patient?.contact || patient?.mobile || patient?.phone) && (
+                    <span style={{ marginLeft: "8px", fontWeight: 600, color: "#334155" }}>
+                      | Mob: {patient?.contact || patient?.mobile || patient?.phone}
+                    </span>
+                  )}
                 </td>
               </tr>
               <tr>

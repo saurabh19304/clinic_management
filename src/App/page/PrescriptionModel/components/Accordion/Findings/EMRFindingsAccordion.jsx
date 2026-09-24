@@ -5,20 +5,15 @@ import {
   HistoryOutlined,
   PlusOutlined,
   SearchOutlined,
-  LoadingOutlined,
   CloseOutlined,
 } from "@ant-design/icons";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
-import EMRSuggestionChips from "../EMRSuggestionChips";
 import EMRCrossRecommendChips from "../EMRCrossRecommendChips";
 import HighlightedText from "../../HighlightedText";
 import "./EMRFindingsAccordion.css";
 import { addEmrTrainingData } from "../../../../../services/emrTrainingDataService";
-
-// Default findings are now loaded from backend via getFindingDefaults()
-// Removed hardcoded DEFAULT_FINDINGS as per backend requirements
 
 const EMRFindingsAccordion = forwardRef(({
   isOpen,
@@ -47,26 +42,22 @@ const EMRFindingsAccordion = forwardRef(({
   onCreateGroup,
   createGroupButtonRef,
   onClearAll,
-  emrSuggestions,
   crossRecommended = [],
   crossOthers = [],
 }, ref) => {
   const searchRowRef = useRef(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
-
-  // Hover states for collapsed chips
   const [hoveredChip, setHoveredChip] = useState(null);
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const [isAdding, setIsAdding] = useState(false);
 
-  // Auto-open dropdown when synonym mode activates or loading starts (chip was just selected)
+  // Auto-open dropdown when synonym mode activates or loading starts
   useEffect(() => {
     if (isSynonymMode || synonymsLoading) {
       setShowSuggestions(true);
     }
   }, [isSynonymMode, synonymsLoading]);
 
-  const [highlightedIndex, setHighlightedIndex] = useState(-1);
-  const [isAdding, setIsAdding] = useState(false);
-  
   const filteredOptions = useMemo(() => searchOptions?.filter(opt => !opt.isSelected) || [], [searchOptions]);
 
   useEffect(() => {
@@ -89,16 +80,17 @@ const EMRFindingsAccordion = forwardRef(({
     const value = searchValue.trim();
     setIsAdding(true);
     try {
-      const res = await addEmrTrainingData('findings', value);
-      if (res.success) {
-        message.success(res.message || "Added successfully.");
-        // Use the existing selection logic
-        if (onFindingToggle) {
-          onFindingToggle(value);
-        }
+      addEmrTrainingData('findings', value).catch(() => {});
+      if (onSearchSubmit) {
+        await onSearchSubmit(value);
+      } else if (onFindingToggle) {
+        onFindingToggle(value);
       }
+      onSearchChange?.('');
+      setShowSuggestions(false);
+      message.success(`Added "${value}" as new finding.`);
     } catch (err) {
-      message.error(err.error || 'Couldn\'t save, please try again.');
+      message.error(err?.error || err?.message || "Couldn't save, please try again.");
     } finally {
       setIsAdding(false);
     }
@@ -109,7 +101,6 @@ const EMRFindingsAccordion = forwardRef(({
     const allOptions = crossOthers || [];
     const selectedSet = new Set((selectedFindings || []).map(f => typeof f === 'string' ? f.toLowerCase() : ''));
 
-    // Helper to safely get string value from option (string or object)
     const getOptionValue = (opt) => {
       if (typeof opt === 'string') return opt;
       if (opt && typeof opt === 'object') {
@@ -118,13 +109,12 @@ const EMRFindingsAccordion = forwardRef(({
       return '';
     };
 
-    // Show available options that are NOT already selected
     const availableOptions = allOptions
       .filter(opt => !selectedSet.has(getOptionValue(opt).toLowerCase()))
-      .slice(0, 15); // Limit to 15 for better UX
+      .slice(0, 15);
 
     return availableOptions;
-  }, [findingOptions, selectedFindings, crossOthers]);
+  }, [selectedFindings, crossOthers]);
 
   const headerActions = (
     <>
@@ -197,8 +187,6 @@ const EMRFindingsAccordion = forwardRef(({
     </div>
   ) : null;
 
-  const findingSuggestions = Array.isArray(mlSuggestions) ? mlSuggestions : [];
-
   return (
     <EMRAccordion
       ref={ref}
@@ -223,8 +211,6 @@ const EMRFindingsAccordion = forwardRef(({
       collapsedContent={collapsedSummary}
     >
       <div className="findings-open-panel">
-
-
         {/* Selected Findings Section */}
         {selectedFindings?.length > 0 && (
           <div className="findings-selected-section">
@@ -232,7 +218,8 @@ const EMRFindingsAccordion = forwardRef(({
             <div className="findings-chips-container">
               <div className="findings-chips-row">
                 {selectedFindings?.map((finding, index) => {
-                  const findingLabel = typeof finding === 'string' ? finding : (finding?.label || finding?.name || finding?.finding || finding?.value || '');
+                  const rawLabel = typeof finding === 'string' ? finding : (finding?.label || finding?.name || finding?.finding || finding?.value || '');
+                  const findingLabel = (rawLabel || '').replace(/\s*\(\s*\)$/, '');
                   if (!findingLabel) return null;
                   return (
                     <span
@@ -286,7 +273,6 @@ const EMRFindingsAccordion = forwardRef(({
           selectedItems={selectedFindings}
         />
 
-
         {/* Search Row */}
         <div ref={searchRowRef} className="findings-search-row" style={{ position: 'relative' }}>
           <Input
@@ -313,9 +299,9 @@ const EMRFindingsAccordion = forwardRef(({
                   const selectedOption = filteredOptions[highlightedIndex];
                   onSearchSelect?.(selectedOption.value, selectedOption);
                   setShowSuggestions(false);
-                } else {
-                  onSearchSubmit?.(e.target.value);
-                  setShowSuggestions(false);
+                } else if (searchValue?.trim()) {
+                  e.preventDefault();
+                  handleAddAsNew();
                 }
               } else if (e.key === 'Escape') {
                 setShowSuggestions(false);
@@ -345,16 +331,17 @@ const EMRFindingsAccordion = forwardRef(({
                 const confPercent = confidence !== undefined && confidence !== null && !isNaN(confidence)
                   ? `${Math.round(confidence > 1 ? confidence : confidence * 100)}%`
                   : null;
+                const cleanDisplay = (option.value || '').replace(/\s*\(\s*\)$/, '');
                 return (
                   <div
                     key={index}
                     className="findings-suggestion-item"
                     style={{ backgroundColor: highlightedIndex === index ? '#f0f5ff' : undefined }}
                     onMouseEnter={() => setHighlightedIndex(index)}
-                    onClick={() => { onSearchSelect?.(option.value, option); setShowSuggestions(false); }}
+                    onClick={() => { onSearchSelect?.(cleanDisplay, option); setShowSuggestions(false); }}
                   >
                     <span className="findings-suggestion-text">
-                      <HighlightedText text={option.value} highlight={searchValue} />
+                      <HighlightedText text={cleanDisplay} highlight={searchValue} />
                     </span>
                     {confPercent && (
                       <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: '10px' }}>
@@ -365,8 +352,29 @@ const EMRFindingsAccordion = forwardRef(({
                       <span className="findings-suggestion-badge" style={confPercent ? {} : { marginLeft: 'auto' }}>Added</span>
                     )}
                   </div>
-                )
+                );
               })}
+              {searchValue?.trim() && (
+                <div
+                  className="findings-suggestion-item"
+                  style={{
+                    color: '#0B57D0',
+                    cursor: isAdding ? 'not-allowed' : 'pointer',
+                    justifyContent: 'center',
+                    fontWeight: 500,
+                    borderTop: '1px solid #f0f0f0',
+                    opacity: isAdding ? 0.6 : 1
+                  }}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    if (!isAdding) handleAddAsNew();
+                  }}
+                >
+                  <span className="findings-suggestion-text">
+                    {isAdding ? 'Adding...' : `Add "${searchValue.trim().replace(/\s*\(\s*\)$/, '')}" as new`}
+                  </span>
+                </div>
+              )}
             </div>
           )}
           {/* Empty state — shown when no results and not loading */}
@@ -387,12 +395,12 @@ const EMRFindingsAccordion = forwardRef(({
                     opacity: isAdding ? 0.6 : 1
                   }}
                   onMouseDown={(e) => {
-                    e.preventDefault(); // keep focus on input
+                    e.preventDefault();
                     if (!isAdding) handleAddAsNew();
                   }}
                 >
                   <span className="findings-suggestion-text">
-                    {isAdding ? 'Adding...' : `Add "${searchValue}" as new`}
+                    {isAdding ? 'Adding...' : `Add "${searchValue.trim().replace(/\s*\(\s*\)$/, '')}" as new`}
                   </span>
                 </div>
               )}
@@ -429,8 +437,10 @@ EMRFindingsAccordion.propTypes = {
   onCreateGroup: PropTypes.func,
   createGroupButtonRef: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
   onClearAll: PropTypes.func,
-  emrSuggestions: PropTypes.array,
+  crossRecommended: PropTypes.array,
+  crossOthers: PropTypes.array,
   onSearchFocus: PropTypes.func,
+  onGroupDropdownOpen: PropTypes.func,
 };
 
 EMRFindingsAccordion.defaultProps = {
@@ -441,7 +451,8 @@ EMRFindingsAccordion.defaultProps = {
   mlSuggestions: [],
   findingOptions: [],
   searchOptions: [],
-  emrSuggestions: [],
+  crossRecommended: [],
+  crossOthers: [],
   synonymsLoading: false,
   isSynonymMode: false,
 };

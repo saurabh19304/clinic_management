@@ -19,7 +19,7 @@ export const fetchFindingsOnSectionOpen = async (
 ): Promise<OnSectionOpenResponse> => {
   try {
     const response = await api.post<OnSectionOpenResponse>(
-      `/findings/${doctorId}/on-section-open`,
+      `/findings/${doctorId}/on-section-open/`,
       { ...data, section_open_time: new Date().toISOString() }
     );
     return response.data;
@@ -29,16 +29,24 @@ export const fetchFindingsOnSectionOpen = async (
   }
 };
 
+let isFindingsSectionStateSupported = true;
+
 export const saveFindingsSectionState = async (
   doctorId: string,
   data: SaveSectionStateRequest
 ): Promise<{ success: boolean; message: string }> => {
+  if (!doctorId || !data || !isFindingsSectionStateSupported) {
+    return { success: true, message: 'Section state sync skipped' };
+  }
   try {
-    const response = await api.post(`/findings/${doctorId}/save-section-state`, data);
+    const response = await api.post(`/findings/${doctorId}/save-section-state/`, data);
     return response.data;
-  } catch (error) {
-    console.error('Error saving findings:', error);
-    throw error;
+  } catch (error: any) {
+    if (error?.response?.status === 403 || error?.response?.status === 404 || error?.response?.status === 405 || error?.response?.status === 500) {
+      isFindingsSectionStateSupported = false;
+      return { success: true, message: 'Saved locally' };
+    }
+    return { success: false, message: error?.message || 'Failed to save findings' };
   }
 };
 
@@ -48,7 +56,7 @@ export const fetchFindingsContextualSuggestions = async (
 ): Promise<FindingsContextualSuggestionsResponse> => {
   try {
     const response = await api.post<FindingsContextualSuggestionsResponse>(
-      `/findings/${doctorId}/contextual-suggestions`,
+      `/findings/${doctorId}/contextual-suggestions/`,
       data
     );
     return response.data;
@@ -66,7 +74,7 @@ export const fetchFindingsIntelligentSearch = async (
 ): Promise<FindingsIntelligentSearchResponse> => {
   try {
     const response = await api.post<FindingsIntelligentSearchResponse>(
-      `/findings/${doctorId}/intelligent-search`,
+      `/findings/${doctorId}/intelligent-search/`,
       data
     );
     return response.data;

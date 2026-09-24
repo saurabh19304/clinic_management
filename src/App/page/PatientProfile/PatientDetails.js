@@ -18,6 +18,7 @@ import {
   PlusOutlined,
   CloseOutlined,
   FullscreenOutlined,
+  DeleteOutlined,
 } from "@ant-design/icons";
 import {
   Avatar,
@@ -224,6 +225,7 @@ function PatientDetails({
   details,
   fetchQueue,
   prescriptionHistory: propPrescriptionHistory,
+  loadingPrescriptions = false,
   vitalTrends,
   fileHistory,
   handleNewCase,
@@ -246,8 +248,22 @@ function PatientDetails({
   }, [patientIdentifier]);
 
   const prescriptionHistory = useMemo(() => {
+    let baseList = propPrescriptionHistory || [];
+    // If prop is empty, check sessionStorage cache as immediate fallback
+    if (baseList.length === 0 && patientIdentifier) {
+      try {
+        const cached = sessionStorage.getItem(`patient_prescriptions_cache_${patientIdentifier}`);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            baseList = parsed;
+          }
+        }
+      } catch (_e) {}
+    }
+
     const combined = new Map();
-    (propPrescriptionHistory || []).forEach(p => {
+    baseList.forEach(p => {
       if (p && p.id) combined.set(String(p.id), p);
     });
 
@@ -357,7 +373,7 @@ function PatientDetails({
   const [adjustViewPopoverVisible, setAdjustViewPopoverVisible] = useState(false);
   const [exportLoading, setExportLoading] = useState(false);
   const [exportingFileId, setExportingFileId] = useState(null);
-
+  const [deletingFileId, setDeletingFileId] = useState(null);
   const [viewedFiles, setViewedFiles] = useState(new Set());
   const [isCardDragActive, setIsCardDragActive] = useState(false);
   const [prescriptionCardHover, setPrescriptionCardHover] = useState(false);
@@ -1046,6 +1062,69 @@ function PatientDetails({
     }
   };
 
+  const handleDeleteFile = async (fileItem, fileIndex) => {
+    const rawFileId = fileItem?.id || fileItem?.file_id;
+    const isNumericId = rawFileId !== undefined && rawFileId !== null && /^\d+$/.test(String(rawFileId).trim());
+    setDeletingFileId(rawFileId || fileIndex);
+    const hideLoading = message.loading("Deleting document...", 0);
+
+    const performPutFallback = async (targetEhrId) => {
+      const fileHistoryCount = (fileHistory || []).length;
+      const isFromExtra = fileIndex >= fileHistoryCount;
+
+      if (isFromExtra) {
+        const extraIdx = fileIndex - fileHistoryCount;
+        const updatedExtra = (extraFileList || []).filter((_, idx) => idx !== extraIdx);
+        if (targetEhrId) {
+          await axios.put(`/apiV1/electronics-health-record/${targetEhrId}/`, {
+            files: updatedExtra,
+          });
+        }
+      } else {
+        const updatedHistory = (fileHistory || []).filter((_, idx) => idx !== fileIndex);
+        if (targetEhrId) {
+          await axios.put(`/apiV1/electronics-health-record/${targetEhrId}/`, {
+            files: updatedHistory,
+          });
+        }
+      }
+    };
+
+    try {
+      const ehrId = fileItem?.ehr_id || fileItem?.record_id || fileItem?.electronics_health_record || extraFileId;
+
+      let deleteSuccess = false;
+      if (ehrId && isNumericId) {
+        try {
+          const res = await axios.delete(`/apiV1/electronics-health-record/${ehrId}/files/${rawFileId}/`);
+          deleteSuccess = true;
+          message.success(res?.data?.message || "File deleted successfully");
+        } catch (delErr) {
+          console.warn("DELETE /files/ endpoint not allowed or failed (405/404), falling back to record update:", delErr);
+          await performPutFallback(ehrId);
+          deleteSuccess = true;
+          message.success("File deleted successfully");
+        }
+      } else {
+        // String client identifier or record without numeric file ID -> update EHR parent record directly
+        await performPutFallback(ehrId || extraFileId);
+        deleteSuccess = true;
+        message.success("File deleted successfully");
+      }
+
+      if (deleteSuccess && typeof fetchExtraFiles === "function") {
+        fetchExtraFiles({ patient: details?.patient });
+      }
+    } catch (err) {
+      console.error("Error deleting document:", err);
+      const errMsg = err?.response?.data?.message || "Failed to delete document";
+      message.error(errMsg);
+    } finally {
+      hideLoading();
+      setDeletingFileId(null);
+    }
+  };
+
   const handleSubmitFiles = (files) => {
     const fileList = files?.map((each) => {
       let obj = {
@@ -1235,13 +1314,17 @@ function PatientDetails({
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: "12px",
           boxShadow: "0px 4px 20px 0px #0000000F"
         }}
-      >        <div className="d-flex align-items-center">
+      >
+        <div className="d-flex align-items-center" style={{ flexWrap: "wrap", gap: "16px", minWidth: 0, flex: "1 1 auto" }}>
           <div
             onClick={() => {
               sessionStorage.removeItem("appointmentDetails");
-              navigate("/patient-profile/patients");
+              sessionStorage.setItem("selectedTab", "All");
+              navigate("/patient-profile/patients", { state: { selectedTab: "All" } });
             }}
             onMouseEnter={e => {
               e.currentTarget.style.backgroundColor = '#eff6ff';
@@ -1271,7 +1354,7 @@ function PatientDetails({
               <line x1="5" y1="12" x2="13" y2="12" />
             </svg>
           </div>
-          <Space size={10}>
+          <Space size={10} style={{ flexShrink: 0 }}>
             <div style={{ width: "50px", height: "50px", borderRadius: "500px", background: "linear-gradient(135deg, #60A5FA 0%, #3B82F6 100%)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, overflow: "hidden" }}>
               {details?.patient__avatar || details?.avatar || vitals?.avatar || vitals?.patient__avatar ? (
                 <img
@@ -1293,7 +1376,8 @@ function PatientDetails({
                 fontSize: "16px",
                 lineHeight: "100%",
                 letterSpacing: "-0.02em",
-                height: "20px"
+                height: "20px",
+                whiteSpace: "nowrap"
               }}>
                 {[
                   vitals?.first_name ?? "",
@@ -1305,19 +1389,19 @@ function PatientDetails({
                   onClick={() => setEditPatientModal(true)}
                 />
               </h5>
-              <div className="d-flex align-items-center" style={{ gap: "12px", color: "#64748b", fontSize: "14px", marginTop: "2px" }}>
-                <span>
+              <div className="d-flex align-items-center" style={{ gap: "12px", color: "#64748b", fontSize: "14px", marginTop: "2px", whiteSpace: "nowrap" }}>
+                <span style={{ whiteSpace: "nowrap" }}>
                   {vitals?.gender?.[0]?.toUpperCase() ?? ''} | {vitals?.dob ? calculateAge(vitals.dob) : (vitals?.age ? calculateAge(vitals.age) : 'N/A')}
                 </span>
                 {dynamicAbha && (
-                  <span style={{ color: "#0ea5e9" }}>
+                  <span style={{ color: "#0ea5e9", whiteSpace: "nowrap" }}>
                     ABHA: {dynamicAbha}
                   </span>
                 )}
               </div>
             </div>
           </Space>
-          <div className="d-flex align-items-center" style={{ marginLeft: "32px", gap: "12px" }}>
+          <div className="d-flex align-items-center" style={{ marginLeft: "16px", gap: "12px", flexShrink: 0 }}>
             {details?.is_paid ? (
               /* PAID TAG — no click action */
               <div
@@ -1471,27 +1555,17 @@ function PatientDetails({
       </div>
       {/* MAIN GRID LAYOUT */}
       <div style={(() => {
-        if (viewLayout === 'spotlight') {
-          console.log(viewLayout);
-
-          return Spotlight_view()
-
-
-
+        if (viewLayout === 'spotlight')  {
+          return Spotlight_view(screenWidth);
         };
         if (viewLayout === 'sidebar') {
-          console.log(viewLayout);
-
-          return SidebarView();
+          return SidebarView(screenWidth);
         }
-        if (viewLayout === 'auto') {
-
-          return Auto_view();
+        if (viewLayout === 'auto')  {
+          return Auto_view(screenWidth);
         };
-        if (viewLayout === 'tiled') {
-
-          console.log(viewLayout);
-          return Tiled_view()
+        if (viewLayout === 'tiled')  {
+          return Tiled_view(screenWidth);
         };
 
       })()}>
@@ -1572,10 +1646,11 @@ function PatientDetails({
                 + New case study
               </Button>
             )}
-
-            {prescriptionHistory?.length > 0 && (
-              <Button
-                block
+            {loadingPrescriptions && (!prescriptionHistory || prescriptionHistory.length === 0) ? (
+              <Skeleton.Button active style={{ height: "48px", width: "100%", borderRadius: "10px", marginBottom: "12px" }} />
+            ) : prescriptionHistory?.length > 0 ? (
+              <Button 
+                block 
                 size="small"
                 className="secondary-outline-btn"
                 style={{ height: "48px", borderRadius: "10px", marginBottom: "12px" }}
@@ -1584,9 +1659,9 @@ function PatientDetails({
               >
                 Last Case follow up
               </Button>
-            )}
-            <Button
-              block
+            ) : null}
+            <Button 
+              block 
               size="small"
               className="secondary-outline-btn"
               style={{ height: "48px", borderRadius: "10px" }}
@@ -1617,7 +1692,11 @@ function PatientDetails({
                 letterSpacing: "-0.02em",
                 textAlign: "center"
               }}>Check last record</h6>
-              {prescriptionHistory?.length > 0 && (() => {
+              {loadingPrescriptions && (!prescriptionHistory || prescriptionHistory.length === 0) ? (
+                <div style={{ marginTop: "8px", display: "flex", justifyContent: "center" }}>
+                  <Skeleton.Input active size="small" style={{ width: "130px", height: "16px", borderRadius: "4px" }} />
+                </div>
+              ) : prescriptionHistory?.length > 0 && (() => {
                 const latestRx = prescriptionHistory[0];
                 const latestDateRaw =
                   latestRx?.submitted_at ||
@@ -1654,11 +1733,54 @@ function PatientDetails({
                 );
               })()}
             </div>
-
-            {prescriptionHistory?.length > 0 ? (
-              <div
-                style={{
-                  width: "100%",
+            {loadingPrescriptions && (!prescriptionHistory || prescriptionHistory.length === 0) ? (
+              <div 
+                style={{ 
+                  width: "100%", 
+                  flex: 1,
+                  borderRadius: "8px",
+                  border: "1px solid #e2e8f0",
+                  overflow: "hidden",
+                  backgroundColor: "#fff",
+                  minHeight: "220px",
+                  display: "flex",
+                  flexDirection: "column",
+                }}
+              >
+                {/* Rx Header Skeleton */}
+                <div style={{ borderBottom: "2px solid #0ea5e9", padding: "12px", backgroundColor: "#fafafa" }}>
+                  <div style={{ marginBottom: "6px" }}>
+                    <Skeleton.Input active size="small" style={{ width: "140px", height: "15px", borderRadius: "4px" }} />
+                  </div>
+                  <div>
+                    <Skeleton.Input active size="small" style={{ width: "80px", height: "11px", borderRadius: "4px" }} />
+                  </div>
+                </div>
+                
+                {/* Rx Content Skeleton */}
+                <div style={{ padding: "14px 12px", flex: 1, display: "flex", flexDirection: "column", gap: "12px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    <span style={{ color: "#94a3b8", fontSize: "11px", width: "70px" }}>Date & Time</span>
+                    <Skeleton.Input active size="small" style={{ width: "130px", height: "13px", borderRadius: "4px" }} />
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    <span style={{ color: "#94a3b8", fontSize: "11px", width: "70px" }}>Diagnosis</span>
+                    <Skeleton.Input active size="small" style={{ width: "120px", height: "13px", borderRadius: "4px" }} />
+                  </div>
+                  <div style={{ display: "flex", alignItems: "flex-start", gap: "8px", marginTop: "2px" }}>
+                    <span style={{ color: "#94a3b8", fontSize: "11px", width: "70px", paddingTop: "2px" }}>Medicines</span>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "6px", flex: 1 }}>
+                      <Skeleton.Input active size="small" style={{ width: "160px", height: "12px", borderRadius: "4px" }} />
+                      <Skeleton.Input active size="small" style={{ width: "110px", height: "12px", borderRadius: "4px" }} />
+                      <Skeleton.Input active size="small" style={{ width: "140px", height: "12px", borderRadius: "4px" }} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : prescriptionHistory?.length > 0 ? (
+              <div 
+                style={{ 
+                  width: "100%", 
                   flex: 1,
                   borderRadius: "8px",
                   border: "1px solid #e2e8f0",
@@ -2024,29 +2146,73 @@ function PatientDetails({
                   const docType = each.document_type;
                   const canExport = docType === 'prescription' || docType === 'lab_report' || !docType;
 
-                  return (
-                    <div key={index} className="d-flex align-items-center justify-content-between p-2" style={{ border: "1px solid #f1f5f9", borderRadius: "8px", backgroundColor: "#fafafa" }}>
-                      <div
-                        className="d-flex align-items-center"
-                        style={{ gap: "10px", flex: 1, minWidth: 0, cursor: "pointer" }}
-                        onClick={() => {
-                          const url = each.file_url || (each.file && each.file.file_url) || (typeof each.file === 'string' ? each.file : null) || (each.file && each.file.url);
-                          if (url) window.open(url, "_blank");
-                        }}
-                      >
-                        <div style={{ width: "34px", height: "34px", borderRadius: "8px", flexShrink: 0, backgroundColor: isPdf ? "#fee2e2" : "#e0f2fe", color: isPdf ? "#ef4444" : "#0ea5e9", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "15px" }}>
-                          {isPdf ? <FilePdfOutlined /> : <i className="fas fa-image" />}
-                        </div>
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ color: "#0f172a", fontSize: "12px", fontWeight: "600", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "130px" }}>{getFileName()}</div>
-                          <div style={{ color: "#94a3b8", fontSize: "10px" }}>{each.date || dayjs().format("DD/MM/YYYY")} · {getDocTypeLabel()}</div>
-                        </div>
+            <div style={{ 
+              fontFamily: "Roboto, sans-serif",
+              fontWeight: "500",
+              fontSize: "14px",
+              lineHeight: "100%",
+              letterSpacing: "-0.02em",
+              textAlign: "center",
+              color: "#64748B",
+              width: "106px",
+              height: "16px",
+              opacity: 1,
+              marginBottom: "8px", 
+              marginTop: "4px" 
+            }}>
+              Uploaded Files
+            </div>
+            <div className="d-flex flex-column" style={{ gap: "10px" }}>
+              {[...(fileHistory || []), ...(extraFileList || [])]?.slice(0, 4).map((each, index) => {
+                const getFileName = () => {
+                  if (each.file_name) return each.file_name;
+                  if (each.file && each.file.file_name) return each.file.file_name;
+                  const fileUrl = each.file_url || (each.file && each.file.file_url) || (typeof each.file === 'string' ? each.file : null);
+                  if (fileUrl && typeof fileUrl === 'string') {
+                    const parts = fileUrl.split('/');
+                    return parts[parts.length - 1] || 'Document';
+                  }
+                  return 'Document';
+                };
+                const isPdf = getFileName().toLowerCase().endsWith('.pdf');
+                const getDocTypeLabel = () => {
+                  const type = each.document_type;
+                  if (type === 'prescription') return 'RX';
+                  if (type === 'lab_report') return 'Lab Report';
+                  if (type === 'dental_report') return 'Dental Report';
+                  if (type === 'x_ray') return 'X-Ray';
+                  return isPdf ? "Lab Report" : "RX";
+                };
+                const docType = each.document_type;
+                const canExport = docType === 'prescription' || docType === 'lab_report' || !docType;
+
+                return (
+                  <div key={index} className="d-flex align-items-center justify-content-between p-2" style={{ border: "1px solid #f1f5f9", borderRadius: "8px", backgroundColor: "#fafafa" }}>
+                    <div 
+                      className="d-flex align-items-center" 
+                      style={{ gap: "10px", flex: 1, minWidth: 0, cursor: "pointer" }}
+                      onClick={() => {
+                        const url = each.file_url || (each.file && each.file.file_url) || (typeof each.file === 'string' ? each.file : null) || (each.file && each.file.url);
+                        if (url) window.open(url, "_blank");
+                      }}
+                    >
+                      <div style={{ width: "34px", height: "34px", borderRadius: "8px", flexShrink: 0, backgroundColor: isPdf ? "#fee2e2" : "#e0f2fe", color: isPdf ? "#ef4444" : "#0ea5e9", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "15px" }}>
+                        {isPdf ? <FilePdfOutlined /> : <i className="fas fa-image" />}
                       </div>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ color: "#0f172a", fontSize: "12px", fontWeight: "600", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "130px" }}>{getFileName()}</div>
+                        <div style={{ color: "#94a3b8", fontSize: "10px" }}>{each.date || dayjs().format("DD/MM/YYYY")} · {getDocTypeLabel()}</div>
+                      </div>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
                       {canExport ? (
                         <Button
                           size="small"
                           loading={exportLoading && exportingFileId === (each.id || each.file_id)}
-                          onClick={() => handleExportFile(each)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleExportFile(each);
+                          }}
                           style={{ color: "#0ea5e9", fontWeight: "600", borderColor: "#bae6fd", backgroundColor: "#f0f9ff", fontSize: "10px", flexShrink: 0 }}
                         >
                           Export
@@ -2054,7 +2220,8 @@ function PatientDetails({
                       ) : (
                         <Button
                           size="small"
-                          onClick={() => {
+                          onClick={(e) => {
+                            e.stopPropagation();
                             const url = each.file_url || (each.file && each.file.file_url) || (typeof each.file === 'string' ? each.file : null) || (each.file && each.file.url);
                             if (url) window.open(url, "_blank");
                           }}
@@ -2063,13 +2230,49 @@ function PatientDetails({
                           View
                         </Button>
                       )}
+                      <Popconfirm
+                        title="Delete Document"
+                        description="Are you sure you want to delete this document?"
+                        onConfirm={(e) => {
+                          e?.stopPropagation();
+                          handleDeleteFile(each, index);
+                        }}
+                        onCancel={(e) => e?.stopPropagation()}
+                        okText="Delete"
+                        cancelText="Cancel"
+                        okButtonProps={{ danger: true }}
+                      >
+                        <Button
+                          size="small"
+                          danger
+                          type="text"
+                          loading={deletingFileId === (each.id || each.file_id || index)}
+                          onClick={(e) => e.stopPropagation()}
+                          icon={<DeleteOutlined style={{ fontSize: "12px", color: "#EF4444" }} />}
+                          style={{
+                            color: "#EF4444",
+                            backgroundColor: "#FEF2F2",
+                            borderColor: "#FECACA",
+                            borderWidth: "1px",
+                            borderStyle: "solid",
+                            fontSize: "11px",
+                            padding: "0 6px",
+                            height: "24px",
+                            borderRadius: "4px",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                          }}
+                          title="Delete document"
+                        />
+                      </Popconfirm>
                     </div>
-                  );
-                })}
-                {([...(fileHistory || []), ...(extraFileList || [])]?.length === 0) && (
-                  <div className="text-center" style={{ color: "#94a3b8", padding: "20px 0", fontSize: "13px" }}>No files uploaded</div>
-                )}
-              </div>
+                  </div>
+                );
+              })}
+              {([...(fileHistory || []), ...(extraFileList || [])]?.length === 0) && (
+                <div className="text-center" style={{ color: "#94a3b8", padding: "20px 0", fontSize: "13px" }}>No files uploaded</div>
+              )}
             </div>
           </div>
         )}
@@ -2466,6 +2669,18 @@ function PatientDetails({
                   )}
                 </div>
               </div>
+            ) : loadingPrescriptions ? (
+              <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: "14px", padding: "8px 0" }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                  <Skeleton.Input active size="small" style={{ width: "90px", height: "13px", borderRadius: "4px" }} />
+                  <Skeleton.Input active size="small" style={{ width: "160px", height: "14px", borderRadius: "4px" }} />
+                </div>
+                <div style={{ borderTop: "1px solid #f1f5f9", margin: "4px 0" }} />
+                <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                  <Skeleton.Input active size="small" style={{ width: "80px", height: "13px", borderRadius: "4px" }} />
+                  <Skeleton.Input active size="small" style={{ width: "130px", height: "14px", borderRadius: "4px" }} />
+                </div>
+              </div>
             ) : (
               <div style={{ textAlign: "center", padding: "24px 0", color: "#94a3b8", fontSize: "13px", flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
                 No vaccination history found
@@ -2700,7 +2915,7 @@ function PatientDetails({
             ].filter(Boolean).join(', ') || details?.patient__address,
             blood_group: details?.patient__blood_group,
             referred_by: details?.patient__referred_by,
-            uhid: details?.patient__uhid,
+            uhid: details?.patient__uhid || details?.uhid || details?.patient?.uhid || details?.patient_uhid || '',
             abha_number: details?.patient__abha_number,
             avatar: details?.patient__avatar,
             prefix: details?.patient__prefix,

@@ -962,12 +962,6 @@ const PatientElectronicHealthRecord = () => {
   const handleDelete = () => {
     const fileIndex = ehrData.findIndex(item => getFileUrl(item.file) === previewState.url);
     if (fileIndex === -1) return;
-    
-    const itemToDelete = ehrData[fileIndex];
-    if (itemToDelete?.date !== format("YYYY-MM-DD")) {
-      message.warning("Only files uploaded today can be deleted.");
-      return;
-    }
 
     Modal.confirm({
       title: 'Are you sure you want to delete this file?',
@@ -975,39 +969,63 @@ const PatientElectronicHealthRecord = () => {
       okText: 'Delete',
       okType: 'danger',
       cancelText: 'Cancel',
-      onOk() {
+      async onOk() {
         const fileIndexToDelete = ehrData.findIndex(item => getFileUrl(item.file) === previewState.url);
         if (fileIndexToDelete === -1) return;
-        
-        const updatedFiles = ehrData.filter((_, index) => index !== fileIndexToDelete);
-        const putData = { files: updatedFiles };
-        
-        axios.put(`/apiV1/electronics-health-record/${recordId}/`, putData)
-          .then(() => {
-            message.success('File deleted successfully');
-            setEhrData(updatedFiles);
-            
-            if (updatedFiles.length === 0) {
-              setPreviewState(prev => ({ ...prev, visible: false }));
-              setSelectedFile(null);
-              setSelectedIndex(null);
-            } else {
-              const nextIndex = Math.min(fileIndex, updatedFiles.length - 1);
-              const nextFile = updatedFiles[nextIndex];
-              setPreviewState(prev => ({
-                ...prev,
-                url: getFileUrl(nextFile.file),
-                name: extractFileName(nextFile),
-                currentImageIndex: nextIndex,
-                zoomLevel: 1,
-                rotation: 0,
-                position: { x: 0, y: 0 },
-              }));
-              setSelectedFile(nextFile);
-              setSelectedIndex(nextIndex);
+
+        const targetItem = ehrData[fileIndexToDelete];
+        const rawFileId = targetItem?.id || targetItem?.file_id;
+        const isNumericId = rawFileId !== undefined && rawFileId !== null && /^\d+$/.test(String(rawFileId).trim());
+        const ehrId = targetItem?.ehr_id || targetItem?.record_id || recordId;
+
+        try {
+          if (ehrId && isNumericId) {
+            try {
+              const res = await axios.delete(`/apiV1/electronics-health-record/${ehrId}/files/${rawFileId}/`);
+              message.success(res?.data?.message || 'File deleted successfully');
+            } catch (delErr) {
+              console.warn('DELETE file endpoint failed or 405, falling back to record update:', delErr);
+              const updatedFiles = ehrData.filter((_, index) => index !== fileIndexToDelete);
+              const putData = { files: updatedFiles };
+              await axios.put(`/apiV1/electronics-health-record/${recordId}/`, putData);
+              message.success('File deleted successfully');
             }
-          })
-          .catch(err => message.error('Failed to delete file'));
+          } else {
+            const updatedFiles = ehrData.filter((_, index) => index !== fileIndexToDelete);
+            const putData = { files: updatedFiles };
+            await axios.put(`/apiV1/electronics-health-record/${recordId}/`, putData);
+            message.success('File deleted successfully');
+          }
+
+          const updatedFiles = ehrData.filter((_, index) => index !== fileIndexToDelete);
+          setEhrData(updatedFiles);
+
+          if (updatedFiles.length === 0) {
+            setPreviewState(prev => ({ ...prev, visible: false }));
+            setSelectedFile(null);
+            setSelectedIndex(null);
+          } else {
+            const nextIndex = Math.min(fileIndexToDelete, updatedFiles.length - 1);
+            const nextFile = updatedFiles[nextIndex];
+            setPreviewState(prev => ({
+              ...prev,
+              url: getFileUrl(nextFile.file),
+              name: extractFileName(nextFile),
+              currentImageIndex: nextIndex,
+              zoomLevel: 1,
+              rotation: 0,
+              position: { x: 0, y: 0 },
+            }));
+            setSelectedFile(nextFile);
+            setSelectedIndex(nextIndex);
+          }
+
+          fetchEHRData();
+        } catch (err) {
+          console.error('Failed to delete file:', err);
+          const errMsg = err?.response?.data?.message || 'Failed to delete file';
+          message.error(errMsg);
+        }
       },
     });
   };
@@ -1313,8 +1331,8 @@ const PatientElectronicHealthRecord = () => {
             <div className="toolbar-group">
               <Tooltip title="Download (Ctrl+D)"><Button type="text" icon={<DownloadOutlined />} onClick={handleDownload} /></Tooltip>
               <Tooltip title="Fullscreen (F)"><Button type="text" icon={previewState.isFullscreen ? <FullscreenExitOutlined /> : <FullscreenOutlined />} onClick={handleToggleFullscreen} /></Tooltip>
-              <Tooltip title={isUploadedToday ? "Delete" : "Only files uploaded today can be deleted"}>
-                <Button type="text" danger disabled={!isUploadedToday} icon={<DeleteOutlined />} onClick={handleDelete} />
+              <Tooltip title="Delete File">
+                <Button type="text" danger icon={<DeleteOutlined />} onClick={handleDelete} />
               </Tooltip>
             </div>
           </div>

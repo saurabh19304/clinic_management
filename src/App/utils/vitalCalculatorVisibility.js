@@ -21,6 +21,8 @@ const CANONICAL_IDS = {
   childpugh: 'child',
   lmp: 'lmp',
   meld: 'meld',
+  tempmethod: 'temperature_method',
+  temperaturemethod: 'temperature_method',
 };
 
 const getCanonicalId = (id) => {
@@ -78,7 +80,7 @@ const DEFAULT_VITAL_VISIBILITY = {
   glucose_level: false,
   waist: false,
   hip: false,
-  temperature_method: false,
+  temperature_method: true,
   menstrual: true,
   lmp: true,
   blood_group: false,
@@ -94,6 +96,24 @@ export function isVitalFieldVisible(vitalSettingRows = [], fieldId) {
     : (vitalSettingRows && typeof vitalSettingRows === 'object'
         ? Object.values(vitalSettingRows).filter(item => item && typeof item === 'object')
         : []);
+
+  // Couple temperature and temperature_method: if one is on, both are on; if one is off, both are off
+  if (targetCanonical === 'temperature' || targetCanonical === 'temperature_method') {
+    if (rowsList.length === 0) {
+      return (
+        DEFAULT_VITAL_VISIBILITY.temperature !== false &&
+        DEFAULT_VITAL_VISIBILITY.temperature_method !== false
+      );
+    }
+    const tempRow = rowsList.find((item) => getCanonicalId(item?.id) === 'temperature');
+    const methodRow = rowsList.find((item) => getCanonicalId(item?.id) === 'temperature_method');
+    if (tempRow && methodRow) {
+      return tempRow.visible !== false && methodRow.visible !== false;
+    }
+    if (tempRow) return tempRow.visible !== false;
+    if (methodRow) return methodRow.visible !== false;
+    return true;
+  }
 
   if (rowsList.length === 0) {
     if (DEFAULT_VITAL_VISIBILITY[fieldId] !== undefined) return DEFAULT_VITAL_VISIBILITY[fieldId];

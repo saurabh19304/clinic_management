@@ -160,7 +160,7 @@ export const fetchComplaintIntelligentSearch = async (
 ): Promise<ComplaintIntelligentSearchResponse> => {
   try {
     const response = await api.post<ComplaintIntelligentSearchResponse>(
-      `/complaints/${doctorId}/intelligent-search`,
+      `/complaints/${doctorId}/intelligent-search/`,
       data
     );
     return response.data;
@@ -176,7 +176,7 @@ export const fetchComplaintPatternAnalysis = async (
 ): Promise<ComplaintPatternAnalysisResponse> => {
   try {
     const response = await api.post<ComplaintPatternAnalysisResponse>(
-      `/complaints/${doctorId}/pattern-analysis`,
+      `/complaints/${doctorId}/pattern-analysis/`,
       data
     );
     return response.data;

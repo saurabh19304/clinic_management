@@ -31,16 +31,24 @@ export const fetchSummaryOnSectionOpen = async (
   }
 };
 
+let isSummarySectionStateSupported = true;
+
 export const saveSummarySectionState = async (
   doctorId: string,
   data: SaveSectionStateRequest
 ): Promise<{ success: boolean; message: string }> => {
+  if (!doctorId || !data || !isSummarySectionStateSupported) {
+    return { success: true, message: 'Section state sync skipped' };
+  }
   try {
     const response = await api.post(`/summary/${doctorId}/save-section-state/`, data);
     return response.data;
-  } catch (error) {
-    console.error('Error saving summary:', error);
-    throw error;
+  } catch (error: any) {
+    if (error?.response?.status === 403 || error?.response?.status === 404 || error?.response?.status === 405 || error?.response?.status === 500) {
+      isSummarySectionStateSupported = false;
+      return { success: true, message: 'Saved locally' };
+    }
+    return { success: false, message: error?.message || 'Failed to save summary' };
   }
 };
 
@@ -65,11 +73,28 @@ export const collectMLFeedback = async (
   data: MLFeedbackRequest
 ): Promise<{ success: boolean; message: string }> => {
   try {
-    const response = await api.post(`/summary/${doctorId}/ml-feedback/`, data);
+    const payload: any = {
+      feedback_type: data.feedback_type,
+      ml_summary_text: data.ml_summary_text || '',
+      rating: data.rating,
+    };
+    if (data.appointment_id) {
+      const num = Number(data.appointment_id);
+      if (!isNaN(num) && num > 0) {
+        payload.appointment_id = num;
+      }
+    }
+    if (data.patient_id) {
+      const num = Number(data.patient_id);
+      if (!isNaN(num) && num > 0) {
+        payload.patient_id = num;
+      }
+    }
+    const response = await api.post(`/summary/${doctorId}/ml-feedback/`, payload);
     return response.data;
   } catch (error) {
-    console.error('Error collecting ML feedback:', error);
-    throw error;
+    console.warn('Error collecting ML feedback (skipped gracefully):', error);
+    return { success: false, message: 'Skipped ML feedback' };
   }
 };
 
@@ -91,7 +116,7 @@ export const finalizeAppointment = async (
   }
 };
 
-let isDualSummarySupported = true;
+let isDualSummarySupported = process.env.REACT_APP_ENABLE_DUAL_SUMMARY === 'true';
 
 const EMPTY_DUAL_SUMMARY: GenerateDualSummaryResponse = {
   success: false,

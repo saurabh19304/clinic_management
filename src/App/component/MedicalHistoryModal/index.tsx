@@ -83,6 +83,18 @@ const FALLBACK_CATEGORIES = [
     type: "yes_no_question",
     question: "Have you undergone any Surgeries ?",
     answers: ["Yes", "No", "Don't know"],
+    options: [
+      "Appendectomy",
+      "Cholecystectomy",
+      "Cesarean Section",
+      "Hernia Repair",
+      "Hysterectomy",
+      "CABG",
+      "Knee Replacement",
+      "Hip Replacement",
+      "Tonsillectomy",
+      "Cataract Surgery",
+    ],
   },
   {
     key: "familyHistory",
@@ -166,12 +178,32 @@ const FALLBACK_CATEGORIES = [
     type: "yes_no_question",
     question: "Have you undergone any procedures ?",
     answers: ["Yes", "No", "Don't know"],
+    options: [
+      "Endoscopy",
+      "Colonoscopy",
+      "Biopsy",
+      "Angiography",
+      "Dialysis",
+      "Bronchoscopy",
+      "Lumbar Puncture",
+      "CT Scan",
+      "MRI",
+      "Ultrasound",
+    ],
   },
   {
     key: "other",
     label: "Other",
     type: "text_input",
     title: "Other Medical History",
+    options: [
+      "Hospitalization",
+      "Blood Transfusion",
+      "Trauma / Injury",
+      "ICU Admission",
+      "Chemotherapy",
+      "Radiation Therapy",
+    ],
   },
 ];
 
@@ -850,10 +882,19 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     })
       .then((res) => {
         if (cancelled) return;
-        const results = res?.results || [];
-        const mapped = results.map((r: any) => {
+        let results: any[] = [];
+        if (Array.isArray(res?.results)) {
+          results = res.results;
+        } else if (res?.results && typeof res.results === "object") {
+          results = (res.results[tabKey] as any[]) || ((res.results as any).results as any[]) || (Object.values(res.results).flat() as any[]);
+        } else if ((res as any)?.results_by_category && (res as any).results_by_category[tabKey]) {
+          results = (res as any).results_by_category[tabKey];
+        } else if (Array.isArray(res?.data?.results)) {
+          results = res.data.results;
+        }
+        const mapped = (results || []).map((r: any) => {
           const cleanLbl = cleanMedicalHistoryLabel(r.chip_label || r.label || r.name);
-          const rawC = r.ml_score ?? r.relevance ?? r.confidence ?? null;
+          const rawC = r.confidence ?? r.ml_score ?? r.relevance ?? null;
           return {
             label: cleanLbl,
             confidence: getConsistentConfidence(cleanLbl, rawC),
@@ -2190,6 +2231,14 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     const config = getCategoryConfig("surgicalHistory");
     const fallback = FALLBACK_QUESTIONS.surgicalHistory;
     const answers = config?.answers || ["Yes", "No", "Don't know"];
+    const surgicalOptions = [
+      "Appendectomy", "Cholecystectomy", "Cesarean Section", "Hernia Repair",
+      "Hysterectomy", "CABG", "Knee Replacement", "Hip Replacement", "Tonsillectomy", "Cataract Surgery"
+    ];
+    const categoryOptions = categoryOptionsCacheRef.current["surgicalHistory"]?.length > 0
+      ? categoryOptionsCacheRef.current["surgicalHistory"]
+      : (config?.options && config.options.length > 0 ? config.options : surgicalOptions);
+
     return (
       <div className="surgical-history-content">
         <div className="surgical-question">
@@ -2202,6 +2251,11 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
           value={surgicalAnswer}
           onChange={setSurgicalAnswer}
         />
+        {surgicalAnswer === "yes" && (
+          <div style={{ marginTop: 16 }}>
+            {renderChipSelectionContent("Add Surgeries", categoryOptions)}
+          </div>
+        )}
       </div>
     );
   };
@@ -2210,6 +2264,14 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     const config = getCategoryConfig("procedure");
     const fallback = FALLBACK_QUESTIONS.procedure;
     const answers = config?.answers || ["Yes", "No", "Don't know"];
+    const procedureOptions = [
+      "Endoscopy", "Colonoscopy", "Biopsy", "Angiography", "Dialysis",
+      "Bronchoscopy", "Lumbar Puncture", "CT Scan", "MRI", "Ultrasound"
+    ];
+    const categoryOptions = categoryOptionsCacheRef.current["procedure"]?.length > 0
+      ? categoryOptionsCacheRef.current["procedure"]
+      : (config?.options && config.options.length > 0 ? config.options : procedureOptions);
+
     return (
       <div className="surgical-history-content">
         <div className="surgical-question">
@@ -2222,6 +2284,11 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
           value={procedureAnswer}
           onChange={setProcedureAnswer}
         />
+        {procedureAnswer === "yes" && (
+          <div style={{ marginTop: 16 }}>
+            {renderChipSelectionContent("Add Procedures", categoryOptions)}
+          </div>
+        )}
       </div>
     );
   };
@@ -2358,7 +2425,9 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         if (doctorId) {
           await medicalHistoryService.createItem(String(doctorId), {
             name: val,
+            chip_label: val,
             category_id: tabKey,
+            patient_id: patientId ? String(patientId) : undefined,
           });
         }
       } catch (e) {}
@@ -2569,28 +2638,39 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     return renderChipSelectionContent(title, categoryOptions);
   };
 
-  const renderOtherContent = () => (
-    <div className="other-options-content">
-      <div className="other-input-section">
-        <div className="other-input-label">Any hospitalization record</div>
-        <Input
-          placeholder="Type hospitalization details"
-          className="chip-search-input"
-          value={hospitalizationValue}
-          onChange={(e) => setHospitalizationValue(e.target.value)}
-        />
+  const renderOtherContent = () => {
+    const otherOptions = [
+      "Hospitalization", "Blood Transfusion", "Trauma / Injury",
+      "ICU Admission", "Chemotherapy", "Radiation Therapy"
+    ];
+    const categoryOptions = categoryOptionsCacheRef.current["other"]?.length > 0
+      ? categoryOptionsCacheRef.current["other"]
+      : otherOptions;
+
+    return (
+      <div className="other-options-content">
+        <div className="other-input-section">
+          <div className="other-input-label">Any hospitalization record</div>
+          <Input
+            placeholder="Type hospitalization details"
+            className="chip-search-input"
+            value={hospitalizationValue}
+            onChange={(e) => setHospitalizationValue(e.target.value)}
+          />
+        </div>
+        <div className="other-input-section" style={{ marginBottom: 16 }}>
+          <div className="other-input-label">Any significant medical history?</div>
+          <Input
+            placeholder="Type medical history details"
+            className="chip-search-input"
+            value={medicalHistoryValue}
+            onChange={(e) => setMedicalHistoryValue(e.target.value)}
+          />
+        </div>
+        {renderChipSelectionContent("Other Medical History", categoryOptions)}
       </div>
-      <div className="other-input-section">
-        <div className="other-input-label">Any significant medical history?</div>
-        <Input
-          placeholder="Type medical history details"
-          className="chip-search-input"
-          value={medicalHistoryValue}
-          onChange={(e) => setMedicalHistoryValue(e.target.value)}
-        />
-      </div>
-    </div>
-  );
+    );
+  };
 
   const getOptionsForCategory = () => {
     const config = getCategoryConfig(selectedCategory);
@@ -2600,6 +2680,9 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       lifestyle: "Lifestyle details",
       riskFactor: "Any high risk factors",
       allergies: "Allergic details",
+      surgicalHistory: "Add Surgeries",
+      procedure: "Add Procedures",
+      other: "Other Medical History",
     };
     const cached = categoryOptionsCacheRef.current[selectedCategory];
     // Strict category isolation: only use suggestions cached for this category or its own config options; NEVER generic options
@@ -2613,6 +2696,9 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       case "lifestyle": return { title: config?.title || defaultTitles.lifestyle, options: categoryOptions };
       case "riskFactor": return { title: config?.title || defaultTitles.riskFactor, options: categoryOptions };
       case "allergies": return { title: config?.title || defaultTitles.allergies, options: categoryOptions };
+      case "surgicalHistory": return { title: config?.title || defaultTitles.surgicalHistory, options: categoryOptions };
+      case "procedure": return { title: config?.title || defaultTitles.procedure, options: categoryOptions };
+      case "other": return { title: config?.title || defaultTitles.other, options: categoryOptions };
       default: return { title: config?.title || "Add new question", options: categoryOptions };
     }
   };

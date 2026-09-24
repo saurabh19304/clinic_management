@@ -2,24 +2,18 @@ import React, { forwardRef, useMemo, useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
 import { message, Button, Input } from "antd";
 import {
-  // ClearOutlined,
   HistoryOutlined,
   PlusOutlined,
   SearchOutlined,
-  DeleteOutlined,
   CloseOutlined,
 } from "@ant-design/icons";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
-// import EMRSuggestionChips from "../EMRSuggestionChips";
 import EMRCrossRecommendChips from "../EMRCrossRecommendChips";
 import HighlightedText from "../../HighlightedText";
 import "./EMRComplaintsAccordion.css";
 import { addEmrTrainingData } from "../../../../../services/emrTrainingDataService";
-
-// Default complaints are now loaded from backend via getComplaintDefaults()
-// Removed hardcoded DEFAULT_COMPLAINTS as per backend requirements
 
 const EMRComplaintsAccordion = forwardRef(({
   isOpen,
@@ -44,7 +38,6 @@ const EMRComplaintsAccordion = forwardRef(({
   onCreateGroup,
   createGroupButtonRef,
   onClearAll,
-  // emrSuggestions,
   crossRecommended = [],
   crossOthers = [],
   onSearchFocus,
@@ -54,10 +47,7 @@ const EMRComplaintsAccordion = forwardRef(({
 }, ref) => {
   const searchRowRef = useRef(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
-
-  // Hover states for collapsed chips
   const [hoveredChip, setHoveredChip] = useState(null);
-
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const [isAdding, setIsAdding] = useState(false);
 
@@ -76,18 +66,18 @@ const EMRComplaintsAccordion = forwardRef(({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Auto-open dropdown when synonym mode activates or loading starts (chip was just selected)
+  // Auto-open dropdown when synonym mode activates or loading starts
   useEffect(() => {
     if (isSynonymMode || synonymsLoading) {
       setShowSuggestions(true);
     }
   }, [isSynonymMode, synonymsLoading]);
+
   // Show limited default complaints (excluding already selected)
   const displayedComplaints = useMemo(() => {
     const allOptions = crossOthers?.length > 0 ? crossOthers : (complaintOptions || []);
     const selectedSet = new Set((selectedComplaints || []).map(c => typeof c === 'string' ? c.toLowerCase() : ''));
 
-    // Helper to safely get string value from option (string or object)
     const getOptionValue = (opt) => {
       if (typeof opt === 'string') return opt;
       if (opt && typeof opt === 'object') {
@@ -96,33 +86,33 @@ const EMRComplaintsAccordion = forwardRef(({
       return '';
     };
 
-    // Show available options that are NOT already selected
     const availableOptions = allOptions
       .filter(opt => !selectedSet.has(getOptionValue(opt).toLowerCase()))
-      .slice(0, 15); // Limit to 15 for better UX
+      .slice(0, 15);
 
     return availableOptions;
   }, [complaintOptions, selectedComplaints, crossOthers]);
 
   const handleSelectGroup = (groupId) => {
-    onGroupChange(groupId);
+    onGroupChange?.(groupId);
   };
 
   const handleAddAsNew = async () => {
     if (!searchValue || !searchValue.trim()) return;
-    const value = searchValue.trim();
+    const value = searchValue.trim().replace(/\s*\(\s*\)$/, '');
     setIsAdding(true);
     try {
-      const res = await addEmrTrainingData('complaints', value);
-      if (res.success) {
-        message.success(res.message || "Added successfully.");
-        // Use the existing selection logic
-        if (onComplaintToggle) {
-          onComplaintToggle(value);
-        }
+      addEmrTrainingData('complaints', value).catch(() => {});
+      if (onSearchSubmit) {
+        onSearchSubmit(value);
+      } else if (onComplaintToggle) {
+        onComplaintToggle(value);
       }
+      onSearchChange?.('');
+      setShowSuggestions(false);
+      message.success(`Added "${value}" as new complaint.`);
     } catch (err) {
-      message.error(err.error || 'Couldn\'t save, please try again.');
+      message.error(err?.error || "Couldn't save, please try again.");
     } finally {
       setIsAdding(false);
     }
@@ -199,9 +189,6 @@ const EMRComplaintsAccordion = forwardRef(({
     </div>
   ) : null;
 
-  const complaintSuggestions = Array.isArray(mlSuggestions) ? mlSuggestions : [];
-  const patternRecommendations = patternAnalysis?.recommendations || [];
-
   return (
     <EMRAccordion
       ref={ref}
@@ -233,7 +220,8 @@ const EMRComplaintsAccordion = forwardRef(({
             <div className="complaints-chips-container">
               <div className="complaints-chips-row">
                 {selectedComplaints?.map((complaint, index) => {
-                  const complaintLabel = typeof complaint === 'string' ? complaint : (complaint?.symptomes || complaint?.label || complaint?.name || '');
+                  const rawLabel = typeof complaint === 'string' ? complaint : (complaint?.symptomes || complaint?.label || complaint?.name || '');
+                  const complaintLabel = (rawLabel || '').replace(/\s*\(\s*\)$/, '');
                   if (!complaintLabel) return null;
                   return (
                     <span
@@ -265,7 +253,7 @@ const EMRComplaintsAccordion = forwardRef(({
           selectedItems={selectedComplaints}
         />
 
-
+        {/* Search Row */}
         <div ref={searchRowRef} className="complaints-search-row" style={{ position: 'relative' }}>
           <Input
             className="complaints-search-input"
@@ -281,19 +269,20 @@ const EMRComplaintsAccordion = forwardRef(({
             onKeyDown={(e) => {
               if (e.key === 'ArrowDown') {
                 e.preventDefault();
-                setHighlightedIndex(prev => (prev < searchOptions.length - 1 ? prev + 1 : 0));
+                setHighlightedIndex(prev => (prev < (searchOptions?.length || 0) - 1 ? prev + 1 : 0));
               } else if (e.key === 'ArrowUp') {
                 e.preventDefault();
-                setHighlightedIndex(prev => (prev > 0 ? prev - 1 : searchOptions.length - 1));
+                setHighlightedIndex(prev => (prev > 0 ? prev - 1 : (searchOptions?.length || 0) - 1));
               } else if (e.key === 'Enter') {
-                if (highlightedIndex >= 0 && highlightedIndex < searchOptions.length) {
+                if (highlightedIndex >= 0 && searchOptions && highlightedIndex < searchOptions.length) {
                   e.preventDefault();
                   const selectedOption = searchOptions[highlightedIndex];
-                  onSearchSelect?.(selectedOption.value, selectedOption);
+                  const cleanVal = (selectedOption?.value || '').replace(/\s*\(\s*\)$/, '');
+                  onSearchSelect?.(cleanVal, selectedOption);
                   setShowSuggestions(false);
-                } else {
-                  onSearchSubmit?.(e.target.value);
-                  setShowSuggestions(false);
+                } else if (searchValue?.trim()) {
+                  e.preventDefault();
+                  handleAddAsNew();
                 }
               } else if (e.key === 'Escape') {
                 setShowSuggestions(false);
@@ -314,49 +303,59 @@ const EMRComplaintsAccordion = forwardRef(({
           {showSuggestions && !synonymsLoading && searchOptions?.length > 0 && (
             <div className="complaints-search-suggestions">
               {isSynonymMode && (
-                <div className="complaints-suggestion-item complaints-suggestion-header" style={{ cursor: 'default', color: '#6366f1', fontSize: '11px', fontWeight: 600, letterSpacing: '0.04em', paddingBottom: 4 }}>
+                <div className="complaints-suggestion-item complaints-suggestion-header" style={{ cursor: 'default', color: '#6366f1', fontSize: '11px', fontWeight: 600, letterSpacing: '0.04em', paddingBottom: 4, paddingLeft: 12 }}>
                   Related terms
                 </div>
               )}
               {searchOptions.map((option, index) => {
-                const rawConfidence = option.data?.confidence ?? option.confidence ?? option.data?.relevance_score ?? option.relevance_score;
-                const confPercent = (rawConfidence !== undefined && rawConfidence !== null && !isNaN(Number(rawConfidence)))
-                  ? `${Math.round(Number(rawConfidence) > 1 ? Number(rawConfidence) : Number(rawConfidence) * 100)}%`
+                const confidence = option.data?.confidence ?? option.confidence;
+                const confPercent = confidence !== undefined && confidence !== null && !isNaN(confidence)
+                  ? `${Math.round(confidence > 1 ? confidence : confidence * 100)}%`
                   : null;
-                const usageCount = option.data?.usage_count ?? option.usage_count;
-                const isPopular = usageCount && usageCount >= 30;
+                const cleanDisplay = (option.value || '').replace(/\s*\(\s*\)$/, '');
                 return (
                   <div
                     key={index}
                     className="complaints-suggestion-item"
                     style={{ backgroundColor: highlightedIndex === index ? '#f0f5ff' : undefined }}
                     onMouseEnter={() => setHighlightedIndex(index)}
-                    onClick={() => { onSearchSelect?.(option.value, option); setShowSuggestions(false); }}
+                    onClick={() => { onSearchSelect?.(cleanDisplay, option); setShowSuggestions(false); }}
                   >
                     <span className="complaints-suggestion-text">
-                      <HighlightedText text={option.value} highlight={isSynonymMode ? '' : searchValue} />
+                      <HighlightedText text={cleanDisplay} highlight={searchValue} />
                     </span>
-                    {option.isSynonym && (
-                      <span style={{ fontSize: '11px', color: '#6366f1', marginLeft: 6, flexShrink: 0 }}>synonym</span>
-                    )}
-                    {isPopular && (
-                      <span style={{ fontSize: '10px', background: '#fef3c7', color: '#d97706', padding: '1px 6px', borderRadius: '4px', marginLeft: 6, fontWeight: 600, flexShrink: 0 }}>
-                        Popular
-                      </span>
-                    )}
-                    {confPercent !== null && (
-                      <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: option.isSelected ? '8px' : '10px' }}>
+                    {confPercent && (
+                      <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: '10px' }}>
                         {confPercent}
                       </span>
                     )}
                     {option.isSelected && (
-                      <span className="complaints-suggestion-badge" style={confPercent ? {} : { marginLeft: 'auto' }}>
-                        Added
-                      </span>
+                      <span className="complaints-suggestion-badge" style={confPercent ? {} : { marginLeft: 'auto' }}>Added</span>
                     )}
                   </div>
-                )
+                );
               })}
+              {searchValue?.trim() && (
+                <div
+                  className="complaints-suggestion-item"
+                  style={{
+                    color: '#0B57D0',
+                    cursor: isAdding ? 'not-allowed' : 'pointer',
+                    justifyContent: 'center',
+                    fontWeight: 500,
+                    borderTop: '1px solid #f0f0f0',
+                    opacity: isAdding ? 0.6 : 1
+                  }}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    if (!isAdding) handleAddAsNew();
+                  }}
+                >
+                  <span className="complaints-suggestion-text">
+                    {isAdding ? 'Adding...' : `Add "${searchValue.trim().replace(/\s*\(\s*\)$/, '')}" as new`}
+                  </span>
+                </div>
+              )}
             </div>
           )}
           {/* Empty state — shown when no results and not loading */}
@@ -377,12 +376,12 @@ const EMRComplaintsAccordion = forwardRef(({
                     opacity: isAdding ? 0.6 : 1
                   }}
                   onMouseDown={(e) => {
-                    e.preventDefault(); // keep focus on input
+                    e.preventDefault();
                     if (!isAdding) handleAddAsNew();
                   }}
                 >
                   <span className="complaints-suggestion-text">
-                    {isAdding ? 'Adding...' : `Add "${searchValue}" as new`}
+                    {isAdding ? 'Adding...' : `Add "${searchValue.trim().replace(/\s*\(\s*\)$/, '')}" as new`}
                   </span>
                 </div>
               )}
@@ -399,11 +398,7 @@ EMRComplaintsAccordion.propTypes = {
   onToggle: PropTypes.func.isRequired,
   onClose: PropTypes.func,
   mlSuggestions: PropTypes.array,
-  patternAnalysis: PropTypes.object,
   searchValue: PropTypes.string,
-  selectedComplaints: PropTypes.array,
-  onComplaintToggle: PropTypes.func,
-  complaintOptions: PropTypes.array,
   onSearchChange: PropTypes.func,
   onSearchSubmit: PropTypes.func,
   onSearchSelect: PropTypes.func,
@@ -413,14 +408,19 @@ EMRComplaintsAccordion.propTypes = {
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
   onDeleteGroup: PropTypes.func,
+  selectedComplaints: PropTypes.array,
+  onComplaintToggle: PropTypes.func,
+  complaintOptions: PropTypes.array,
   onPastComplaints: PropTypes.func,
   onCreateGroup: PropTypes.func,
   createGroupButtonRef: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
   onClearAll: PropTypes.func,
-  emrSuggestions: PropTypes.array,
+  crossRecommended: PropTypes.array,
+  crossOthers: PropTypes.array,
   onSearchFocus: PropTypes.func,
   synonymsLoading: PropTypes.bool,
   isSynonymMode: PropTypes.bool,
+  onGroupDropdownOpen: PropTypes.func,
 };
 
 EMRComplaintsAccordion.defaultProps = {
@@ -429,10 +429,11 @@ EMRComplaintsAccordion.defaultProps = {
   groupOptions: [],
   selectedComplaints: [],
   mlSuggestions: [],
-  complaintOptions: [], // Dynamic - loaded from backend
+  complaintOptions: [],
   searchOptions: [],
   patternAnalysis: null,
-  emrSuggestions: [],
+  crossRecommended: [],
+  crossOthers: [],
   synonymsLoading: false,
   isSynonymMode: false,
 };

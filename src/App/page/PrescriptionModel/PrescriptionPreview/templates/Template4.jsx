@@ -27,6 +27,7 @@ export const Template4 = ({
   clinicDetails,
   signature,
   patientFullName,
+  patientPhone,
   patientAgeGenderYears,
   patientAddress,
   patientReferral,
@@ -174,6 +175,11 @@ export const Template4 = ({
               </div>
               <div style={{ fontSize: fs(12), fontWeight: 700, color: "#000000" }}>
                 {patientFullName}
+                {patientPhone ? (
+                  <span style={{ fontSize: fs(10), fontWeight: 600, color: "#475569", marginLeft: "6px" }}>
+                    | Mob: {patientPhone}
+                  </span>
+                ) : null}
               </div>
             </div>
 
@@ -328,8 +334,8 @@ export const Template4 = ({
           </div>
         ) : null}
 
-        {/* 3. Stacked Clinical Info: SYMPTOMS, SUMMARY matching PDF 3 */}
-        {(symptomsText || findingsText || observationsText || summaryText) && (
+        {/* 3. Stacked Clinical Info: SYMPTOMS, FINDINGS, DIAGNOSIS, SUMMARY */}
+        {(symptomsText || findingsText || observationsText || diagnosisText || summaryText) && (
           <div
             style={{
               display: "grid",
@@ -346,6 +352,24 @@ export const Template4 = ({
                   {getRxHeader("SYMPTOMS", "SYMPTOMS", language)}
                 </div>
                 <div style={{ color: "#000000", lineHeight: 1.25 }}>{symptomsText}</div>
+              </div>
+            )}
+            {(findingsText || observationsText) && (
+              <div>
+                <div style={{ fontWeight: 700, color: "#000000", textTransform: "uppercase", marginBottom: "2px" }}>
+                  {getRxHeader("FINDINGS & OBSERVATIONS", "FINDINGS & OBSERVATIONS", language)}
+                </div>
+                <div style={{ color: "#000000", lineHeight: 1.25 }}>
+                  {[findingsText, observationsText].filter(Boolean).join(", ")}
+                </div>
+              </div>
+            )}
+            {diagnosisText && (
+              <div>
+                <div style={{ fontWeight: 700, color: "#000000", textTransform: "uppercase", marginBottom: "2px" }}>
+                  {getRxHeader("DIAGNOSIS", "DIAGNOSIS", language)}
+                </div>
+                <div style={{ color: "#000000", lineHeight: 1.25 }}>{diagnosisText}</div>
               </div>
             )}
             {summaryText && (
@@ -481,11 +505,6 @@ export const Template4 = ({
                           {formatDosageWithParentheses(med.dosagePart)}
                           {med.instruction && med.instruction !== "—" ? med.instruction : ""}
                         </div>
-                        {med.timing && med.timing !== "—" && !isTimingDuplicate(med.instruction, med.dosagePart, med.timing) && (
-                          <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "3px" }}>
-                            Timing - {med.timing}
-                          </div>
-                        )}
                         {med.notes && (
                           <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
                             Note: {med.notes}
@@ -534,11 +553,6 @@ export const Template4 = ({
                               {formatDosageWithParentheses(step.dosagePart)}
                               {step.instruction && step.instruction !== "—" ? step.instruction : ""}
                             </div>
-                            {step.timing && step.timing !== "—" && !isTimingDuplicate(step.instruction, step.dosagePart, step.timing) && (
-                              <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
-                                Timing - {step.timing}
-                              </div>
-                            )}
                             {step.notes && (
                               <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
                                 Note: {step.notes}

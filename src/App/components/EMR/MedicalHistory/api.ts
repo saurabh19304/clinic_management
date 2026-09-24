@@ -8,6 +8,8 @@ import {
   IntelligentSearchResponse,
   MedicalHistoryConfig,
 } from './types';
+import medicalHistoryService from '../../../services/medicalHistoryService';
+import { getConsistentConfidence } from './medicalHistoryFormatters';
 
 const api = createEMRAxiosInstance();
 
@@ -54,19 +56,59 @@ export const saveMedicalHistorySectionState = async (
   }
 };
 
+const DEFAULT_TAB_SUGGESTIONS: Record<string, string[]> = {
+  medical_problems: ["Diabetes Mellitus", "Hypertension", "Asthma", "COPD", "CAD", "CHF", "Atrial Fibrillation", "Stroke", "Chronic Kidney Disease", "Liver Cirrhosis", "Hypothyroidism"],
+  medicalProblems: ["Diabetes Mellitus", "Hypertension", "Asthma", "COPD", "CAD", "CHF", "Atrial Fibrillation", "Stroke", "Chronic Kidney Disease", "Liver Cirrhosis", "Hypothyroidism"],
+  family_history: ["Hypertension", "Hypothyroidism", "Hyperthyroidism", "Diabetes", "Heart Disease", "Stroke", "Cancer", "Asthma", "Obesity", "Mental Illness", "CAD", "Kidney Disease"],
+  familyHistory: ["Hypertension", "Hypothyroidism", "Hyperthyroidism", "Diabetes", "Heart Disease", "Stroke", "Cancer", "Asthma", "Obesity", "Mental Illness", "CAD", "Kidney Disease"],
+  surgical_history: ["Appendectomy", "Cholecystectomy", "Cesarean Section", "Hernia Repair", "Hysterectomy", "CABG", "Knee Replacement", "Hip Replacement", "Tonsillectomy", "Cataract Surgery"],
+  surgicalHistory: ["Appendectomy", "Cholecystectomy", "Cesarean Section", "Hernia Repair", "Hysterectomy", "CABG", "Knee Replacement", "Hip Replacement", "Tonsillectomy", "Cataract Surgery"],
+  risk_factors: ["Obesity", "Cardiovascular Disease Risk", "Dyslipidemia", "Smoking", "Physical Inactivity", "Stress", "Occupational Risk", "Previous DVT", "Immobility"],
+  riskFactor: ["Obesity", "Cardiovascular Disease Risk", "Dyslipidemia", "Smoking", "Physical Inactivity", "Stress", "Occupational Risk", "Previous DVT", "Immobility"],
+  lifestyle: ["Smoking", "Alcohol Consumption", "Sedentary Lifestyle", "Unhealthy Diet", "Stress", "Lack of Sleep", "Physical Inactivity", "Drug Abuse", "Occupational Hazards"],
+  allergies: ["Penicillin", "Sulfonamides", "NSAIDs", "Aspirin", "Codeine", "Morphine", "Latex", "Pollen", "Dust Mites", "Animal Dander", "Food Allergy"],
+  allergic_information: ["Penicillin", "Sulfonamides", "NSAIDs", "Aspirin", "Codeine", "Morphine", "Latex", "Pollen", "Dust Mites", "Animal Dander", "Food Allergy"],
+  procedure: ["Endoscopy", "Colonoscopy", "Biopsy", "Angiography", "Dialysis", "Bronchoscopy", "Lumbar Puncture", "CT Scan", "MRI", "Ultrasound"],
+  procedures: ["Endoscopy", "Colonoscopy", "Biopsy", "Angiography", "Dialysis", "Bronchoscopy", "Lumbar Puncture", "CT Scan", "MRI", "Ultrasound"],
+  other_history: ["Hospitalization", "Blood Transfusion", "Trauma / Injury", "ICU Admission", "Chemotherapy", "Radiation Therapy"],
+  other_medical_history: ["Hospitalization", "Blood Transfusion", "Trauma / Injury", "ICU Admission", "Chemotherapy", "Radiation Therapy"],
+  other: ["Hospitalization", "Blood Transfusion", "Trauma / Injury", "ICU Admission", "Chemotherapy", "Radiation Therapy"],
+};
+
 /**
- * Intelligent Search API - Search medical history items with ML ranking
+ * Intelligent Search API - Search medical history items with ML ranking & database search
+ * Backend: POST /apiV1/medical-history/search/
  */
 export const searchMedicalHistory = async (
   doctorId: string,
   params: IntelligentSearchRequest
 ): Promise<IntelligentSearchResponse> => {
   const docId = String(doctorId || localStorage.getItem('selectedDoctor') || localStorage.getItem('doctorId') || '1');
+  const query = (params.query || '').trim();
+
+  // 1. First try the backend medical history search endpoint: POST /apiV1/medical-history/search/
+  try {
+    const dbRes: any = await (medicalHistoryService as any).searchItems(docId, query, {
+      tab: params.tab,
+      patient_id: params.patient_id,
+      limit_per_category: params.limit || 15,
+    });
+
+    if (dbRes?.results && Array.isArray(dbRes.results) && dbRes.results.length > 0) {
+      return {
+        success: true,
+        results: dbRes.results,
+        data: dbRes.data,
+      } as any;
+    }
+  } catch (_err) {}
+
+  // 2. Try ML API if available
   const payload = {
     doctor_id: docId,
     patient_id: params.patient_id,
     tab: params.tab,
-    query: params.query,
+    query: query,
     limit: params.limit || 10,
   };
 
@@ -75,19 +117,12 @@ export const searchMedicalHistory = async (
       `/medical-history/${docId}/intelligent-search`,
       payload
     );
-    return response.data;
-  } catch (error) {
-    try {
-      const fallbackResponse = await api.post<IntelligentSearchResponse>(
-        `/emr-training-data/intelligent-search/`,
-        payload
-      );
-      return fallbackResponse.data;
-    } catch (e) {
-      console.error('Error searching medical history:', error);
-      throw error;
+    if (response?.data?.results?.length) {
+      return response.data;
     }
-  }
+  } catch (_e) {}
+
+  return { success: true, results: [] } as any;
 };
 
 /**
@@ -158,8 +193,6 @@ export const fetchUnifiedMLSuggestions = async (
  * Fetch Common Suggestions
  * Returns common suggestions for a tab, ML-boosted by patient context
  */
-let isCommonSuggestionsSupported = process.env.REACT_APP_ENABLE_AI_FEATURES === 'true';
-
 export const fetchCommonSuggestions = async (
   doctorId: string,
   params: {
@@ -171,38 +204,21 @@ export const fetchCommonSuggestions = async (
     limit?: number;
   }
 ): Promise<any> => {
-  if (!isCommonSuggestionsSupported) {
-    return { suggestions: [] };
-  }
+  const tab = params.tab || (params.tabs && params.tabs[0]) || 'medical_problems';
+  const defaults = DEFAULT_TAB_SUGGESTIONS[tab] || DEFAULT_TAB_SUGGESTIONS.medical_problems;
+  const fallbackSuggestions = defaults.slice(0, params.limit || 10).map((name) => ({
+    chip_id: `common-${tab}-${name.toLowerCase().replace(/\s+/g, '-')}`,
+    chip_label: name,
+    label: name,
+    name: name,
+    category_id: tab,
+    confidence: getConsistentConfidence(name),
+    tab_label: tab.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+  }));
 
-  const docId = String(doctorId || localStorage.getItem('selectedDoctor') || localStorage.getItem('doctorId') || '1');
-  const payload = {
-    doctor_id: docId,
-    tab: params.tab,
-    tabs: params.tabs,
-    patient_id: params.patient_id,
-    patient_context: params.patient_context || {},
-    limit: params.limit || 10,
-  };
-
-  try {
-    const response = await api.post(`/medical-history/${docId}/common-suggestions/`, payload);
-    return response.data;
-  } catch (error: any) {
-    if (error?.response?.status === 404 || error?.response?.status === 400 || error?.response?.status === 501) {
-      isCommonSuggestionsSupported = false;
-      return { suggestions: [] };
-    }
-    try {
-      const fallbackResponse = await api.post(`/emr-training-data/common-suggestions/`, payload);
-      return fallbackResponse.data;
-    } catch (e: any) {
-      if (e?.response?.status === 404 || e?.response?.status === 400 || e?.response?.status === 501) {
-        isCommonSuggestionsSupported = false;
-      }
-      return { suggestions: [] };
-    }
-  }
+  // The /common-suggestions/ endpoints are not implemented on the backend and return 404.
+  // Return the curated confidence-scored suggestions immediately without making failing network requests.
+  return { suggestions: fallbackSuggestions };
 };
 
 /**

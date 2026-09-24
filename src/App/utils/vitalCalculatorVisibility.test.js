@@ -36,6 +36,30 @@ describe('isVitalFieldVisible', () => {
     expect(isVitalFieldVisible(rows, 'waist')).toBe(false);
     expect(isVitalFieldVisible(rows, 'hip')).toBe(true);
     expect(isVitalFieldVisible(rows, 'temperature')).toBe(true);
+    expect(isVitalFieldVisible(rows, 'temperature_method')).toBe(true);
+  });
+
+  it('couples temperature and temperature_method visibility so if one is off, both are off', () => {
+    const rowsWithTempOff = [
+      { id: 'temperature', visible: false },
+      { id: 'temperature_method', visible: true },
+    ];
+    expect(isVitalFieldVisible(rowsWithTempOff, 'temperature')).toBe(false);
+    expect(isVitalFieldVisible(rowsWithTempOff, 'temperature_method')).toBe(false);
+
+    const rowsWithMethodOff = [
+      { id: 'temperature', visible: true },
+      { id: 'temperature_method', visible: false },
+    ];
+    expect(isVitalFieldVisible(rowsWithMethodOff, 'temperature')).toBe(false);
+    expect(isVitalFieldVisible(rowsWithMethodOff, 'temperature_method')).toBe(false);
+
+    const rowsWithBothOn = [
+      { id: 'temperature', visible: true },
+      { id: 'temperature_method', visible: true },
+    ];
+    expect(isVitalFieldVisible(rowsWithBothOn, 'temperature')).toBe(true);
+    expect(isVitalFieldVisible(rowsWithBothOn, 'temperature_method')).toBe(true);
   });
 });
 

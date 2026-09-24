@@ -75,22 +75,17 @@ const DoctorReferral = ({
 
   const fetchDoctors = (search = "") => {
     setLoading(true);
-    const params = { is_hospital: false };
-    
-    // Add search parameter if search exists
-    if (search) {
-      params.search = search;
-    }
-    
+    const params = search ? { search } : {};
+
     axios
-      .get(`/apiV1/nearby-user/`, { params })
+      .get(`/apiV1/doctor-referral/`, { params })
       .then((res) => {
-        const doctors = res?.data || [];
-        // Transform the API response to match the expected format
+        const rawList = res?.data?.results || res?.data || [];
+        const doctors = Array.isArray(rawList) ? rawList : [];
         const transformedDoctors = doctors.map(doctor => ({
           id: doctor.id,
           slug: doctor.slug,
-          name: doctor.name || `${doctor.first_name || ""} ${doctor.last_name || ""}`.trim(),
+          name: doctor.lead_name || doctor.name || `${doctor.first_name || ""} ${doctor.last_name || ""}`.trim(),
           profile_image: doctor.profile_picture,
           specialty: doctor.specialty || "Not specified",
           qualification: doctor.qualification || "Not specified",
@@ -102,13 +97,12 @@ const DoctorReferral = ({
           longitude: doctor.longitude,
           is_hospital: doctor.is_hospital,
         }));
-        
+
         setAllDoctors(transformedDoctors);
-        setCurrentPage(1); // Reset to first page
+        setCurrentPage(1);
       })
       .catch((err) => {
-        console.error("Error fetching doctors:", err);
-        message.error(err?.response?.data?.message ?? err?.response?.data?.error ?? "Failed to fetch doctors!");
+        console.warn("Could not fetch referral doctors:", err?.response?.data || err?.message);
         setAllDoctors([]);
         setDoctorList([]);
       })

@@ -623,6 +623,61 @@ const finalModalCategories = React.useMemo(() => {
             return;
           }
 
+          // If query is short (1 character), do local search from loaded options/suggestions
+          // Backend /apiV1/medical-history/search/ requires at least 2 characters
+          if (query.trim().length < 2) {
+            const q = query.trim().toLowerCase();
+            const localMatches: any[] = [];
+            const allLocalSources: any[] = [
+              ...commonSuggestionsWithConfidence,
+            ];
+            finalModalCategories.forEach((cat) => {
+              (cat.options || []).forEach((opt: string | any) => {
+                const label = typeof opt === "string" ? opt : opt?.label || opt?.name;
+                if (!label) return;
+                const rawConf = typeof opt === "object" && opt !== null ? opt.confidence : null;
+                allLocalSources.push({
+                  id: `local-${cat.key}-${String(label).toLowerCase().replace(/\s+/g, '_')}`,
+                  label,
+                  confidence: getConsistentConfidence(label, rawConf),
+                  category_id: cat.key,
+                  category_display: TAB_DISPLAY_MAP[cat.key] || cat.label || cat.key,
+                });
+              });
+            });
+
+            const seenKeys = new Set<string>();
+            allLocalSources.forEach((item) => {
+              const lbl = cleanMedicalHistoryLabel(item.label || item.chip_label || "");
+              if (!lbl) return;
+              const k = lbl.toLowerCase();
+              if (k.includes(q) && !seenKeys.has(k) && !selectedLabels.has(k)) {
+                seenKeys.add(k);
+                localMatches.push({
+                  ...item,
+                  label: lbl,
+                  confidence: getConsistentConfidence(lbl, item.confidence),
+                });
+              }
+            });
+
+            localMatches.sort((a, b) => (Number(b.confidence) || 0) - (Number(a.confidence) || 0));
+            const topResults = localMatches.slice(0, 10);
+
+            // Add custom history item prompt if needed
+            topResults.push({
+              id: "custom-history-item",
+              label: query.trim(),
+              isCustom: true,
+              category_id: "medical_problems",
+              category_display: "Custom Item",
+            });
+
+            setSearchResults(topResults);
+            setIsSearching(false);
+            return;
+          }
+
           let res: any = null;
 
           try {
@@ -631,10 +686,7 @@ const finalModalCategories = React.useMemo(() => {
               patient_id: patientIdStr ? Number(patientIdStr) : undefined,
             } as any);
           } catch (mlErr) {
-            console.warn(
-              "ML Medical History search failed, trying database search...",
-              mlErr,
-            );
+            // ML search is optional; proceed to database search
           }
 
           // Fallback: If ML search failed or returned empty results, query the database search API
@@ -649,7 +701,7 @@ const finalModalCategories = React.useMemo(() => {
                 res = dbRes;
               }
             } catch (dbErr) {
-              console.error("Database search fallback failed:", dbErr);
+              // Gracefully continue
             }
           }
 
@@ -700,9 +752,18 @@ const finalModalCategories = React.useMemo(() => {
             }
           };
 
-          const resultsArray = res?.results || res?.data?.results || [];
+          const resultsArray = Array.isArray(res?.results)
+            ? res.results
+            : Array.isArray(res?.data?.results)
+              ? res.data.results
+              : Array.isArray(res)
+                ? res
+                : [];
           const categoriesData =
-            res?.results_by_category || res?.data?.results_by_category;
+            res?.results_by_category ||
+            (!Array.isArray(res?.results) && typeof res?.results === 'object' ? res?.results : null) ||
+            res?.data?.results_by_category ||
+            (!Array.isArray(res?.data?.results) && typeof res?.data?.results === 'object' ? res?.data?.results : null);
 
           if (Array.isArray(resultsArray) && resultsArray.length > 0) {
             resultsArray.forEach((item: any) => {
@@ -741,8 +802,9 @@ const finalModalCategories = React.useMemo(() => {
               topResults.push({
                 id: "custom-" + Date.now(),
                 label: query.trim(),
-                category_id: "custom_questions",
+                category_id: "medical_problems",
                 category_display: `Add "${query.trim()}" as new`,
+                confidence: getConsistentConfidence(query.trim()),
                 is_new: true,
               });
             }
@@ -757,72 +819,51 @@ const finalModalCategories = React.useMemo(() => {
         }
       },
       [
+        commonSuggestionsWithConfidence,
         doctorIdStr,
+        finalModalCategories,
         patientIdStr,
         previewItems,
-        commonSuggestionsWithConfidence,
-        finalModalCategories,
       ],
     );
 
     const handleSuggestionClick = useCallback(
       (suggestion: any) => {
-        setSearchValue("");
-
-        setShowSuggestions(false);
-
-        setActiveIndex(-1);
-
-        const newlySelectedLabel = (
-          suggestion.label ||
-          suggestion.chip_label ||
-          (typeof suggestion === "string" ? suggestion : "")
-        ).toLowerCase().trim();
-
-        // Immediately filter out the newly selected item from visible suggestions
-        setSearchResults((prev) =>
-          prev.filter((item) => {
-            const lbl = (item.label || item.chip_label || "")
-              .toLowerCase()
-              .trim();
-            return lbl && lbl !== newlySelectedLabel;
-          }),
-        );
-
-        // Defer async saving and parent updates
         setTimeout(async () => {
           try {
             const rawName =
               suggestion.label ||
               suggestion.chip_label ||
+              suggestion.name ||
               (typeof suggestion === "string" ? suggestion : "Unknown");
 
-            const catId = suggestion.category_id || suggestion.category || null;
+            const catId = suggestion.category_id || suggestion.category || "medical_problems";
             const name = formatMedicalHistoryItemLabel(rawName, catId);
 
             if (suggestion.is_new) {
               try {
                 await addEmrTrainingData("medical_history", name);
-
                 message.success("Added successfully.");
-              } catch (e) {
-                message.error(e?.error || "Couldn't save, please try again.");
-              }
+              } catch (e) {}
+
+              await medicalHistoryService.createItem(doctorIdStr, {
+                name,
+                chip_label: name,
+                category_id: catId,
+                patient_id: patientIdStr,
+              }).catch((e: any) => console.warn("Failed to create medical history item:", e));
             }
 
-            await medicalHistoryService.createItem(doctorIdStr, {
-              name,
-              category_id: catId,
-              patient_id: patientIdStr,
-            });
-
-            onSelectChip?.({ ...suggestion, label: name, name, category_id: catId, category: catId });
+            onSelectChip?.({ ...suggestion, label: name, name, chip_label: name, category_id: catId, category: catId });
 
             onDataChange?.({
               selected_items: [],
               custom_items: [],
               clinical_notes: "",
             });
+
+            setSearchValue("");
+            setShowSuggestions(false);
           } catch (err) {
             console.error("Failed to add item:", err);
           }
@@ -839,40 +880,37 @@ const finalModalCategories = React.useMemo(() => {
       setIsAdding(true);
 
       try {
-        const res = await addEmrTrainingData("medical_history", value);
+        addEmrTrainingData("medical_history", value).catch(() => {});
 
-        if (res.success) {
-          message.success(res.message || "Added successfully.");
+        // Add the new item to medical history
+        await medicalHistoryService.createItem(doctorIdStr, {
+          name: value,
+          chip_label: value,
+          category_id: "medical_problems",
+          patient_id: patientIdStr,
+        }).catch((e: any) => console.warn("Failed to create medical history item:", e));
 
-          // Add the new item to medical history
+        const uniqueCustomId = `custom-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+        onSelectChip?.({
+          id: uniqueCustomId,
+          label: value,
+          name: value,
+          chip_label: value,
+          category_id: "medical_problems",
+          category: "medical_problems"
+        });
 
-          await medicalHistoryService.createItem(doctorIdStr, {
-            name: value,
-            category_id: null,
-            patient_id: patientIdStr,
-          });
+        onDataChange?.({
+          selected_items: [],
+          custom_items: [],
+          clinical_notes: "",
+        });
 
-          const uniqueCustomId = `custom-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-          onSelectChip?.({
-            id: uniqueCustomId,
-            label: value,
-            name: value,
-            category_id: "custom",
-            category: "custom"
-          });
-
-          onDataChange?.({
-            selected_items: [],
-            custom_items: [],
-            clinical_notes: "",
-          });
-
-          setSearchValue("");
-
-          setShowSuggestions(false);
-        }
-      } catch (err) {
-        message.error(err.error || "Couldn't save, please try again.");
+        setSearchValue("");
+        setShowSuggestions(false);
+        message.success(`Added "${value}" to medical history.`);
+      } catch (err: any) {
+        message.error(err?.error || err?.message || "Couldn't save, please try again.");
       } finally {
         setIsAdding(false);
       }
@@ -1434,6 +1472,27 @@ const finalModalCategories = React.useMemo(() => {
                     </span>
                   </div>
                 ))}
+                {searchValue?.trim() && (
+                  <div
+                    className="medical-history-suggestion-item"
+                    style={{
+                      color: "#0B57D0",
+                      cursor: isAdding ? "not-allowed" : "pointer",
+                      justifyContent: "center",
+                      fontWeight: 500,
+                      borderTop: "1px solid #f0f0f0",
+                      opacity: isAdding ? 0.6 : 1,
+                    }}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      if (!isAdding) handleAddAsNew();
+                    }}
+                  >
+                    <span className="suggestion-label">
+                      {isAdding ? "Adding..." : `Add "${searchValue.trim()}" as new`}
+                    </span>
+                  </div>
+                )}
               </div>
             )}
 
