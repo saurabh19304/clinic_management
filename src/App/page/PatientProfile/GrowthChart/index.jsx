@@ -221,10 +221,10 @@ const GrowthChartModule = () => {
     loadData();
   }, [patientId]); // Run once when patientId is resolved
 
-  // Action Button Handler: Saves entered Height & Weight to backend
+  // Action Button Handler: Saves entered Height, Weight & OFC to backend
   const handleSaveVitals = async () => {
-    if (!height && !weight) {
-      message.warning('Please enter height or weight to record vitals.');
+    if (!height && !weight && !ofc) {
+      message.warning('Please enter height, weight, or OFC to record vitals.');
       return;
     }
     if (!patientId) {
@@ -513,6 +513,7 @@ const GrowthChartModule = () => {
         bmiUnit={bmiUnit}
         ofc={ofc}
         ofcUnit={ofcUnit}
+        onOfcChange={setOfc}
         onSaveVitals={handleSaveVitals}
         saving={savingVitals}
       />

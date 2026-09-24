@@ -204,58 +204,69 @@ export const saveGrowthMeasurement = async (patientId, data) => {
   // 1. Clean payload strictly conforming to backend GrowthChartRecord POST endpoint
   const growthPayload = {
     visit_date: data.visit_date || dayjs().format('YYYY-MM-DD'),
-    weight: weightKg && !isNaN(weightKg) ? weightKg : undefined,
-    weight_unit: 'kg',
-    height: heightCm && !isNaN(heightCm) ? heightCm : undefined,
-    height_unit: 'cm',
-    head_circumference: data.head_circumference && !isNaN(parseFloat(data.head_circumference)) ? parseFloat(data.head_circumference) : undefined,
-    head_circumference_unit: 'cm',
     notes: data.notes || '',
   };
 
-  if (growthPayload.weight === undefined) {
-    delete growthPayload.weight;
-    delete growthPayload.weight_unit;
+  if (!isNaN(weightKg) && weightKg > 0) {
+    growthPayload.weight = weightKg;
+    growthPayload.weight_unit = 'kg';
   }
-  if (growthPayload.height === undefined) {
-    delete growthPayload.height;
-    delete growthPayload.height_unit;
+  if (!isNaN(heightCm) && heightCm > 0) {
+    growthPayload.height = heightCm;
+    growthPayload.height_unit = 'cm';
   }
-  if (growthPayload.head_circumference === undefined) {
-    delete growthPayload.head_circumference;
-    delete growthPayload.head_circumference_unit;
+  if (data.head_circumference && !isNaN(parseFloat(data.head_circumference))) {
+    growthPayload.head_circumference = parseFloat(data.head_circumference);
+    growthPayload.head_circumference_unit = 'cm';
   }
 
-  // 2. Vitals payload for Prescription Draft & Patient Profile sync
+  // 2. Clean vitals payload with strictly paired values and units (no orphaned units!)
   const vitalsPayload = {
-    weight: growthPayload.weight,
-    weight_unit: 'kg',
-    height: growthPayload.height,
-    height_unit: 'cm',
-    bmi: computedBmi || undefined,
-    head_circumference: growthPayload.head_circumference,
-    head_circumference_unit: 'cm',
-    notes: data.notes || '',
     vital_updated_date: dayjs().format('YYYY-MM-DD'),
+    notes: data.notes || '',
   };
 
-  try {
-    // Attempt dedicated growth record creation (Tasks 1, 2 & 3)
-    const res = await axios.post(`/apiV1/growth-chart/patient/${patientId}/records/`, growthPayload);
-
-    // Sync to patient vitals endpoint in background (as Task 7 is still pending on backend)
-    try {
-      await axios.put(`/apiV1/patient/${patientId}/vitals/`, vitalsPayload);
-    } catch (e) {
-      // Background sync non-blocking
-    }
-    return res.data;
-  } catch (err) {
-    // Primary fallback if growth chart endpoint not available yet
-    console.info('[GrowthChartService] Dedicated POST record not available, using PUT vitals:', err?.message);
-    const res = await axios.put(`/apiV1/patient/${patientId}/vitals/`, vitalsPayload);
-    return res.data;
+  if (growthPayload.weight !== undefined) {
+    vitalsPayload.weight = growthPayload.weight;
+    vitalsPayload.weight_unit = 'kg';
   }
+  if (growthPayload.height !== undefined) {
+    vitalsPayload.height = growthPayload.height;
+    vitalsPayload.height_unit = 'cm';
+  }
+  if (computedBmi && !isNaN(computedBmi)) {
+    vitalsPayload.bmi = computedBmi;
+  }
+  if (growthPayload.head_circumference !== undefined) {
+    vitalsPayload.head_circumference = growthPayload.head_circumference;
+    vitalsPayload.head_circumference_unit = 'cm';
+  }
+
+  // First try the dedicated growth-chart endpoint
+  let dedicatedSaved = false;
+  let result = null;
+  try {
+    const res = await axios.post(`/apiV1/growth-chart/patient/${patientId}/records/`, growthPayload);
+    result = res.data;
+    dedicatedSaved = true;
+  } catch (err) {
+    console.info('[GrowthChartService] Dedicated POST record not yet deployed/available, falling back to vitals endpoint:', err?.message);
+  }
+
+  // Always sync to vitals endpoint (for prescription draft / profile, and as primary fallback if dedicated endpoint is not yet deployed)
+  try {
+    const vitalsRes = await axios.put(`/apiV1/patient/${patientId}/vitals/`, vitalsPayload);
+    if (!dedicatedSaved) {
+      result = vitalsRes.data;
+    }
+  } catch (vitalsErr) {
+    console.warn('[GrowthChartService] Vitals PUT save error:', vitalsErr?.response?.data || vitalsErr?.message);
+    if (!dedicatedSaved) {
+      throw vitalsErr;
+    }
+  }
+
+  return result;
 };
 
 /**
