@@ -280,8 +280,8 @@ const HeaderSearchDropdown = ({
         }}
       >
         <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</span>
-        <div style={{ display: "flex", alignItems: "center", gap: 3, flexShrink: 0 }}>
-          {onClear && isHeaderHovered && (
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 16, height: 16, flexShrink: 0 }}>
+          {onClear && isHeaderHovered ? (
             <Tooltip title="Clear column">
               <span
                 role="button"
@@ -294,8 +294,8 @@ const HeaderSearchDropdown = ({
                   display: "inline-flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  width: 18,
-                  height: 18,
+                  width: 16,
+                  height: 16,
                   borderRadius: 3,
                   color: "#E11D48",
                   background: "#FFE4E6",
@@ -315,8 +315,9 @@ const HeaderSearchDropdown = ({
                 <CloseOutlined style={{ fontSize: 10, fontWeight: 700 }} />
               </span>
             </Tooltip>
+          ) : (
+            <CaretDownOutlined style={{ fontSize: 10, color: "#64748B" }} />
           )}
-          <CaretDownOutlined style={{ fontSize: 10, color: "#64748B", marginLeft: 2 }} />
         </div>
       </div>
     </Dropdown>
@@ -445,8 +446,8 @@ const HeaderDateRangeDropdown = ({
         }}
       >
         <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</span>
-        <div style={{ display: "flex", alignItems: "center", gap: 3, flexShrink: 0 }}>
-          {onClear && isHeaderHovered && (
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 16, height: 16, flexShrink: 0 }}>
+          {onClear && isHeaderHovered ? (
             <Tooltip title="Clear column">
               <span
                 role="button"
@@ -460,8 +461,8 @@ const HeaderDateRangeDropdown = ({
                   display: "inline-flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  width: 18,
-                  height: 18,
+                  width: 16,
+                  height: 16,
                   borderRadius: 3,
                   color: "#E11D48",
                   background: "#FFE4E6",
@@ -481,8 +482,9 @@ const HeaderDateRangeDropdown = ({
                 <CloseOutlined style={{ fontSize: 10, fontWeight: 700 }} />
               </span>
             </Tooltip>
+          ) : (
+            <CaretDownOutlined style={{ fontSize: 10, color: "#64748B" }} />
           )}
-          <CaretDownOutlined style={{ fontSize: 10, color: "#64748B", marginLeft: 2 }} />
         </div>
       </div>
     </Dropdown>

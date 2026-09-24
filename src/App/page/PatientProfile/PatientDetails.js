@@ -864,7 +864,7 @@ function PatientDetails({
     } catch (e) {
       console.warn("Failed to store lastCaseData in sessionStorage:", e);
     }
-    handleNewCase(null, { isNewCase: true, source: 'last-case', lastVisit });
+    handleNewCase(null, { isNewCase: false, source: 'last-case', lastVisit });
   }
   const handleCardDragOver = (e) => {
     e.preventDefault();
@@ -1832,7 +1832,25 @@ function PatientDetails({
                       </tr>
                       <tr>
                         <td style={{ color: "#64748b", padding: "2px 0" }}>Diagnosis</td>
-                        <td style={{ color: "#0f172a", fontWeight: "600" }}>: {prescriptionHistory[0]?.prescription?.diagnosis?.length > 0 ? prescriptionHistory[0].prescription.diagnosis.join(", ") : "General Consultation"}</td>
+                        <td style={{ color: "#0f172a", fontWeight: "600" }}>: {(() => {
+                          const latestRx = prescriptionHistory[0];
+                          const rawDx =
+                            latestRx?.prescription?.diagnosis ||
+                            latestRx?.diagnosis ||
+                            latestRx?.prescription_data?.diagnosis ||
+                            latestRx?.prescription?.diagnosis_data ||
+                            latestRx?.diagnosis_data;
+                          if (!rawDx) return "General Consultation";
+                          if (typeof rawDx === "string") return rawDx.trim() || "General Consultation";
+                          if (Array.isArray(rawDx) && rawDx.length > 0) {
+                            const formatted = rawDx
+                              .map(d => typeof d === "object" && d !== null ? (d.diagnosis || d.symptomes || d.name || d.label || d.value || d.diagnosis_name || "") : String(d || "").trim())
+                              .filter(Boolean)
+                              .join(", ");
+                            return formatted || "General Consultation";
+                          }
+                          return "General Consultation";
+                        })()}</td>
                       </tr>
                       {prescriptionHistory[0]?.prescription?.prescription?.length > 0 && (
                         <tr>
@@ -2773,7 +2791,22 @@ function PatientDetails({
             </p>
             <p className="mt-1 th-12">
               <span className="th-fw-500">Diagnosis-</span>{" "}
-              {templateDetails?.prescription?.diagnosis?.toString()}
+              {(() => {
+                const dx = templateDetails?.prescription?.diagnosis;
+                if (!dx) return "";
+                if (typeof dx === "string") return dx;
+                if (Array.isArray(dx)) {
+                  return dx
+                    .map((d) =>
+                      typeof d === "object" && d !== null
+                        ? d.diagnosis || d.symptomes || d.name || d.label || d.value || d.diagnosis_name || ""
+                        : String(d || "").trim()
+                    )
+                    .filter(Boolean)
+                    .join(", ");
+                }
+                return String(dx);
+              })()}
             </p>
             <p className="mt-1 th-12">
               <span className="th-fw-500">Medicine-</span>{" "}
