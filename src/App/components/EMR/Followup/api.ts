@@ -20,7 +20,7 @@ export const fetchFollowUpOnSectionOpen = async (
   }
 };
 
-let isFollowUpSectionStateSupported = true;
+let isFollowUpSectionStateSupported = process.env.REACT_APP_ENABLE_EMR_SECTION_STATE_SYNC === 'true';
 
 export const saveFollowUpSectionState = async (
   doctorId: string,

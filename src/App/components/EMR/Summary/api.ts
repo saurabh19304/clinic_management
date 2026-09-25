@@ -31,7 +31,7 @@ export const fetchSummaryOnSectionOpen = async (
   }
 };
 
-let isSummarySectionStateSupported = true;
+let isSummarySectionStateSupported = process.env.REACT_APP_ENABLE_EMR_SECTION_STATE_SYNC === 'true';
 
 export const saveSummarySectionState = async (
   doctorId: string,

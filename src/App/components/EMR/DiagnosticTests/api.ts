@@ -21,7 +21,7 @@ export const fetchDiagnosticTestsOnSectionOpen = async (
 };
 
 
-let isDiagnosticTestsSectionStateSupported = true;
+let isDiagnosticTestsSectionStateSupported = process.env.REACT_APP_ENABLE_EMR_SECTION_STATE_SYNC === 'true';
 
 export const saveDiagnosticTestsSectionState = async (
   doctorId: string,

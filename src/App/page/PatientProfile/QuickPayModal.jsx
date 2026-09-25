@@ -27,10 +27,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import "./QuickPayModal.css";
 
-/* -------------------------------------------------------------------------- */
-/*  API ADAPTER — the only place that talks to the backend.                   */
-/*  Endpoints / field names below are best guesses: match them to your API.   */
-/* -------------------------------------------------------------------------- */
+
 const PAYMENT_API = {
   services: "/apiV1/doctor-charge/",
    offlinePayment: "/apiV1/offline-payment/",
@@ -127,16 +124,7 @@ const normalizeTxn = (t, i, serviceCatalog = [], fallbackPatientName = "") => {
       t.paid_amount
   );
 
-  /*
-   * If there is exactly ONE custom/unknown service,
-   * its amount can be calculated from the remaining
-   * transaction amount.
-   *
-   * Example:
-   * Transaction total = ₹24
-   * suhlllllll       = ₹12
-   * injection        = ₹12
-   */
+ 
   if (unknownServices.length === 1) {
     const remainingAmount =
       transactionAmount - knownServiceTotal;
@@ -285,7 +273,7 @@ console.log("TOKEN FIELDS:", {
   const [txnLoading, setTxnLoading] = useState(false);
   const [expanded, setExpanded] = useState({});
 
-  /* ------------------------------ data loading ------------------------------ */
+ 
 
   useEffect(() => {
   let cancelled = false;
@@ -430,8 +418,7 @@ console.log(
     if (tab === "transactions") loadTransactions();
   }, [tab, loadTransactions]);
 
-  /* ------------------------------ derived state ----------------------------- */
-
+ 
   const q = query.trim().toLowerCase();
 
   const visibleServices = q ? services.filter((s) => s.name.toLowerCase().includes(q) || selected[s.key]) : services;
@@ -470,7 +457,7 @@ console.log(
   )}|CURRENCY:INR`;
 }, [patientName, total]);
 
-  /* -------------------------------- handlers -------------------------------- */
+
 
   const toggleService = (key) => setSelected((prev) => ({ ...prev, [key]: !prev[key] }));
 
@@ -502,10 +489,7 @@ console.log(
   setPaying(true);
 
   try {
-    /*
-     * Convert selected services to the structure
-     * expected by the old working payment API.
-     */
+    
     const selectedServiceList = selectedItems.map((item) => ({
       id: item.id ?? Date.now(),
       service: item.name,
@@ -524,16 +508,10 @@ console.log(
 
       is_paid: true,
 
-      /*
-       * Old API expects:
-       * cash
-       * online
-       */
+     
       payment_method: mode === "cash" ? "cash" : "online",
 
-      /*
-       * Old API expects payment_instrument.
-       */
+     
       payment_instrument: mode === "cash" ? "cash" : "upi",
     };
 
@@ -627,7 +605,7 @@ message.success(
     w.print();
   };
 
-  /* --------------------------------- render --------------------------------- */
+  
 
   const renderServicesStep = () => (
     <>

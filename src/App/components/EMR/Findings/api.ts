@@ -29,7 +29,7 @@ export const fetchFindingsOnSectionOpen = async (
   }
 };
 
-let isFindingsSectionStateSupported = true;
+let isFindingsSectionStateSupported = process.env.REACT_APP_ENABLE_EMR_SECTION_STATE_SYNC === 'true';
 
 export const saveFindingsSectionState = async (
   doctorId: string,

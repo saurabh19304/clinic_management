@@ -27,7 +27,7 @@ export const fetchInstructionOnSectionOpen = async (
   }
 };
 
-let isInstructionSectionStateSupported = true;
+let isInstructionSectionStateSupported = process.env.REACT_APP_ENABLE_EMR_SECTION_STATE_SYNC === 'true';
 
 export const saveInstructionSectionState = async (
   doctorId: string,

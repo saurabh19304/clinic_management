@@ -3,6 +3,11 @@ import axios from 'axios';
 const DRAFT_BASE = '/apiV1/prescription-draft/';
 
 let isPrescriptionDraftGetSupported = true;
+let isPrescriptionDraftPutSupported = true;
+let isPrescriptionDraftPostSupported = true;
+let lastDraftPutErrorTime = 0;
+let lastDraftPostErrorTime = 0;
+const DRAFT_RETRY_INTERVAL_MS = 60000;
 
 // Returns a single draft object or null if not found
 export async function getPrescriptionDraft(doctor, patient, appointment) {
@@ -82,8 +87,14 @@ function sanitizeDraftPayload(payload) {
 // Creates a new draft using POST; gracefully falls back without throwing red console errors
 export async function createPrescriptionDraft(payload) {
   const sanitized = sanitizeDraftPayload(payload);
+  const now = Date.now();
+  if (!isPrescriptionDraftPostSupported && (now - lastDraftPostErrorTime < DRAFT_RETRY_INTERVAL_MS)) {
+    return { ok: true, localOnly: true, data: sanitized };
+  }
+
   try {
     const { data } = await axios.post(DRAFT_BASE, sanitized);
+    isPrescriptionDraftPostSupported = true;
     return data;
   } catch (err) {
     // If backend rejects POST because a draft already exists, try PUT
@@ -94,8 +105,14 @@ export async function createPrescriptionDraft(payload) {
         // Suppress secondary error
       }
     }
-    // Remote draft sync failed on backend schema; local draft in localStorage is already safe
-    console.warn('[Draft] Remote sync not available (local draft preserved):', err?.response?.data || err.message);
+    if (axios.isAxiosError(err) && (err.response?.status === 500 || err.response?.status === 404 || err.response?.status === 405)) {
+      isPrescriptionDraftPostSupported = false;
+      lastDraftPostErrorTime = Date.now();
+    }
+    const errMsg = typeof err?.response?.data === 'string' && err.response.data.includes('<html')
+      ? `Server Error (${err.response.status})`
+      : (err?.response?.data || err.message);
+    console.warn('[Draft] Remote sync not available (local draft preserved):', errMsg);
     return { ok: true, localOnly: true, data: sanitized };
   }
 }
@@ -103,16 +120,24 @@ export async function createPrescriptionDraft(payload) {
 // Updates an existing draft via PUT list endpoint; gracefully handles errors
 export async function updatePrescriptionDraft(doctor, patient, payload) {
   const sanitized = sanitizeDraftPayload(payload);
+  const now = Date.now();
+  if (!isPrescriptionDraftPutSupported && (now - lastDraftPutErrorTime < DRAFT_RETRY_INTERVAL_MS)) {
+    return { ok: true, localOnly: true, data: sanitized };
+  }
+
   const params = { doctor, patient };
   if (sanitized?.appointment) params.appointment = sanitized.appointment;
 
   try {
     // Welldone Health DRF draft updates use list-level PUT with doctor/patient params
     const { data } = await axios.put(DRAFT_BASE, sanitized, { params });
+    isPrescriptionDraftPutSupported = true;
     return data;
   } catch (err) {
-    // If PUT 400/404, attempt fallback to POST
-    if (axios.isAxiosError(err) && (err.response?.status === 400 || err.response?.status === 404)) {
+    if (axios.isAxiosError(err) && (err.response?.status === 500 || err.response?.status === 404 || err.response?.status === 405)) {
+      isPrescriptionDraftPutSupported = false;
+      lastDraftPutErrorTime = Date.now();
+    } else if (axios.isAxiosError(err) && err.response?.status === 400) {
       try {
         const { data } = await axios.post(DRAFT_BASE, sanitized);
         return data;
@@ -120,7 +145,10 @@ export async function updatePrescriptionDraft(doctor, patient, payload) {
         // Fall through to local-only
       }
     }
-    console.warn('[Draft] Remote sync not available (local draft preserved):', err?.response?.data || err.message);
+    const errMsg = typeof err?.response?.data === 'string' && err.response.data.includes('<html')
+      ? `Server Error (${err.response.status})`
+      : (err?.response?.data || err.message);
+    console.warn('[Draft] Remote sync not available (local draft preserved):', errMsg);
     return { ok: true, localOnly: true, data: sanitized };
   }
 }
