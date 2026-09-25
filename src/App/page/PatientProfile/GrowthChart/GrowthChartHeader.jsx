@@ -1,9 +1,10 @@
 import React from 'react';
-import { Button } from 'antd';
+import { Button, Tooltip } from 'antd';
 import {
   PrinterOutlined,
   UserOutlined,
   ArrowLeftOutlined,
+  QuestionCircleOutlined,
 } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 
@@ -11,6 +12,7 @@ const GrowthChartHeader = ({
   patient,
   doctorName = 'Dr. Yash Chopra',
   onPrintPreview,
+  onStartTour,
 }) => {
   const navigate = useNavigate();
 
@@ -148,42 +150,79 @@ const GrowthChartHeader = ({
         </div>
       </div>
 
-      {/* Right: Print & Preview Action Button (Matching Add Appointment gradient & font) */}
+      {/* Right: Print & Preview Action Button + Guided Tour Replay Button */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <Button
-          type="primary"
-          icon={<PrinterOutlined style={{ color: '#FFFFFF', fontSize: '15px' }} />}
-          onClick={onPrintPreview}
-          style={{
-            height: '40px',
-            padding: '8px 20px',
-            borderRadius: '10px',
-            fontWeight: 500,
-            fontSize: '15px',
-            lineHeight: '100%',
-            letterSpacing: '-0.02em',
-            fontFamily: 'Roboto, sans-serif',
-            background: 'linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)',
-            border: 'none',
-            color: '#FFFFFF',
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '8px',
-            boxShadow: '0 2px 6px rgba(0, 78, 144, 0.25)',
-            transition: 'all 0.2s ease',
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.background = 'linear-gradient(202.72deg, #005bb0 14.76%, #003d73 103.57%, #005bb0 192.39%)';
-            e.currentTarget.style.boxShadow = '0 4px 12px rgba(0, 108, 199, 0.4)';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.background = 'linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)';
-            e.currentTarget.style.boxShadow = '0 2px 6px rgba(0, 78, 144, 0.25)';
-          }}
-        >
-          Print &amp; Preview
-        </Button>
+        {onStartTour && (
+          <Tooltip title="Guided Tour of Growth Chart">
+            <Button
+              className="action-secondary-btn"
+              icon={<QuestionCircleOutlined style={{ fontSize: 15, color: '#0052CC' }} />}
+              onClick={onStartTour}
+              style={{
+                borderRadius: 10,
+                height: 40,
+                padding: '0 14px',
+                fontWeight: 600,
+                fontSize: 14,
+                color: '#0052CC',
+                borderColor: '#CBD5E1',
+                background: '#F8FAFC',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)',
+                transition: 'all 0.2s ease',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = '#F0F6FE';
+                e.currentTarget.style.borderColor = '#93C5FD';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = '#F8FAFC';
+                e.currentTarget.style.borderColor = '#CBD5E1';
+              }}
+            >
+              Guide
+            </Button>
+          </Tooltip>
+        )}
+
+        <div id="tour-print-preview">
+          <Button
+            type="primary"
+            icon={<PrinterOutlined style={{ color: '#FFFFFF', fontSize: '15px' }} />}
+            onClick={onPrintPreview}
+            style={{
+              height: '40px',
+              padding: '8px 20px',
+              borderRadius: '10px',
+              fontWeight: 500,
+              fontSize: '15px',
+              lineHeight: '100%',
+              letterSpacing: '-0.02em',
+              fontFamily: 'Roboto, sans-serif',
+              background: 'linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)',
+              border: 'none',
+              color: '#FFFFFF',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px',
+              boxShadow: '0 2px 6px rgba(0, 78, 144, 0.25)',
+              transition: 'all 0.2s ease',
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'linear-gradient(202.72deg, #005bb0 14.76%, #003d73 103.57%, #005bb0 192.39%)';
+              e.currentTarget.style.boxShadow = '0 4px 12px rgba(0, 108, 199, 0.4)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)';
+              e.currentTarget.style.boxShadow = '0 2px 6px rgba(0, 78, 144, 0.25)';
+            }}
+          >
+            Print &amp; Preview
+          </Button>
+        </div>
       </div>
     </div>
   );

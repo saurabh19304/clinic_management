@@ -794,12 +794,13 @@ function PatientProfile() {
       }
     }
 
+    const isLastCase = options?.source === 'last-case';
     navigate(`/prescription`, {
       state: {
         patient: obj,
         filter_date: dayjs(selectedDate).format("YYYY-MM-DD"),
         appointmentDetails: selectedPatient,
-        isNewCase: options?.isNewCase || false,
+        isNewCase: isLastCase ? false : (options?.isNewCase || false),
         source: options?.source || 'auto',
         selectedTab: currentTab,
         lastVisit: options?.lastVisit || null,

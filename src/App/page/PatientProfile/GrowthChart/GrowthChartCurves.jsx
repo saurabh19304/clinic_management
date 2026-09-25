@@ -570,6 +570,7 @@ const SingleGrowthChartCard = ({
 
         {/* Right: Dynamic Colored Stat Cards */}
         <div
+          id={metricConfig.key === 'weight_for_age' ? 'tour-stats-cards' : undefined}
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -739,7 +740,7 @@ const SingleGrowthChartCard = ({
       </div>
 
       {/* Highcharts Graph */}
-      <div style={{ width: '100%', minHeight: 350 }}>
+      <div id={metricConfig.key === 'weight_for_age' ? 'tour-chart-area' : undefined} style={{ width: '100%', minHeight: 350 }}>
         <HighchartsReact highcharts={Highcharts} options={chartOptions} />
       </div>
     </div>

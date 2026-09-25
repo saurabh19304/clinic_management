@@ -2049,8 +2049,13 @@ const handleDownloadSampleSheet = () => {
         const formData = new FormData();
 
         Object.entries(record).forEach(([key, value]) => {
-          if (value !== undefined && value !== null && value !== "") {
-            formData.append(key, value);
+          let cleanVal = value;
+          if (key === "contact") {
+            const digits = String(value).replace(/\D/g, "");
+            cleanVal = digits.length >= 7 ? digits : null;
+          }
+          if (cleanVal !== undefined && cleanVal !== null && cleanVal !== "") {
+            formData.append(key, cleanVal);
           }
         });
 

@@ -63,6 +63,7 @@ import { Skeleton } from "antd";
 import PaymentModal from "../../component/PaymentModal";
 import VitalTrendsTable from "./vitalTrendsTable";
 import InvestigationsTable from "./investigationsTable";
+import { getPatientVaccinationRecords } from "../../services/vaccinationService";
 import FileUploadModal from "./FileUploadModal";
 import ReportReader from "../../component/ReportReader";
 import EditPatientModal from "../../component/EditPatientModal";
@@ -466,72 +467,74 @@ function PatientDetails({
   const [patientVaccinationSummary, setPatientVaccinationSummary] = useState(null);
   const [vaccinationLoading, setVaccinationLoading] = useState(false);
 
-  const fetchVaccinationSummary = useCallback(() => {
+  const fetchVaccinationSummary = useCallback(async () => {
     if (!details?.patient) return;
     setVaccinationLoading(true);
-    axios
-      .get(`/apiV1/vaccination/patient/${details?.patient}/records/`)
-      .then((res) => {
-        const records = res.data?.data || [];
-        let lastVaccinated = null;
-        let nextDue = null;
+    try {
+      const res = await getPatientVaccinationRecords(details?.patient);
+      const records = res?.data || [];
+      let lastVaccinated = null;
+      let nextDue = null;
 
-        records.forEach((rec) => {
-          (rec.doses || []).forEach((d) => {
-            if (d.status === "vaccinated") {
-              const date = d.record?.administered_on || d.due_date;
-              if (
-                !lastVaccinated ||
-                (date && dayjs(date).isValid() && (!lastVaccinated.rawDate || dayjs(date).isAfter(dayjs(lastVaccinated.rawDate))))
-              ) {
-                lastVaccinated = {
-                  vaccineName: rec.vaccine_name || rec.short_name || "Vaccine",
-                  doseName: d.dose_name || `Dose ${d.sequence || 1}`,
-                  date: date && dayjs(date).isValid() ? dayjs(date).format("DD MMM YYYY") : "Completed",
-                  rawDate: date,
-                  brand: d.record?.brand_name || rec.brand_name || "",
-                };
-              }
-            } else if (d.status === "due" || d.status === "overdue" || d.status === "not_started") {
-              const dueDate = d.due_date;
-              const isUrgent = d.status === "overdue" || d.status === "due";
-              const currentNextIsUrgent = nextDue && (nextDue.status === "overdue" || nextDue.status === "due");
-
-              // Prioritize overdue/due doses over not_started, then pick the earliest due date
-              const shouldReplace =
-                !nextDue ||
-                (isUrgent && !currentNextIsUrgent) ||
-                (isUrgent === currentNextIsUrgent &&
-                  dueDate &&
-                  dayjs(dueDate).isValid() &&
-                  (!nextDue.rawDate || dayjs(dueDate).isBefore(dayjs(nextDue.rawDate))));
-
-              if (shouldReplace) {
-                nextDue = {
-                  vaccineName: rec.vaccine_name || rec.short_name || "Vaccine",
-                  doseName: d.dose_name || `Dose ${d.sequence || 1}`,
-                  date: dueDate && dayjs(dueDate).isValid() ? dayjs(dueDate).format("DD MMM YYYY") : "Pending",
-                  rawDate: dueDate,
-                  status: d.status,
-                };
-              }
+      records.forEach((rec) => {
+        (rec.doses || []).forEach((d) => {
+          if (d.status === "vaccinated") {
+            const date = d.record?.administered_on || d.due_date;
+            if (
+              !lastVaccinated ||
+              (date && dayjs(date).isValid() && (!lastVaccinated.rawDate || dayjs(date).isAfter(dayjs(lastVaccinated.rawDate))))
+            ) {
+              lastVaccinated = {
+                vaccineName: rec.vaccine_name || rec.short_name || "Vaccine",
+                doseName: d.dose_name || `Dose ${d.sequence || 1}`,
+                date: date && dayjs(date).isValid() ? dayjs(date).format("DD MMM YYYY") : "Completed",
+                rawDate: date,
+                brand: d.record?.brand_name || rec.brand_name || "",
+              };
             }
-          });
-        });
+          } else if (d.status === "due" || d.status === "overdue" || d.status === "not_started") {
+            const dueDate = d.due_date;
+            const isUrgent = d.status === "overdue" || d.status === "due";
+            const currentNextIsUrgent = nextDue && (nextDue.status === "overdue" || nextDue.status === "due");
 
-        setPatientVaccinationSummary({
-          lastVaccinated,
-          nextDue,
-          total: res.data?.stats?.total ?? records.length,
-          vaccinated: res.data?.stats?.vaccinated ?? 0,
+            // Prioritize overdue/due doses over not_started, then pick the earliest due date
+            const shouldReplace =
+              !nextDue ||
+              (isUrgent && !currentNextIsUrgent) ||
+              (isUrgent === currentNextIsUrgent &&
+                dueDate &&
+                dayjs(dueDate).isValid() &&
+                (!nextDue.rawDate || dayjs(dueDate).isBefore(dayjs(nextDue.rawDate))));
+
+            if (shouldReplace) {
+              nextDue = {
+                vaccineName: rec.vaccine_name || rec.short_name || "Vaccine",
+                doseName: d.dose_name || `Dose ${d.sequence || 1}`,
+                date: dueDate && dayjs(dueDate).isValid() ? dayjs(dueDate).format("DD MMM YYYY") : "Pending",
+                rawDate: dueDate,
+                status: d.status,
+              };
+            }
+          }
         });
-      })
-      .catch((err) => {
-        console.warn("Patient vaccination summary fetch:", err);
-      })
-      .finally(() => {
-        setVaccinationLoading(false);
       });
+
+      setPatientVaccinationSummary({
+        lastVaccinated,
+        nextDue,
+        total: res?.stats?.total ?? records.length,
+        vaccinated: res?.stats?.vaccinated ?? 0,
+      });
+    } catch (err) {
+      setPatientVaccinationSummary({
+        lastVaccinated: null,
+        nextDue: null,
+        total: 0,
+        vaccinated: 0,
+      });
+    } finally {
+      setVaccinationLoading(false);
+    }
   }, [details?.patient]);
 
   useEffect(() => {
@@ -861,7 +864,7 @@ function PatientDetails({
     } catch (e) {
       console.warn("Failed to store lastCaseData in sessionStorage:", e);
     }
-    handleNewCase(null, { isNewCase: true, source: 'last-case', lastVisit });
+    handleNewCase(null, { isNewCase: false, source: 'last-case', lastVisit });
   }
   const handleCardDragOver = (e) => {
     e.preventDefault();
@@ -1829,7 +1832,25 @@ function PatientDetails({
                       </tr>
                       <tr>
                         <td style={{ color: "#64748b", padding: "2px 0" }}>Diagnosis</td>
-                        <td style={{ color: "#0f172a", fontWeight: "600" }}>: {prescriptionHistory[0]?.prescription?.diagnosis?.length > 0 ? prescriptionHistory[0].prescription.diagnosis.join(", ") : "General Consultation"}</td>
+                        <td style={{ color: "#0f172a", fontWeight: "600" }}>: {(() => {
+                          const latestRx = prescriptionHistory[0];
+                          const rawDx =
+                            latestRx?.prescription?.diagnosis ||
+                            latestRx?.diagnosis ||
+                            latestRx?.prescription_data?.diagnosis ||
+                            latestRx?.prescription?.diagnosis_data ||
+                            latestRx?.diagnosis_data;
+                          if (!rawDx) return "General Consultation";
+                          if (typeof rawDx === "string") return rawDx.trim() || "General Consultation";
+                          if (Array.isArray(rawDx) && rawDx.length > 0) {
+                            const formatted = rawDx
+                              .map(d => typeof d === "object" && d !== null ? (d.diagnosis || d.symptomes || d.name || d.label || d.value || d.diagnosis_name || "") : String(d || "").trim())
+                              .filter(Boolean)
+                              .join(", ");
+                            return formatted || "General Consultation";
+                          }
+                          return "General Consultation";
+                        })()}</td>
                       </tr>
                       {prescriptionHistory[0]?.prescription?.prescription?.length > 0 && (
                         <tr>
@@ -2770,7 +2791,22 @@ function PatientDetails({
             </p>
             <p className="mt-1 th-12">
               <span className="th-fw-500">Diagnosis-</span>{" "}
-              {templateDetails?.prescription?.diagnosis?.toString()}
+              {(() => {
+                const dx = templateDetails?.prescription?.diagnosis;
+                if (!dx) return "";
+                if (typeof dx === "string") return dx;
+                if (Array.isArray(dx)) {
+                  return dx
+                    .map((d) =>
+                      typeof d === "object" && d !== null
+                        ? d.diagnosis || d.symptomes || d.name || d.label || d.value || d.diagnosis_name || ""
+                        : String(d || "").trim()
+                    )
+                    .filter(Boolean)
+                    .join(", ");
+                }
+                return String(dx);
+              })()}
             </p>
             <p className="mt-1 th-12">
               <span className="th-fw-500">Medicine-</span>{" "}

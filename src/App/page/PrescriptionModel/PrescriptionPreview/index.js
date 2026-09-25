@@ -1706,9 +1706,13 @@ function PrescriptionPreview({
     })();
 
     // 5. Clinical Context
-    const fReason = reasonForVisit || (symptoms?.length > 0 ? symptoms.map(s => s.symptom_name || s.symptoms || s).join(', ') : "Scheduled vaccination");
-    const fDiagnosis = diagnosis || (isVaccination && prescription?.length > 0 ? `${prescription[0].vaccineName || prescription[0].drug_name} Immunization (${prescription[0].doseName || prescription[0].durationNumber || 'Dose'})` : (diagnosis?.length > 0 ? (Array.isArray(diagnosis) ? diagnosis.join(', ') : diagnosis) : "Hepatitis B Immunization (2nd Dose)"));
-    const fSummary = summary || (isVaccination && prescription?.length > 0 ? `Administration of ${prescription[0].vaccineName || prescription[0].drug_name} (${prescription[0].doseName || prescription[0].durationNumber || 'Dose'})` : "Administration of Hepatitis B Vaccine (HB-2)");
+    const fReason = reasonForVisit || (symptoms?.length > 0 ? symptoms.map(s => s.symptom_name || s.symptoms || s).join(', ') : (isVaccination ? "Scheduled vaccination" : ""));
+    const diagStr = (Array.isArray(diagnosis) ? diagnosis : [diagnosis])
+      .map(d => typeof d === "object" && d !== null ? (d.diagnosis || d.symptomes || d.name || d.label || d.value || d.diagnosis_name || "") : String(d || "").trim())
+      .filter(Boolean)
+      .join(", ");
+    const fDiagnosis = diagStr || (isVaccination && prescription?.length > 0 ? `${prescription[0].vaccineName || prescription[0].drug_name} Immunization (${prescription[0].doseName || prescription[0].durationNumber || 'Dose'})` : (isVaccination ? "Hepatitis B Immunization (2nd Dose)" : ""));
+    const fSummary = summary || (isVaccination && prescription?.length > 0 ? `Administration of ${prescription[0].vaccineName || prescription[0].drug_name} (${prescription[0].doseName || prescription[0].durationNumber || 'Dose'})` : (isVaccination ? "Administration of Hepatitis B Vaccine (HB-2)" : ""));
 
     // 6. Signoff doctor info
     const signoffDocName = (doctor?.name || ([doctor?.first_name, doctor?.middle_name, doctor?.last_name].filter(Boolean).length > 0
@@ -2515,7 +2519,7 @@ function PrescriptionPreview({
   const diagnosisText = (Array.isArray(diagnosis) ? diagnosis : [diagnosis])
     .map((d) =>
       typeof d === "object" && d !== null
-        ? d.symptomes || d.name || d.label || ""
+        ? d.diagnosis || d.symptomes || d.name || d.label || d.value || d.diagnosis_name || ""
         : String(d || "").trim()
     )
     .filter(Boolean)
@@ -2942,7 +2946,7 @@ const UnifiedPatientHeader = ({
   const getDiagnosisStr = () => {
     if (!diagnosis || (Array.isArray(diagnosis) && diagnosis.length === 0)) return "";
     return (Array.isArray(diagnosis) ? diagnosis : [diagnosis])
-      .map((d) => typeof d === "object" && d !== null ? (d.symptomes || d.name || d.label || "") : String(d || "").trim())
+      .map((d) => typeof d === "object" && d !== null ? (d.diagnosis || d.symptomes || d.name || d.label || d.value || d.diagnosis_name || "") : String(d || "").trim())
       .filter(Boolean)
       .join(", ");
   };
