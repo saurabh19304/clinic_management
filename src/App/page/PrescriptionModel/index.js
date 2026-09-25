@@ -10463,28 +10463,7 @@ function PrescriptionModel() {
 
 
 
-    if (openSubSections.has('investigations') && sectionName !== 'investigations') {
-      const invErrors = getInvestigationValidationErrors(investigations);
-      if (investigations && investigations.length > 0 && invErrors.length > 0) {
-        message.error({
-          content: `Please fill required investigation fields before navigating: ${invErrors[0]}`,
-          key: 'inv-validation-err',
-          duration: 4,
-        });
-        return;
-      }
-    }
-    if (sectionName === 'investigations' && openSubSections.has('investigations')) {
-      const invErrors = getInvestigationValidationErrors(investigations);
-      if (investigations && investigations.length > 0 && invErrors.length > 0) {
-        message.error({
-          content: `Please fill required fields before closing: ${invErrors[0]}`,
-          key: 'inv-validation-err',
-          duration: 4,
-        });
-        return;
-      }
-    }
+
 
     setOpenSubSections((prev) => {
       const next = new Set(prev);
@@ -10746,17 +10725,7 @@ function PrescriptionModel() {
 
 
 
-    if (sectionName === 'investigations') {
-      const invErrors = getInvestigationValidationErrors(investigations);
-      if (investigations && investigations.length > 0 && invErrors.length > 0) {
-        message.error({
-          content: `Please fill required fields before closing: ${invErrors[0]}`,
-          key: 'inv-validation-err',
-          duration: 4,
-        });
-        return;
-      }
-    }
+
 
     if (sectionName === 'complaints') {
       const hasSymptoms = (selectedSymptoms || []).length > 0;
