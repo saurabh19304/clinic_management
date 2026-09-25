@@ -165,7 +165,7 @@ export const getDurationConfig = async (): Promise<any> => {
 export const getMedicineInstructions = async (doctorId: string): Promise<any> => {
   if (!isMedicineConfigEndpointsSupported || !doctorId) return null;
   try {
-    const response = await api.get('/medicines/instructions', { params: { doctor: doctorId } });
+    const response = await api.get('/medicines/instructions/', { params: { doctor: doctorId } });
     return response.data;
   } catch (error: any) {
     if (error?.response?.status === 500 || error?.response?.status === 404 || error?.response?.status === 400) {

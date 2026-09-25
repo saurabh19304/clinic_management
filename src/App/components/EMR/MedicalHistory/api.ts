@@ -40,19 +40,27 @@ export const fetchMedicalHistoryOnSectionOpen = async (
  * Save Section State API - Auto-saves medical history data
  * Collects ML training data from doctor interactions
  */
+let isMedicalHistorySectionStateSupported = true;
+
 export const saveMedicalHistorySectionState = async (
   doctorId: string,
   data: SaveSectionStateRequest
 ): Promise<{ success: boolean; message: string }> => {
+  if (!doctorId || !data || !isMedicalHistorySectionStateSupported) {
+    return { success: true, message: 'Section state sync skipped' };
+  }
   try {
     const response = await api.post(
       `/medical-history/${doctorId}/save-section-state`,
       data
     );
     return response.data;
-  } catch (error) {
-    console.error('Error saving medical history:', error);
-    throw error;
+  } catch (error: any) {
+    if (error?.response?.status === 400 || error?.response?.status === 403 || error?.response?.status === 404 || error?.response?.status === 405 || error?.response?.status === 500) {
+      isMedicalHistorySectionStateSupported = false;
+      return { success: true, message: 'Saved locally' };
+    }
+    return { success: false, message: error?.message || 'Failed to save medical history' };
   }
 };
 

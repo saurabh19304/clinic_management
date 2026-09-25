@@ -4,19 +4,26 @@ import { OnSectionOpenRequest, OnSectionOpenResponse, SaveSectionStateRequest } 
 
 const api = createEMRAxiosInstance();
 
+let isInstructionOnSectionOpenSupported = true;
+
 export const fetchInstructionOnSectionOpen = async (
   doctorId: string,
   data: OnSectionOpenRequest
 ): Promise<OnSectionOpenResponse> => {
+  if (!doctorId || !isInstructionOnSectionOpenSupported) {
+    return { success: false, data: { instruction_categories: {}, default_instructions: [] } as any };
+  }
   try {
     const response = await api.post<OnSectionOpenResponse>(
       `/instructions/${doctorId}/on-section-open`,
       { ...data, section_open_time: new Date().toISOString() }
     );
     return response.data;
-  } catch (error) {
-    console.error('Error fetching instructions:', error);
-    throw error;
+  } catch (error: any) {
+    if (error?.response?.status === 404 || error?.response?.status === 405 || error?.response?.status === 500) {
+      isInstructionOnSectionOpenSupported = false;
+    }
+    return { success: false, data: { instruction_categories: {}, default_instructions: [] } as any };
   }
 };
 

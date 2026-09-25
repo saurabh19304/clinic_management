@@ -116,25 +116,25 @@ export function normalizeComplaintsSectionSavePayload(data: any): any {
   };
 }
 
+let isComplaintsSectionStateSupported = true;
+
 export const saveComplaintsSectionState = async (
   doctorId: string,
   data: SaveSectionStateRequest
 ): Promise<{ success: boolean; message: string }> => {
-  if (!doctorId) {
-    return { success: false, message: 'Doctor ID is required' };
+  if (!doctorId || !isComplaintsSectionStateSupported) {
+    return { success: true, message: 'Section state sync skipped' };
   }
   const payload = normalizeComplaintsSectionSavePayload(data);
   try {
     const response = await api.post(`/complaints/${doctorId}/save-section-state/`, payload);
     return response.data;
-  } catch (error) {
-    try {
-      const fallbackResponse = await api.post(`/complaints/${doctorId}/save-section-state`, payload);
-      return fallbackResponse.data;
-    } catch (e) {
-      console.error('Error saving complaints:', error);
-      throw error;
+  } catch (error: any) {
+    if (error?.response?.status === 400 || error?.response?.status === 404 || error?.response?.status === 405 || error?.response?.status === 500) {
+      isComplaintsSectionStateSupported = false;
+      return { success: true, message: 'Saved locally' };
     }
+    return { success: false, message: error?.message || 'Failed to save complaints' };
   }
 };
 

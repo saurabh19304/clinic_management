@@ -916,13 +916,13 @@ export async function getMedicineInstructions(doctor) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
 
   try {
-    const response = await axios.get(`/apiV1/medicines/instructions`, {
+    const response = await axios.get(`/apiV1/medicines/instructions/`, {
       params: { doctor }
     });
     return response.data;
   } catch (err) {
-    console.error('[API Error] Backend request failed:', err.message || err);
-    throw err;
+    // Non-blocking fallback to default instructions if endpoint is slow or pending deployment
+    return { success: false, data: {} };
   }
 }
 

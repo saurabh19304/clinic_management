@@ -80,6 +80,85 @@ export const getPatientVitals = async (patientId) => {
 };
 
 /**
+ * Sanitize vitals payload to strictly conform to backend ranges and rules
+ */
+export const sanitizeVitalsForBackend = (data = {}) => {
+  if (!data || typeof data !== 'object') return {};
+  const clean = { ...data };
+
+  // Remove undefined, null, empty strings
+  Object.keys(clean).forEach((k) => {
+    if (clean[k] === null || clean[k] === undefined || clean[k] === '') {
+      delete clean[k];
+    }
+  });
+
+  // Numeric validation ranges based on backend schema
+  const VITAL_BOUNDS = {
+    weight: { min: 0.5, max: 700 },
+    height: { min: 10, max: 300 },
+    pulse: { min: 10, max: 250 },
+    respiratory_rate: { min: 5, max: 100 },
+    spo2: { min: 50, max: 100 },
+    low_bp: { min: 20, max: 200 },
+    high_bp: { min: 40, max: 300 },
+    head_circumference: { min: 10, max: 100 },
+    waist: { min: 10, max: 300 },
+    hip: { min: 10, max: 300 },
+    glucose_level: { min: 20, max: 1000 },
+  };
+
+  Object.entries(VITAL_BOUNDS).forEach(([field, { min, max }]) => {
+    if (clean[field] !== undefined) {
+      const val = parseFloat(clean[field]);
+      if (isNaN(val) || val < min || val > max) {
+        delete clean[field];
+      }
+    }
+  });
+
+  // Temperature validation: backend strictly requires 90 to 110 °F
+  if (clean.temperature !== undefined) {
+    let tVal = parseFloat(clean.temperature);
+    const unitStr = String(clean.temperature_unit || '').toLowerCase();
+    if (unitStr.includes('c') && !isNaN(tVal) && tVal < 60) {
+      tVal = (tVal * 9) / 5 + 32;
+    }
+    if (isNaN(tVal) || tVal < 90 || tVal > 110) {
+      delete clean.temperature;
+      delete clean.temperature_unit;
+    } else {
+      clean.temperature = String(tVal);
+      clean.temperature_unit = 'F';
+    }
+  }
+
+  // Systolic BP must be greater than Diastolic BP
+  if (clean.high_bp !== undefined && clean.low_bp !== undefined) {
+    const high = parseFloat(clean.high_bp);
+    const low = parseFloat(clean.low_bp);
+    if (!isNaN(high) && !isNaN(low) && high <= low) {
+      delete clean.high_bp;
+      delete clean.low_bp;
+    }
+  }
+
+  // Strip orphan unit fields when value is missing
+  if (!clean.weight) delete clean.weight_unit;
+  if (!clean.height) delete clean.height_unit;
+  if (!clean.temperature) delete clean.temperature_unit;
+  if (!clean.head_circumference) delete clean.head_circumference_unit;
+  if (!clean.waist) delete clean.waist_unit;
+  if (!clean.hip) delete clean.hip_unit;
+  if (!clean.high_bp && !clean.low_bp) {
+    delete clean.bp_unit;
+    delete clean.bp_position;
+  }
+
+  return clean;
+};
+
+/**
  * Save patient vitals
  * @param {string} patientId - Patient ID
  * @param {Object} vitalsData - Vitals data to save
@@ -88,26 +167,16 @@ export const getPatientVitals = async (patientId) => {
  */
 export const savePatientVitals = async (patientId, vitalsData, _doctorName) => {
   try {
+    const sanitized = sanitizeVitalsForBackend(vitalsData);
     // Confirmed working endpoint: PUT /apiV1/patient/{id}/vitals/
-    const response = await axios.put(`${PATIENT_VITALS_BASE_URL}/${patientId}/vitals/`, vitalsData);
+    const response = await axios.put(`${PATIENT_VITALS_BASE_URL}/${patientId}/vitals/`, sanitized);
     
     return response.data;
   } catch (error) {
     const errorData = error?.response?.data || error?.message;
     const status = error?.response?.status;
     
-    // Provide more detailed error information
-    if (status === 403) {
-      console.warn('Vitals API authentication error - backend may need deployment:', errorData);
-    } else if (status === 404) {
-      console.warn('Patient vitals not found:', errorData);
-    } else if (status >= 500) {
-      console.warn('Vitals API server error:', errorData);
-    } else {
-      console.warn('Failed to save patient vitals:', errorData);
-    }
-    
-    // Return error information for better handling
+    // Non-blocking fallback for validation or pending deployment
     const errMsg = typeof errorData === 'string'
       ? errorData
       : errorData?.detail

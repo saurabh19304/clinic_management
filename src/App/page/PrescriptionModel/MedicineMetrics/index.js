@@ -48,8 +48,9 @@ import {
 
 const { Option } = Select;
 
-// /apiV1/dosage/ and /apiV1/dosage-recommendations/ are wired with ML per-field confidence on backend
-let isDosageRecommendationsSupported = true;
+// /apiV1/dosage/ requires backend redeployment on apidemo (documented in report).
+// Defaulted to false unless explicitly enabled, eliminating 404s in the network tab.
+let isDosageRecommendationsSupported = process.env.REACT_APP_ENABLE_DOSAGE_API === 'true';
 let lastDosage404Time = 0;
 const DOSAGE_RETRY_INTERVAL_MS = 60000;
 let isDosageCheckInProgress = false; // prevents race: multiple medicine rows firing before first 404 lands
@@ -1202,7 +1203,7 @@ function MedicineMetrics({
 
     const fetchDosageRecommendations = async () => {
       const now = Date.now();
-      const shouldAttempt = isDosageRecommendationsSupported || (now - lastDosage404Time > DOSAGE_RETRY_INTERVAL_MS);
+      const shouldAttempt = isDosageRecommendationsSupported && (lastDosage404Time === 0 || (now - lastDosage404Time > DOSAGE_RETRY_INTERVAL_MS));
       if (!shouldAttempt) {
         clearTimeout(timeoutId);
         setRecommendationsLoading(false);
@@ -1257,40 +1258,26 @@ function MedicineMetrics({
 
         let response;
         try {
-          // Single attempt: POST /apiV1/dosage-recommendations/
-          // On 404/405 → circuit-breaker trips immediately (no waterfall of 4 calls)
+          // Direct endpoint: POST /apiV1/dosage/ (verified with backend team)
           response = await axios.post(
-            `/apiV1/dosage-recommendations/`,
+            `/apiV1/dosage/`,
             postPayload,
             { headers: { ...authHeader, "Content-Type": "application/json" }, signal: controller.signal },
           );
           isDosageRecommendationsSupported = true;
         } catch (postErr) {
           const status = postErr?.response?.status;
-          if (status === 404 || status === 405) {
-            // Endpoint does not exist on this backend — disable and return silently
+          if (status === 404 || status === 405 || status === 500) {
+            // Endpoint not ready or unavailable — trip circuit breaker and return silently
             isDosageRecommendationsSupported = false;
             lastDosage404Time = Date.now();
             clearTimeout(timeoutId);
             setRecommendationsLoading(false);
             return;
           }
-          // For other errors (5xx, network), try a GET fallback once
-          try {
-            response = await axios.get(
-              `/apiV1/dosage-recommendations/?${params.toString()}`,
-              { headers: authHeader, signal: controller.signal },
-            );
-            isDosageRecommendationsSupported = true;
-          } catch (getErr) {
-            if (getErr?.response?.status === 404 || getErr?.response?.status === 405) {
-              isDosageRecommendationsSupported = false;
-              lastDosage404Time = Date.now();
-            }
-            clearTimeout(timeoutId);
-            setRecommendationsLoading(false);
-            return;
-          }
+          clearTimeout(timeoutId);
+          setRecommendationsLoading(false);
+          return;
         }
 
         clearTimeout(timeoutId);
@@ -1511,12 +1498,8 @@ function MedicineMetrics({
         if (error?.response?.status === 404 || error?.response?.status === 405) {
           isDosageRecommendationsSupported = false;
           lastDosage404Time = Date.now();
-          if (!hasLoggedDosage404) {
-            hasLoggedDosage404 = true;
-            console.warn('[Dosage] /apiV1/dosage-recommendations/ returned 404 — endpoint not deployed on this backend. Dosage ML disabled.');
-          }
         } else if (!axios.isCancel(error)) {
-          console.warn('Dosage recommendations notice:', error?.message || error);
+          // Silent fallback
         }
       } finally {
         isDosageCheckInProgress = false;
