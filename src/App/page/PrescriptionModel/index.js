@@ -10461,28 +10461,7 @@ function PrescriptionModel() {
   const toggleSubSection = useCallback((sectionName) => {
     const currentOpen = openSubSectionsRef.current || openSubSections;
 
-    if (openSubSections.has('medicine-list') && sectionName !== 'medicine-list') {
-      const medErrors = getMedicineSubmitValidationErrors(prescription);
-      if (prescription && prescription.length > 0 && medErrors.length > 0) {
-        message.error({
-          content: `Please fill required medicine fields before navigating: ${medErrors[0]}`,
-          key: 'med-validation-err',
-          duration: 4,
-        });
-        return;
-      }
-    }
-    if (sectionName === 'medicine-list' && openSubSections.has('medicine-list')) {
-      const medErrors = getMedicineSubmitValidationErrors(prescription);
-      if (prescription && prescription.length > 0 && medErrors.length > 0) {
-        message.error({
-          content: `Please fill required fields before closing: ${medErrors[0]}`,
-          key: 'med-validation-err',
-          duration: 4,
-        });
-        return;
-      }
-    }
+
 
     if (openSubSections.has('investigations') && sectionName !== 'investigations') {
       const invErrors = getInvestigationValidationErrors(investigations);
@@ -10765,17 +10744,7 @@ function PrescriptionModel() {
   const closeSubSection = async (e, sectionName) => {
     if (e) e.stopPropagation();
 
-    if (sectionName === 'medicine-list') {
-      const medErrors = getMedicineSubmitValidationErrors(prescription);
-      if (prescription && prescription.length > 0 && medErrors.length > 0) {
-        message.error({
-          content: `Please fill required fields before closing: ${medErrors[0]}`,
-          key: 'med-validation-err',
-          duration: 4,
-        });
-        return;
-      }
-    }
+
 
     if (sectionName === 'investigations') {
       const invErrors = getInvestigationValidationErrors(investigations);
@@ -13533,6 +13502,7 @@ function PrescriptionModel() {
         key: 'med-validation-err',
         duration: 4,
       });
+      setOpenSubSections((prev) => new Set([...prev, 'medicine-list']));
       return;
     }
     const invErrors = getInvestigationValidationErrors(investigations);
@@ -18947,46 +18917,6 @@ function PrescriptionModel() {
                         {!openSubSections.has('medicine-list') ? (
                           <>
                             {prescription && prescription.length > 0 ? (() => {
-                              const medErrors = getMedicineSubmitValidationErrors(prescription);
-                              if (medErrors.length > 0) {
-                                return (
-                                  <div
-                                    className="medicine-list-collapsed-preview"
-                                    style={{
-                                      marginTop: '12px',
-                                      padding: '12px 16px',
-                                      background: '#FEF2F2',
-                                      border: '1px solid #FCA5A5',
-                                      borderRadius: '8px',
-                                      color: '#DC2626',
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      justifyContent: 'space-between',
-                                      cursor: 'pointer',
-                                    }}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      toggleSubSection('medicine-list');
-                                    }}
-                                  >
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 500, fontSize: '13px' }}>
-                                      <span>⚠️ Incomplete prescription: {medErrors[0]}</span>
-                                    </div>
-                                    <Button
-                                      size="small"
-                                      type="primary"
-                                      danger
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        toggleSubSection('medicine-list');
-                                      }}
-                                    >
-                                      Complete Required Fields
-                                    </Button>
-                                  </div>
-                                );
-                              }
-
                               const getActivePreviewColumns = () => {
                                 const defaultCols = [
                                   { id: "type", label: "Type", visible: true, sequence: 0 },
@@ -19013,27 +18943,27 @@ function PrescriptionModel() {
                               });
 
                               const gridTemplateColumns = [
-                                "35px",
+                                "30px",
                                 ...activePreviewCols.map(col => {
-                                  if (col.id === "drug") return "minmax(184px, 1.25fr)";
-                                  if (col.id === "dosage_frequency") return "minmax(220px, 1.5fr)";
-                                  if (col.id === "type") return "minmax(110px, 1fr)";
-                                  if (col.id === "duration_type") return "minmax(120px, 1fr)";
-                                  if (col.id === "duration") return "minmax(120px, 1fr)";
-                                  if (col.id === "quantity") return "minmax(100px, 0.8fr)";
-                                  return "minmax(150px, 1.2fr)";
+                                  if (col.id === "drug") return "minmax(140px, 1.4fr)";
+                                  if (col.id === "dosage_frequency") return "minmax(125px, 1.15fr)";
+                                  if (col.id === "type") return "minmax(65px, 0.6fr)";
+                                  if (col.id === "duration_type") return "minmax(85px, 0.75fr)";
+                                  if (col.id === "duration") return "minmax(85px, 0.75fr)";
+                                  if (col.id === "quantity") return "minmax(65px, 0.6fr)";
+                                  return "minmax(95px, 0.85fr)";
                                 })
                               ].join(" ");
 
                               return (
-                                <div className="medicine-list-collapsed-preview" style={{ marginTop: '12px', padding: '0 8px 8px 8px', overflowX: 'auto' }} onClick={(e) => { e.stopPropagation(); toggleSubSection('medicine-list'); }}>
-                                  <div className="med-preview-grid" style={{ gridTemplateColumns, minWidth: 'max-content', width: '100%' }}>
+                                <div className="medicine-list-collapsed-preview" style={{ marginTop: '12px', padding: '0 8px 8px 8px', overflowX: 'hidden', width: '100%', boxSizing: 'border-box' }} onClick={(e) => { e.stopPropagation(); toggleSubSection('medicine-list'); }}>
+                                  <div className="med-preview-grid" style={{ gridTemplateColumns, width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
                                     {/* Header */}
                                     <div className="med-preview-header" style={{ justifyContent: 'center', borderRight: '1px solid #BFDBFE' }}></div>
                                     {activePreviewCols.map((col, colIndex) => {
                                       const isLast = colIndex === activePreviewCols.length - 1;
                                       return (
-                                        <div key={col.id} className="med-preview-header" style={{ justifyContent: col.id === 'drug' || col.id === 'type' ? 'flex-start' : 'center', borderRight: isLast ? 'none' : '1px solid #BFDBFE' }}>
+                                        <div key={col.id} className="med-preview-header" style={{ justifyContent: col.id === 'drug' || col.id === 'type' ? 'flex-start' : 'center', borderRight: isLast ? 'none' : '1px solid #BFDBFE', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                           {col.label}
                                         </div>
                                       );
@@ -19145,7 +19075,10 @@ function PrescriptionModel() {
                                                       justifyContent: col.id === 'drug' || col.id === 'type' ? 'flex-start' : 'center',
                                                       borderBottom: isLastMed ? 'none' : '1px solid #BFDBFE',
                                                       borderRight: isLastCol ? 'none' : rightBorder,
-                                                      textAlign: col.id === 'drug' || col.id === 'type' ? 'left' : 'center'
+                                                      textAlign: col.id === 'drug' || col.id === 'type' ? 'left' : 'center',
+                                                      whiteSpace: 'nowrap',
+                                                      overflow: 'hidden',
+                                                      textOverflow: 'ellipsis'
                                                     }}
                                                   >
                                                     {renderCellContent}
@@ -19190,7 +19123,10 @@ function PrescriptionModel() {
                                                       gridColumn: colIndex,
                                                       justifyContent: 'center',
                                                       borderBottom: bottomBorder,
-                                                      borderRight: isLastCol ? 'none' : rightBorder
+                                                      borderRight: isLastCol ? 'none' : rightBorder,
+                                                      whiteSpace: 'nowrap',
+                                                      overflow: 'hidden',
+                                                      textOverflow: 'ellipsis'
                                                     }}
                                                   >
                                                     {content}

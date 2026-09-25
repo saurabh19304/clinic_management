@@ -4458,13 +4458,13 @@ const renderDeletableOption = (
   const totalRows = 1 + (medicine.taperingSteps?.length || 0);
   const gridTemplateColumns = [
     "35px",
-    "minmax(130px, 1.1fr)",
-    "minmax(184px, 1.25fr)",
-    "minmax(220px, 1.5fr)",
-    "minmax(184px, 1.25fr)",
-    "minmax(184px, 1.25fr)",
-    "minmax(236px, 1.45fr)",
-    ...visibleOptionalColumns.map(() => "minmax(184px, 1.15fr)"),
+    "minmax(95px, 0.8fr)",
+    "minmax(170px, 1.2fr)",
+    "minmax(175px, 1.25fr)",
+    "minmax(150px, 1.1fr)",
+    "minmax(130px, 0.95fr)",
+    "minmax(160px, 1.15fr)",
+    ...visibleOptionalColumns.map(() => "minmax(150px, 1.1fr)"),
     "56px",
   ].join(" ");
 

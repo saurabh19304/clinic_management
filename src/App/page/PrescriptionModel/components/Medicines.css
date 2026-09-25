@@ -58,7 +58,7 @@
 
 .med-table-header {
   display: grid;
-  grid-template-columns: 35px minmax(130px, 1.1fr) minmax(184px, 1.25fr) minmax(220px, 1.5fr) minmax(184px, 1.25fr) minmax(184px, 1.25fr) minmax(236px, 1.45fr) 56px;
+  grid-template-columns: 35px minmax(95px, 0.8fr) minmax(170px, 1.2fr) minmax(175px, 1.25fr) minmax(150px, 1.1fr) minmax(130px, 0.95fr) minmax(160px, 1.15fr) 56px;
   gap: 0;
   align-items: stretch;
   padding: 0;
@@ -68,7 +68,7 @@
   margin-bottom: 0;
   overflow: visible;
   width: 100%;
-  min-width: 1260px;
+  min-width: 900px;
   height: 45px;
 }
 
@@ -188,12 +188,12 @@
   overflow: hidden;
   background: #FFFFFF;
   width: 100%;
-  min-width: 1243px;
+  min-width: 900px;
 }
 
 .med-row {
   display: grid;
-  grid-template-columns: 35px minmax(130px, 1.1fr) minmax(184px, 1.25fr) minmax(220px, 1.5fr) minmax(184px, 1.25fr) minmax(184px, 1.25fr) minmax(236px, 1.45fr) 56px;
+  grid-template-columns: 35px minmax(95px, 0.8fr) minmax(170px, 1.2fr) minmax(175px, 1.25fr) minmax(150px, 1.1fr) minmax(130px, 0.95fr) minmax(160px, 1.15fr) 56px;
   grid-auto-rows: 62px;
   gap: 0;
   align-items: stretch;
@@ -1000,31 +1000,47 @@
   border-color: #93C5FD !important;
 }
 
+.medicine-list-collapsed-preview {
+  overflow-x: hidden !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
 .med-preview-grid {
   display: grid;
-  grid-template-columns: 35px 80px 1fr 226px 1fr 1fr 174px;
-  grid-auto-rows: 58px;
+  grid-auto-rows: 50px;
   gap: 0;
   border: 1px solid #BFDBFE;
   border-radius: 6px;
   overflow: hidden;
   background: #FFFFFF;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .med-preview-grid>div {
-  padding: 8px 12px;
+  padding: 6px 8px;
   font-family: 'Roboto', sans-serif;
-  font-size: 14px;
+  font-size: 13px;
   color: #111827;
   display: flex;
   align-items: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-sizing: border-box;
 }
 
 .med-preview-grid>div.med-preview-header {
   background: #C9E1FF;
   color: #01549A;
-  font-weight: 500;
+  font-weight: 600;
+  font-size: 13px;
   border-bottom: 1px solid #BFDBFE;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Remove right border dynamically handled inline now */
