@@ -395,11 +395,14 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
             className="diagnostic-search-input diagnostic-search--full"
             value={searchValue}
             onChange={(e) => {
-              if (onSearchChange) onSearchChange(e.target.value);
-              setShowSuggestions(true);
+              const val = e.target.value;
+              if (onSearchChange) onSearchChange(val);
+              setShowSuggestions(Boolean(val && val.trim().length >= 1));
             }}
             onFocus={() => {
-              setShowSuggestions(true);
+              if (searchValue && searchValue.trim().length >= 1) {
+                setShowSuggestions(true);
+              }
               onSearchFocus?.();
             }}
             onKeyDown={(e) => {
@@ -429,7 +432,7 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
           />
           
           {/* Search suggestions dropdown */}
-          {showSuggestions && searchOptions?.length > 0 && (
+          {showSuggestions && Boolean(searchValue?.trim()?.length >= 1) && searchOptions?.length > 0 && (
             <div className="diagnostic-search-suggestions">
               {searchOptions.map((option, index) => {
                 const confidence = option.data?.confidence ?? option.confidence;

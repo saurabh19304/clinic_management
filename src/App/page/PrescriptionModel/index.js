@@ -19304,8 +19304,14 @@ function PrescriptionModel() {
                                   <AutoComplete
                                     placeholder="Add medicines"
                                     ref={medicineSearchRef}
-                                    open={dropdownOpen}
-                                    onOpenChange={setDropdownOpen}
+                                    open={dropdownOpen && Boolean(medicineSerchValue?.trim()?.length >= 1)}
+                                    onOpenChange={(isOpen) => {
+                                      if (!medicineSerchValue || medicineSerchValue.trim().length < 1) {
+                                        setDropdownOpen(false);
+                                      } else {
+                                        setDropdownOpen(isOpen);
+                                      }
+                                    }}
                                     style={{ width: '100%', height: 40, textTransform: 'uppercase' }}
                                     options={(options || []).slice(0, medicineSearchDisplayCount)}
                                     onPopupScroll={handleMedicineSearchPopupScroll}
@@ -19317,7 +19323,11 @@ function PrescriptionModel() {
                                     }}
                                     onFocus={() => {
                                       loadMedicineOnFocus();
-                                      setDropdownOpen(true);
+                                      if (medicineSerchValue && medicineSerchValue.trim().length >= 1) {
+                                        setDropdownOpen(true);
+                                      } else {
+                                        setDropdownOpen(false);
+                                      }
                                     }}
                                     backfill={true}
                                     value={medicineSerchValue}
@@ -19415,10 +19425,12 @@ function PrescriptionModel() {
                                       setMedicineSerchValue(upper);
                                       const clean = upper ? upper.trim() : "";
                                       setValue(clean);
-                                      if (!dropdownOpen) setDropdownOpen(true);
-                                      if (!clean) {
-                                         loadMedicineOnFocus();
-                                       }
+                                      if (clean.length >= 1) {
+                                        setDropdownOpen(true);
+                                      } else {
+                                        setDropdownOpen(false);
+                                        loadMedicineOnFocus();
+                                      }
                                     }}
                                     onKeyDown={(e) => {
                                       if ((e.key === "Tab" || e.key === "ArrowRight") && firstSuggestion && value && value.length > 0) {

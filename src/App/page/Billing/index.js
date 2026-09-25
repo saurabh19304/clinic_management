@@ -9412,6 +9412,10 @@ const normalizePaymentMethod = (record, matchingAppointment = null) => {
     pickFirstValue(record, [
       "payment_method",
       "paymentMethod",
+      "payment_type",
+      "paymentType",
+      "payment_instrument",
+      "paymentInstrument",
       "mode_of_payment",
       "payment_mode",
       "method",
@@ -9422,6 +9426,10 @@ const normalizePaymentMethod = (record, matchingAppointment = null) => {
     pickFirstValue(matchingAppointment, [
       "payment_method",
       "paymentMethod",
+      "payment_type",
+      "paymentType",
+      "payment_instrument",
+      "paymentInstrument",
       "mode_of_payment",
       "payment_mode",
       "method",
@@ -9429,6 +9437,34 @@ const normalizePaymentMethod = (record, matchingAppointment = null) => {
     ]);
 
   if (rawMethod) {
+    const rawLower = String(rawMethod).toLowerCase().trim();
+    if (
+      rawLower === "upi" ||
+      rawLower === "gpay" ||
+      rawLower === "google pay" ||
+      rawLower === "phonepe" ||
+      rawLower === "paytm"
+    ) {
+      return "Online";
+    }
+    if (
+      rawLower === "card" ||
+      rawLower === "credit_card" ||
+      rawLower === "debit_card"
+    ) {
+      return "Card";
+    }
+    if (rawLower === "cash" || rawLower === "offline") {
+      return "Cash";
+    }
+    if (
+      rawLower === "online" ||
+      rawLower === "net_banking" ||
+      rawLower === "netbanking"
+    ) {
+      return "Online";
+    }
+
     return String(rawMethod)
       .replace(/_/g, " ")
       .replace(/\b\w/g, (char) => char.toUpperCase());
@@ -9439,6 +9475,13 @@ const normalizePaymentMethod = (record, matchingAppointment = null) => {
   }
 
   if (record?.is_online || matchingAppointment?.is_online) {
+    return "Online";
+  }
+
+  if (
+    record?.is_clinic_booking === false ||
+    matchingAppointment?.is_clinic_booking === false
+  ) {
     return "Online";
   }
 
@@ -9791,6 +9834,7 @@ const appointmentTime =
 ========================================================= */
 
 const dateFilterOptions = [
+  { value: "all", label: "All Dates" },
   { value: "today", label: "Today" },
   { value: "custom", label: "Custom Date" },
 ];
@@ -10146,8 +10190,8 @@ console.log("==========================================");
           signal,
         });
 
-      // Fetch dashboard transactions and appointments in parallel
-      const [firstResult, apptResult] = await Promise.allSettled([
+      // Fetch dashboard transactions, appointments, and billed info in parallel
+      const [firstResult, apptResult, billedResult] = await Promise.allSettled([
         fetchPage(1),
         axios
           .get("/apiV1/appointment-received/", {
@@ -10155,6 +10199,15 @@ console.log("==========================================");
               date_gte: dayjs().subtract(30, "day").format("YYYY-MM-DD"),
               date_lte: dayjs().format("YYYY-MM-DD"),
               ...(selectedDoctor ? { doctor: selectedDoctor } : {}),
+            },
+            signal,
+          })
+          .catch(() => null),
+        axios
+          .get("/apiV1/patient-billed-info/", {
+            params: {
+              ...(selectedDoctor ? { doctor: selectedDoctor } : {}),
+              ...(selectedBranch ? { branch: selectedBranch } : {}),
             },
             signal,
           })
@@ -10167,20 +10220,33 @@ console.log("==========================================");
         apptResult.status === "fulfilled" && apptResult.value?.data
           ? apptResult.value.data
           : {};
+      const billedData =
+        billedResult.status === "fulfilled" && billedResult.value?.data
+          ? billedResult.value.data
+          : {};
 
-      if (firstData) {
-        setDashboardTotals({
-          offline_transaction_amount: toNumber(firstData?.offline_transaction_amount),
-          online_transaction_amount: toNumber(firstData?.online_transaction_amount),
-          offline_transaction: toNumber(firstData?.offline_transaction),
-          online_transaction: toNumber(firstData?.online_transaction),
-          net_amount:
-            toNumber(firstData?.offline_transaction_amount) +
-            toNumber(firstData?.online_transaction_amount),
-        });
-      }
+      const rawOnline =
+        toNumber(firstData?.online_transaction_amount) ||
+        toNumber(billedData?.online_amount);
+      const rawOffline = toNumber(firstData?.offline_transaction_amount);
+      const actualOnline = rawOnline;
+      const actualOffline =
+        rawOnline > 0 &&
+        rawOffline === toNumber(billedData?.cash_amount) + rawOnline
+          ? toNumber(billedData?.cash_amount)
+          : toNumber(billedData?.cash_amount) || rawOffline;
+
+      setDashboardTotals({
+        offline_transaction_amount: actualOffline,
+        online_transaction_amount: actualOnline,
+        offline_transaction: toNumber(firstData?.offline_transaction),
+        online_transaction:
+          toNumber(firstData?.online_transaction) || (actualOnline > 0 ? 1 : 0),
+        net_amount: actualOffline + actualOnline,
+      });
 
       const allPaymentOverview = toArray(firstData?.payment_over_view);
+      const billedResults = toArray(billedData?.results);
 
       if (signal.aborted) {
         return;
@@ -10314,17 +10380,102 @@ console.log("==========================================");
         {}
       );
 
+      // ---------- Merge Billed Info with Payment Overview ----------
+      const billedMap = new Map();
+      billedResults.forEach((b) => {
+        if (b.id) billedMap.set(String(b.id), b);
+        if (b.order_id) billedMap.set(String(b.order_id), b);
+        if (b.appointment_no) billedMap.set(String(b.appointment_no), b);
+        if (b.appointment) billedMap.set(String(b.appointment), b);
+
+        const pId = b.patient || b.patient_id;
+        const pName =
+          b.patient_name ||
+          (b.patient_first_name
+            ? `${b.patient_first_name} ${b.patient_last_name || ""}`.trim()
+            : "");
+        const pContact =
+          b.patient_number || b.patient_phone || b.patient_contact || "";
+        if (pId && (pName || pContact)) {
+          patientMap[String(pId)] = {
+            name: pName || patientMap[String(pId)]?.name,
+            contact: pContact || patientMap[String(pId)]?.contact,
+          };
+        }
+      });
+
+      const enrichedPaymentOverview = allPaymentOverview.map((item) => {
+        const match =
+          billedMap.get(String(item.id)) ||
+          billedMap.get(String(item.order_id)) ||
+          billedMap.get(String(item.appointment_no)) ||
+          billedMap.get(String(item.appointment));
+
+        if (match) {
+          return {
+            ...match,
+            ...item,
+            payment_type: match.payment_type || item.payment_type,
+            payment_method:
+              match.payment_method || match.payment_type || item.payment_method,
+            doctor_name: match.doctor_name || item.doctor_name,
+            doctor: match.doctor || item.doctor,
+            patient_name:
+              match.patient_name ||
+              (match.patient_first_name
+                ? `${match.patient_first_name} ${match.patient_last_name || ""}`.trim()
+                : item.patient_name),
+            patient_number:
+              match.patient_number ||
+              match.patient_phone ||
+              item.patient_number,
+            appointment_no: match.appointment_no || item.appointment_no,
+            transaction_id:
+              match.transaction_id ||
+              match.transaction_no ||
+              item.transaction_id,
+            is_online:
+              match.payment_type === "online" ||
+              match.is_online ||
+              item.is_online,
+            is_cash:
+              match.payment_type === "cash" || match.is_cash || item.is_cash,
+          };
+        }
+        return item;
+      });
+
+      // Include billed transactions (such as online payments) that weren't in payment_over_view
+      const existingKeySet = new Set();
+      enrichedPaymentOverview.forEach((it) => {
+        if (it.id) existingKeySet.add(String(it.id));
+        if (it.order_id) existingKeySet.add(String(it.order_id));
+        if (it.appointment_no) existingKeySet.add(String(it.appointment_no));
+      });
+
+      const missingBilledRecords = billedResults.filter((b) => {
+        const hasId = b.id && existingKeySet.has(String(b.id));
+        const hasOrder = b.order_id && existingKeySet.has(String(b.order_id));
+        const hasAppt =
+          b.appointment_no && existingKeySet.has(String(b.appointment_no));
+        return !hasId && !hasOrder && !hasAppt;
+      });
+
+      const combinedRecords = [
+        ...missingBilledRecords,
+        ...enrichedPaymentOverview,
+      ];
+
       // ---------- Normalize ----------
-      const normalizedTransactions = allPaymentOverview.map(
-        (record, index) =>
-          normalizeTransaction(
-            record,
-            index,
-            appointmentMap,
-            patientMap,
-            activeDoctorName,
-            doctorOptionsRef.current
-          )
+      const normalizedTransactions = combinedRecords.map((record, index) =>
+        normalizeTransaction(
+          record,
+          index,
+          appointmentMap,
+          patientMap,
+          activeDoctorName,
+          doctorOptionsRef.current
+        )
       );
 
       setTransactions(normalizedTransactions);
@@ -10409,6 +10560,10 @@ console.log("==========================================");
 
   const isWithinDateFilter = useCallback(
     (dateValue) => {
+      if (dateFilter === "all") {
+        return true;
+      }
+
       if (!dateValue) {
         return false;
       }
@@ -10448,13 +10603,43 @@ console.log("==========================================");
         return false;
       }
 
+      /* Doctor */
+      if (doctor && doctor !== "All") {
+        const selectedDocOpt = doctorOptions.find(
+          (opt) => String(opt.value) === String(doctor)
+        );
+        const selectedDocLabel = (selectedDocOpt?.label || "").toLowerCase();
+        const txDoc = String(
+          transaction.normalizedDoctorName || ""
+        ).toLowerCase();
+        const txRawDoc = String(
+          transaction.doctor_id || transaction.doctor || ""
+        );
+
+        const matchId = String(doctor) === txRawDoc;
+        const matchLabel =
+          selectedDocLabel &&
+          (txDoc.includes(selectedDocLabel) ||
+            selectedDocLabel.includes(txDoc) ||
+            selectedDocLabel.replace(/^dr\.?\s*/i, "") ===
+              txDoc.replace(/^dr\.?\s*/i, ""));
+
+        if (!matchId && !matchLabel) {
+          return false;
+        }
+      }
+
       /* Payment method */
       if (paymentMethod !== "All") {
         const method = String(
           transaction.normalizedPaymentMethod || ""
         ).toLowerCase();
 
-        if (!method.includes(paymentMethod.toLowerCase())) {
+        if (paymentMethod.toLowerCase() === "online") {
+          if (!isOnlineMethod(method)) {
+            return false;
+          }
+        } else if (!method.includes(paymentMethod.toLowerCase())) {
           return false;
         }
       }
@@ -10475,12 +10660,22 @@ console.log("==========================================");
       }
 
       /* Appointment status */
-      if (
-        appointmentStatus !== "All" &&
-        transaction.normalizedStatus.toLowerCase() !==
-          appointmentStatus.toLowerCase()
-      ) {
-        return false;
+      if (appointmentStatus !== "All") {
+        const statusLower = appointmentStatus.toLowerCase();
+        const txStatusLower = String(
+          transaction.normalizedStatus || ""
+        ).toLowerCase();
+        const txTypeLower = String(
+          transaction.normalizedType || ""
+        ).toLowerCase();
+
+        if (statusLower === "refunded") {
+          if (txStatusLower !== "refunded" && txTypeLower !== "refund") {
+            return false;
+          }
+        } else if (txStatusLower !== statusLower) {
+          return false;
+        }
       }
 
       /* Appointment type */
@@ -10520,6 +10715,8 @@ console.log("==========================================");
   }, [
     transactions,
     isWithinDateFilter,
+    doctor,
+    doctorOptions,
     paymentMethod,
     transactionType,
     appointmentStatus,
@@ -10610,28 +10807,25 @@ console.log("==========================================");
       }
     );
 
-    // Synchronize Cash and Online amounts with main transaction dashboard API:
-    const hasDashboardAmounts =
-      dashboardTotals.offline_transaction_amount > 0 ||
-      dashboardTotals.online_transaction_amount > 0;
-
-    if (hasDashboardAmounts && dateFilter === "today" && paymentMethod === "All") {
+    // Only synchronize if calculated amounts are 0 and dashboardTotals are positive
+    if (
+      calculated.onlineAmount === 0 &&
+      dashboardTotals.online_transaction_amount > 0
+    ) {
       calculated.onlineAmount = dashboardTotals.online_transaction_amount;
+    }
+    if (
+      calculated.cashAmount === 0 &&
+      dashboardTotals.offline_transaction_amount > 0
+    ) {
       calculated.cashAmount = dashboardTotals.offline_transaction_amount;
-      if (calculated.netAmount === 0 && (dashboardTotals.offline_transaction_amount || dashboardTotals.online_transaction_amount)) {
-        calculated.netAmount = dashboardTotals.offline_transaction_amount + dashboardTotals.online_transaction_amount;
-      }
-    } else if (calculated.cashAmount === 0 && calculated.onlineAmount === 0 && calculated.netAmount > 0) {
-      if (hasDashboardAmounts) {
-        calculated.onlineAmount = dashboardTotals.online_transaction_amount;
-        calculated.cashAmount = dashboardTotals.offline_transaction_amount;
-      } else {
-        calculated.cashAmount = calculated.netAmount;
-      }
+    }
+    if (calculated.netAmount === 0 && dashboardTotals.net_amount > 0) {
+      calculated.netAmount = dashboardTotals.net_amount;
     }
 
     return calculated;
-  }, [filteredTransactions, dashboardTotals, dateFilter, paymentMethod]);
+  }, [filteredTransactions, dashboardTotals]);
 
   /* =======================================================
      PDF DOWNLOAD
@@ -11317,6 +11511,7 @@ console.log("==========================================");
                     { value: "Pending", label: "Pending" },
                     { value: "Failed", label: "Failed" },
                     { value: "Cancelled", label: "Cancelled" },
+                    { value: "Refunded", label: "Refunded" },
                   ]}
                   suffixIcon={<DownOutlined />}
                   prefix={<CheckCircleFilled />}

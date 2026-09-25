@@ -212,11 +212,14 @@ const EMRInstructionsAccordion = forwardRef(({
             className="instruction-search-input"
             value={inputValue}
             onChange={(e) => {
-              onInputChange(e.target.value);
-              setShowSuggestions(true);
+              const val = e.target.value;
+              onInputChange(val);
+              setShowSuggestions(Boolean(val && val.trim().length >= 1));
             }}
             onFocus={() => {
-              setShowSuggestions(true);
+              if (inputValue && inputValue.trim().length >= 1) {
+                setShowSuggestions(true);
+              }
               onSearchFocus?.();
             }}
             onKeyDown={(e) => {
@@ -246,7 +249,7 @@ const EMRInstructionsAccordion = forwardRef(({
             prefix={<SearchOutlined className="instruction-search-icon" />}
           />
           {/* Search suggestions dropdown */}
-          {showSuggestions && searchOptions?.length > 0 && (
+          {showSuggestions && Boolean(inputValue?.trim()?.length >= 1) && searchOptions?.length > 0 && (
             <div className="instruction-search-suggestions">
               {searchOptions.map((option, index) => {
                 const confidence = option.data?.confidence ?? option.confidence;

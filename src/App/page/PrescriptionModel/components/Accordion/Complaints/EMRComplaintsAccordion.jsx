@@ -82,10 +82,10 @@ const EMRComplaintsAccordion = forwardRef(({
 
   // Auto-open dropdown when synonym mode activates or loading starts
   useEffect(() => {
-    if (isSynonymMode || synonymsLoading) {
+    if ((isSynonymMode || synonymsLoading) && searchValue?.trim()?.length >= 1) {
       setShowSuggestions(true);
     }
-  }, [isSynonymMode, synonymsLoading]);
+  }, [isSynonymMode, synonymsLoading, searchValue]);
 
   // Show limited default complaints (excluding already selected)
   const displayedComplaints = useMemo(() => {
@@ -282,11 +282,14 @@ const EMRComplaintsAccordion = forwardRef(({
             className="complaints-search-input"
             value={searchValue}
             onChange={(e) => {
-              onSearchChange(e.target.value);
-              setShowSuggestions(true);
+              const val = e.target.value;
+              onSearchChange(val);
+              setShowSuggestions(Boolean(val && val.trim().length >= 1));
             }}
             onFocus={() => {
-              setShowSuggestions(true);
+              if (searchValue && searchValue.trim().length >= 1) {
+                setShowSuggestions(true);
+              }
               onSearchFocus?.();
             }}
             onKeyDown={(e) => {
@@ -315,7 +318,7 @@ const EMRComplaintsAccordion = forwardRef(({
             prefix={<SearchOutlined style={{ color: '#9ca3af' }} />}
           />
           {/* Synonyms loading indicator */}
-          {showSuggestions && synonymsLoading && (
+          {showSuggestions && Boolean(searchValue?.trim()?.length >= 1) && synonymsLoading && (
             <div className="complaints-search-suggestions">
               <div className="complaints-suggestion-item" style={{ color: '#9ca3af', cursor: 'default' }}>
                 <span className="complaints-suggestion-text">Loading synonyms…</span>
@@ -323,7 +326,7 @@ const EMRComplaintsAccordion = forwardRef(({
             </div>
           )}
           {/* Search suggestions dropdown */}
-          {showSuggestions && !synonymsLoading && filteredOptions?.length > 0 && (
+          {showSuggestions && Boolean(searchValue?.trim()?.length >= 1) && !synonymsLoading && filteredOptions?.length > 0 && (
             <div className="complaints-search-suggestions">
               {isSynonymMode && (
                 <div className="complaints-suggestion-item complaints-suggestion-header" style={{ cursor: 'default', color: '#6366f1', fontSize: '11px', fontWeight: 600, letterSpacing: '0.04em', paddingBottom: 4, paddingLeft: 12 }}>

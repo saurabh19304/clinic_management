@@ -531,8 +531,30 @@ const EMRMedicinesAccordion = forwardRef(({
           className="medicines-search medicines-search--header"
           value={searchValue}
           options={enrichedSearchOptions}
-          onSelect={onSearchSelect}
-          onChange={onSearchChange}
+          open={showSuggestions && Boolean(searchValue && searchValue.trim().length >= 1)}
+          onDropdownVisibleChange={(open) => {
+            if (!searchValue || searchValue.trim().length < 1) {
+              setShowSuggestions(false);
+            } else {
+              setShowSuggestions(open);
+            }
+          }}
+          onSelect={(val, opt) => {
+            onSearchSelect?.(val, opt);
+            setShowSuggestions(false);
+          }}
+          onChange={(val) => {
+            onSearchChange?.(val);
+            setShowSuggestions(Boolean(val && val.trim().length >= 1));
+          }}
+          onFocus={() => {
+            if (searchValue && searchValue.trim().length >= 1) {
+              setShowSuggestions(true);
+            } else {
+              setShowSuggestions(false);
+            }
+          }}
+          onBlur={() => setShowSuggestions(false)}
           placeholder="Add Medicines"
           placement="bottomLeft"
           popupMatchSelectWidth={true}

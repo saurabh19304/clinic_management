@@ -214,11 +214,14 @@ const EMRAdviceAccordion = forwardRef(({
             className="advice-search-input"
             value={inputValue}
             onChange={(e) => {
-              onInputChange(e.target.value);
-              setShowSuggestions(true);
+              const val = e.target.value;
+              onInputChange(val);
+              setShowSuggestions(Boolean(val && val.trim().length >= 1));
             }}
             onFocus={() => {
-              setShowSuggestions(true);
+              if (inputValue && inputValue.trim().length >= 1) {
+                setShowSuggestions(true);
+              }
               onSearchFocus?.();
             }}
             onKeyDown={(e) => {
@@ -248,7 +251,7 @@ const EMRAdviceAccordion = forwardRef(({
             prefix={<SearchOutlined className="advice-search-icon" />}
           />
           {/* Search suggestions dropdown */}
-          {showSuggestions && searchOptions?.length > 0 && (
+          {showSuggestions && Boolean(inputValue?.trim()?.length >= 1) && searchOptions?.length > 0 && (
             <div className="advice-search-suggestions">
               {searchOptions.map((option, index) => {
                 const confidence = option.data?.confidence ?? option.confidence;

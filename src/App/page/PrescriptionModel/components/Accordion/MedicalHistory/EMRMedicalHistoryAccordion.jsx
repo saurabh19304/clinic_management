@@ -276,17 +276,22 @@ const EMRMedicalHistoryAccordion = forwardRef(({
         className="medical-history-search-input"
         value={searchValue}
         onChange={(e) => {
-          onSearchChange(e.target.value);
-          setShowSuggestions(true);
+          const val = e.target.value;
+          onSearchChange(val);
+          setShowSuggestions(Boolean(val && val.trim().length >= 1));
           setSelectedSuggestionIndex(-1);
         }}
         onKeyDown={handleKeyDown}
-        onFocus={() => setShowSuggestions(true)}
+        onFocus={() => {
+          if (searchValue && searchValue.trim().length >= 1) {
+            setShowSuggestions(true);
+          }
+        }}
         onBlur={() => setTimeout(() => setShowSuggestions(false), 300)}
         placeholder="Enter Medical to save"
         prefix={<SearchOutlined style={{ color: "#0B57D0" }} />}
       />
-      {showSuggestions && (filteredSuggestions.length > 0 || isSearching) && (
+      {showSuggestions && Boolean(searchValue?.trim()?.length >= 1) && (filteredSuggestions.length > 0 || isSearching) && (
         <div ref={suggestionsContainerRef} className="medical-history-search-suggestions">
           {isSearching && (
             <div className="medical-history-search-loading" style={{ padding: '8px 12px', color: '#999' }}>

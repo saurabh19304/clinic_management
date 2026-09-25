@@ -58,12 +58,12 @@ const EMRDiagnosisAccordion = forwardRef(({
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const [isAdding, setIsAdding] = useState(false);
 
-  // Auto-open dropdown when synonym mode activates or loading starts (chip was just selected)
+  // Auto-open dropdown when synonym mode activates or loading starts (only if search value typed)
   useEffect(() => {
-    if (isSynonymMode || synonymsLoading) {
+    if ((isSynonymMode || synonymsLoading) && searchValue?.trim()?.length >= 1) {
       setShowSuggestions(true);
     }
-  }, [isSynonymMode, synonymsLoading]);
+  }, [isSynonymMode, synonymsLoading, searchValue]);
 
   const filteredOptions = useMemo(() => {
     const raw = searchOptions || [];
@@ -288,11 +288,14 @@ const EMRDiagnosisAccordion = forwardRef(({
             className="diagnosis-search-input"
             value={searchValue}
             onChange={(e) => {
-              onSearchChange(e.target.value);
-              setShowSuggestions(true);
+              const val = e.target.value;
+              onSearchChange(val);
+              setShowSuggestions(Boolean(val && val.trim().length >= 1));
             }}
             onFocus={() => {
-              setShowSuggestions(true);
+              if (searchValue && searchValue.trim().length >= 1) {
+                setShowSuggestions(true);
+              }
               onSearchFocus?.();
             }}
             onKeyDown={(e) => {
@@ -320,7 +323,7 @@ const EMRDiagnosisAccordion = forwardRef(({
             prefix={<SearchOutlined style={{ color: '#9ca3af' }} />}
           />
           {/* Synonyms loading indicator */}
-          {showSuggestions && synonymsLoading && (
+          {showSuggestions && Boolean(searchValue?.trim()?.length >= 1) && synonymsLoading && (
             <div className="diagnosis-search-suggestions">
               <div className="diagnosis-suggestion-item" style={{ color: '#9ca3af', cursor: 'default' }}>
                 <span className="diagnosis-suggestion-text">Loading synonyms…</span>
@@ -328,7 +331,7 @@ const EMRDiagnosisAccordion = forwardRef(({
             </div>
           )}
           {/* Search suggestions dropdown */}
-          {showSuggestions && !synonymsLoading && filteredOptions.length > 0 && (
+          {showSuggestions && Boolean(searchValue?.trim()?.length >= 1) && !synonymsLoading && filteredOptions.length > 0 && (
             <div className="diagnosis-search-suggestions">
               {isSynonymMode && (
                 <div className="diagnosis-suggestion-item diagnosis-suggestion-header" style={{ cursor: 'default', color: '#6366f1', fontSize: '11px', fontWeight: 600, letterSpacing: '0.04em', paddingBottom: 4, paddingLeft: 12 }}>

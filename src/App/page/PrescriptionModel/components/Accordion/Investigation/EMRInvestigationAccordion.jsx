@@ -327,11 +327,14 @@ const EMRInvestigationAccordion = forwardRef(({
             className="investigation-search-input"
             value={searchValue}
             onChange={(e) => {
-              onSearchChange(e.target.value);
-              setShowSuggestions(true);
+              const val = e.target.value;
+              onSearchChange(val);
+              setShowSuggestions(Boolean(val && val.trim().length >= 1));
             }}
             onFocus={() => {
-              setShowSuggestions(true);
+              if (searchValue && searchValue.trim().length >= 1) {
+                setShowSuggestions(true);
+              }
               onSearchFocus?.();
             }}
             onKeyDown={(e) => {
@@ -363,7 +366,7 @@ const EMRInvestigationAccordion = forwardRef(({
             suffix={searchLoading ? <Spin size="small" style={{ color: "#0B57D0" }} /> : null}
           />
           {/* Search suggestions dropdown */}
-          {showSuggestions && searchOptions?.length > 0 && (
+          {showSuggestions && Boolean(searchValue?.trim()?.length >= 1) && searchOptions?.length > 0 && (
             <div className="investigation-search-suggestions">
               {searchOptions.map((option, index) => {
                 const confidence = option.data?.confidence ?? option.confidence;
