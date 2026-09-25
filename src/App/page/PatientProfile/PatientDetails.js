@@ -59,6 +59,7 @@ import isPdfLink from "../../utils/checkPdf";
 import TemplateDrawer from "../../component/TemplateDrawer";
 import AnatomyDrawer from "../../component/AnatomyDrawer";
 import VitalModal from "../../component/VitalModal";
+import { getPrescriptionDraft } from "../../services/prescriptionDraft";
 import { Skeleton } from "antd";
 import PaymentModal from "../../component/PaymentModal";
 import VitalTrendsTable from "./vitalTrendsTable";
@@ -455,13 +456,31 @@ function PatientDetails({
     } catch (e) {}
   }
 
+  const [remoteDraftExists, setRemoteDraftExists] = useState(false);
+
+  useEffect(() => {
+    let isCancelled = false;
+    if (!hasLocalDraft && doctorId && patientId && !isPrescriptionGenerated && !submittedAt) {
+      getPrescriptionDraft(doctorId, patientId, appointmentId)
+        .then((draft) => {
+          if (!isCancelled && draft) {
+            setRemoteDraftExists(true);
+          }
+        })
+        .catch(() => {});
+    }
+    return () => {
+      isCancelled = true;
+    };
+  }, [hasLocalDraft, doctorId, patientId, appointmentId, isPrescriptionGenerated, submittedAt]);
+
   // A draft is considered active only if:
   // 1. A local draft exists with actual content and was saved AFTER the last submission
   // 2. OR no submission has occurred for this appointment, and backend/local draft indicates draft
   const hasDraft = Boolean(
     (hasLocalDraft && hasDraftContent && (!submittedAt || draftSavedAt > submittedAt)) ||
     (!isPrescriptionGenerated && !submittedAt && hasLocalDraft && hasDraftContent) ||
-    (!isPrescriptionGenerated && !submittedAt && !hasLocalDraft && (details?.has_prescription_draft || details?.has_draft))
+    (!isPrescriptionGenerated && !submittedAt && !hasLocalDraft && (details?.has_prescription_draft || details?.has_draft || remoteDraftExists))
   );
 
   const [patientVaccinationSummary, setPatientVaccinationSummary] = useState(null);

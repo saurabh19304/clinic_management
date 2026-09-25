@@ -1188,13 +1188,6 @@ function MedicineMetrics({
     const isDosageAlreadyFilled =
       medicine.frequency && medicine.Intake && medicine.durationNumber;
 
-    if (!medicine.frequency) {
-      setTimeout(() => {
-        setDropdownOpen("dosage", null, true);
-        // FIX 3: Automatically open the ML suggestions popover
-        setRecommendationsOpen(true);
-      }, 200);
-    }
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => {
@@ -1446,53 +1439,7 @@ function MedicineMetrics({
             });
           }
 
-          if (
-            !currentMed._autoFilled &&
-            !isDosageAlreadyFilled &&
-            recs &&
-            recs.length > 0
-          ) {
-            const topRec = recs[0];
-            // Only populate strength and timing from drug info if not already present
-            // Frequency, intake, duration, route, type, quantity are strictly autofilled
-            // based on the doctor's most used choices in the dedicated doctor-usage autofill effect.
-            if (topRec.strength && !currentMed.strength) {
-              handlePropertyChange(currentIndex, "strength", topRec.strength);
-            }
-            if (topRec.strength_unit && !currentMed.strength_unit) {
-              handlePropertyChange(
-                currentIndex,
-                "strength_unit",
-                topRec.strength_unit,
-              );
-            }
-            if (topRec.timing && !currentMed.timing) {
-              handlePropertyChange(currentIndex, "timing", topRec.timing);
-            }
-            if (topRec.max_daily_dose && !currentMed.max_daily_dose) {
-              handlePropertyChange(
-                currentIndex,
-                "max_daily_dose",
-                topRec.max_daily_dose,
-              );
-            }
-            if (topRec.days_range && !currentMed.days_range) {
-              handlePropertyChange(
-                currentIndex,
-                "days_range",
-                topRec.days_range,
-              );
-            }
 
-            if (!currentMed.dosage_recommendation_id && topRec.id) {
-              handlePropertyChange(
-                currentIndex,
-                "dosage_recommendation_id",
-                topRec.id,
-              );
-              setAppliedRecommendationId(topRec.id);
-            }
-          }
         }
       } catch (error) {
         if (error?.response?.status === 404 || error?.response?.status === 405) {
@@ -3925,212 +3872,31 @@ const renderDeletableOption = (
   };
 
   // Auto-fill highest confidence score / suggested data into un-modified columns.
-  // CRITICAL: Auto-selection MUST happen ONLY 1 TIME when a new medicine is first added.
-  // Copied medicines (from last case, copy from Rx, or template) or medicines that already
-  // have data must NEVER have their values changed based on confidence score.
+  // When a new medicine is first added, mark _autoSelectedOnce: true without auto-filling
+  // dosage, instructions, duration, type, route, or quantity based on confidence score.
   useEffect(() => {
     if (!medicine?.drug_name) return;
 
     const currentMed = prescriptionRef.current?.[index] || medicine;
 
-    // Do NOT run auto-selection if this medicine was copied or has already had auto-selection run once
     if (currentMed._autoSelectedOnce || currentMed._isCopied || currentMed.isCopied) {
       return;
     }
 
-    let changed = false;
-    let typeVal = currentMed.type;
-    let freqVal = currentMed.frequency;
-    let freqObj = currentMed.frequency_obj;
-    let intakeVal = currentMed.Intake;
-    let intakeObj = currentMed.Intake_obj;
-    let durTypeVal = currentMed.durationType;
-    let durVal = currentMed.duration;
-    let durNumVal = currentMed.durationNumber;
-    let routeVal = currentMed.route_of_administration;
-    let qtyVal = currentMed.quantity;
-
-    // 1. Type (Form) - Auto-select ONLY if currently empty
-    if (!currentMed._userCleared?.type && !currentMed._userModified?.type && (!typeVal || String(typeVal).trim() === '') && effectiveTypeChoices?.length > 0) {
-      let highestChoice = effectiveTypeChoices[0];
-      let highestScore = getConfidenceForType(highestChoice);
-      for (let i = 1; i < effectiveTypeChoices.length; i++) {
-        const itemScore = getConfidenceForType(effectiveTypeChoices[i]);
-        if (itemScore > highestScore) {
-          highestScore = itemScore;
-          highestChoice = effectiveTypeChoices[i];
-        }
-      }
-      const val = typeof highestChoice === 'string' ? highestChoice : (highestChoice.value || highestChoice.title);
-      if (val) {
-        typeVal = val;
-        changed = true;
-      }
-    }
-
-    // 2. Dosage Frequency - Auto-select ONLY if currently empty
-    if (!currentMed._userCleared?.frequency && !currentMed._userModified?.frequency && (!freqVal || String(freqVal).trim() === '') && effectiveDosageChoices?.length > 0) {
-      let highestChoice = effectiveDosageChoices[0];
-      let highestScore = getConfidenceForDosage(highestChoice);
-      for (let i = 1; i < effectiveDosageChoices.length; i++) {
-        const itemScore = getConfidenceForDosage(effectiveDosageChoices[i]);
-        if (itemScore > highestScore) {
-          highestScore = itemScore;
-          highestChoice = effectiveDosageChoices[i];
-        }
-      }
-
-      const topVal = normalizeDosageFrequencyLabel(highestChoice.title || highestChoice.value);
-      if (topVal) {
-        freqVal = topVal;
-        freqObj = highestChoice;
-        changed = true;
-      }
-    }
-
-    // 3. Intake / Instructions - Auto-select ONLY if currently empty
-    if (!currentMed._userCleared?.Intake && !currentMed._userModified?.Intake && (!intakeVal || String(intakeVal).trim() === '') && effectiveInstructionChoices?.length > 0) {
-      let highestChoice = effectiveInstructionChoices[0];
-      let highestScore = getConfidenceForInstruction(highestChoice);
-      for (let i = 1; i < effectiveInstructionChoices.length; i++) {
-        const itemScore = getConfidenceForInstruction(effectiveInstructionChoices[i]);
-        if (itemScore > highestScore) {
-          highestScore = itemScore;
-          highestChoice = effectiveInstructionChoices[i];
-        }
-      }
-      const topVal = highestChoice.title || highestChoice.value;
-      if (topVal) {
-        intakeVal = topVal;
-        intakeObj = highestChoice;
-        changed = true;
-      }
-    }
-
-    // 4. Duration Type - Auto-select ONLY if currently empty
-    if (!currentMed._userCleared?.durationType && !currentMed._userModified?.durationType && (!durTypeVal || String(durTypeVal).trim() === '') && effectiveDurationTypeChoices?.length > 0) {
-      let highestChoice = effectiveDurationTypeChoices[0];
-      let highestScore = getConfidenceForDurationType(highestChoice);
-      for (let i = 1; i < effectiveDurationTypeChoices.length; i++) {
-        const itemScore = getConfidenceForDurationType(effectiveDurationTypeChoices[i]);
-        if (itemScore > highestScore) {
-          highestScore = itemScore;
-          highestChoice = effectiveDurationTypeChoices[i];
-        }
-      }
-      const rawDt = typeof highestChoice === 'string' ? highestChoice : (highestChoice.title || highestChoice.value);
-      const topVal = formatDurationLabel(rawDt) || "Days";
-      if (topVal) {
-        durTypeVal = topVal;
-        changed = true;
-      }
-    }
-
-    // 5. Duration Number - Auto-select ONLY if currently empty
-    if (!currentMed._userCleared?.durationNumber && !currentMed._userModified?.durationNumber && (!durNumVal || String(durNumVal).trim() === '') && effectiveDurationChoices?.length > 0) {
-      let highestChoice = effectiveDurationChoices[0];
-      let highestScore = getConfidenceForDuration(highestChoice);
-      for (let i = 1; i < effectiveDurationChoices.length; i++) {
-        const itemScore = getConfidenceForDuration(effectiveDurationChoices[i]);
-        if (itemScore > highestScore) {
-          highestScore = itemScore;
-          highestChoice = effectiveDurationChoices[i];
-        }
-      }
-      const rawVal = highestChoice.title !== undefined ? highestChoice.title : highestChoice.value;
-      const topNumVal = rawVal !== undefined && rawVal !== null && rawVal !== '' ? (Number(rawVal) || rawVal) : null;
-      if (topNumVal != null && topNumVal !== '') {
-        durNumVal = topNumVal;
-        changed = true;
-      }
-    }
-
-    // Format composite duration string if both number and type are available
-    if (durNumVal && durTypeVal) {
-      const newDur = `${String(durNumVal).trim()} ${formatDurationLabel(durTypeVal) || durTypeVal}`.trim();
-      if (newDur !== String(durVal || '').trim()) {
-        durVal = newDur;
-        changed = true;
-      }
-    }
-
-    // 6. Route of administration - Auto-select ONLY if currently empty
-    if (!currentMed._userCleared?.route_of_administration && !currentMed._userModified?.route_of_administration && (!routeVal || String(routeVal).trim() === '') && effectiveRouteChoices?.length > 0) {
-      let highestChoice = effectiveRouteChoices[0];
-      let highestScore = getConfidenceForRoute(highestChoice);
-      for (let i = 1; i < effectiveRouteChoices.length; i++) {
-        const itemScore = getConfidenceForRoute(effectiveRouteChoices[i]);
-        if (itemScore > highestScore) {
-          highestScore = itemScore;
-          highestChoice = effectiveRouteChoices[i];
-        }
-      }
-      const val = typeof highestChoice === 'string' ? highestChoice : (highestChoice.title || highestChoice.label || highestChoice.value);
-      if (val) {
-        routeVal = val;
-        changed = true;
-      }
-    }
-
-    // 7. Quantity - Auto-select ONLY if currently empty
-    if (!currentMed._userCleared?.quantity && !currentMed._userModified?.quantity && (qtyVal == null || String(qtyVal).trim() === '') && effectiveQuantityChoices?.length > 0) {
-      let highestChoice = effectiveQuantityChoices[0];
-      let highestScore = getConfidenceForQuantity(highestChoice);
-      for (let i = 1; i < effectiveQuantityChoices.length; i++) {
-        const itemScore = getConfidenceForQuantity(effectiveQuantityChoices[i]);
-        if (itemScore > highestScore) {
-          highestScore = itemScore;
-          highestChoice = effectiveQuantityChoices[i];
-        }
-      }
-      const val = typeof highestChoice === 'string' ? highestChoice : (highestChoice.title || highestChoice.value || highestChoice.rawValue);
-      if (val != null && val !== '') {
-        qtyVal = val;
-        changed = true;
-      }
-    }
-
-    // Always mark _autoSelectedOnce: true so auto-selection only runs once per medicine
     setPrescription((prevPrescription) => {
       return (prevPrescription || []).map((med, idx) => {
         if (idx !== index) return med;
         return {
           ...med,
-          _autoFilled: changed ? true : med._autoFilled,
-          _autoFilledDuration: changed ? true : med._autoFilledDuration,
           _autoSelectedOnce: true,
-          type: typeVal,
-          frequency: freqVal,
-          frequency_obj: freqObj,
-          Intake: intakeVal,
-          Intake_obj: intakeObj,
-          durationType: durTypeVal,
-          duration: durVal,
-          durationNumber: durNumVal,
-          route_of_administration: routeVal,
-          quantity: qtyVal,
         };
       });
     });
   }, [
     medicine?.id,
     medicine?.drug_name,
-    effectiveTypeChoices,
-    effectiveDosageChoices,
-    effectiveInstructionChoices,
-    effectiveDurationTypeChoices,
-    effectiveDurationChoices,
-    effectiveRouteChoices,
-    effectiveQuantityChoices,
     index,
     setPrescription,
-    getConfidenceForDosage,
-    getConfidenceForType,
-    getConfidenceForInstruction,
-    getConfidenceForDurationType,
-    getConfidenceForDuration,
-    getConfidenceForRoute,
-    getConfidenceForQuantity,
   ]);
 
   const renderStepSelects = (step, stepIndex) => {
@@ -4231,10 +3997,6 @@ const renderDeletableOption = (
               );
               recordDoctorOptionUsage(doctorId, "frequency", cleanValue);
               setDropdownOpen("dosage", stepIndex, false);
-              setTimeout(
-                () => setDropdownOpen("instruction", stepIndex, true),
-                50,
-              );
             }}
             open={isDropdownOpen("dosage", stepIndex)}
             onOpenChange={(open) => setDropdownOpen("dosage", stepIndex, open)}
@@ -4365,10 +4127,6 @@ const renderDeletableOption = (
               );
               recordDoctorOptionUsage(doctorId, "instruction", value);
               setDropdownOpen("instruction", stepIndex, false);
-              setTimeout(
-                () => setDropdownOpen("durationType", stepIndex, true),
-                50,
-              );
             }}
             open={isDropdownOpen("instruction", stepIndex)}
             onOpenChange={(open) =>
@@ -4510,10 +4268,17 @@ const renderDeletableOption = (
               );
               recordDoctorOptionUsage(doctorId, "durationType", value);
               setDropdownOpen("durationType", stepIndex, false);
-              setTimeout(
-                () => setDropdownOpen("duration", stepIndex, true),
-                50,
-              );
+              setTimeout(() => {
+                const rowEl = document.querySelector(`[data-row="${index}"]`);
+                const durInput = rowEl
+                  ? rowEl.querySelector(`[data-select="duration"][data-step="${stepKey}"] input, [data-select="duration"] input`)
+                  : document.querySelector(`[data-row="${index}"][data-select="duration"] input`);
+                if (durInput && typeof durInput.focus === "function") {
+                  durInput.focus();
+                } else if (stepIndex === null && durationRef.current) {
+                  durationRef.current.focus?.();
+                }
+              }, 50);
             }}
             open={isDropdownOpen("durationType", stepIndex)}
             onOpenChange={(open) =>

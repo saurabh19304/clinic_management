@@ -9586,6 +9586,7 @@ const formatDoctorLabel = (doc) => {
     "";
   const combined = `${first} ${last}`.trim();
   const directName =
+    doc?.user?.name ||
     doc?.name ||
     doc?.registration?.name ||
     doc?.doctor_name ||
@@ -10144,7 +10145,7 @@ export default function Billing() {
   const [dateFilter, setDateFilter] = useState("today");
   const [customDate, setCustomDate] = useState(null);
 
-  const [doctor, setDoctor] = useState(undefined);
+  const [doctor, setDoctor] = useState("All");
 
   const [tableHeaders, setTableHeaders] = useState(DEFAULT_TABLE_HEADERS);
   const [pageHeader, setPageHeader] = useState(DEFAULT_PAGE_HEADER);
@@ -10187,21 +10188,6 @@ export default function Billing() {
     return toPrimitiveId(value);
   }, [storedBranchFromContext]);
 
-
-
-  console.log("========== BILLING BRANCH DEBUG ==========");
-console.log("BILLING SELECTED BRANCH:", selectedBranch);
-console.log("CONTEXT BRANCH:", storedBranchFromContext);
-console.log(
-  "LOCAL STORAGE selectedBranch:",
-  readStorageJSON("selectedBranch")
-);
-console.log(
-  "LOCAL STORAGE selectedBranchDetails:",
-  readStorageJSON("selectedBranchDetails")
-);
-console.log("==========================================");
-
   const selectedDoctor = useMemo(() => {
     const docDetails =
       storedData?.selectedDoctorDetails ||
@@ -10233,10 +10219,23 @@ console.log("==========================================");
   }, [selectedDoctorDetails]);
 
   const [doctorOptions, setDoctorOptions] = useState(() => {
+    const list = [{ value: "All", label: "All Doctors" }];
+    const branchDetails = readStorageJSON("selectedBranchDetails");
     const docDetails =
       storedData?.selectedDoctorDetails ||
       readStorageJSON("selectedDoctorDetails");
     const user = readStorageJSON("user");
+    const addedKeys = new Set(["all"]);
+
+    const addDoc = (id, label) => {
+      if (!label || label === "Doctor") return;
+      const key = `${String(id || "").toLowerCase()}_${label.toLowerCase()}`;
+      if (!addedKeys.has(key)) {
+        addedKeys.add(key);
+        list.push({ value: id || label, label });
+      }
+    };
+
     const docId = toPrimitiveId(
       storedDoctorFromContext ||
         readStorageJSON("selectedDoctor") ||
@@ -10246,10 +10245,30 @@ console.log("==========================================");
     const docLabel =
       formatDoctorLabel(docDetails) ||
       (user?.roles?.id === 4 ? formatDoctorLabel(user) : "");
-    if (docId && docLabel) {
-      return [{ value: docId, label: docLabel }];
+    if (docLabel) {
+      addDoc(docId, docLabel);
     }
-    return [];
+
+    const branchDoctors = [
+      ...toArray(branchDetails?.doctors),
+      ...toArray(branchDetails?.doctor),
+      ...toArray(branchDetails?.associated_doctors),
+    ];
+    branchDoctors.forEach((d) => {
+      const id = toPrimitiveId(
+        d?.id || d?.doctor || d?.doctor_id || d?.registration?.doctor || d?.user?.id
+      );
+      const label =
+        formatDoctorLabel(d) ||
+        formatDoctorLabel(d?.user) ||
+        formatDoctorLabel(d?.registration) ||
+        (d?.name ? formatDoctorLabel(d.name) : "");
+      if (label) {
+        addDoc(id, label);
+      }
+    });
+
+    return list;
   });
 
   const doctorOptionsRef = useRef(doctorOptions);
@@ -10257,21 +10276,87 @@ console.log("==========================================");
     doctorOptionsRef.current = doctorOptions;
   }, [doctorOptions]);
 
+  // Fetch all branch doctors from team API so the filter contains all doctors in the branch/clinic
+  useEffect(() => {
+    let isCancelled = false;
+    const fetchBranchDoctors = async () => {
+      try {
+        const res = await axios.get("/apiV1/team/", {
+          params: {
+            roles: "4,6,7",
+            ...(selectedBranch ? { branch: selectedBranch } : {}),
+          },
+        });
+        if (isCancelled) return;
+        const teamData = toArray(res?.data?.results || res?.data);
+        if (teamData.length > 0) {
+          setDoctorOptions((prev) => {
+            const currentKeys = new Set(
+              prev.map(
+                (opt) =>
+                  `${String(opt.value || "").toLowerCase()}_${String(
+                    opt.label || ""
+                  ).toLowerCase()}`
+              )
+            );
+            const currentLabels = new Set(
+              prev.map((opt) => String(opt.label || "").toLowerCase())
+            );
+            const next = [...prev];
+            teamData.forEach((d) => {
+              const id = toPrimitiveId(
+                d?.id ||
+                  d?.doctor ||
+                  d?.doctor_id ||
+                  d?.registration?.doctor ||
+                  d?.user?.id
+              );
+              const label =
+                formatDoctorLabel(d) ||
+                formatDoctorLabel(d?.user) ||
+                formatDoctorLabel(d?.registration) ||
+                (d?.name ? formatDoctorLabel(d.name) : "");
+              if (label && label !== "Doctor") {
+                const key = `${String(id || "").toLowerCase()}_${label.toLowerCase()}`;
+                if (!currentKeys.has(key) && !currentLabels.has(label.toLowerCase())) {
+                  currentKeys.add(key);
+                  currentLabels.add(label.toLowerCase());
+                  next.push({ value: id || label, label });
+                }
+              }
+            });
+            doctorOptionsRef.current = next;
+            return next;
+          });
+        }
+      } catch (err) {
+        console.warn("Failed to fetch branch team doctors:", err);
+      }
+    };
+    fetchBranchDoctors();
+    return () => {
+      isCancelled = true;
+    };
+  }, [selectedBranch]);
+
   useEffect(() => {
     if (selectedDoctor !== undefined && selectedDoctor !== null) {
-      setDoctor(selectedDoctor);
       const label = defaultDoctorLabel || "Doctor";
-      setDoctorOptions((prev) => {
-        const exists = prev.some(
-          (opt) => String(opt.value) === String(selectedDoctor)
-        );
-        if (!exists) {
-          const next = [...prev, { value: selectedDoctor, label }];
-          doctorOptionsRef.current = next;
-          return next;
-        }
-        return prev;
-      });
+      if (label && label !== "Doctor") {
+        setDoctorOptions((prev) => {
+          const exists = prev.some(
+            (opt) =>
+              String(opt.value).toLowerCase() === String(selectedDoctor).toLowerCase() ||
+              String(opt.label).toLowerCase() === label.toLowerCase()
+          );
+          if (!exists) {
+            const next = [...prev, { value: selectedDoctor, label }];
+            doctorOptionsRef.current = next;
+            return next;
+          }
+          return prev;
+        });
+      }
     }
   }, [selectedDoctor, defaultDoctorLabel]);
 
@@ -10298,7 +10383,6 @@ console.log("==========================================");
     try {
       const params = {
         ...(selectedBranch ? { branch: selectedBranch } : {}),
-        ...(selectedDoctor ? { doctor: selectedDoctor } : {}),
       };
 
       const fetchPage = (page) =>
@@ -10322,7 +10406,7 @@ console.log("==========================================");
               params: {
                 date_gte: dayjs().subtract(30, "day").format("YYYY-MM-DD"),
                 date_lte: todayStr,
-                ...(selectedDoctor ? { doctor: selectedDoctor } : {}),
+                ...(selectedBranch ? { branch: selectedBranch } : {}),
               },
               signal,
             })
@@ -10333,7 +10417,6 @@ console.log("==========================================");
                 appointment_date_gte: todayStr,
                 appointment_date_lte: todayStr,
                 page_size: 100,
-                ...(selectedDoctor ? { doctor: selectedDoctor } : {}),
                 ...(selectedBranch ? { branch: selectedBranch } : {}),
               },
               signal,
@@ -10343,7 +10426,6 @@ console.log("==========================================");
             .get("/apiV1/patient-billed-info/", {
               params: {
                 page_size: 100,
-                ...(selectedDoctor ? { doctor: selectedDoctor } : {}),
                 ...(selectedBranch ? { branch: selectedBranch } : {}),
               },
               signal,
@@ -10733,6 +10815,53 @@ console.log("==========================================");
         ...enrichedPaymentOverview,
       ];
 
+      // ---------- Discover Doctors from Transactions ----------
+      const currentKeys = new Set(
+        doctorOptionsRef.current.map(
+          (opt) =>
+            `${String(opt.value || "").toLowerCase()}_${String(
+              opt.label || ""
+            ).toLowerCase()}`
+        )
+      );
+      const currentLabels = new Set(
+        doctorOptionsRef.current.map((opt) => String(opt.label || "").toLowerCase())
+      );
+      const newDiscovered = [];
+
+      [...combinedRecords, ...allAppts].forEach((rec) => {
+        const doc =
+          rec?.doctor_details ||
+          rec?.doctor ||
+          rec?.doctor_name ||
+          rec?.doctorName;
+        const label =
+          formatDoctorLabel(doc) ||
+          formatDoctorLabel(rec?.doctor_name || rec?.doctorName);
+        const id = toPrimitiveId(
+          rec?.doctor_id ||
+            (typeof doc === "object"
+              ? doc?.id || doc?.doctor
+              : typeof rec?.doctor === "number"
+              ? rec.doctor
+              : null)
+        );
+        if (label && label !== "Doctor") {
+          const key = `${String(id || "").toLowerCase()}_${label.toLowerCase()}`;
+          if (!currentKeys.has(key) && !currentLabels.has(label.toLowerCase())) {
+            currentKeys.add(key);
+            currentLabels.add(label.toLowerCase());
+            newDiscovered.push({ value: id || label, label });
+          }
+        }
+      });
+
+      if (newDiscovered.length > 0) {
+        const updatedOptions = [...doctorOptionsRef.current, ...newDiscovered];
+        doctorOptionsRef.current = updatedOptions;
+        setDoctorOptions(updatedOptions);
+      }
+
       // ---------- Normalize ----------
       const normalizedTransactions = combinedRecords.map((record, index) =>
         normalizeTransaction(
@@ -10766,7 +10895,7 @@ console.log("==========================================");
         setLoading(false);
       }
     }
-  }, [selectedBranch, selectedDoctor, selectedDoctorDetails]);
+  }, [selectedBranch, selectedDoctorDetails]);
 
   // Initial load + reload only when branch / doctor really changes.
   useEffect(() => {
@@ -11858,9 +11987,9 @@ console.log("==========================================");
                 {/* DOCTOR */}
 
                 <Select
-                  value={doctor}
-                  onChange={setDoctor}
-                  allowClear
+                  value={doctor || "All"}
+                  onChange={(val) => setDoctor(val || "All")}
+                  allowClear={false}
                   placeholder="Doctor"
                   options={doctorOptions}
                   notFoundContent="No doctors found"

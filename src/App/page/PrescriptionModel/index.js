@@ -6353,6 +6353,8 @@ function PrescriptionModel() {
   }, []);
 
   const [hasRemoteDraft, setHasRemoteDraft] = useState(false);
+  const [remoteDraftId, setRemoteDraftId] = useState(null);
+  const remoteDraftIdRef = useRef(null);
   const lastSavedPayloadRef = useRef(null);
   const isPrescriptionSubmittedRef = useRef(false);
   const buildDraftPayloadRef = useRef(null);
@@ -8827,6 +8829,10 @@ function PrescriptionModel() {
         const res = await getPrescriptionDraft(doctorId, patientId, appointmentIdForDraft);
         const remoteDraft = Array.isArray(res) && res.length > 0 ? res[0] : (res && typeof res === 'object' ? res : null);
         if (remoteDraft) {
+          if (remoteDraft.id) {
+            setRemoteDraftId(remoteDraft.id);
+            remoteDraftIdRef.current = remoteDraft.id;
+          }
           console.info('[Draft] load -> backend draft found', remoteDraft);
           let mergedDraft = { ...remoteDraft };
 
@@ -8916,6 +8922,8 @@ function PrescriptionModel() {
       isPrescriptionSubmittedRef.current = false;
       draftLoadedRef.current = false;
       setHasRemoteDraft(false);
+      setRemoteDraftId(null);
+      remoteDraftIdRef.current = null;
 
       // Clean out any leftover state so only medical history will be kept
       setPrescription([]);
@@ -9508,11 +9516,20 @@ function PrescriptionModel() {
     try {
       console.info('[Draft] save -> sending payload', payload);
       let responseData;
-      if (hasRemoteDraft) {
-        responseData = await updatePrescriptionDraft(payload.doctor, payload.patient, payload);
+      if (remoteDraftIdRef.current || hasRemoteDraft) {
+        responseData = await updatePrescriptionDraft(
+          payload.doctor,
+          payload.patient,
+          payload,
+          remoteDraftIdRef.current
+        );
       } else {
         responseData = await createPrescriptionDraft(payload);
         setHasRemoteDraft(true);
+      }
+      if (responseData?.id) {
+        setRemoteDraftId(responseData.id);
+        remoteDraftIdRef.current = responseData.id;
       }
 
       // Save ML Summary State (API 3)
@@ -11882,10 +11899,6 @@ function PrescriptionModel() {
       cleanDrugName = cleanDrugName.replace(regex, '').trim();
     }
 
-    const durationVal = defaultDosage?.duration_type || selectedDrug?.data?.additional?.duration || "";
-    const durationNumberVal = defaultDosage?.duration || selectedDrug?.data?.additional?.durationNumber || "";
-    const intakeVal = defaultDosage?.instruction || selectedDrug?.data?.additional?.Intake_obj?.title || "";
-
     const selectedComp = String(
       selectedDrug?.data?.composition_name ||
       selectedDrug?.data?.composition ||
@@ -11908,25 +11921,23 @@ function PrescriptionModel() {
       strength: selectedDrug?.data?.strength,
       strength_unit: selectedDrug?.data?.strength_unit,
       confidence: selectedDrug?.data?.confidence ?? selectedDrug?.confidence,
-      number_of_tablets: defaultDosage?.dosage != null ? defaultDosage.dosage : null,
-      frequency: frequencyTitle,
-      frequency_obj: selectedDrug?.data?.additional?.frequency_obj,
-      Intake: intakeVal,
-      Intake_obj: selectedDrug?.data?.additional?.Intake_obj,
-      durationNumber: durationNumberVal,
-      duration: durationVal,
-      durationType: selectedDrug?.data?.additional?.durationType ?? (
-        durationVal ? (durationVal.toLowerCase().includes('week') ? 'weeks' :
-          durationVal.toLowerCase().includes('month') ? 'months' : 'days') : ""
-      ),
+      number_of_tablets: null,
+      frequency: "",
+      frequency_obj: null,
+      Intake: "",
+      Intake_obj: null,
+      durationNumber: "",
+      duration: "",
+      durationType: "",
       new_dosage: "",
       new_route: "",
       new_route_type: "",
       new_route_sub_type: "",
       new_instruction: "",
-      route_of_administration: defaultDosage?.route || "",
+      route_of_administration: "",
       route_obj: "",
       _autoFilled: false,
+      _autoSelectedOnce: true,
       _userCleared: {},
       _userModified: {},
     };

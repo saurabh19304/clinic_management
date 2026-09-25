@@ -5,13 +5,19 @@ const DRAFT_BASE = '/apiV1/prescription-draft/';
 let isPrescriptionDraftGetSupported = true;
 let isPrescriptionDraftPutSupported = true;
 let isPrescriptionDraftPostSupported = true;
+let lastDraftGetErrorTime = 0;
 let lastDraftPutErrorTime = 0;
 let lastDraftPostErrorTime = 0;
-const DRAFT_RETRY_INTERVAL_MS = 60000;
+const DRAFT_RETRY_INTERVAL_MS = 30000;
 
 // Returns a single draft object or null if not found
 export async function getPrescriptionDraft(doctor, patient, appointment) {
-  if (!doctor || !patient || !isPrescriptionDraftGetSupported) return null;
+  if (!doctor || !patient) return null;
+  const now = Date.now();
+  if (!isPrescriptionDraftGetSupported && (now - lastDraftGetErrorTime < DRAFT_RETRY_INTERVAL_MS)) {
+    return null;
+  }
+
   try {
     const docNum = !isNaN(Number(doctor)) ? Number(doctor) : doctor;
     const patNum = !isNaN(Number(patient)) ? Number(patient) : patient;
@@ -20,6 +26,7 @@ export async function getPrescriptionDraft(doctor, patient, appointment) {
       params.appointment = Number(appointment);
     }
     const { data } = await axios.get(DRAFT_BASE, { params });
+    isPrescriptionDraftGetSupported = true;
 
     if (!data) return null;
     const selectBestDraft = (list) => {
@@ -43,16 +50,16 @@ export async function getPrescriptionDraft(doctor, patient, appointment) {
     else if (data.results && Array.isArray(data.results)) result = selectBestDraft(data.results);
     else if (data.data && Array.isArray(data.data)) result = selectBestDraft(data.data);
     else if (data.data && typeof data.data === 'object' && !Array.isArray(data.data)) result = data.data;
-    else if (data.doctor !== undefined || data.patient !== undefined || data.medicine_details !== undefined || data.medicine_json !== undefined) {
+    else if (data.doctor !== undefined || data.patient !== undefined || data.medicine_details !== undefined || data.medicine_json !== undefined || data.id !== undefined) {
       result = data;
     }
 
     return result;
   } catch (err) {
     if (axios.isAxiosError(err)) {
-      if (err.response?.status === 500 || err.response?.status === 404 || err.response?.status === 405) {
-        // Backend does not support GET on draft list; fall back to local draft
+      if (err.response?.status === 404 || err.response?.status === 405) {
         isPrescriptionDraftGetSupported = false;
+        lastDraftGetErrorTime = Date.now();
       }
     }
     return null;
@@ -84,7 +91,7 @@ function sanitizeDraftPayload(payload) {
   return sanitized;
 }
 
-// Creates a new draft using POST; gracefully falls back without throwing red console errors
+// Creates a new draft using POST
 export async function createPrescriptionDraft(payload) {
   const sanitized = sanitizeDraftPayload(payload);
   const now = Date.now();
@@ -97,7 +104,7 @@ export async function createPrescriptionDraft(payload) {
     isPrescriptionDraftPostSupported = true;
     return data;
   } catch (err) {
-    // If backend rejects POST because a draft already exists, try PUT
+    // If backend rejects POST because a draft already exists, try update
     if (axios.isAxiosError(err) && (err.response?.status === 400 || err.response?.status === 409)) {
       try {
         return await updatePrescriptionDraft(sanitized.doctor, sanitized.patient, sanitized);
@@ -117,19 +124,47 @@ export async function createPrescriptionDraft(payload) {
   }
 }
 
-// Updates an existing draft via PUT list endpoint; gracefully handles errors
-export async function updatePrescriptionDraft(doctor, patient, payload) {
+// Updates an existing draft: tries detail PUT/PATCH by ID if available, then POST upsert, then collection PUT
+export async function updatePrescriptionDraft(doctor, patient, payload, draftId = null) {
   const sanitized = sanitizeDraftPayload(payload);
+  const targetId = draftId || sanitized?.id || payload?.id || payload?._draftId;
   const now = Date.now();
-  if (!isPrescriptionDraftPutSupported && (now - lastDraftPutErrorTime < DRAFT_RETRY_INTERVAL_MS)) {
-    return { ok: true, localOnly: true, data: sanitized };
-  }
 
   const params = { doctor, patient };
   if (sanitized?.appointment) params.appointment = sanitized.appointment;
 
+  // 1. If we have a draft ID, attempt standard REST PUT /apiV1/prescription-draft/<id>/ or PATCH /apiV1/prescription-draft/<id>/
+  if (targetId) {
+    try {
+      const { data } = await axios.put(`${DRAFT_BASE}${targetId}/`, sanitized);
+      isPrescriptionDraftPutSupported = true;
+      return data;
+    } catch (putErr) {
+      if (axios.isAxiosError(putErr) && putErr.response?.status !== 404) {
+        try {
+          const { data } = await axios.patch(`${DRAFT_BASE}${targetId}/`, sanitized);
+          isPrescriptionDraftPutSupported = true;
+          return data;
+        } catch (_patchErr) {}
+      }
+    }
+  }
+
+  // 2. Try POST as upsert (many Django DRF backends handle create_or_update on POST)
   try {
-    // Welldone Health DRF draft updates use list-level PUT with doctor/patient params
+    const { data } = await axios.post(DRAFT_BASE, sanitized);
+    isPrescriptionDraftPostSupported = true;
+    return data;
+  } catch (postErr) {
+    // Continue to collection PUT fallback
+  }
+
+  // 3. Fallback to list-level PUT with query params
+  if (!isPrescriptionDraftPutSupported && (now - lastDraftPutErrorTime < DRAFT_RETRY_INTERVAL_MS)) {
+    return { ok: true, localOnly: true, data: sanitized };
+  }
+
+  try {
     const { data } = await axios.put(DRAFT_BASE, sanitized, { params });
     isPrescriptionDraftPutSupported = true;
     return data;
@@ -137,13 +172,6 @@ export async function updatePrescriptionDraft(doctor, patient, payload) {
     if (axios.isAxiosError(err) && (err.response?.status === 500 || err.response?.status === 404 || err.response?.status === 405)) {
       isPrescriptionDraftPutSupported = false;
       lastDraftPutErrorTime = Date.now();
-    } else if (axios.isAxiosError(err) && err.response?.status === 400) {
-      try {
-        const { data } = await axios.post(DRAFT_BASE, sanitized);
-        return data;
-      } catch (_postErr) {
-        // Fall through to local-only
-      }
     }
     const errMsg = typeof err?.response?.data === 'string' && err.response.data.includes('<html')
       ? `Server Error (${err.response.status})`
@@ -152,3 +180,4 @@ export async function updatePrescriptionDraft(doctor, patient, payload) {
     return { ok: true, localOnly: true, data: sanitized };
   }
 }
+
