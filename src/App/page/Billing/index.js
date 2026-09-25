@@ -9407,6 +9407,26 @@ const normalizeType = (record) => {
   return "Payment";
 };
 
+/* =========================================================
+   PAYMENT METHOD NORMALIZATION
+========================================================= */
+
+const isOnlineMethod = (methodLabel) => {
+  const method = String(methodLabel || "").toLowerCase();
+
+  return (
+    method.includes("phonepe") ||
+    method.includes("gpay") ||
+    method.includes("google pay") ||
+    method.includes("paytm") ||
+    method.includes("upi") ||
+    method.includes("card") ||
+    method.includes("online") ||
+    method.includes("net banking") ||
+    method.includes("netbanking")
+  );
+};
+
 const normalizePaymentMethod = (record, matchingAppointment = null) => {
   const rawMethod =
     pickFirstValue(record, [
@@ -9445,7 +9465,7 @@ const normalizePaymentMethod = (record, matchingAppointment = null) => {
       rawLower === "phonepe" ||
       rawLower === "paytm"
     ) {
-      return "Online";
+      return "UPI";
     }
     if (
       rawLower === "card" ||
@@ -9462,7 +9482,7 @@ const normalizePaymentMethod = (record, matchingAppointment = null) => {
       rawLower === "net_banking" ||
       rawLower === "netbanking"
     ) {
-      return "Online";
+      return "Online (UPI)";
     }
 
     return String(rawMethod)
@@ -9474,15 +9494,20 @@ const normalizePaymentMethod = (record, matchingAppointment = null) => {
     return "Cash";
   }
 
-  if (record?.is_online || matchingAppointment?.is_online) {
-    return "Online";
+  if (
+    record?.is_online ||
+    matchingAppointment?.is_online ||
+    record?.gateway_transaction_id ||
+    matchingAppointment?.gateway_transaction_id
+  ) {
+    return "Online (UPI)";
   }
 
   if (
     record?.is_clinic_booking === false ||
     matchingAppointment?.is_clinic_booking === false
   ) {
-    return "Online";
+    return "Online (UPI)";
   }
 
   const apptMode = String(
@@ -9501,7 +9526,7 @@ const normalizePaymentMethod = (record, matchingAppointment = null) => {
     apptMode.includes("tele") ||
     apptMode.includes("online")
   ) {
-    return "Online";
+    return "Online (UPI)";
   }
 
   return "Cash";
@@ -9533,25 +9558,6 @@ const normalizeAmount = (record, normalizedType) => {
       "total",
       "charge",
     ])
-  );
-};
-
-/* =========================================================
-   PAYMENT METHOD CLASSIFICATION
-========================================================= */
-
-const isOnlineMethod = (methodLabel) => {
-  const method = String(methodLabel || "").toLowerCase();
-
-  return (
-    method.includes("phonepe") ||
-    method.includes("gpay") ||
-    method.includes("google pay") ||
-    method.includes("upi") ||
-    method.includes("card") ||
-    method.includes("online") ||
-    method.includes("net banking") ||
-    method.includes("netbanking")
   );
 };
 
@@ -9593,6 +9599,131 @@ const formatDoctorLabel = (doc) => {
 };
 
 /* =========================================================
+   PATIENT IDENTIFIER CHECK & EXTRACTION
+========================================================= */
+
+const isCodeOrId = (val) => {
+  if (!val || typeof val !== "string") return true;
+  const s = val.trim();
+  if (
+    !s ||
+    s === "-" ||
+    s === "—" ||
+    s.toLowerCase() === "null" ||
+    s.toLowerCase() === "undefined"
+  ) {
+    return true;
+  }
+  if (/^well\d+/i.test(s)) return true;
+  if (/^patient\s*#\s*/i.test(s)) return true;
+  if (/^patient$/i.test(s)) return true;
+  if (/^ord[_-]?\d+/i.test(s)) return true;
+  if (/^txn[_-]?\d+/i.test(s)) return true;
+  if (/^ref[_-]?\d+/i.test(s)) return true;
+  if (/^\d+$/.test(s)) return true;
+  return false;
+};
+
+const extractPatientName = (obj) => {
+  if (!obj) return "";
+  if (typeof obj === "string") {
+    return isCodeOrId(obj) ? "" : obj.trim();
+  }
+
+  // Check nested patient_info (returned from /apiV1/patient-billed-info/)
+  if (obj.patient_info && typeof obj.patient_info === "object") {
+    const p = obj.patient_info;
+    const combined = `${p.first_name || ""} ${p.middle_name || ""} ${p.last_name || ""}`
+      .replace(/\s+/g, " ")
+      .trim();
+    if (combined && !isCodeOrId(combined)) return combined;
+    if (p.name && !isCodeOrId(p.name)) return p.name.trim();
+    if (p.first_name && !isCodeOrId(p.first_name)) return p.first_name.trim();
+  }
+
+  // Check nested patient_details
+  if (obj.patient_details && typeof obj.patient_details === "object") {
+    const p = obj.patient_details;
+    const combined = `${p.first_name || ""} ${p.middle_name || ""} ${p.last_name || ""}`
+      .replace(/\s+/g, " ")
+      .trim();
+    if (combined && !isCodeOrId(combined)) return combined;
+    if (p.name && !isCodeOrId(p.name)) return p.name.trim();
+    if (p.full_name && !isCodeOrId(p.full_name)) return p.full_name.trim();
+    if (p.first_name && !isCodeOrId(p.first_name)) return p.first_name.trim();
+  }
+
+  // Check nested patient object
+  if (obj.patient && typeof obj.patient === "object") {
+    const p = obj.patient;
+    const combined = `${p.first_name || ""} ${p.middle_name || ""} ${p.last_name || ""}`
+      .replace(/\s+/g, " ")
+      .trim();
+    if (combined && !isCodeOrId(combined)) return combined;
+    if (p.name && !isCodeOrId(p.name)) return p.name.trim();
+    if (p.full_name && !isCodeOrId(p.full_name)) return p.full_name.trim();
+    if (p.first_name && !isCodeOrId(p.first_name)) return p.first_name.trim();
+  }
+
+  // Check patient__first_name (from Django ORM querysets in today_appointments)
+  if (obj.patient__first_name) {
+    const combined = `${obj.patient__first_name} ${obj.patient__middle_name || ""} ${obj.patient__last_name || ""}`
+      .replace(/\s+/g, " ")
+      .trim();
+    if (combined && !isCodeOrId(combined)) return combined;
+  }
+
+  // Check patient_first_name
+  if (obj.patient_first_name) {
+    const combined = `${obj.patient_first_name} ${obj.patient_last_name || ""}`.trim();
+    if (combined && !isCodeOrId(combined)) return combined;
+  }
+
+  // Direct name fields
+  const directFields = [
+    obj.patient_name,
+    obj.patientName,
+    obj.patient_full_name,
+    obj.patient__name,
+    obj.name,
+    obj.customer_name,
+    obj.customerName,
+    obj.user_name,
+    obj.userName,
+  ];
+
+  for (const field of directFields) {
+    if (field && typeof field === "string" && !isCodeOrId(field)) {
+      return field.trim();
+    }
+  }
+
+  return "";
+};
+
+const extractPatientContact = (obj) => {
+  if (!obj) return "";
+  return (
+    obj.patient_info?.phone ||
+    obj.patient_info?.contact ||
+    obj.patient_details?.phone ||
+    obj.patient_details?.contact ||
+    obj.patient?.phone ||
+    obj.patient?.contact ||
+    obj.patient__contact ||
+    obj.patient__phone ||
+    obj.patient__mobile ||
+    obj.patient_number ||
+    obj.patient_phone ||
+    obj.patient_contact ||
+    obj.phone ||
+    obj.mobile ||
+    obj.contact ||
+    ""
+  );
+};
+
+/* =========================================================
    NORMALIZE TRANSACTION
 ========================================================= */
 
@@ -9625,96 +9756,81 @@ const normalizeTransaction = (
     "transaction_date",
   ]);
 
-  // Find appointment key from transaction.
-  const appointmentKey = pickFirstValue(record, [
-    "appointment_no",
-    "appointment_number",
-    "appointmentNo",
-    "appointment",
-    "appointment_id",
-    "order_id",
-    "reference_id",
-  ]);
-  // Find matching appointment from today_appointments.
-  const matchingAppointment = appointmentKey
-    ? appointmentMap[appointmentKey] || appointmentMap[String(appointmentKey)]
-    : null;
+  // Find appointment keys from transaction
+  const apptKeys = [
+    record?.appointment_number,
+    record?.appointment_no,
+    record?.appointmentNo,
+    record?.appointment,
+    record?.appointment_id,
+    record?.order_id,
+    record?.reference_id,
+    record?.id,
+  ]
+    .filter(Boolean)
+    .map(String);
 
-const appointmentTime =
-  pickFirstValue(record, [
-    "appointment_time",
-    "appointmentTime",
-    "time",
-    "start_time",
-    "startTime",
-  ]) ||
-  pickFirstValue(matchingAppointment, [
-    "appointment_time",
-    "appointmentTime",
-    "time",
-    "start_time",
-    "startTime",
-  ]);
-  // Combine date and appointment time.
-  const normalizedDateTime = combineDateAndTime(dateValue, appointmentTime);
-
-  // Resolve patient name robustly from transaction record, embedded objects, patientMap, or matching appointment.
-  const patientFromMap = record?.patient ? patientMap[String(record.patient)] : null;
-  const candidatePatientNames = [
-    record?.patient_name,
-    record?.patientName,
-    record?.patient_full_name,
-    record?.patient_details?.name,
-    record?.patient_details?.full_name,
-    record?.patient_details?.first_name
-      ? `${record.patient_details.first_name} ${record.patient_details.last_name || ""}`.trim()
-      : null,
-    record?.patient && typeof record.patient === "object"
-      ? record.patient.name || record.patient.full_name || `${record.patient.first_name || ""} ${record.patient.last_name || ""}`.trim()
-      : null,
-    record?.patient__name,
-    record?.patient__first_name
-      ? `${record.patient__first_name} ${record.patient__last_name || ""}`.trim()
-      : null,
-    patientFromMap?.name,
-    matchingAppointment?.patient_name,
-    matchingAppointment?.patientName,
-    matchingAppointment?.patient_full_name,
-    matchingAppointment?.patient__name,
-    matchingAppointment?.patient_details?.name,
-    matchingAppointment?.patient_details?.first_name
-      ? `${matchingAppointment.patient_details.first_name} ${matchingAppointment.patient_details.last_name || ""}`.trim()
-      : null,
-    matchingAppointment?.patient && typeof matchingAppointment.patient === "object"
-      ? matchingAppointment.patient.name || matchingAppointment.patient.full_name || `${matchingAppointment.patient.first_name || ""} ${matchingAppointment.patient.last_name || ""}`.trim()
-      : null,
-    matchingAppointment?.patient__first_name
-      ? `${matchingAppointment.patient__first_name} ${matchingAppointment.patient__middle_name || ""} ${matchingAppointment.patient__last_name || ""}`.replace(/\s+/g, " ").trim()
-      : null,
-    matchingAppointment?.name,
-    record?.customer_name,
-    record?.customerName,
-    record?.user_name,
-    record?.userName,
-    record?.name,
-  ];
-
-  let resolvedPatientName = "";
-  for (const cand of candidatePatientNames) {
-    if (cand && typeof cand === "string" && cand.trim() && isNaN(Number(cand.trim()))) {
-      resolvedPatientName = cand.trim();
+  let matchingAppointment = null;
+  for (const k of apptKeys) {
+    if (appointmentMap[k]) {
+      matchingAppointment = appointmentMap[k];
+      break;
+    }
+    if (appointmentMap[k.toLowerCase()]) {
+      matchingAppointment = appointmentMap[k.toLowerCase()];
       break;
     }
   }
 
-  if (!resolvedPatientName) {
-    if (record?.patient && !isNaN(Number(record.patient))) {
-      resolvedPatientName = `Patient #${record.patient}`;
-    } else if (orderId) {
-      resolvedPatientName = `Patient #${orderId}`;
-    } else {
-      resolvedPatientName = "Patient";
+  let matchingPatient = null;
+  for (const k of apptKeys) {
+    if (patientMap[k]) {
+      matchingPatient = patientMap[k];
+      break;
     }
+    if (patientMap[k.toLowerCase()]) {
+      matchingPatient = patientMap[k.toLowerCase()];
+      break;
+    }
+  }
+  const pId =
+    record?.patient ||
+    record?.patient_id ||
+    matchingAppointment?.patient ||
+    matchingAppointment?.patient_id;
+  if (!matchingPatient && pId) {
+    matchingPatient = patientMap[String(pId)];
+  }
+
+  const appointmentTime =
+    pickFirstValue(record, [
+      "appointment_time",
+      "appointmentTime",
+      "time",
+      "start_time",
+      "startTime",
+    ]) ||
+    pickFirstValue(matchingAppointment, [
+      "appointment_time",
+      "appointmentTime",
+      "time",
+      "start_time",
+      "startTime",
+    ]);
+
+  const normalizedDateTime = combineDateAndTime(dateValue, appointmentTime);
+
+  // Extract patient name cleanly and never fallback to Patient #WELL...
+  let resolvedPatientName =
+    extractPatientName(record) ||
+    extractPatientName(matchingAppointment) ||
+    (matchingPatient?.name && !isCodeOrId(matchingPatient.name)
+      ? matchingPatient.name
+      : "") ||
+    "";
+
+  if (!resolvedPatientName) {
+    resolvedPatientName = "Patient";
   }
 
   // Doctor name resolution:
@@ -9743,23 +9859,9 @@ const appointmentTime =
   }
 
   const resolvedPatientNumber =
-    pickFirstValue(record, [
-      "patient_number",
-      "patientNumber",
-      "patient_phone",
-      "phone",
-      "mobile",
-      "contact",
-    ]) ||
-    patientFromMap?.contact ||
-    pickFirstValue(matchingAppointment, [
-      "patient__contact",
-      "patient__phone",
-      "patient__mobile",
-      "contact",
-      "phone",
-      "mobile",
-    ]) ||
+    extractPatientContact(record) ||
+    extractPatientContact(matchingAppointment) ||
+    matchingPatient?.contact ||
     "—";
 
   return {
@@ -9797,6 +9899,7 @@ const appointmentTime =
         "appointmentNo",
       ]) ||
       matchingAppointment?.appointment_number ||
+      matchingAppointment?.appointment_no ||
       "—",
 
     normalizedAppointmentMode:
@@ -10100,11 +10203,18 @@ console.log(
 console.log("==========================================");
 
   const selectedDoctor = useMemo(() => {
+    const docDetails =
+      storedData?.selectedDoctorDetails ||
+      readStorageJSON("selectedDoctorDetails");
+    const user = readStorageJSON("user");
     const value =
-      storedDoctorFromContext || readStorageJSON("selectedDoctor");
+      storedDoctorFromContext ||
+      readStorageJSON("selectedDoctor") ||
+      docDetails?.id ||
+      (user?.roles?.id === 4 ? user?.id : null);
 
     return toPrimitiveId(value);
-  }, [storedDoctorFromContext]);
+  }, [storedDoctorFromContext, storedData?.selectedDoctorDetails]);
 
   const selectedDoctorDetails = useMemo(() => {
     return (
@@ -10115,16 +10225,27 @@ console.log("==========================================");
   }, [storedData?.selectedDoctorDetails]);
 
   const defaultDoctorLabel = useMemo(() => {
-    return formatDoctorLabel(selectedDoctorDetails);
+    const user = readStorageJSON("user");
+    return (
+      formatDoctorLabel(selectedDoctorDetails) ||
+      (user?.roles?.id === 4 ? formatDoctorLabel(user) : "")
+    );
   }, [selectedDoctorDetails]);
 
   const [doctorOptions, setDoctorOptions] = useState(() => {
+    const docDetails =
+      storedData?.selectedDoctorDetails ||
+      readStorageJSON("selectedDoctorDetails");
+    const user = readStorageJSON("user");
     const docId = toPrimitiveId(
       storedDoctorFromContext ||
         readStorageJSON("selectedDoctor") ||
-        selectedDoctorDetails?.id
+        docDetails?.id ||
+        (user?.roles?.id === 4 ? user?.id : null)
     );
-    const docLabel = formatDoctorLabel(selectedDoctorDetails);
+    const docLabel =
+      formatDoctorLabel(docDetails) ||
+      (user?.roles?.id === 4 ? formatDoctorLabel(user) : "");
     if (docId && docLabel) {
       return [{ value: docId, label: docLabel }];
     }
@@ -10190,29 +10311,45 @@ console.log("==========================================");
           signal,
         });
 
+      const todayStr = dayjs().format("YYYY-MM-DD");
+
       // Fetch dashboard transactions, appointments, and billed info in parallel
-      const [firstResult, apptResult, billedResult] = await Promise.allSettled([
-        fetchPage(1),
-        axios
-          .get("/apiV1/appointment-received/", {
-            params: {
-              date_gte: dayjs().subtract(30, "day").format("YYYY-MM-DD"),
-              date_lte: dayjs().format("YYYY-MM-DD"),
-              ...(selectedDoctor ? { doctor: selectedDoctor } : {}),
-            },
-            signal,
-          })
-          .catch(() => null),
-        axios
-          .get("/apiV1/patient-billed-info/", {
-            params: {
-              ...(selectedDoctor ? { doctor: selectedDoctor } : {}),
-              ...(selectedBranch ? { branch: selectedBranch } : {}),
-            },
-            signal,
-          })
-          .catch(() => null),
-      ]);
+      const [firstResult, apptResult, todayBilledResult, allBilledResult] =
+        await Promise.allSettled([
+          fetchPage(1),
+          axios
+            .get("/apiV1/appointment-received/", {
+              params: {
+                date_gte: dayjs().subtract(30, "day").format("YYYY-MM-DD"),
+                date_lte: todayStr,
+                ...(selectedDoctor ? { doctor: selectedDoctor } : {}),
+              },
+              signal,
+            })
+            .catch(() => null),
+          axios
+            .get("/apiV1/patient-billed-info/", {
+              params: {
+                appointment_date_gte: todayStr,
+                appointment_date_lte: todayStr,
+                page_size: 100,
+                ...(selectedDoctor ? { doctor: selectedDoctor } : {}),
+                ...(selectedBranch ? { branch: selectedBranch } : {}),
+              },
+              signal,
+            })
+            .catch(() => null),
+          axios
+            .get("/apiV1/patient-billed-info/", {
+              params: {
+                page_size: 100,
+                ...(selectedDoctor ? { doctor: selectedDoctor } : {}),
+                ...(selectedBranch ? { branch: selectedBranch } : {}),
+              },
+              signal,
+            })
+            .catch(() => null),
+        ]);
 
       const firstData =
         firstResult.status === "fulfilled" ? firstResult.value?.data || {} : {};
@@ -10220,9 +10357,30 @@ console.log("==========================================");
         apptResult.status === "fulfilled" && apptResult.value?.data
           ? apptResult.value.data
           : {};
+      const todayBilledList = toArray(
+        todayBilledResult.status === "fulfilled"
+          ? todayBilledResult.value?.data?.results
+          : []
+      );
+      const allBilledListRaw = toArray(
+        allBilledResult.status === "fulfilled"
+          ? allBilledResult.value?.data?.results
+          : []
+      );
+
+      const billedResultsMap = new Map();
+      [...todayBilledList, ...allBilledListRaw].forEach((b) => {
+        const key = b.id || b.appointment_number || b.order_id;
+        if (key && !billedResultsMap.has(String(key))) {
+          billedResultsMap.set(String(key), b);
+        }
+      });
+      const billedResults = Array.from(billedResultsMap.values());
       const billedData =
-        billedResult.status === "fulfilled" && billedResult.value?.data
-          ? billedResult.value.data
+        allBilledResult.status === "fulfilled" && allBilledResult.value?.data
+          ? allBilledResult.value.data
+          : todayBilledResult.status === "fulfilled" && todayBilledResult.value?.data
+          ? todayBilledResult.value.data
           : {};
 
       const rawOnline =
@@ -10246,7 +10404,6 @@ console.log("==========================================");
       });
 
       const allPaymentOverview = toArray(firstData?.payment_over_view);
-      const billedResults = toArray(billedData?.results);
 
       if (signal.aborted) {
         return;
@@ -10308,160 +10465,270 @@ console.log("==========================================");
         formatDoctorLabel(selectedDoctorDetails) ||
         "Doctor";
 
-      // ---------- Today's appointments (for appointment time) ----------
+      // ---------- Appointments & Patient Map ----------
       const allAppts = [
         ...toArray(firstData?.today_appointments),
         ...toArray(apptData?.accepted),
         ...toArray(apptData?.equeue),
         ...toArray(apptData?.delayed),
       ];
+
       const patientMap = {};
-      const appointmentMap = allAppts.reduce(
-        (map, appointment) => {
-          const appointmentNo = pickFirstValue(appointment, [
-            "appointment_no",
-            "appointment_number",
-            "appointmentNo",
+      const appointmentMap = {};
+
+      allAppts.forEach((appointment) => {
+        const apptNo = pickFirstValue(appointment, [
+          "appointment_number",
+          "appointment_no",
+          "appointmentNo",
+          "order_id",
+          "id",
+        ]);
+
+        const pName = extractPatientName(appointment);
+        const pContact = extractPatientContact(appointment);
+
+        if (apptNo) {
+          const strNo = String(apptNo).trim();
+          const existing = appointmentMap[strNo];
+          const existingTime = pickFirstValue(existing, [
+            "appointment_time",
+            "appointmentTime",
+            "time",
+            "start_time",
+            "startTime",
+          ]);
+          const currentTime = pickFirstValue(appointment, [
+            "appointment_time",
+            "appointmentTime",
+            "time",
+            "start_time",
+            "startTime",
           ]);
 
-          if (appointmentNo) {
-            const existingAppointment = map[appointmentNo];
-
-            const existingTime = pickFirstValue(existingAppointment, [
-              "appointment_time",
-              "appointmentTime",
-              "time",
-              "start_time",
-              "startTime",
-            ]);
-
-            const currentTime = pickFirstValue(appointment, [
-              "appointment_time",
-              "appointmentTime",
-              "time",
-              "start_time",
-              "startTime",
-            ]);
-
-            // Keep an appointment that already has a valid time.
-            // Otherwise use the current appointment.
-            if (!existingAppointment || (!existingTime && currentTime)) {
-              map[appointmentNo] = appointment;
-            }
+          if (!existing || (!existingTime && currentTime)) {
+            appointmentMap[strNo] = appointment;
+            appointmentMap[strNo.toLowerCase()] = appointment;
           }
 
-          const pId = appointment?.patient || appointment?.patient_id;
-          if (pId) {
-            const pName =
-              appointment.patient_name ||
-              appointment.patientName ||
-              (appointment.patient__first_name
-                ? `${appointment.patient__first_name} ${appointment.patient__middle_name || ""} ${appointment.patient__last_name || ""}`
-                    .replace(/\s+/g, " ")
-                    .trim()
-                : "");
-            const pContact =
-              appointment.patient__contact ||
-              appointment.patient__phone ||
-              appointment.patient__mobile ||
-              appointment.patient_number ||
-              "";
-
-            if (pName || pContact) {
-              patientMap[String(pId)] = {
-                name: pName || patientMap[String(pId)]?.name,
-                contact: pContact || patientMap[String(pId)]?.contact,
-              };
-            }
+          if (pName || pContact) {
+            patientMap[strNo] = {
+              name: pName || patientMap[strNo]?.name || "",
+              contact: pContact || patientMap[strNo]?.contact || "",
+            };
+            patientMap[strNo.toLowerCase()] = patientMap[strNo];
           }
+        }
 
-          return map;
-        },
-        {}
-      );
-
-      // ---------- Merge Billed Info with Payment Overview ----------
-      const billedMap = new Map();
-      billedResults.forEach((b) => {
-        if (b.id) billedMap.set(String(b.id), b);
-        if (b.order_id) billedMap.set(String(b.order_id), b);
-        if (b.appointment_no) billedMap.set(String(b.appointment_no), b);
-        if (b.appointment) billedMap.set(String(b.appointment), b);
-
-        const pId = b.patient || b.patient_id;
-        const pName =
-          b.patient_name ||
-          (b.patient_first_name
-            ? `${b.patient_first_name} ${b.patient_last_name || ""}`.trim()
-            : "");
-        const pContact =
-          b.patient_number || b.patient_phone || b.patient_contact || "";
+        const pId = appointment?.patient || appointment?.patient_id;
         if (pId && (pName || pContact)) {
           patientMap[String(pId)] = {
-            name: pName || patientMap[String(pId)]?.name,
-            contact: pContact || patientMap[String(pId)]?.contact,
+            name: pName || patientMap[String(pId)]?.name || "",
+            contact: pContact || patientMap[String(pId)]?.contact || "",
+          };
+        }
+      });
+
+      // ---------- Index Billed Info into BilledMap and PatientMap ----------
+      const billedMap = new Map();
+      billedResults.forEach((b) => {
+        const pName = extractPatientName(b);
+        const pContact = extractPatientContact(b);
+
+        const registerKey = (k) => {
+          if (!k) return;
+          const strK = String(k).trim();
+          billedMap.set(strK, b);
+          billedMap.set(strK.toLowerCase(), b);
+          if (pName || pContact) {
+            patientMap[strK] = {
+              name: pName || patientMap[strK]?.name || "",
+              contact: pContact || patientMap[strK]?.contact || "",
+            };
+            patientMap[strK.toLowerCase()] = patientMap[strK];
+          }
+        };
+
+        registerKey(b.id);
+        registerKey(b.order_id);
+        registerKey(b.appointment_number);
+        registerKey(b.appointment_no);
+        registerKey(b.appointment);
+        registerKey(b.transaction_id);
+        registerKey(b.gateway_transaction_id);
+
+        const pId = b.patient || b.patient_id;
+        if (pId && (pName || pContact)) {
+          patientMap[String(pId)] = {
+            name: pName || patientMap[String(pId)]?.name || "",
+            contact: pContact || patientMap[String(pId)]?.contact || "",
           };
         }
       });
 
       const enrichedPaymentOverview = allPaymentOverview.map((item) => {
-        const match =
-          billedMap.get(String(item.id)) ||
-          billedMap.get(String(item.order_id)) ||
-          billedMap.get(String(item.appointment_no)) ||
-          billedMap.get(String(item.appointment));
+        const itemKeys = [
+          item.id,
+          item.order_id,
+          item.appointment_no,
+          item.appointment_number,
+          item.appointment,
+        ]
+          .filter(Boolean)
+          .map(String);
+
+        let match = null;
+        for (const k of itemKeys) {
+          if (billedMap.has(k)) {
+            match = billedMap.get(k);
+            break;
+          }
+          if (billedMap.has(k.toLowerCase())) {
+            match = billedMap.get(k.toLowerCase());
+            break;
+          }
+        }
 
         if (match) {
           return {
             ...match,
             ...item,
+            appointment_number:
+              match.appointment_number ||
+              item.appointment_number ||
+              item.order_id,
+            appointment_no:
+              match.appointment_number ||
+              match.appointment_no ||
+              item.appointment_no ||
+              item.order_id,
             payment_type: match.payment_type || item.payment_type,
             payment_method:
-              match.payment_method || match.payment_type || item.payment_method,
+              match.payment_method ||
+              match.payment_type ||
+              item.payment_method,
             doctor_name: match.doctor_name || item.doctor_name,
             doctor: match.doctor || item.doctor,
+            patient_info: match.patient_info || item.patient_info,
             patient_name:
-              match.patient_name ||
-              (match.patient_first_name
-                ? `${match.patient_first_name} ${match.patient_last_name || ""}`.trim()
-                : item.patient_name),
+              extractPatientName(match) ||
+              extractPatientName(item) ||
+              item.patient_name,
             patient_number:
-              match.patient_number ||
-              match.patient_phone ||
+              extractPatientContact(match) ||
+              extractPatientContact(item) ||
               item.patient_number,
-            appointment_no: match.appointment_no || item.appointment_no,
             transaction_id:
               match.transaction_id ||
+              match.gateway_transaction_id ||
               match.transaction_no ||
               item.transaction_id,
             is_online:
+              isOnlineMethod(match.payment_method) ||
+              isOnlineMethod(match.payment_type) ||
               match.payment_type === "online" ||
               match.is_online ||
               item.is_online,
             is_cash:
-              match.payment_type === "cash" || match.is_cash || item.is_cash,
+              match.payment_type === "cash" ||
+              match.payment_method === "cash" ||
+              match.is_cash ||
+              item.is_cash,
           };
         }
         return item;
       });
 
-      // Include billed transactions (such as online payments) that weren't in payment_over_view
+      // Include billed transactions (such as today's billed items & online payments) that weren't in payment_over_view
       const existingKeySet = new Set();
       enrichedPaymentOverview.forEach((it) => {
-        if (it.id) existingKeySet.add(String(it.id));
-        if (it.order_id) existingKeySet.add(String(it.order_id));
-        if (it.appointment_no) existingKeySet.add(String(it.appointment_no));
+        if (it.id) existingKeySet.add(String(it.id).toLowerCase());
+        if (it.order_id) existingKeySet.add(String(it.order_id).toLowerCase());
+        if (it.appointment_no)
+          existingKeySet.add(String(it.appointment_no).toLowerCase());
+        if (it.appointment_number)
+          existingKeySet.add(String(it.appointment_number).toLowerCase());
+        if (it.transaction_id)
+          existingKeySet.add(String(it.transaction_id).toLowerCase());
       });
 
       const missingBilledRecords = billedResults.filter((b) => {
-        const hasId = b.id && existingKeySet.has(String(b.id));
-        const hasOrder = b.order_id && existingKeySet.has(String(b.order_id));
-        const hasAppt =
-          b.appointment_no && existingKeySet.has(String(b.appointment_no));
-        return !hasId && !hasOrder && !hasAppt;
+        const idKey = b.id ? String(b.id).toLowerCase() : null;
+        const orderKey = b.order_id ? String(b.order_id).toLowerCase() : null;
+        const apptKey = b.appointment_number
+          ? String(b.appointment_number).toLowerCase()
+          : b.appointment_no
+          ? String(b.appointment_no).toLowerCase()
+          : null;
+        const txnKey = b.transaction_id
+          ? String(b.transaction_id).toLowerCase()
+          : b.gateway_transaction_id
+          ? String(b.gateway_transaction_id).toLowerCase()
+          : null;
+
+        const exists =
+          (idKey && existingKeySet.has(idKey)) ||
+          (orderKey && existingKeySet.has(orderKey)) ||
+          (apptKey && existingKeySet.has(apptKey)) ||
+          (txnKey && existingKeySet.has(txnKey));
+
+        if (!exists) {
+          if (idKey) existingKeySet.add(idKey);
+          if (orderKey) existingKeySet.add(orderKey);
+          if (apptKey) existingKeySet.add(apptKey);
+          if (txnKey) existingKeySet.add(txnKey);
+          return true;
+        }
+        return false;
       });
 
+      // Also convert today's appointments that are paid/billed into transaction records
+      const todayPaidAppointments = toArray(firstData?.today_appointments)
+        .filter((appt) => {
+          const apptNo = pickFirstValue(appt, [
+            "appointment_number",
+            "appointment_no",
+            "order_id",
+            "id",
+          ]);
+          const apptKey = apptNo ? String(apptNo).toLowerCase() : null;
+          if (apptKey && existingKeySet.has(apptKey)) return false;
+
+          const isPaid =
+            appt.is_paid ||
+            appt.payment_status === "completed" ||
+            appt.payment_status === "paid";
+          const amt = toNumber(
+            appt.amount || appt.charge || appt.fee || appt.paid_amount
+          );
+          return isPaid || amt > 0;
+        })
+        .map((appt) => {
+          const apptNo = pickFirstValue(appt, [
+            "appointment_number",
+            "appointment_no",
+            "order_id",
+            "id",
+          ]);
+          if (apptNo) existingKeySet.add(String(apptNo).toLowerCase());
+
+          return {
+            ...appt,
+            appointment_number:
+              appt.appointment_number || appt.appointment_no || apptNo,
+            appointment_no:
+              appt.appointment_number || appt.appointment_no || apptNo,
+            order_id: apptNo,
+            date: appt.date || appt.appointment_date || todayStr,
+            appointment_date: appt.appointment_date || appt.date || todayStr,
+            amount:
+              appt.amount || appt.charge || appt.fee || appt.paid_amount || 0,
+            status: appt.is_paid ? "Completed" : appt.status || "Completed",
+          };
+        });
+
       const combinedRecords = [
+        ...todayPaidAppointments,
         ...missingBilledRecords,
         ...enrichedPaymentOverview,
       ];
@@ -10851,19 +11118,81 @@ console.log("==========================================");
       registerUnicodeFont(doc);
 
       doc.setFont("NotoSans", "bold");
-      doc.setFontSize(16);
+      doc.setFontSize(15);
       doc.setTextColor(7, 83, 145);
-      doc.text("Transactions Report", 10, 15);
+      doc.text("Transactions Report", 10, 13);
 
       doc.setFont("NotoSans", "normal");
-      doc.setFontSize(8);
+      doc.setFontSize(7.5);
       doc.setTextColor(107, 114, 128);
-      doc.text(`Generated on: ${dayjs().format("DD/MM/YYYY, hh:mm A")}`, 10, 21);
       doc.text(
-        `Records in this export: ${filteredTransactions.length}`,
+        `Generated on: ${dayjs().format("DD/MM/YYYY, hh:mm A")}    |    Records in this export: ${filteredTransactions.length}`,
         10,
-        25
+        18
       );
+
+      // Breakout Stat Cards (matching transaction dashboard)
+      const cardY = 21;
+      const cardHeight = 13;
+      const cardWidth = 44.5;
+      const cardGap = 4;
+      const cardsData = [
+        {
+          title: "Net Amount",
+          val: `₹ ${formatCurrencyForPdf(totals.netAmount)}`,
+          sub: `${filteredTransactions.length} Total Txns`,
+          bg: [240, 246, 252],
+          border: [186, 218, 245],
+          color: [7, 83, 145],
+        },
+        {
+          title: "Online Amount",
+          val: `₹ ${formatCurrencyForPdf(totals.onlineAmount)}`,
+          sub: "UPI + Card",
+          bg: [243, 244, 254],
+          border: [205, 213, 248],
+          color: [67, 56, 202],
+        },
+        {
+          title: "Cash Amount",
+          val: `₹ ${formatCurrencyForPdf(totals.cashAmount)}`,
+          sub: "Cash Payments",
+          bg: [240, 253, 244],
+          border: [187, 247, 208],
+          color: [22, 128, 61],
+        },
+        {
+          title: "Refund Amount",
+          val: `₹ ${formatCurrencyForPdf(totals.refundAmount)}`,
+          sub: "Reversals",
+          bg: [254, 242, 242],
+          border: [254, 202, 202],
+          color: [185, 28, 28],
+        },
+      ];
+
+      cardsData.forEach((c, idx) => {
+        const x = 10 + idx * (cardWidth + cardGap);
+        doc.setFillColor(c.bg[0], c.bg[1], c.bg[2]);
+        doc.setDrawColor(c.border[0], c.border[1], c.border[2]);
+        doc.setLineWidth(0.3);
+        doc.roundedRect(x, cardY, cardWidth, cardHeight, 1.5, 1.5, "FD");
+
+        doc.setFont("NotoSans", "normal");
+        doc.setFontSize(6.5);
+        doc.setTextColor(107, 114, 128);
+        doc.text(c.title, x + 2.5, cardY + 3.8);
+
+        doc.setFont("NotoSans", "bold");
+        doc.setFontSize(8.5);
+        doc.setTextColor(c.color[0], c.color[1], c.color[2]);
+        doc.text(c.val, x + 2.5, cardY + 7.8);
+
+        doc.setFont("NotoSans", "normal");
+        doc.setFontSize(5.5);
+        doc.setTextColor(156, 163, 175);
+        doc.text(c.sub, x + 2.5, cardY + 11.2);
+      });
 
       // Columns sized strictly to 190 mm (210 mm A4 width - 20 mm margins)
       const head = [
@@ -10925,7 +11254,7 @@ console.log("==========================================");
       autoTable(doc, {
         head,
         body,
-        startY: 29,
+        startY: 38,
         margin: { left: 10, right: 10 },
 
         styles: {
@@ -10962,12 +11291,17 @@ console.log("==========================================");
         foot: [
           [
             {
-              content: "Total Amount",
-              colSpan: 8,
-              styles: { halign: "right", fontStyle: "bold" },
+              content: "Summary Totals",
+              colSpan: 4,
+              styles: { halign: "left", fontStyle: "bold" },
             },
             {
-              content: formatCurrencyForPdf(totals.netAmount),
+              content: `Online (UPI): ₹ ${formatCurrencyForPdf(
+                totals.onlineAmount
+              )}   |   Cash: ₹ ${formatCurrencyForPdf(
+                totals.cashAmount
+              )}   |   Net: ₹ ${formatCurrencyForPdf(totals.netAmount)}`,
+              colSpan: 5,
               styles: { halign: "right", fontStyle: "bold" },
             },
           ],
@@ -10976,7 +11310,7 @@ console.log("==========================================");
         footStyles: {
           font: "NotoSans",
           fontStyle: "bold",
-          fontSize: 8,
+          fontSize: 7.5,
           fillColor: [240, 244, 248],
           textColor: [7, 83, 145],
           valign: "middle",
@@ -11006,13 +11340,17 @@ console.log("==========================================");
       }
 
       doc.setFont("NotoSans", "bold");
-      doc.setFontSize(9);
+      doc.setFontSize(8.5);
       doc.setTextColor(31, 41, 55);
 
       doc.text(
-        `Net Amount: ${formatCurrencyForPdf(
+        `Breakout: Net Amount: ₹ ${formatCurrencyForPdf(
           totals.netAmount
-        )}    Refund Amount: ${formatCurrencyForPdf(totals.refundAmount)}`,
+        )}    |    Online (UPI + Card): ₹ ${formatCurrencyForPdf(
+          totals.onlineAmount
+        )}    |    Cash: ₹ ${formatCurrencyForPdf(
+          totals.cashAmount
+        )}    |    Refund: ₹ ${formatCurrencyForPdf(totals.refundAmount)}`,
         10,
         totalsY
       );
