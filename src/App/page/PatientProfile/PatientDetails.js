@@ -2127,24 +2127,24 @@ function PatientDetails({
                 )}
               </div>
 
-              <div style={{
-                fontFamily: "Roboto, sans-serif",
-                fontWeight: "500",
-                fontSize: "14px",
-                lineHeight: "100%",
-                letterSpacing: "-0.02em",
-                textAlign: "center",
-                color: "#64748B",
-                width: "106px",
-                height: "16px",
-                opacity: 1,
-                marginBottom: "8px",
-                marginTop: "4px"
-              }}>
-                Uploaded Files
-              </div>
-              <div className="d-flex flex-column" style={{ gap: "10px" }}>
-                {[...(fileHistory || []), ...(extraFileList || [])]?.slice(0, 4).map((each, index) => {
+            <div style={{ 
+              fontFamily: "Roboto, sans-serif",
+              fontWeight: "500",
+              fontSize: "14px",
+              lineHeight: "100%",
+              letterSpacing: "-0.02em",
+              textAlign: "center",
+              color: "#64748B",
+              width: "106px",
+              height: "16px",
+              opacity: 1,
+              marginBottom: "8px", 
+              marginTop: "4px" 
+            }}>
+              Uploaded Files
+            </div>
+            <div className="d-flex flex-column" style={{ gap: "10px" }}>
+              {[...(fileHistory || []), ...(extraFileList || [])]?.slice(0, 4).map((each, index) => {
                 const getFileName = () => {
                   if (each.file_name) return each.file_name;
                   if (each.file && each.file.file_name) return each.file.file_name;
