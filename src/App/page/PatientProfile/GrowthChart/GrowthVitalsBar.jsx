@@ -17,6 +17,7 @@ const GrowthVitalsBar = ({
   bmiUnit = 'kg/m²',
   ofc = '',
   ofcUnit = 'cm',
+  onOfcChange,
   onSaveVitals,
   saving = false,
 }) => {
@@ -175,7 +176,7 @@ const GrowthVitalsBar = ({
           </div>
         </div>
 
-        {/* 4. OFC Item (Head Circumference from Backend / Read-only Display) */}
+        {/* 4. OFC Item (Head Circumference - Editable Input) */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{ color: '#0284C7', display: 'flex', alignItems: 'center' }}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -183,37 +184,46 @@ const GrowthVitalsBar = ({
             </svg>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ fontSize: 14, fontWeight: 700, color: '#0F172A', fontFamily: 'Inter, system-ui, sans-serif' }}>
-                OFC
-              </span>
-              <span style={{ fontSize: 11, color: '#64748B', fontWeight: 500, backgroundColor: '#F1F5F9', padding: '1px 5px', borderRadius: 4 }}>
-                Vitals
-              </span>
-            </div>
-          </div>
+          <span style={{ fontSize: 14, fontWeight: 700, color: '#0F172A', fontFamily: 'Inter, system-ui, sans-serif' }}>
+            OFC
+          </span>
 
-          <div
-            style={{
-              height: 34,
-              padding: '0 12px',
-              backgroundColor: '#F8FAFC',
-              border: '1px solid #E2E8F0',
-              borderRadius: 6,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              minWidth: 70,
-            }}
-            title="Head circumference retrieved from patient vitals"
-          >
-            <span style={{ fontSize: 14, fontWeight: 700, color: ofc ? '#1E293B' : '#94A3B8', fontFamily: 'Inter, system-ui, sans-serif' }}>
-              {ofc || '—'}
-            </span>
-            <span style={{ fontSize: 11, color: '#64748B', marginLeft: 4 }}>
-              {ofcUnit}
-            </span>
+          <div style={{ display: 'flex', alignItems: 'center' }}>
+            <Input
+              value={ofc}
+              onChange={(e) => onOfcChange && onOfcChange(e.target.value)}
+              placeholder="e.g. 35.0"
+              style={{
+                width: 68,
+                height: 34,
+                borderTopRightRadius: 0,
+                borderBottomRightRadius: 0,
+                borderColor: '#CBD5E1',
+                fontWeight: 600,
+                fontSize: 14,
+                color: '#1E293B',
+                textAlign: 'center',
+              }}
+            />
+            <div
+              style={{
+                height: 34,
+                padding: '0 10px',
+                backgroundColor: '#F8FAFC',
+                border: '1px solid #CBD5E1',
+                borderLeft: 'none',
+                borderTopRightRadius: 6,
+                borderBottomRightRadius: 6,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: 13,
+                fontWeight: 600,
+                color: '#475569',
+              }}
+            >
+              cm
+            </div>
           </div>
         </div>
       </div>

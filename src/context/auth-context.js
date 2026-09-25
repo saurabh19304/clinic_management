@@ -110,6 +110,7 @@ const AuthProvider = ({ children }) => {
           (k.startsWith("rx_settings_") ||
             k.startsWith("doctor_rx_settings_") ||
             k.startsWith("has_seen_vac_tour_") ||
+            k.startsWith("has_seen_growth_chart_tour_") ||
             k === "rx_settings_default" ||
             k === "settings")
         ) {
