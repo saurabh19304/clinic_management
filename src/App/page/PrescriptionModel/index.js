@@ -20604,7 +20604,7 @@ function PrescriptionModel() {
                           id="timeline-scroll-container"
                           className="hide-scrollbar"
                           style={{
-                            width: '60px',
+                            width: '78px',
                             flexShrink: 0,
                             display: 'flex',
                             flexDirection: 'column',
@@ -20655,7 +20655,7 @@ function PrescriptionModel() {
                                       {visit.date ? dayjs(visit.date).format('YYYY') : ''}
                                     </span>
                                     {visit.date && (
-                                      <span style={{ fontSize: '10px', color: '#1E40AF', fontWeight: 600, marginTop: '2px', lineHeight: 1 }}>
+                                      <span style={{ fontSize: '10px', color: '#1E40AF', fontWeight: 600, marginTop: '2px', lineHeight: 1, letterSpacing: '-0.2px' }}>
                                         {dayjs(visit.date).format('h:mm A')}
                                       </span>
                                     )}

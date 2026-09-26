@@ -7,7 +7,7 @@ All APIs require JWT Token authentication. Please pass the token in the headers 
 
 ---
 
-## Table of Contents
+## Table of Contents  
 1. [Base URL](#base-url)
 2. [Endpoints Quick Reference](#endpoints-quick-reference)
 3. [Vaccines APIs](#1-vaccines-apis)
