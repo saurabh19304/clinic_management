@@ -39,7 +39,8 @@ export const getPatientVaccinationRecords = async (patientId, status) => {
   if (!patientId) return { status: false, data: [] };
 
   const now = Date.now();
-  if (!isVaccinationRecordsEndpointSupported && now - lastVaccination404Time < VACCINATION_RETRY_INTERVAL_MS) {
+  const isMissingOnServer = typeof window !== 'undefined' && sessionStorage.getItem('vaccination_endpoint_missing') === 'true';
+  if (isMissingOnServer || (!isVaccinationRecordsEndpointSupported && now - lastVaccination404Time < VACCINATION_RETRY_INTERVAL_MS)) {
     return {
       status: true,
       patient: { id: patientId },
@@ -56,11 +57,17 @@ export const getPatientVaccinationRecords = async (patientId, status) => {
       headers: getAuthHeaders(),
     });
     isVaccinationRecordsEndpointSupported = true;
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem('vaccination_endpoint_missing');
+    }
     return response.data;
   } catch (error) {
     if (error?.response?.status === 404) {
       isVaccinationRecordsEndpointSupported = false;
       lastVaccination404Time = Date.now();
+      if (typeof window !== 'undefined') {
+        sessionStorage.setItem('vaccination_endpoint_missing', 'true');
+      }
       console.warn(`[Vaccination Service] Backend endpoint ${BASE_URL}/patient/${patientId}/records/ returned 404. Falling back gracefully.`);
       return {
         status: true,

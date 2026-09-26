@@ -144,7 +144,7 @@ import MedicineTableHeader from "./components/MedicineTableHeader";
 import FollowUpNoteSelect from "./components/FollowUpNoteSelect";
 import { trackDoctorFollowupNoteUsage } from "../../services/followupNotesService";
 import { fetchInvestigationsIntelligentSearch as fetchInvestigationsIntelligentSearchApi } from "../../components/EMR/Investigation/api";
-import { getPrescriptionDraft, createPrescriptionDraft, updatePrescriptionDraft } from "../../services/prescriptionDraft";
+import { getPrescriptionDraft, createPrescriptionDraft, updatePrescriptionDraft, deletePrescriptionDraft } from "../../services/prescriptionDraft";
 import {
   getMostUsedComplaints,
   getComplaintsByCategory,
@@ -5411,13 +5411,28 @@ function PrescriptionModel() {
 
       if (branchId && !isKnownInCatalog) {
         try {
-          await axios.post('/apiV1/symptomes-catlog/', {
+          const catRes = await axios.post('/apiV1/symptomes-catlog/', {
             status: true,
             branch: parseInt(branchId, 10),
             symptomes: trimmed,
             is_diagnosis: true,
             is_observation: false,
           });
+          const newCatId = catRes?.data?.id || catRes?.data?.data?.id;
+          if (newCatId) {
+            setSelectedDiagnosis((prev) =>
+              (prev || []).map((d) => {
+                const name = d?.diagnosis || d?.symptomes || d?.name || d?.label || '';
+                if (
+                  name.toLowerCase().trim() === trimmed.toLowerCase() &&
+                  (!d.id || String(d.id).startsWith('dx-') || String(d.id).startsWith('temp-'))
+                ) {
+                  return { ...d, id: newCatId };
+                }
+                return d;
+              })
+            );
+          }
           knownCatalogSymptomsRef.current.add(trimmed.toLowerCase());
         } catch (catErr) {
           if (catErr?.response?.status === 400) {
@@ -6358,6 +6373,7 @@ function PrescriptionModel() {
   const lastSavedPayloadRef = useRef(null);
   const isPrescriptionSubmittedRef = useRef(false);
   const buildDraftPayloadRef = useRef(null);
+  const saveDraftRef = useRef(null);
   // Tracks whether a draft (local or remote) was loaded for this session.
   // Prevents patient-profile API responses from overwriting draft-cleared medical history.
   const draftLoadedRef = useRef(false);
@@ -7897,7 +7913,8 @@ function PrescriptionModel() {
       const payload = {
         doctor: doctorId,
         patient: patientId,
-        appointment: patient?.appointment_id,
+        appointment: appointmentIdForDraft || patient?.appointment_id || patient?.appointment || null,
+        appointment_id: appointmentIdForDraft || patient?.appointment_id || patient?.appointment || null,
         appointment_number: patient?.appointment_number,
         medicine: medicineIdsFromState,
         prescription_ids: medicineIdsFromState,
@@ -8256,6 +8273,7 @@ function PrescriptionModel() {
   }, [
     doctorId,
     patientId,
+    appointmentIdForDraft,
     patient,
     prescriptionIds,
     medicinalNote,
@@ -9133,11 +9151,14 @@ function PrescriptionModel() {
           localStorage.setItem(`prescription-draft-${doctorId}-${patientId}-${appointmentIdForDraft}`, JSON.stringify(payload));
           localStorage.setItem(`prescription-draft-${doctorId}-${patientId}-no-appointment`, JSON.stringify(payload));
         }
-        // console.info('[Draft] Debounced auto-save saved draft to localStorage:', payload);
+        // Auto-save silently to backend if online
+        if (navigator.onLine && typeof saveDraftRef.current === 'function') {
+          saveDraftRef.current({ silent: true });
+        }
       } catch (e) {
-        console.warn('Failed to auto-save local draft:', e);
+        console.warn('Failed to auto-save draft:', e);
       }
-    }, 1000); // 1-second debounce
+    }, 2000); // 2-second debounce for auto-save
 
     return () => clearTimeout(timer);
   }, [
@@ -9516,12 +9537,13 @@ function PrescriptionModel() {
     try {
       console.info('[Draft] save -> sending payload', payload);
       let responseData;
+      const effectiveApptId = appointmentIdForDraft || payload.appointment;
       if (remoteDraftIdRef.current || hasRemoteDraft) {
         responseData = await updatePrescriptionDraft(
           payload.doctor,
           payload.patient,
           payload,
-          remoteDraftIdRef.current
+          effectiveApptId
         );
       } else {
         responseData = await createPrescriptionDraft(payload);
@@ -9581,16 +9603,33 @@ function PrescriptionModel() {
     }
   }, [buildDraftPayload, draftStorageKey, hasRemoteDraft, summaryText, persistAllEmrSectionStates]);
 
+  useEffect(() => {
+    saveDraftRef.current = saveDraft;
+  }, [saveDraft]);
+
   const clearLocalDraft = useCallback(() => {
     if (draftStorageKey) {
       try { localStorage.removeItem(draftStorageKey); } catch (e) { }
     }
+    if (appointmentIdForDraft && doctorId && patientId) {
+      try {
+        localStorage.removeItem(`prescription-draft-${doctorId}-${patientId}-${appointmentIdForDraft}`);
+        localStorage.removeItem(`prescription-draft-${doctorId}-${patientId}-no-appointment`);
+      } catch (e) { }
+    }
+    if (doctorId && patientId) {
+      try {
+        deletePrescriptionDraft(doctorId, patientId, appointmentIdForDraft).catch(() => {});
+      } catch (e) { }
+    }
     setHasRemoteDraft(false);
+    setRemoteDraftId(null);
+    remoteDraftIdRef.current = null;
     draftLoadedRef.current = false;
     setSelectedComplaintGroups([]);
     setSelectedFindingGroups([]);
     setSelectedDiagnosisGroups([]);
-  }, [draftStorageKey]);
+  }, [draftStorageKey, appointmentIdForDraft, doctorId, patientId]);
 
   const [_savingDraft, setSavingDraft] = useState(false);
   const savingDraftRef = useRef(false);
@@ -10661,7 +10700,7 @@ function PrescriptionModel() {
             try {
               if (doctorIdForCheck && patientIdForCheck) {
                 const { getPrescriptionDraft: _getDraft } = await import('../../services/prescriptionDraft');
-                const remoteDraft = await _getDraft(doctorIdForCheck, patientIdForCheck);
+                const remoteDraft = await _getDraft(doctorIdForCheck, patientIdForCheck, appointmentIdForCheck);
                 hasRemote = !!(Array.isArray(remoteDraft) ? remoteDraft.length : remoteDraft);
               }
             } catch (_) { }
@@ -13842,15 +13881,22 @@ function PrescriptionModel() {
 
     if (validMedicineIds.length > 0) {
       formValue.medicine_ids = validMedicineIds;
+      formValue.medicine = validMedicineIds;
+      formValue.medicines = validMedicineIds;
     }
     if (validSymptomsIds.length > 0) {
       formValue.symptoms_ids = validSymptomsIds;
+      formValue.symptoms = validSymptomsIds;
     }
     if (validDiagnosisIds.length > 0) {
       formValue.diagnosis_ids = validDiagnosisIds;
+      formValue.diagnosis = validDiagnosisIds;
+      formValue.diagnoses = validDiagnosisIds;
     }
     if (validLabTestIds.length > 0) {
       formValue.lab_test_ids = validLabTestIds;
+      formValue.lab_test = validLabTestIds;
+      formValue.lab_tests = validLabTestIds;
     }
     if (resolvedApptId) {
       formValue.appointment = resolvedApptId;
@@ -14148,6 +14194,9 @@ function PrescriptionModel() {
         if (currentDocId) {
           localStorage.removeItem(`prescription-draft-${currentDocId}-${currentPid}-${currentApptId || 'no-appointment'}`);
           localStorage.removeItem(`prescription-draft-${currentDocId}-${currentPid}-no-appointment`);
+          try {
+            deletePrescriptionDraft(currentDocId, currentPid, currentApptId).catch(() => {});
+          } catch (_) {}
         }
         sessionStorage.setItem("selectedTab", "All");
         sessionStorage.setItem("isNewCase", "true");
