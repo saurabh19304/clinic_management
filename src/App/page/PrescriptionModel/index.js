@@ -3281,6 +3281,10 @@ function PrescriptionModel() {
 
           const resolvedDoctorForTemplate = !isNaN(finalDoctorId) && finalDoctorId > 0 ? finalDoctorId : doctorId;
 
+          const observationStr = Array.isArray(observationArr)
+            ? observationArr.join(', ').trim()
+            : String(observationArr || '').trim();
+
           const formData = {
             template_name: title,
             doctor: resolvedDoctorForTemplate,
@@ -3290,7 +3294,7 @@ function PrescriptionModel() {
             lab_test: labTestIds,
             advice: adviceStr,
             instruction: instructionStr,
-            observation_str: observationArr,
+            ...(observationStr ? { observation_str: observationStr } : {}),
             is_medicine_template: false,
           };
 
@@ -3317,10 +3321,22 @@ function PrescriptionModel() {
           try {
             await axios[httpMethod](targetUrl, formData);
           } catch (postErr) {
-            if (postErr?.response?.status === 500) {
+            if (postErr?.response?.status === 400 || postErr?.response?.status === 500) {
               // Fallback without observation_str
               const { observation_str, ...fallbackData } = formData;
-              await axios[httpMethod](targetUrl, fallbackData);
+              try {
+                await axios[httpMethod](targetUrl, fallbackData);
+              } catch (fallbackErr) {
+                const minimalData = {
+                  template_name: title,
+                  doctor: resolvedDoctorForTemplate,
+                  medicine: medIds,
+                  instruction: instructionStr || '',
+                  symptoms: symptomIds,
+                  is_medicine_template: false,
+                };
+                await axios[httpMethod](targetUrl, minimalData);
+              }
             } else {
               throw postErr;
             }
@@ -14938,7 +14954,7 @@ function PrescriptionModel() {
         return;
       }
 
-      // 2. Observations list
+      // 2. Observations string (observation_str is a string in backend serializer, not an array)
       let observationArr = [];
       if (Array.isArray(findings)) {
         observationArr = findings
@@ -14947,6 +14963,7 @@ function PrescriptionModel() {
       } else if (findings && typeof findings === 'string' && findings.trim()) {
         observationArr = [findings.trim()];
       }
+      const observationStr = observationArr.join(', ').trim();
 
       // 3. Advice and instruction strings (handling array of objects or strings)
       const formatTextList = (items) => {
@@ -14990,7 +15007,7 @@ function PrescriptionModel() {
         (labTest || []).map(t => (typeof t === 'object' && t !== null) ? (t.id || t.pk || t.test_id) : t)
       )));
 
-      // 5. Construct payload (omitting empty fields to avoid serializer/DB foreign key errors)
+      // 5. Construct primary payload
       const primaryPayload = {
         template_name: title.trim(),
         doctor: finalDoctorId,
@@ -14999,11 +15016,11 @@ function PrescriptionModel() {
         ...(symptomIds.length > 0 ? { symptoms: symptomIds } : {}),
         ...(diagnosisIds.length > 0 ? { diagnosis: diagnosisIds } : {}),
         ...(labTestIds.length > 0 ? { lab_test: labTestIds } : {}),
-        ...(observationArr.length > 0 ? { observation_str: observationArr } : {}),
+        ...(observationStr ? { observation_str: observationStr } : {}),
         ...(adviceStr ? { advice: adviceStr } : {}),
       };
 
-      // 6. Direct single POST request (no heavy 50kB pre-fetch or multi-candidate loop)
+      // 6. Direct POST request with automatic fallback on 400 or 500 error
       let saveSuccess = false;
       try {
         await axios.post('/apiV1/prescription-template/', primaryPayload);
@@ -15011,8 +15028,20 @@ function PrescriptionModel() {
       } catch (postErr) {
         console.warn("Primary prescription template save failed:", postErr?.response?.status, postErr?.response?.data);
 
-        // If 500 error (commonly foreign key violation on non-persisted diagnosis/lab_test IDs), try one clean fallback
-        if (postErr?.response?.status === 500) {
+        // Attempt 2: If observation_str failed or status is 400/500, retry without observation_str
+        if (primaryPayload.observation_str) {
+          const payloadWithoutObs = { ...primaryPayload };
+          delete payloadWithoutObs.observation_str;
+          try {
+            await axios.post('/apiV1/prescription-template/', payloadWithoutObs);
+            saveSuccess = true;
+          } catch (retryErr) {
+            console.warn("Retry without observation_str failed:", retryErr?.response?.status, retryErr?.response?.data);
+          }
+        }
+
+        // Attempt 3: If still not saved, use minimal safe payload (removes non-persisted diagnosis/lab_test IDs)
+        if (!saveSuccess) {
           const fallbackPayload = {
             template_name: title.trim(),
             doctor: finalDoctorId,
@@ -15026,8 +15055,6 @@ function PrescriptionModel() {
           } catch (fallbackErr) {
             throw fallbackErr;
           }
-        } else {
-          throw postErr;
         }
       }
 

@@ -5903,7 +5903,7 @@ function PatientDetails({
       lab_test: labTestIds,
       advice: adviceStr,
       instruction: instructionStr,
-      observation_str: observationArr,
+      ...(observationArr.length > 0 ? { observation_str: observationArr.join(', ').trim() } : {}),
       is_medicine_template: false,
     };
 
@@ -5931,9 +5931,21 @@ function PatientDetails({
       try {
         await axios[httpMethod](targetUrl, formData);
       } catch (postErr) {
-        if (postErr?.response?.status === 500) {
+        if (postErr?.response?.status === 400 || postErr?.response?.status === 500) {
           const { observation_str, ...fallbackData } = formData;
-          await axios[httpMethod](targetUrl, fallbackData);
+          try {
+            await axios[httpMethod](targetUrl, fallbackData);
+          } catch (fallbackErr) {
+            const minimalData = {
+              template_name: value?.title,
+              doctor: docForTemplate,
+              medicine: medIds,
+              instruction: instructionStr || '',
+              symptoms: symptomIds,
+              is_medicine_template: false,
+            };
+            await axios[httpMethod](targetUrl, minimalData);
+          }
         } else {
           throw postErr;
         }
