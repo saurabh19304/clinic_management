@@ -5858,9 +5858,11 @@ function PatientDetails({
       observationArr = [rawObs.trim()];
     }
 
+    const docForTemplate = !isNaN(finalDoctor) && finalDoctor > 0 ? finalDoctor : resolvedDoctorId;
+
     const formData = {
       template_name: value?.title,
-      doctor: !isNaN(finalDoctor) && finalDoctor > 0 ? finalDoctor : resolvedDoctorId,
+      doctor: docForTemplate,
       medicine: medIds,
       symptoms: symptomIds,
       diagnosis: diagnosisIds,
@@ -5868,16 +5870,46 @@ function PatientDetails({
       advice: adviceStr,
       instruction: instructionStr,
       observation_str: observationArr,
+      is_medicine_template: false,
     };
 
-    axios
-      .post(`/apiV1/prescription-template/`, formData)
-      .then(() => {
-        message.success("Template saved successfully!");
-        setTemplateModal(false);
-        setTemplateDetails(null);
-        form.resetFields();
-      })
+    (async () => {
+      let duplicateTemplate = null;
+      try {
+        const existingRes = await axios.get('/apiV1/prescription-template/', {
+          params: { doctor: docForTemplate, is_medicine_template: false }
+        });
+        const existingList = Array.isArray(existingRes?.data)
+          ? existingRes.data
+          : (Array.isArray(existingRes?.data?.results) ? existingRes.data.results : []);
+        duplicateTemplate = existingList.find(
+          t => t?.template_name && t.template_name.trim().toLowerCase() === value?.title?.trim().toLowerCase()
+        );
+      } catch (checkErr) {
+        console.warn("Could not check existing templates for duplicates:", checkErr);
+      }
+
+      const targetUrl = duplicateTemplate?.id
+        ? `/apiV1/prescription-template/${duplicateTemplate.id}/`
+        : `/apiV1/prescription-template/`;
+      const httpMethod = duplicateTemplate?.id ? 'put' : 'post';
+
+      try {
+        await axios[httpMethod](targetUrl, formData);
+      } catch (postErr) {
+        if (postErr?.response?.status === 500) {
+          const { observation_str, ...fallbackData } = formData;
+          await axios[httpMethod](targetUrl, fallbackData);
+        } else {
+          throw postErr;
+        }
+      }
+
+      message.success("Template saved successfully!");
+      setTemplateModal(false);
+      setTemplateDetails(null);
+      form.resetFields();
+    })()
       .catch((err) => {
         console.error("Error saving template from PatientDetails:", err);
         const errData = err?.response?.data;

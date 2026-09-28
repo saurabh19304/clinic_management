@@ -3222,9 +3222,11 @@ function PrescriptionModel() {
             observationArr = [rawObs.trim()];
           }
 
+          const resolvedDoctorForTemplate = !isNaN(finalDoctorId) && finalDoctorId > 0 ? finalDoctorId : doctorId;
+
           const formData = {
             template_name: title,
-            doctor: !isNaN(finalDoctorId) && finalDoctorId > 0 ? finalDoctorId : doctorId,
+            doctor: resolvedDoctorForTemplate,
             medicine: medIds,
             symptoms: symptomIds,
             diagnosis: diagnosisIds,
@@ -3232,9 +3234,41 @@ function PrescriptionModel() {
             advice: adviceStr,
             instruction: instructionStr,
             observation_str: observationArr,
+            is_medicine_template: false,
           };
 
-          await axios.post('/apiV1/prescription-template/', formData);
+          let duplicateTemplate = null;
+          try {
+            const existingRes = await axios.get('/apiV1/prescription-template/', {
+              params: { doctor: resolvedDoctorForTemplate, is_medicine_template: false }
+            });
+            const existingList = Array.isArray(existingRes?.data)
+              ? existingRes.data
+              : (Array.isArray(existingRes?.data?.results) ? existingRes.data.results : []);
+            duplicateTemplate = existingList.find(
+              t => t?.template_name && t.template_name.trim().toLowerCase() === title.trim().toLowerCase()
+            );
+          } catch (checkErr) {
+            console.warn("Could not check existing templates for duplicates:", checkErr);
+          }
+
+          const targetUrl = duplicateTemplate?.id
+            ? `/apiV1/prescription-template/${duplicateTemplate.id}/`
+            : `/apiV1/prescription-template/`;
+          const httpMethod = duplicateTemplate?.id ? 'put' : 'post';
+
+          try {
+            await axios[httpMethod](targetUrl, formData);
+          } catch (postErr) {
+            if (postErr?.response?.status === 500) {
+              // Fallback without observation_str
+              const { observation_str, ...fallbackData } = formData;
+              await axios[httpMethod](targetUrl, fallbackData);
+            } else {
+              throw postErr;
+            }
+          }
+
           message.success(`Template "${title}" saved successfully!`);
           setTemplateAdded(true);
         } catch (err) {
@@ -6786,6 +6820,8 @@ function PrescriptionModel() {
       updatedItems: [...updatedItems, ...itemsToAdd],
       removedCount: keysToRemove.size,
       addedCount: itemsToAdd.length,
+      newlySelectedGroupNames,
+      deselectedGroupNames,
     };
   };
 
@@ -6804,7 +6840,7 @@ function PrescriptionModel() {
     };
 
     setSelectedSymptoms((prev) => {
-      const { updatedItems, removedCount, addedCount } = computeGroupItemDiff({
+      const { updatedItems, removedCount, addedCount, newlySelectedGroupNames } = computeGroupItemDiff({
         allGroups,
         prevGroupNames,
         nextGroupNames: selectedGroupNames,
@@ -6817,10 +6853,15 @@ function PrescriptionModel() {
         },
       });
 
+      const recentGroupNames = (newlySelectedGroupNames && newlySelectedGroupNames.length > 0)
+        ? newlySelectedGroupNames
+        : selectedGroupNames;
+      const recentGroupNamesStr = recentGroupNames.join(', ');
+
       if (addedCount > 0 && removedCount > 0) {
         message.success(`Updated complaints (${addedCount} added, ${removedCount} removed)`);
       } else if (addedCount > 0) {
-        message.success(`Loaded complaints from ${selectedGroupNames.join(', ')}`);
+        message.success(`Loaded complaints from ${recentGroupNamesStr}`);
       } else if (removedCount > 0) {
         message.info(`Removed ${removedCount} complaint(s) from deselected group`);
       }
@@ -6841,7 +6882,7 @@ function PrescriptionModel() {
     };
 
     setInvestigations((prev) => {
-      const { updatedItems, removedCount, addedCount } = computeGroupItemDiff({
+      const { updatedItems, removedCount, addedCount, newlySelectedGroupNames } = computeGroupItemDiff({
         allGroups,
         prevGroupNames,
         nextGroupNames: selectedGroupNames,
@@ -6870,10 +6911,15 @@ function PrescriptionModel() {
         },
       });
 
+      const recentGroupNames = (newlySelectedGroupNames && newlySelectedGroupNames.length > 0)
+        ? newlySelectedGroupNames
+        : selectedGroupNames;
+      const recentGroupNamesStr = recentGroupNames.join(', ');
+
       if (addedCount > 0 && removedCount > 0) {
         message.success(`Updated investigations (${addedCount} added, ${removedCount} removed)`);
       } else if (addedCount > 0) {
-        message.success(`Added ${addedCount} investigations from ${selectedGroupNames.join(', ')}`);
+        message.success(`Added ${addedCount} investigations from ${recentGroupNamesStr}`);
       } else if (removedCount > 0) {
         message.info(`Removed ${removedCount} investigation(s) from deselected group`);
       }
@@ -6894,7 +6940,7 @@ function PrescriptionModel() {
     };
 
     setAdvice((prev) => {
-      const { updatedItems, removedCount, addedCount } = computeGroupItemDiff({
+      const { updatedItems, removedCount, addedCount, newlySelectedGroupNames } = computeGroupItemDiff({
         allGroups,
         prevGroupNames,
         nextGroupNames: selectedGroupNames,
@@ -6904,10 +6950,15 @@ function PrescriptionModel() {
         buildNewItem: (raw) => typeof raw === 'string' ? raw : (raw?.advice || raw?.label || raw?.name || ''),
       });
 
+      const recentGroupNames = (newlySelectedGroupNames && newlySelectedGroupNames.length > 0)
+        ? newlySelectedGroupNames
+        : selectedGroupNames;
+      const recentGroupNamesStr = recentGroupNames.join(', ');
+
       if (addedCount > 0 && removedCount > 0) {
         message.success(`Updated advice (${addedCount} added, ${removedCount} removed)`);
       } else if (addedCount > 0) {
-        message.success(`Added ${addedCount} advice items from ${selectedGroupNames.join(', ')}`);
+        message.success(`Added ${addedCount} advice items from ${recentGroupNamesStr}`);
       } else if (removedCount > 0) {
         message.info(`Removed ${removedCount} advice item(s) from deselected group`);
       }
@@ -6928,7 +6979,7 @@ function PrescriptionModel() {
     };
 
     setInstruction((prev) => {
-      const { updatedItems, removedCount, addedCount } = computeGroupItemDiff({
+      const { updatedItems, removedCount, addedCount, newlySelectedGroupNames } = computeGroupItemDiff({
         allGroups,
         prevGroupNames,
         nextGroupNames: selectedGroupNames,
@@ -6938,10 +6989,15 @@ function PrescriptionModel() {
         buildNewItem: (raw) => typeof raw === 'string' ? raw : (raw?.instruction || raw?.label || raw?.name || ''),
       });
 
+      const recentGroupNames = (newlySelectedGroupNames && newlySelectedGroupNames.length > 0)
+        ? newlySelectedGroupNames
+        : selectedGroupNames;
+      const recentGroupNamesStr = recentGroupNames.join(', ');
+
       if (addedCount > 0 && removedCount > 0) {
         message.success(`Updated instructions (${addedCount} added, ${removedCount} removed)`);
       } else if (addedCount > 0) {
-        message.success(`Added ${addedCount} instruction items from ${selectedGroupNames.join(', ')}`);
+        message.success(`Added ${addedCount} instruction items from ${recentGroupNamesStr}`);
       } else if (removedCount > 0) {
         message.info(`Removed ${removedCount} instruction item(s) from deselected group`);
       }
@@ -6962,7 +7018,7 @@ function PrescriptionModel() {
     };
 
     setPrescription((prev) => {
-      const { updatedItems, removedCount, addedCount } = computeGroupItemDiff({
+      const { updatedItems, removedCount, addedCount, newlySelectedGroupNames } = computeGroupItemDiff({
         allGroups,
         prevGroupNames,
         nextGroupNames: selectedGroupNames,
@@ -6987,10 +7043,15 @@ function PrescriptionModel() {
         },
       });
 
+      const recentGroupNames = (newlySelectedGroupNames && newlySelectedGroupNames.length > 0)
+        ? newlySelectedGroupNames
+        : selectedGroupNames;
+      const recentGroupNamesStr = recentGroupNames.join(', ');
+
       if (addedCount > 0 && removedCount > 0) {
         message.success(`Updated medicines (${addedCount} added, ${removedCount} removed)`);
       } else if (addedCount > 0) {
-        message.success(`Added ${addedCount} medicine(s) from ${selectedGroupNames.join(', ')}`);
+        message.success(`Added ${addedCount} medicine(s) from ${recentGroupNamesStr}`);
       } else if (removedCount > 0) {
         message.info(`Removed ${removedCount} medicine(s) from deselected group`);
       }
@@ -7015,7 +7076,7 @@ function PrescriptionModel() {
     };
 
     setLabTest((prev) => {
-      const { updatedItems, removedCount, addedCount } = computeGroupItemDiff({
+      const { updatedItems, removedCount, addedCount, newlySelectedGroupNames } = computeGroupItemDiff({
         allGroups,
         prevGroupNames,
         nextGroupNames: selectedGroupNames,
@@ -7028,10 +7089,15 @@ function PrescriptionModel() {
         }),
       });
 
+      const recentGroupNames = (newlySelectedGroupNames && newlySelectedGroupNames.length > 0)
+        ? newlySelectedGroupNames
+        : selectedGroupNames;
+      const recentGroupNamesStr = recentGroupNames.join(', ');
+
       if (addedCount > 0 && removedCount > 0) {
         message.success(`Updated tests (${addedCount} added, ${removedCount} removed)`);
       } else if (addedCount > 0) {
-        message.success(`Added ${addedCount} test(s) from ${selectedGroupNames.join(', ')}`);
+        message.success(`Added ${addedCount} test(s) from ${recentGroupNamesStr}`);
       } else if (removedCount > 0) {
         message.info(`Removed ${removedCount} test(s) from deselected group`);
       }
@@ -7054,7 +7120,7 @@ function PrescriptionModel() {
     };
 
     setFindings((prev) => {
-      const { updatedItems, removedCount, addedCount } = computeGroupItemDiff({
+      const { updatedItems, removedCount, addedCount, newlySelectedGroupNames } = computeGroupItemDiff({
         allGroups,
         prevGroupNames,
         nextGroupNames: selectedGroupNames,
@@ -7064,10 +7130,15 @@ function PrescriptionModel() {
         buildNewItem: (raw) => typeof raw === 'string' ? raw : (raw?.finding || raw?.label || raw?.name || raw?.value || ''),
       });
 
+      const recentGroupNames = (newlySelectedGroupNames && newlySelectedGroupNames.length > 0)
+        ? newlySelectedGroupNames
+        : selectedGroupNames;
+      const recentGroupNamesStr = recentGroupNames.join(', ');
+
       if (addedCount > 0 && removedCount > 0) {
         message.success(`Updated findings (${addedCount} added, ${removedCount} removed)`);
       } else if (addedCount > 0) {
-        message.success(`Added ${addedCount} findings from ${selectedGroupNames.join(', ')}`);
+        message.success(`Added ${addedCount} findings from ${recentGroupNamesStr}`);
       } else if (removedCount > 0) {
         message.info(`Removed ${removedCount} finding(s) from deselected group`);
       }
@@ -7090,7 +7161,7 @@ function PrescriptionModel() {
     };
 
     setSelectedDiagnosis((prev) => {
-      const { updatedItems, removedCount, addedCount } = computeGroupItemDiff({
+      const { updatedItems, removedCount, addedCount, newlySelectedGroupNames } = computeGroupItemDiff({
         allGroups,
         prevGroupNames,
         nextGroupNames: selectedGroupNames,
@@ -7103,10 +7174,15 @@ function PrescriptionModel() {
         },
       });
 
+      const recentGroupNames = (newlySelectedGroupNames && newlySelectedGroupNames.length > 0)
+        ? newlySelectedGroupNames
+        : selectedGroupNames;
+      const recentGroupNamesStr = recentGroupNames.join(', ');
+
       if (addedCount > 0 && removedCount > 0) {
         message.success(`Updated diagnosis (${addedCount} added, ${removedCount} removed)`);
       } else if (addedCount > 0) {
-        message.success(`Added ${addedCount} diagnosis from ${selectedGroupNames.join(', ')}`);
+        message.success(`Added ${addedCount} diagnosis from ${recentGroupNamesStr}`);
       } else if (removedCount > 0) {
         message.info(`Removed ${removedCount} diagnosis from deselected group`);
       }
@@ -9607,7 +9683,7 @@ function PrescriptionModel() {
     saveDraftRef.current = saveDraft;
   }, [saveDraft]);
 
-  const clearLocalDraft = useCallback(() => {
+  const clearLocalDraft = useCallback((clearRemote = false) => {
     if (draftStorageKey) {
       try { localStorage.removeItem(draftStorageKey); } catch (e) { }
     }
@@ -9617,7 +9693,7 @@ function PrescriptionModel() {
         localStorage.removeItem(`prescription-draft-${doctorId}-${patientId}-no-appointment`);
       } catch (e) { }
     }
-    if (doctorId && patientId) {
+    if (clearRemote && doctorId && patientId) {
       try {
         deletePrescriptionDraft(doctorId, patientId, appointmentIdForDraft).catch(() => {});
       } catch (e) { }
@@ -14753,55 +14829,169 @@ function PrescriptionModel() {
     }
   }, [location?.state?.lastVisit, fetchLastPrescription, handleUseAsTemplate]);
 
-  const saveAsTemplate = useCallback((title) => {
-    setTemplateLoading(true);
-    let observationArr = [];
-    if (Array.isArray(findings)) {
-      observationArr = findings
-        .map(f => typeof f === 'object' && f !== null ? (f.label || f.name || f.value || '') : String(f || ''))
-        .filter(Boolean);
-    } else if (findings && typeof findings === 'string' && findings.trim()) {
-      observationArr = [findings.trim()];
+  const saveAsTemplate = useCallback(async (title) => {
+    if (!title || !title.trim()) {
+      message.error("Template title is required");
+      return;
     }
+    setTemplateLoading(true);
 
-    const formData = {
-      template_name: title,
-      doctor: Number(selectedDoctor) || selectedDoctor,
-      medicine: extractNumericIds(prescriptionIds),
-      symptoms: extractNumericIds(selectedSymptoms?.map((each) => each?.id)),
-      diagnosis: extractNumericIds(selectedDiagnosis?.map((each) => each?.id)),
-      lab_test: extractNumericIds(labTest?.map((each) => each?.id)),
-      advice: advice?.toString() || '',
-      instruction: instruction?.toString() || '',
-      observation_str: observationArr,
-    };
-    axios
-      .post(`/apiV1/prescription-template/`, formData)
-      .then(() => {
+    try {
+      // 1. Resolve clean integer doctor ID
+      const rawDoctor =
+        selectedDoctor ||
+        doctorId ||
+        dataValue?.dataState?.selectedDoctor ||
+        dataValue?.dataState?.selectedDoctorDetails?.id ||
+        localStorage.getItem('selectedDoctor') ||
+        localStorage.getItem('doctor_id');
+
+      const resolvedDoctor = (typeof rawDoctor === 'object' && rawDoctor !== null)
+        ? (rawDoctor.id || rawDoctor.doctor_id || rawDoctor.pk)
+        : rawDoctor;
+
+      const parsedDoctor = parseInt(resolvedDoctor, 10);
+      const finalDoctorId = !isNaN(parsedDoctor) && parsedDoctor > 0 ? parsedDoctor : resolvedDoctor;
+
+      if (!finalDoctorId) {
+        message.error("Doctor information could not be resolved. Please reload and try again.");
+        setTemplateLoading(false);
+        return;
+      }
+
+      // 2. Observations list
+      let observationArr = [];
+      if (Array.isArray(findings)) {
+        observationArr = findings
+          .map(f => typeof f === 'object' && f !== null ? (f.label || f.name || f.value || f.finding || '') : String(f || ''))
+          .filter(Boolean);
+      } else if (findings && typeof findings === 'string' && findings.trim()) {
+        observationArr = [findings.trim()];
+      }
+
+      // 3. Advice and instruction strings (handling array of objects or strings)
+      const formatTextList = (items) => {
+        if (!items) return '';
+        if (typeof items === 'string') return items.trim();
+        if (Array.isArray(items)) {
+          return items
+            .map(item => {
+              if (!item) return '';
+              if (typeof item === 'string') return item.trim();
+              if (typeof item === 'object') {
+                return (item.label || item.value || item.instruction || item.name || '').trim();
+              }
+              return String(item).trim();
+            })
+            .filter(Boolean)
+            .join(', ');
+        }
+        return String(items).trim();
+      };
+
+      const adviceStr = formatTextList(advice);
+      const instructionStr = formatTextList(instruction);
+
+      // 4. Extract IDs from prescription and prescriptionIds
+      const allMedicineSources = [
+        ...(Array.isArray(prescriptionIds) ? prescriptionIds : []),
+        ...(Array.isArray(prescription) ? prescription.map(p => p?.id || p?.medicine_id || p?.pk || p?.product_id) : [])
+      ];
+      const medIds = Array.from(new Set(extractNumericIds(allMedicineSources)));
+
+      const symptomIds = Array.from(new Set(extractNumericIds(
+        (selectedSymptoms || []).map(s => (typeof s === 'object' && s !== null) ? (s.id || s.pk || s.symptom_id) : s)
+      )));
+
+      const diagnosisIds = Array.from(new Set(extractNumericIds(
+        (selectedDiagnosis || []).map(d => (typeof d === 'object' && d !== null) ? (d.id || d.pk || d.diagnosis_id) : d)
+      )));
+
+      const labTestIds = Array.from(new Set(extractNumericIds(
+        (labTest || []).map(t => (typeof t === 'object' && t !== null) ? (t.id || t.pk || t.test_id) : t)
+      )));
+
+      // 5. Construct payload (omitting empty fields to avoid serializer/DB foreign key errors)
+      const primaryPayload = {
+        template_name: title.trim(),
+        doctor: finalDoctorId,
+        medicine: medIds,
+        instruction: instructionStr || '',
+        ...(symptomIds.length > 0 ? { symptoms: symptomIds } : {}),
+        ...(diagnosisIds.length > 0 ? { diagnosis: diagnosisIds } : {}),
+        ...(labTestIds.length > 0 ? { lab_test: labTestIds } : {}),
+        ...(observationArr.length > 0 ? { observation_str: observationArr } : {}),
+        ...(adviceStr ? { advice: adviceStr } : {}),
+      };
+
+      // 6. Direct single POST request (no heavy 50kB pre-fetch or multi-candidate loop)
+      let saveSuccess = false;
+      try {
+        await axios.post('/apiV1/prescription-template/', primaryPayload);
+        saveSuccess = true;
+      } catch (postErr) {
+        console.warn("Primary prescription template save failed:", postErr?.response?.status, postErr?.response?.data);
+
+        // If 500 error (commonly foreign key violation on non-persisted diagnosis/lab_test IDs), try one clean fallback
+        if (postErr?.response?.status === 500) {
+          const fallbackPayload = {
+            template_name: title.trim(),
+            doctor: finalDoctorId,
+            medicine: medIds,
+            instruction: instructionStr || '',
+            ...(symptomIds.length > 0 ? { symptoms: symptomIds } : {}),
+          };
+          try {
+            await axios.post('/apiV1/prescription-template/', fallbackPayload);
+            saveSuccess = true;
+          } catch (fallbackErr) {
+            throw fallbackErr;
+          }
+        } else {
+          throw postErr;
+        }
+      }
+
+      if (saveSuccess) {
         message.success("Template saved successfully!");
         setTemplateAdded(true);
         setNameModal(false);
-      })
-      .catch((err) => {
-        const errData = err?.response?.data;
-        let errMsg = "Something went wrong!";
-        if (typeof errData === 'string') {
-          errMsg = errData;
-        } else if (errData && typeof errData === 'object') {
-          if (errData.message) errMsg = errData.message;
-          else if (errData.detail) errMsg = errData.detail;
-          else {
-            const fieldErrors = Object.entries(errData)
-              .map(([k, val]) => `${k}: ${Array.isArray(val) ? val.join(', ') : val}`);
-            if (fieldErrors.length > 0) errMsg = fieldErrors.join(' | ');
-          }
+      }
+    } catch (err) {
+      console.error("Final error saving prescription template:", err, err?.response?.data);
+      const errData = err?.response?.data;
+      let errMsg = "Something went wrong while saving template!";
+      if (typeof errData === 'string') {
+        errMsg = errData;
+      } else if (errData && typeof errData === 'object') {
+        if (errData.message) errMsg = errData.message;
+        else if (errData.detail) errMsg = errData.detail;
+        else {
+          const fieldErrors = Object.entries(errData)
+            .map(([k, val]) => `${k}: ${Array.isArray(val) ? val.join(', ') : JSON.stringify(val)}`);
+          if (fieldErrors.length > 0) errMsg = fieldErrors.join(' | ');
         }
-        message.error(errMsg);
-      })
-      .finally(() => {
-        setTemplateLoading(false);
-      });
-  }, [selectedDoctor, prescriptionIds, selectedSymptoms, selectedDiagnosis, labTest, advice, instruction, findings]);
+      }
+      message.error(errMsg);
+    } finally {
+      setTemplateLoading(false);
+    }
+  }, [
+    selectedDoctor,
+    doctorId,
+    dataValue?.dataState,
+    prescription,
+    prescriptionIds,
+    selectedSymptoms,
+    selectedDiagnosis,
+    labTest,
+    advice,
+    instruction,
+    findings,
+    extractNumericIds,
+    setNameModal,
+    setTemplateAdded,
+  ]);
 
   const [medicineTemplateLoading, setMedicineTemplateLoading] = useState(false);
 

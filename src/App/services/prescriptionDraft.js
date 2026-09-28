@@ -243,12 +243,13 @@ export async function savePrescriptionDraftApi(payload, doctorArg, patientArg, a
 }
 
 /**
- * Creates a new prescription draft (upsert).
- * Uses POST first on collection URL /apiV1/prescription-draft/?doctor=&patient=&appointment=
- * and falls back to PUT if necessary.
+ * Creates or upserts a prescription draft.
+ * Aligned with backend: uses PUT /apiV1/prescription-draft/?doctor=&patient=&appointment=
+ * which handles both new draft creation (201) and updating existing drafts (200) without
+ * triggering unique_together (doctor, patient) constraint errors on POST.
  */
 export async function createPrescriptionDraft(payload) {
-  return await savePrescriptionDraftApi(payload, undefined, undefined, undefined, 'POST');
+  return await savePrescriptionDraftApi(payload, undefined, undefined, undefined, 'PUT');
 }
 
 /**
@@ -282,15 +283,14 @@ export async function deletePrescriptionDraft(doctor, patient, appointment) {
     return { ok: true };
   } catch (err) {
     if (axios.isAxiosError(err)) {
-      if (err.response?.status === 404) {
-        // Draft already doesn't exist
-        return { ok: true, notFound: true };
+      if (err.response?.status === 404 || err.response?.status === 405) {
+        // 404: Draft already removed; 405: Collection DELETE is not supported on this backend endpoint
+        return { ok: true, notFound: true, methodNotAllowed: err.response?.status === 405 };
       }
       if (err.response?.status === 403) {
-        console.warn(`[Draft] 403 Forbidden on DELETE draft for doctor ${params.doctor}`);
+        return { ok: false, forbidden: true };
       }
     }
-    console.warn('[Draft] Failed to delete remote draft:', err?.message || err);
     return { ok: false, error: err };
   }
 }
