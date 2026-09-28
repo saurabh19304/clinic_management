@@ -4834,6 +4834,14 @@ export const AbhaCountPopoverContent = ({ patientId, vitals, abhaAddress, onAddM
 };
 
 const AdjustViewPopoverContent = ({ viewLayout, setViewLayout, onClose }) => {
+  const handleLayoutChange = (e) => {
+    const nextLayout = e.target.value;
+    setViewLayout(nextLayout);
+    try {
+      localStorage.setItem(VIEW_LAYOUT_KEY, nextLayout);
+    } catch (_) {}
+  };
+
   return (
     <div className="adjust-view-popover">
       <div className="adjust-view-header">
@@ -4849,7 +4857,7 @@ const AdjustViewPopoverContent = ({ viewLayout, setViewLayout, onClose }) => {
           style={{ border: "1px solid #BFDBFE", color: "#0F75BC", display: "flex", alignItems: "center", justifyContent: "center" }}
         />
       </div>
-      <Radio.Group onChange={(e) => setViewLayout(e.target.value)} value={viewLayout} className="adjust-view-radio-group">
+      <Radio.Group onChange={handleLayoutChange} value={viewLayout} className="adjust-view-radio-group">
         <Radio value="auto" className="adjust-view-radio-item">
           <span>Auto (Dynamic)</span>
           <img src={AutoIcon} alt="Auto" draggable="false" style={{ width: "50px", height: "41px", opacity: 1, userSelect: "none" }} />
@@ -5399,7 +5407,16 @@ function PatientDetails({
   const [fileUploadModal, setFileUploadModal] = useState(false);
   const [createConsentModalOpen, setCreateConsentModalOpen] = useState(false);
   const [shiftLoading, setShiftLoading] = useState(false);
-  const [viewLayout, setViewLayout] = useState('tiled');
+  const [viewLayout, setViewLayout] = useState(readSavedLayout);
+
+  useEffect(() => {
+    try {
+      if (viewLayout && VIEW_LAYOUTS.includes(viewLayout)) {
+        localStorage.setItem(VIEW_LAYOUT_KEY, viewLayout);
+      }
+    } catch (_) {}
+  }, [viewLayout]);
+
   const [adjustViewPopoverVisible, setAdjustViewPopoverVisible] = useState(false);
   const [exportLoading, setExportLoading] = useState(false);
   const [exportingFileId, setExportingFileId] = useState(null);

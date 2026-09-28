@@ -17479,14 +17479,58 @@ function PrescriptionModel() {
   }, [emrSettings, emrSettingsLoading]);
 
   const handleExitWithoutSaving = useCallback(() => {
-    const currentPatientId = patient?.id || safeJsonParse(sessionStorage.getItem('patientData'))?.id;
-    const storedTab = sessionStorage.getItem("selectedTab") || location?.state?.selectedTab || 'Recent';
+    let storedPatientData = null;
+    try {
+      storedPatientData = JSON.parse(sessionStorage.getItem('patientData') || localStorage.getItem('patientData') || '{}');
+    } catch (_) {}
+    const currentPatientId =
+      patient?.id ||
+      patient?.patient_id ||
+      patient?.patient ||
+      storedPatientData?.id ||
+      storedPatientData?.patient_id ||
+      storedPatientData?.patient ||
+      new URLSearchParams(location?.search).get('patientId') ||
+      location?.state?.patientId ||
+      location?.state?.patient?.id;
+
+    const storedTab =
+      sessionStorage.getItem("selectedTab") ||
+      location?.state?.selectedTab ||
+      new URLSearchParams(location?.search).get('selectedTab') ||
+      'All';
+
     if (currentPatientId) {
       navigate(`/patient-profile/details?patientId=${currentPatientId}&selectedTab=${storedTab}`);
     } else {
       navigate(`/patient-profile/details?selectedTab=${storedTab}`);
     }
-  }, [navigate, patient, location?.state?.selectedTab]);
+  }, [navigate, patient, location?.search, location?.state]);
+
+  const handleBackClick = useCallback(() => {
+    Modal.confirm({
+      title: 'Exit without saving?',
+      content: 'Do you want to go back to the patient details page without saving?',
+      okText: 'OK',
+      cancelText: 'Cancel',
+      centered: true,
+      okButtonProps: {
+        style: {
+          backgroundColor: '#004B8F',
+          borderColor: '#004B8F',
+          borderRadius: '8px',
+        },
+      },
+      cancelButtonProps: {
+        style: {
+          borderRadius: '8px',
+        },
+      },
+      onOk: () => {
+        handleExitWithoutSaving();
+      },
+    });
+  }, [handleExitWithoutSaving]);
 
   // Removed duplicate diagnostic search useEffect — handleDiagnosticSearchChange already debounces
 
@@ -17762,6 +17806,36 @@ function PrescriptionModel() {
             <div className="prescription-sticky-patient-toolbar__card d-flex justify-content-between align-items-center" style={{ width: "100%", minHeight: "83px", height: "auto", background: '#FFFFFF', borderRadius: '12px', padding: '12px 16px', boxSizing: 'border-box', border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', gap: '12px', flexWrap: 'nowrap' }}>
               <div className="emr-header-patient-info" style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0, overflow: 'hidden' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                  {/* Back Icon Button */}
+                  <Button
+                    type="default"
+                    shape="circle"
+                    className="prescription-back-btn"
+                    onClick={handleBackClick}
+                    title="Go back to patient details"
+                    style={{
+                      width: "42px",
+                      height: "42px",
+                      minWidth: "42px",
+                      borderRadius: "50%",
+                      border: "1px solid #BFDBFE",
+                      background: "#FFFFFF",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      padding: 0,
+                      cursor: "pointer",
+                      flexShrink: 0,
+                      marginRight: "2px",
+                    }}
+                  >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#004B8F" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
+                      <polyline points="9 16 5 12 9 8" />
+                      <line x1="5" y1="12" x2="15" y2="12" />
+                    </svg>
+                  </Button>
+
                   {/* Circular Avatar */}
                   <div style={{ width: "48px", height: "48px", borderRadius: "500px", background: "linear-gradient(135deg, #60A5FA 0%, #3B82F6 100%)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, padding: "10px", boxSizing: "border-box" }}>
                     <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 700, fontSize: "16px", lineHeight: "100%", letterSpacing: "-0.02em", color: "#FFFFFF", width: "25px", height: "19px", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -17806,20 +17880,16 @@ function PrescriptionModel() {
 
               <div className="emr-header-toolbar prescription-toolbar-scroll-container" style={{ flexShrink: 0, maxWidth: '100%', paddingBottom: '4px' }}>
                 <Space size="middle" wrap style={{ display: 'flex', flexWrap: 'wrap' }}>
-                  <Popconfirm
-                    title="Save changes as draft before exiting?"
-                    okText="Yes, Save Draft"
-                    cancelText="No, Exit Without Saving"
-                    onConfirm={async () => {
-                      await saveDraft({ force: true });
-                      handleExitWithoutSaving();
-                    }}
-                    onCancel={handleExitWithoutSaving}
+                  <Button
+                    className="prescription-toolbar-btn prescription-figma-toolbar-btn"
+                    size="large"
+                    icon={<SaveOutlined />}
+                    loading={_savingDraft}
+                    onClick={() => _handleSaveDraftClick({ force: true })}
+                    style={{ width: "142px", height: "39px", gap: "10px", borderRadius: "10px", color: "#0F172A", border: "1px solid #BFDBFE", background: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }}
                   >
-                    <Button className="prescription-toolbar-btn prescription-figma-toolbar-btn" size="large" icon={<SaveOutlined />} style={{ width: "142px", height: "39px", gap: "10px", borderRadius: "10px", color: "#0F172A", border: "1px solid #BFDBFE", background: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }}>
-                      Save Draft
-                    </Button>
-                  </Popconfirm>
+                    Save Draft
+                  </Button>
                   {/* Anatomy button commented out as requested */}
                   {/* <Button className="prescription-toolbar-btn prescription-figma-toolbar-btn" size="large" icon={<UserOutlined />} style={{ width: "138px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", borderWidth: "1px", color: "#0F172A", border: "1px solid #BFDBFE", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }} onClick={() => setShowAnatomyDrawer(true)}>
                     Anatomy

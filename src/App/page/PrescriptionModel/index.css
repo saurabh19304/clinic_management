@@ -10983,3 +10983,17 @@ textarea.prescription-figma-drawer-input {
 .ant-drawer .ant-select-selection-search-input {
   text-transform: uppercase !important;
 }
+
+/* Header Back Button */
+.prescription-back-btn {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+.prescription-back-btn:hover {
+  border-color: #93C5FD !important;
+  background-color: #F0F7FF !important;
+  transform: scale(1.05);
+}
+.prescription-back-btn:active {
+  transform: scale(0.95);
+  background-color: #E0F2FE !important;
+}
