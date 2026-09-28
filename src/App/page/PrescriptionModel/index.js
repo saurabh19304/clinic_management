@@ -2733,13 +2733,15 @@ function PrescriptionModel() {
         console.warn("handleUseAsTemplate - findings error:", errFin);
       }
 
-      // 5. Diagnosis - clean copying with all aliases (symptomes, label, name, diagnosis)
+      // 5. Diagnosis - prioritize diagnosis_data (contains real IDs from backend) over names-only arrays
       try {
         const rawDiag =
+          rawObj.diagnosis_data ||
           pBlob.diagnosis_data ||
+          v.diagnosis_data ||
+          visitData.diagnosis_data ||
           pBlob.diagnosis ||
           pBlob.diagnoses ||
-          rawObj.diagnosis_data ||
           rawObj.diagnosis ||
           rawObj.diagnoses ||
           v.diagnosis ||
@@ -2748,7 +2750,7 @@ function PrescriptionModel() {
         if (Array.isArray(rawDiag) && rawDiag.length > 0) {
           setSelectedDiagnosis(rawDiag.map((d, idx) => {
             if (d && typeof d === 'object') {
-              const val = d.diagnosis || d.symptomes || d.label || d.name || d.value || '';
+              const val = d.diagnosis || d.name || d.label || d.symptomes || d.value || '';
               return {
                 id: d.id || `diagnosis-${idx}-${Date.now()}`,
                 symptomes: val,
@@ -3030,16 +3032,25 @@ function PrescriptionModel() {
       setFindingsTagList(fItems);
     }
 
-    // 5. Diagnosis
-    const rawDiagnosis = pBlob.diagnosis_data || v.diagnosis || visitData.diagnosis || rawObj.diagnosis || [];
+    // 5. Diagnosis - prioritize diagnosis_data (contains real backend IDs)
+    const rawDiagnosis =
+      rawObj.diagnosis_data ||
+      pBlob.diagnosis_data ||
+      v.diagnosis_data ||
+      visitData.diagnosis_data ||
+      pBlob.diagnosis ||
+      v.diagnosis ||
+      visitData.diagnosis ||
+      rawObj.diagnosis ||
+      [];
     if (Array.isArray(rawDiagnosis) && rawDiagnosis.length > 0) {
       setSelectedDiagnosis(rawDiagnosis.map((d, idx) => {
         if (d && typeof d === 'object') {
           return {
             id: d.id || `diagnosis-${idx}-${Date.now()}`,
-            symptomes: d.symptomes || d.diagnosis || d.label || d.name || '',
-            label: d.label || d.diagnosis || d.symptomes || d.name || '',
-            name: d.name || d.diagnosis || d.symptomes || d.label || '',
+            symptomes: d.symptomes || d.diagnosis || d.name || d.label || '',
+            label: d.label || d.name || d.diagnosis || d.symptomes || '',
+            name: d.name || d.label || d.diagnosis || d.symptomes || '',
             ...d
           };
         }
@@ -3129,21 +3140,23 @@ function PrescriptionModel() {
       }
     }
 
-    // 12. Medicinal note
+    // 12. Medicinal note - prioritize top-level medicinal_note returned by backend endpoints
     const medNoteVal =
-      pBlob.medicinalNote ||
+      rawObj.medicinal_note ||
+      v.medicinal_note ||
+      rawObj.notes ||
+      v.notes ||
       pBlob.medicinal_note ||
+      pBlob.medicinalNote ||
       pBlob.medical_note ||
       pBlob.internal_notes ||
       pBlob.medicine_json?.notes ||
-      v.medicinal_note ||
       v.medicinalNote ||
       v.medical_note ||
       v.internal_notes ||
       v.medicine_note ||
       v.medicine_notes ||
       v.medicine_json?.notes ||
-      rawObj.medicinal_note ||
       rawObj.medicinalNote ||
       rawObj.medical_note ||
       rawObj.internal_notes;
@@ -3281,21 +3294,19 @@ function PrescriptionModel() {
 
           const resolvedDoctorForTemplate = !isNaN(finalDoctorId) && finalDoctorId > 0 ? finalDoctorId : doctorId;
 
-          const observationStr = Array.isArray(observationArr)
-            ? observationArr.join(', ').trim()
-            : String(observationArr || '').trim();
-
           const formData = {
-            template_name: title,
+            template_name: title.trim(),
             doctor: resolvedDoctorForTemplate,
             medicine: medIds,
             symptoms: symptomIds,
             diagnosis: diagnosisIds,
             lab_test: labTestIds,
-            advice: adviceStr,
-            instruction: instructionStr,
-            ...(observationStr ? { observation_str: observationStr } : {}),
+            observation: [],
+            summary: '',
+            advice: adviceStr || '',
+            instruction: instructionStr || '',
             is_medicine_template: false,
+            is_active: true,
           };
 
           let duplicateTemplate = null;
@@ -3321,24 +3332,27 @@ function PrescriptionModel() {
           try {
             await axios[httpMethod](targetUrl, formData);
           } catch (postErr) {
-            if (postErr?.response?.status === 400 || postErr?.response?.status === 500) {
-              // Fallback without observation_str
-              const { observation_str, ...fallbackData } = formData;
-              try {
-                await axios[httpMethod](targetUrl, fallbackData);
-              } catch (fallbackErr) {
-                const minimalData = {
-                  template_name: title,
-                  doctor: resolvedDoctorForTemplate,
-                  medicine: medIds,
-                  instruction: instructionStr || '',
-                  symptoms: symptomIds,
-                  is_medicine_template: false,
-                };
-                await axios[httpMethod](targetUrl, minimalData);
-              }
-            } else {
-              throw postErr;
+            console.warn("Visit template save primary attempt failed:", postErr?.response?.status, postErr?.response?.data);
+            let saved = false;
+            try {
+              await axios[httpMethod](targetUrl, { ...formData, observation_str: [] });
+              saved = true;
+            } catch (retryErr) {
+              console.warn("Visit template save with observation_str: [] failed:", retryErr?.response?.status, retryErr?.response?.data);
+            }
+
+            if (!saved) {
+              const minimalData = {
+                template_name: title.trim(),
+                doctor: resolvedDoctorForTemplate,
+                medicine: medIds,
+                instruction: instructionStr || '',
+                advice: adviceStr || '',
+                summary: '',
+                is_medicine_template: false,
+                is_active: true,
+              };
+              await axios[httpMethod](targetUrl, minimalData);
             }
           }
 
@@ -5701,7 +5715,7 @@ function PrescriptionModel() {
         if (pendingData) {
           const parsed = JSON.parse(pendingData);
           // Only load if patient matches and data is recent (within 24 hours)
-          if (parsed.patientId === patient.id &&
+          if (String(parsed.patientId) === String(patient?.id) &&
             (Date.now() - parsed.timestamp) < 24 * 60 * 60 * 1000) {
             if (parsed.data && parsed.data.length > 0) {
               const newInvestigations = parsed.data.map((item) => ({
@@ -14931,8 +14945,7 @@ function PrescriptionModel() {
     }
     setTemplateLoading(true);
 
-    try {
-      // 1. Resolve clean integer doctor ID
+    // 1. Resolve clean integer doctor ID
       const rawDoctor =
         selectedDoctor ||
         doctorId ||
@@ -14954,18 +14967,7 @@ function PrescriptionModel() {
         return;
       }
 
-      // 2. Observations string (observation_str is a string in backend serializer, not an array)
-      let observationArr = [];
-      if (Array.isArray(findings)) {
-        observationArr = findings
-          .map(f => typeof f === 'object' && f !== null ? (f.label || f.name || f.value || f.finding || '') : String(f || ''))
-          .filter(Boolean);
-      } else if (findings && typeof findings === 'string' && findings.trim()) {
-        observationArr = [findings.trim()];
-      }
-      const observationStr = observationArr.join(', ').trim();
-
-      // 3. Advice and instruction strings (handling array of objects or strings)
+      // 2. Advice and instruction strings (handling array of objects or strings)
       const formatTextList = (items) => {
         if (!items) return '';
         if (typeof items === 'string') return items.trim();
@@ -14988,7 +14990,7 @@ function PrescriptionModel() {
       const adviceStr = formatTextList(advice);
       const instructionStr = formatTextList(instruction);
 
-      // 4. Extract IDs from prescription and prescriptionIds
+      // 3. Extract IDs from prescription and prescriptionIds
       const allMedicineSources = [
         ...(Array.isArray(prescriptionIds) ? prescriptionIds : []),
         ...(Array.isArray(prescription) ? prescription.map(p => p?.id || p?.medicine_id || p?.pk || p?.product_id) : [])
@@ -15007,81 +15009,50 @@ function PrescriptionModel() {
         (labTest || []).map(t => (typeof t === 'object' && t !== null) ? (t.id || t.pk || t.test_id) : t)
       )));
 
-      // 5. Construct primary payload
-      const primaryPayload = {
+      // 4. Construct primary standard payload matching backend template schema
+      const standardPayload = {
         template_name: title.trim(),
         doctor: finalDoctorId,
         medicine: medIds,
+        symptoms: symptomIds,
+        diagnosis: diagnosisIds,
+        lab_test: labTestIds,
+        observation: [],
+        summary: '',
+        advice: adviceStr || '',
         instruction: instructionStr || '',
-        ...(symptomIds.length > 0 ? { symptoms: symptomIds } : {}),
-        ...(diagnosisIds.length > 0 ? { diagnosis: diagnosisIds } : {}),
-        ...(labTestIds.length > 0 ? { lab_test: labTestIds } : {}),
-        ...(observationStr ? { observation_str: observationStr } : {}),
-        ...(adviceStr ? { advice: adviceStr } : {}),
+        is_medicine_template: false,
+        is_active: true,
       };
 
-      // 6. Direct POST request with automatic fallback on 400 or 500 error
-      let saveSuccess = false;
       try {
-        await axios.post('/apiV1/prescription-template/', primaryPayload);
-        saveSuccess = true;
-      } catch (postErr) {
-        console.warn("Primary prescription template save failed:", postErr?.response?.status, postErr?.response?.data);
-
-        // Attempt 2: If observation_str failed or status is 400/500, retry without observation_str
-        if (primaryPayload.observation_str) {
-          const payloadWithoutObs = { ...primaryPayload };
-          delete payloadWithoutObs.observation_str;
-          try {
-            await axios.post('/apiV1/prescription-template/', payloadWithoutObs);
-            saveSuccess = true;
-          } catch (retryErr) {
-            console.warn("Retry without observation_str failed:", retryErr?.response?.status, retryErr?.response?.data);
-          }
-        }
-
-        // Attempt 3: If still not saved, use minimal safe payload (removes non-persisted diagnosis/lab_test IDs)
-        if (!saveSuccess) {
-          const fallbackPayload = {
-            template_name: title.trim(),
-            doctor: finalDoctorId,
-            medicine: medIds,
-            instruction: instructionStr || '',
-            ...(symptomIds.length > 0 ? { symptoms: symptomIds } : {}),
-          };
-          try {
-            await axios.post('/apiV1/prescription-template/', fallbackPayload);
-            saveSuccess = true;
-          } catch (fallbackErr) {
-            throw fallbackErr;
-          }
-        }
-      }
-
-      if (saveSuccess) {
+        await axios.post('/apiV1/prescription-template/', standardPayload);
         message.success("Template saved successfully!");
         setTemplateAdded(true);
         setNameModal(false);
-      }
-    } catch (err) {
-      console.error("Final error saving prescription template:", err, err?.response?.data);
-      const errData = err?.response?.data;
-      let errMsg = "Something went wrong while saving template!";
-      if (typeof errData === 'string') {
-        errMsg = errData;
-      } else if (errData && typeof errData === 'object') {
-        if (errData.message) errMsg = errData.message;
-        else if (errData.detail) errMsg = errData.detail;
-        else {
-          const fieldErrors = Object.entries(errData)
-            .map(([k, val]) => `${k}: ${Array.isArray(val) ? val.join(', ') : JSON.stringify(val)}`);
-          if (fieldErrors.length > 0) errMsg = fieldErrors.join(' | ');
+      } catch (err) {
+        console.error("Error saving prescription template:", err, err?.response?.data);
+        const errData = err?.response?.data;
+        let errMsg = "Something went wrong while saving template!";
+        if (errData?.template_name) {
+          errMsg = Array.isArray(errData.template_name) ? errData.template_name.join(', ') : String(errData.template_name);
+        } else if (typeof errData === 'string') {
+          errMsg = errData.includes('<html')
+            ? `Server error (${err?.response?.status || 500}). Please try again with a different name.`
+            : errData;
+        } else if (errData && typeof errData === 'object') {
+          if (errData.message) errMsg = errData.message;
+          else if (errData.detail) errMsg = errData.detail;
+          else {
+            const fieldErrors = Object.entries(errData)
+              .map(([k, val]) => `${k}: ${Array.isArray(val) ? val.join(', ') : JSON.stringify(val)}`);
+            if (fieldErrors.length > 0) errMsg = fieldErrors.join(' | ');
+          }
         }
+        message.error(errMsg);
+      } finally {
+        setTemplateLoading(false);
       }
-      message.error(errMsg);
-    } finally {
-      setTemplateLoading(false);
-    }
   }, [
     selectedDoctor,
     doctorId,
@@ -21429,7 +21400,7 @@ function PrescriptionModel() {
                                   })()}
 
                                   {/* 5. Diagnosis Card */}
-                                  {Array.isArray(visit.diagnosis) && visit.diagnosis.length > 0 && (
+                                  {((Array.isArray(visit.diagnosis_data) && visit.diagnosis_data.length > 0) || (Array.isArray(visit.diagnosis) && visit.diagnosis.length > 0)) && (
                                     <div style={{
                                       borderRadius: '10px',
                                       border: '1px solid #BFDBFE',
@@ -21445,14 +21416,15 @@ function PrescriptionModel() {
                                           <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Diagnosis</Typography.Text>
                                         </div>
                                         <Button icon={<CopyOutlined />} onClick={() => {
-                                          setSelectedDiagnosis(visit.diagnosis.map((d, idx) => typeof d === 'object' ? d : { symptomes: d, label: d, name: d, id: `diagnosis-${idx}` }));
+                                          const sourceList = (Array.isArray(visit.diagnosis_data) && visit.diagnosis_data.length > 0) ? visit.diagnosis_data : (visit.diagnosis || []);
+                                          setSelectedDiagnosis(sourceList.map((d, idx) => typeof d === 'object' ? { id: d.id || `diagnosis-${idx}`, symptomes: d.name || d.symptomes || d.label, label: d.name || d.label || d.symptomes, name: d.name || d.label, ...d } : { symptomes: d, label: d, name: d, id: `diagnosis-${idx}` }));
                                           message.success('Diagnosis copied');
                                         }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
                                       </div>
                                       <div className="emr-visit-card-content" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '12px', paddingBottom: '4px' }}>
-                                        {visit.diagnosis.map((diag, i) => (
+                                        {((Array.isArray(visit.diagnosis_data) && visit.diagnosis_data.length > 0) ? visit.diagnosis_data : (visit.diagnosis || [])).map((diag, i) => (
                                           <Typography.Text key={i} style={{ fontSize: '14px', color: '#01549A', background: '#F8FAFC', padding: '4px 10px', borderRadius: '6px', border: '1px solid #F1F5F9' }}>
-                                            {typeof diag === 'object' ? (diag?.label || diag?.name || diag?.symptomes || diag?.diagnosis || JSON.stringify(diag)) : diag}
+                                            {typeof diag === 'object' ? (diag?.name || diag?.label || diag?.symptomes || diag?.diagnosis || JSON.stringify(diag)) : diag}
                                           </Typography.Text>
                                         ))}
                                       </div>

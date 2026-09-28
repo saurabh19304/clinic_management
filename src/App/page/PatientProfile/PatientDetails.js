@@ -5895,73 +5895,35 @@ function PatientDetails({
     const docForTemplate = !isNaN(finalDoctor) && finalDoctor > 0 ? finalDoctor : resolvedDoctorId;
 
     const formData = {
-      template_name: value?.title,
+      template_name: value?.title?.trim(),
       doctor: docForTemplate,
       medicine: medIds,
       symptoms: symptomIds,
       diagnosis: diagnosisIds,
       lab_test: labTestIds,
-      advice: adviceStr,
-      instruction: instructionStr,
-      ...(observationArr.length > 0 ? { observation_str: observationArr.join(', ').trim() } : {}),
+      observation: [],
+      summary: '',
+      advice: adviceStr || '',
+      instruction: instructionStr || '',
       is_medicine_template: false,
+      is_active: true,
     };
 
     (async () => {
-      let duplicateTemplate = null;
       try {
-        const existingRes = await axios.get('/apiV1/prescription-template/', {
-          params: { doctor: docForTemplate, is_medicine_template: false }
-        });
-        const existingList = Array.isArray(existingRes?.data)
-          ? existingRes.data
-          : (Array.isArray(existingRes?.data?.results) ? existingRes.data.results : []);
-        duplicateTemplate = existingList.find(
-          t => t?.template_name && t.template_name.trim().toLowerCase() === value?.title?.trim().toLowerCase()
-        );
-      } catch (checkErr) {
-        console.warn("Could not check existing templates for duplicates:", checkErr);
-      }
-
-      const targetUrl = duplicateTemplate?.id
-        ? `/apiV1/prescription-template/${duplicateTemplate.id}/`
-        : `/apiV1/prescription-template/`;
-      const httpMethod = duplicateTemplate?.id ? 'put' : 'post';
-
-      try {
-        await axios[httpMethod](targetUrl, formData);
-      } catch (postErr) {
-        if (postErr?.response?.status === 400 || postErr?.response?.status === 500) {
-          const { observation_str, ...fallbackData } = formData;
-          try {
-            await axios[httpMethod](targetUrl, fallbackData);
-          } catch (fallbackErr) {
-            const minimalData = {
-              template_name: value?.title,
-              doctor: docForTemplate,
-              medicine: medIds,
-              instruction: instructionStr || '',
-              symptoms: symptomIds,
-              is_medicine_template: false,
-            };
-            await axios[httpMethod](targetUrl, minimalData);
-          }
-        } else {
-          throw postErr;
-        }
-      }
-
-      message.success("Template saved successfully!");
-      setTemplateModal(false);
-      setTemplateDetails(null);
-      form.resetFields();
-    })()
-      .catch((err) => {
+        await axios.post('/apiV1/prescription-template/', formData);
+        message.success("Template saved successfully!");
+        setTemplateModal(false);
+        setTemplateDetails(null);
+        form.resetFields();
+      } catch (err) {
         console.error("Error saving template from PatientDetails:", err);
         const errData = err?.response?.data;
         let errMsg = "Failed to save template";
-        if (typeof errData === 'string') {
-          errMsg = errData;
+        if (errData?.template_name) {
+          errMsg = Array.isArray(errData.template_name) ? errData.template_name.join(', ') : String(errData.template_name);
+        } else if (typeof errData === 'string') {
+          errMsg = errData.includes('<html') ? `Server error (${err?.response?.status || 500})` : errData;
         } else if (errData && typeof errData === 'object') {
           if (errData.message) errMsg = errData.message;
           else if (errData.detail) errMsg = errData.detail;
@@ -5972,10 +5934,10 @@ function PatientDetails({
           }
         }
         message.error(errMsg);
-      })
-      .finally(() => {
+      } finally {
         setTemplateLoading(false);
-      });
+      }
+    })();
   }
 
   function handleRepeatLastCase() {
@@ -6016,56 +5978,86 @@ function PatientDetails({
 
     setDirectUploadLoading(true);
     const hideLoading = message.loading(`Uploading "${file.name}"...`, 0);
+    const targetPatientId = details?.patient || patientId || details?.id;
 
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("folder", "prescription");
+    let uploadedSuccessfully = false;
 
-    try {
-      const response = await axios.post("apiV1/upload-to-aws/", formData);
-      const responseData = response.data;
-      let normalizedFile = null;
+    // Try primary upload-extract endpoint so extraction runs immediately
+    if (targetPatientId) {
+      try {
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("document_type", "prescription");
 
-      if (typeof responseData === 'string') {
-        normalizedFile = { file_url: responseData };
-      } else if (responseData && typeof responseData === 'object' && responseData.file_url) {
-        normalizedFile = responseData;
+        const response = await axios.post(
+          `apiV1/patient/${targetPatientId}/ehr-documents/upload-extract/`,
+          formData
+        );
+        if (response?.data?.success || response?.data?.file_url) {
+          uploadedSuccessfully = true;
+          message.success(`"${file.name}" uploaded successfully.`);
+          if (typeof fetchExtraFiles === 'function') {
+            fetchExtraFiles({ patient: targetPatientId });
+          }
+        }
+      } catch (extractErr) {
+        console.warn("upload-extract failed, falling back to upload-to-aws:", extractErr);
       }
+    }
 
-      if (normalizedFile) {
-        const fileId = `file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-        const fileEntry = {
-          id: fileId,
-          file: normalizedFile,
-          date: dayjs().format("YYYY-MM-DD"),
-          extracted_data: null,
-          document_type: 'prescription'
-        };
+    if (!uploadedSuccessfully) {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("folder", "prescription");
 
-        const updatedFileList = [fileEntry, ...(extraFileList || [])];
-        const savePayload = { files: updatedFileList };
+      try {
+        const response = await axios.post("apiV1/upload-to-aws/", formData);
+        const responseData = response.data;
+        let normalizedFile = null;
 
-        let savePromise;
-        if (extraFileList && extraFileList.length > 0) {
-          savePromise = axios.put(`/apiV1/electronics-health-record/${extraFileId}/`, savePayload);
-        } else {
-          savePayload.patient = details?.patient;
-          savePromise = axios.post(`/apiV1/electronics-health-record/`, savePayload);
+        if (typeof responseData === 'string') {
+          normalizedFile = { file_url: responseData };
+        } else if (responseData && typeof responseData === 'object' && responseData.file_url) {
+          normalizedFile = responseData;
         }
 
-        await savePromise;
-        message.success(`"${file.name}" uploaded successfully.`);
-        fetchExtraFiles();
-      } else {
-        message.error("Invalid response from server during upload");
+        if (normalizedFile) {
+          const fileId = `file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+          const fileEntry = {
+            id: fileId,
+            file: normalizedFile,
+            date: dayjs().format("YYYY-MM-DD"),
+            extracted_data: null,
+            document_type: 'prescription'
+          };
+
+          const updatedFileList = [fileEntry, ...(extraFileList || [])];
+          const savePayload = { files: updatedFileList };
+
+          let savePromise;
+          if (extraFileList && extraFileList.length > 0) {
+            savePromise = axios.put(`/apiV1/electronics-health-record/${extraFileId}/`, savePayload);
+          } else {
+            savePayload.patient = targetPatientId;
+            savePromise = axios.post(`/apiV1/electronics-health-record/`, savePayload);
+          }
+
+          await savePromise;
+          message.success(`"${file.name}" uploaded successfully.`);
+          if (typeof fetchExtraFiles === 'function') {
+            fetchExtraFiles({ patient: targetPatientId });
+          }
+        } else {
+          message.error("Invalid response from server during upload");
+        }
+      } catch (err) {
+        console.error(err);
+        message.error(`Failed to upload "${file.name}"`);
       }
-    } catch (err) {
-      console.error(err);
-      message.error(`Failed to upload "${file.name}"`);
-    } finally {
-      hideLoading();
-      setDirectUploadLoading(false);
     }
+
+    hideLoading();
+    setDirectUploadLoading(false);
   };
 
   const handleFileInputChange = (e) => {
@@ -6087,103 +6079,240 @@ function PatientDetails({
     }
   };
 
-
-
   const handleExportFile = async (each) => {
-    // 1. If each already has extracted_data, use it directly!
-    if (each.extracted_data && each.extracted_data.investigations) {
+    const targetPatientId = details?.patient || patientId || details?.id;
+
+    // Helper to safely extract investigations array from any format
+    const getStoredInvestigations = (item) => {
+      if (!item) return null;
+      let ed = item.extracted_data;
+      if (typeof ed === 'string') {
+        try { ed = JSON.parse(ed); } catch (e) {}
+      }
+      if (Array.isArray(ed) && ed.length > 0) return ed;
+      if (Array.isArray(ed?.investigations) && ed.investigations.length > 0) return ed.investigations;
+      if (Array.isArray(item.investigations) && item.investigations.length > 0) return item.investigations;
+      return null;
+    };
+
+    // 1. If document already has extracted investigations, use them directly
+    const existingInv = getStoredInvestigations(each);
+    if (existingInv && existingInv.length > 0) {
       const pendingData = {
-        patientId: details?.patient,
+        patientId: targetPatientId,
         timestamp: Date.now(),
-        data: each.extracted_data.investigations.map(inv => ({
-          parameter: inv.type || inv.parameter,
-          result: inv.result,
-          unit: inv.unit,
-          reference_range: inv.reference || inv.reference_range,
-        }))
+        data: existingInv.map(inv => ({
+          parameter: inv.type || inv.parameter || inv.test_name || inv.name || '',
+          result: inv.result || inv.value || '',
+          unit: inv.unit || '',
+          reference_range: inv.reference || inv.reference_range || inv.ref_range || '',
+        })).filter(inv => inv.parameter || inv.result)
       };
-      localStorage.setItem('pendingInvestigations', JSON.stringify(pendingData));
-      message.success("Investigations successfully prepared for autofill!");
-      return;
+      if (pendingData.data.length > 0) {
+        localStorage.setItem('pendingInvestigations', JSON.stringify(pendingData));
+        message.success(`${pendingData.data.length} investigation${pendingData.data.length > 1 ? 's' : ''} prepared for autofill! Start a prescription to see them.`);
+        return;
+      }
     }
 
-    // 2. If not, trigger extraction
+    // 2. Otherwise, extract investigations from the document file
     const fileId = each.id || each.file_id;
-    if (!fileId) {
-      message.error("File ID not found. Cannot export investigations.");
+    const fileUrl = each.file_url || (each.file && each.file.file_url) || (typeof each.file === 'string' ? each.file : null) || (each.file && each.file.url);
+
+    if (!fileUrl && !each.extracted_text && !each.text) {
+      message.error("File URL not found. Cannot export investigations.");
       return;
     }
 
     setExportLoading(true);
-    setExportingFileId(fileId);
-    message.loading({ content: "Extracting investigations from file...", key: "export-extract" });
+    setExportingFileId(fileId || 'current');
+    message.loading({ content: "Extracting investigations from document...", key: "export-extract" });
 
     try {
-      // First, get/generate the extracted text using Gemini on the backend
-      const genRes = await axios.post(`/apiV1/electronics-health-record/${extraFileId}/files/${fileId}/generate-text/`);
-      const generatedText = genRes.data?.generated_text;
+      let extractedRows = [];
+      let extractedRawText = each.extracted_text || each.text || '';
+      const isPdf = Boolean(
+        (fileUrl && fileUrl.toLowerCase().split('?')[0].endsWith('.pdf')) ||
+        each.document_type === 'pdf' ||
+        (each.file_name && each.file_name.toLowerCase().endsWith('.pdf'))
+      );
 
-      if (!generatedText) {
-        throw new Error("No text could be extracted from this document.");
+      // Strategy 0: Direct URL-based extraction (if backend implements the EHR extraction endpoint)
+      if (fileUrl && targetPatientId) {
+        try {
+          const directUrlRes = await axios.post(`/apiV1/patient/${targetPatientId}/ehr-documents/extract-investigations/`, {
+            file_url: fileUrl,
+            ehr_id: extraFileId,
+            file_id: fileId,
+            document_type: each.document_type || (isPdf ? 'lab_report' : 'prescription')
+          });
+          if (directUrlRes?.data?.extracted_data?.investigations?.length > 0) {
+            extractedRows = directUrlRes.data.extracted_data.investigations;
+          }
+        } catch (directErr) {
+          // Endpoint not yet deployed by backend; fall through to client extraction cascades
+        }
       }
 
-      // Next, parse the generated text using the parser API
-      const parseRes = await axios.post('/apiV1/parse-lab-report/', {
-        text: generatedText
-      });
+      // Download file blob cleanly using fetch WITHOUT Authorization header (AWS S3 returns 400 if JWT Authorization is sent)
+      let fileBlob = null;
+      let mimeType = isPdf ? 'application/pdf' : 'image/jpeg';
 
-      const parsedRows = parseRes.data;
-      if (!parsedRows || parsedRows.length === 0) {
-        throw new Error("No investigations found in the extracted text.");
+      if (extractedRows.length === 0 && fileUrl) {
+        try {
+          const rawRes = await fetch(fileUrl, { method: 'GET' });
+          if (rawRes.ok) {
+            fileBlob = await rawRes.blob();
+            if (fileBlob.type) mimeType = fileBlob.type;
+          }
+        } catch (fetchErr) {
+          console.warn("Direct blob download failed:", fetchErr);
+        }
       }
 
-      // Map and save to localStorage
+      // Strategy 1: Call upload-extract with fileBlob if available
+      if (extractedRows.length === 0 && fileBlob && targetPatientId) {
+        try {
+          const formData = new FormData();
+          const fileName = each.file_name || (each.file && each.file.file_name) || `document_${Date.now()}.${isPdf ? 'pdf' : 'jpg'}`;
+          formData.append("file", fileBlob, fileName);
+          formData.append("document_type", each.document_type || (isPdf ? 'lab_report' : 'prescription'));
+          const uploadExtractRes = await axios.post(`apiV1/patient/${targetPatientId}/ehr-documents/upload-extract/`, formData);
+          const uploadExtractData = uploadExtractRes.data;
+          if (uploadExtractData) {
+            if (uploadExtractData.extracted_text) {
+              extractedRawText = uploadExtractData.extracted_text;
+            }
+            const invs = uploadExtractData.extracted_data?.investigations;
+            if (Array.isArray(invs) && invs.length > 0) {
+              extractedRows = invs;
+            }
+          }
+        } catch (ueErr) {
+          console.warn("Strategy 1 (upload-extract) failed, falling back:", ueErr?.response?.status);
+        }
+      }
+
+      // Strategy 2: If image (NOT PDF), convert to base64 and call extract-report-investigations
+      if (extractedRows.length === 0 && fileBlob && !isPdf && targetPatientId) {
+        try {
+          const rawBase64 = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+              const str = reader.result;
+              const comma = str.indexOf(',');
+              resolve(comma !== -1 ? str.substring(comma + 1) : str);
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(fileBlob);
+          });
+
+          const imgRes = await axios.post(`/apiV1/patient/${targetPatientId}/extract-report-investigations/`, {
+            image_base64: rawBase64,
+            image_type: mimeType || 'image/jpeg'
+          });
+
+          if (Array.isArray(imgRes.data) && imgRes.data.length > 0) {
+            extractedRows = imgRes.data;
+          }
+        } catch (imgErr) {
+          console.warn("Strategy 2 (extract-report-investigations) failed:", imgErr?.response?.status);
+        }
+      }
+
+      // Strategy 3: If we have raw extracted text, parse it with /apiV1/parse-lab-report/
+      if (extractedRows.length === 0 && extractedRawText && typeof extractedRawText === 'string' && extractedRawText.trim()) {
+        try {
+          const parseRes = await axios.post('/apiV1/parse-lab-report/', {
+            text: extractedRawText.trim()
+          });
+          if (Array.isArray(parseRes.data) && parseRes.data.length > 0) {
+            extractedRows = parseRes.data;
+          }
+        } catch (pErr) {
+          console.warn("Strategy 3 (parse-lab-report) failed:", pErr);
+        }
+      }
+
+      const formattedData = (extractedRows || []).map(row => ({
+        parameter: row.parameter || row.type || row.test_name || row.name || '',
+        result: row.result || row.value || '',
+        unit: row.unit || '',
+        reference_range: row.reference_range || row.ref_range || row.reference || '',
+      })).filter(row => row.parameter || row.result);
+
+      if (formattedData.length === 0) {
+        if (isPdf) {
+          message.warning({
+            content: "PDF report extraction requires the backend OCR endpoint. Please share EHR_DOCUMENT_EXPORT_BACKEND_REQUIREMENTS.md with the backend team.",
+            key: "export-extract",
+            duration: 6
+          });
+        } else {
+          message.warning({
+            content: "No lab investigation parameters detected in this document. You can still enter them manually.",
+            key: "export-extract",
+            duration: 4
+          });
+        }
+        return;
+      }
+
+      // Save to localStorage
       const pendingData = {
-        patientId: details?.patient,
+        patientId: targetPatientId,
         timestamp: Date.now(),
-        data: parsedRows.map(row => ({
-          parameter: row.parameter,
-          result: row.result,
-          unit: row.unit,
-          reference_range: row.reference_range || row.ref_range,
-        }))
+        data: formattedData
       };
       localStorage.setItem('pendingInvestigations', JSON.stringify(pendingData));
 
-      // Also save the extracted_data back to the file entry in the database so we don't have to extract again!
-      const updatedInvestigations = parsedRows.map(row => ({
+      // Persist extracted_data back to file entry in EHR if extraFileId exists
+      const updatedInvestigations = formattedData.map(row => ({
         type: row.parameter,
         result: row.result,
         unit: row.unit,
-        reference: row.reference_range || row.ref_range,
+        reference: row.reference_range,
       }));
 
       const newExtractedData = {
         medications: "",
-        investigations: updatedInvestigations
+        investigations: updatedInvestigations,
+        extracted_text: extractedRawText || ""
       };
 
-      const updatedExtraFiles = extraFileList.map(f => {
-        const fid = f.id || f.file_id;
-        if (fid && String(fid) === String(fileId)) {
-          return {
-            ...f,
-            extracted_data: newExtractedData
-          };
+      if (extraFileId && Array.isArray(extraFileList) && fileId) {
+        try {
+          const updatedExtraFiles = extraFileList.map(f => {
+            const fid = f.id || f.file_id;
+            if (fid && String(fid) === String(fileId)) {
+              return {
+                ...f,
+                extracted_data: newExtractedData
+              };
+            }
+            return f;
+          });
+          await axios.put(`/apiV1/electronics-health-record/${extraFileId}/`, { files: updatedExtraFiles });
+          if (typeof fetchExtraFiles === 'function') {
+            fetchExtraFiles({ patient: targetPatientId });
+          }
+        } catch (saveErr) {
+          console.warn("Failed to persist extracted data to EHR record:", saveErr);
         }
-        return f;
-      });
-
-      await axios.put(`/apiV1/electronics-health-record/${extraFileId}/`, { files: updatedExtraFiles });
-
-      if (typeof fetchExtraFiles === 'function') {
-        fetchExtraFiles(); // Refresh state
       }
 
-      message.success({ content: "Investigations exported successfully! Start a new prescription to see them.", key: "export-extract", duration: 4 });
+      message.success({
+        content: `${formattedData.length} investigation${formattedData.length > 1 ? 's' : ''} exported successfully! Start a prescription to autofill.`,
+        key: "export-extract",
+        duration: 4
+      });
     } catch (err) {
       console.error("Export failed:", err);
-      message.error({ content: err.message || "Failed to export investigations from file.", key: "export-extract", duration: 4 });
+      message.error({
+        content: err?.response?.data?.message || err?.message || "Failed to export investigations from file.",
+        key: "export-extract",
+        duration: 4
+      });
     } finally {
       setExportLoading(false);
       setExportingFileId(null);
@@ -6406,9 +6535,15 @@ function PatientDetails({
   const vaccinationItems = useMemo(() => {
     const latest = prescriptionHistory?.[0];
     if (!latest) return [];
+    const diagTitle =
+      latest?.diagnosis_data?.[0]?.name ||
+      latest?.prescription?.diagnosis_data?.[0]?.name ||
+      latest?.prescription?.diagnosis?.[0] ||
+      latest?.diagnosis?.[0] ||
+      "General Visit";
     const items = [
       {
-        name: latest?.prescription?.diagnosis?.[0] || "General Visit",
+        name: typeof diagTitle === 'object' ? (diagTitle?.name || diagTitle?.label || "General Visit") : diagTitle,
         date: latest.created_at,
         status: "completed",
       },
@@ -7107,11 +7242,11 @@ function PatientDetails({
                         <td style={{ color: "#0f172a", fontWeight: "600" }}>: {(() => {
                           const latestRx = prescriptionHistory[0];
                           const rawDx =
+                            latestRx?.diagnosis_data ||
+                            latestRx?.prescription?.diagnosis_data ||
                             latestRx?.prescription?.diagnosis ||
                             latestRx?.diagnosis ||
-                            latestRx?.prescription_data?.diagnosis ||
-                            latestRx?.prescription?.diagnosis_data ||
-                            latestRx?.diagnosis_data;
+                            latestRx?.prescription_data?.diagnosis;
                           if (!rawDx) return "General Consultation";
                           if (typeof rawDx === "string") return rawDx.trim() || "General Consultation";
                           if (Array.isArray(rawDx) && rawDx.length > 0) {
