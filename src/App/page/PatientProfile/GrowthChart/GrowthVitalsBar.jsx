@@ -4,6 +4,35 @@ import { LoadingOutlined } from '@ant-design/icons';
 
 const { Option } = Select;
 
+export const VITALS_LIMITS = {
+  height: {
+    cm: { min: 25, max: 250, label: '25 – 250 cm' },
+    inch: { min: 10, max: 100, label: '10 – 100 in' },
+    Feet: { min: 0.8, max: 8.5, label: '0.8 – 8.5 ft' },
+  },
+  weight: {
+    Kg: { min: 0.5, max: 300, label: '0.5 – 300 Kg' },
+    lbs: { min: 1.1, max: 660, label: '1.1 – 660 lbs' },
+  },
+  ofc: {
+    cm: { min: 20, max: 75, label: '20 – 75 cm' },
+    inch: { min: 8, max: 30, label: '8 – 30 in' },
+  },
+};
+
+export const getVitalValidationError = (type, val, unit) => {
+  if (val === '' || val === null || val === undefined) return null;
+  const num = parseFloat(val);
+  const limits = VITALS_LIMITS[type]?.[unit];
+  if (!limits) return null;
+  if (isNaN(num)) return `Enter a valid number`;
+  if (num < limits.min || num > limits.max) {
+    const fieldName = type === 'ofc' ? 'OFC' : type === 'height' ? 'Height' : 'Weight';
+    return `${fieldName} must be between ${limits.label}`;
+  }
+  return null;
+};
+
 const GrowthVitalsBar = ({
   height = '',
   heightUnit = 'cm',
@@ -18,9 +47,18 @@ const GrowthVitalsBar = ({
   ofc = '',
   ofcUnit = 'cm',
   onOfcChange,
+  onOfcUnitChange,
   onSaveVitals,
   saving = false,
 }) => {
+  const heightLimits = VITALS_LIMITS.height[heightUnit] || VITALS_LIMITS.height.cm;
+  const weightLimits = VITALS_LIMITS.weight[weightUnit] || VITALS_LIMITS.weight.Kg;
+  const ofcLimits = VITALS_LIMITS.ofc[ofcUnit] || VITALS_LIMITS.ofc.cm;
+
+  const heightError = getVitalValidationError('height', height, heightUnit);
+  const weightError = getVitalValidationError('weight', weight, weightUnit);
+  const ofcError = getVitalValidationError('ofc', ofc, ofcUnit);
+
   return (
     <div
       style={{
@@ -40,14 +78,14 @@ const GrowthVitalsBar = ({
       <div
         style={{
           display: 'flex',
-          alignItems: 'center',
+          alignItems: 'flex-start',
           flexWrap: 'wrap',
           gap: 24,
         }}
       >
         {/* 1. Height Item (Editable Input) */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ color: '#0284C7', display: 'flex', alignItems: 'center' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+          <div style={{ color: '#0284C7', display: 'flex', alignItems: 'center', marginTop: 7 }}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="7 8 12 3 17 8" />
               <polyline points="7 16 12 21 17 16" />
@@ -55,43 +93,54 @@ const GrowthVitalsBar = ({
             </svg>
           </div>
 
-          <span style={{ fontSize: 14, fontWeight: 700, color: '#0F172A', fontFamily: 'Inter, system-ui, sans-serif' }}>
+          <span style={{ fontSize: 14, fontWeight: 700, color: '#0F172A', fontFamily: 'Inter, system-ui, sans-serif', marginTop: 7 }}>
             Height
           </span>
 
-          <div style={{ display: 'flex', alignItems: 'center' }}>
-            <Input
-              value={height}
-              onChange={(e) => onHeightChange && onHeightChange(e.target.value)}
-              placeholder="e.g. 75"
-              style={{
-                width: 68,
-                height: 34,
-                borderTopRightRadius: 0,
-                borderBottomRightRadius: 0,
-                borderColor: '#CBD5E1',
-                fontWeight: 600,
-                fontSize: 14,
-                color: '#1E293B',
-                textAlign: 'center',
-              }}
-            />
-            <Select
-              value={heightUnit}
-              onChange={(val) => onHeightUnitChange && onHeightUnitChange(val)}
-              style={{ width: 72 }}
-              dropdownMatchSelectWidth={false}
-            >
-              <Option value="cm">cm</Option>
-              <Option value="Feet">ft</Option>
-              <Option value="inch">in</Option>
-            </Select>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <div style={{ display: 'flex', alignItems: 'center' }}>
+              <Input
+                type="number"
+                min={heightLimits.min}
+                max={heightLimits.max}
+                step="any"
+                value={height}
+                onChange={(e) => onHeightChange && onHeightChange(e.target.value)}
+                placeholder="e.g. 75"
+                style={{
+                  width: 72,
+                  height: 34,
+                  borderTopRightRadius: 0,
+                  borderBottomRightRadius: 0,
+                  borderColor: heightError ? '#EF4444' : '#CBD5E1',
+                  fontWeight: 600,
+                  fontSize: 14,
+                  color: '#1E293B',
+                  textAlign: 'center',
+                }}
+              />
+              <Select
+                value={heightUnit}
+                onChange={(val) => onHeightUnitChange && onHeightUnitChange(val)}
+                style={{ width: 72 }}
+                dropdownMatchSelectWidth={false}
+              >
+                <Option value="cm">cm</Option>
+                <Option value="Feet">ft</Option>
+                <Option value="inch">in</Option>
+              </Select>
+            </div>
+            {heightError && (
+              <div style={{ color: '#DC2626', fontSize: 11, fontWeight: 600, marginTop: 4, maxWidth: 145, lineHeight: 1.2 }}>
+                {heightError}
+              </div>
+            )}
           </div>
         </div>
 
         {/* 2. Weight Item (Editable Input) */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ color: '#0284C7', display: 'flex', alignItems: 'center' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+          <div style={{ color: '#0284C7', display: 'flex', alignItems: 'center', marginTop: 7 }}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <rect x="2" y="7" width="20" height="14" rx="2" />
               <path d="M12 7v4" />
@@ -100,49 +149,60 @@ const GrowthVitalsBar = ({
             </svg>
           </div>
 
-          <span style={{ fontSize: 14, fontWeight: 700, color: '#0F172A', fontFamily: 'Inter, system-ui, sans-serif' }}>
+          <span style={{ fontSize: 14, fontWeight: 700, color: '#0F172A', fontFamily: 'Inter, system-ui, sans-serif', marginTop: 7 }}>
             Weight
           </span>
 
-          <div style={{ display: 'flex', alignItems: 'center' }}>
-            <Input
-              value={weight}
-              onChange={(e) => onWeightChange && onWeightChange(e.target.value)}
-              placeholder="e.g. 9.5"
-              style={{
-                width: 68,
-                height: 34,
-                borderTopRightRadius: 0,
-                borderBottomRightRadius: 0,
-                borderColor: '#CBD5E1',
-                fontWeight: 600,
-                fontSize: 14,
-                color: '#1E293B',
-                textAlign: 'center',
-              }}
-            />
-            <Select
-              value={weightUnit}
-              onChange={(val) => onWeightUnitChange && onWeightUnitChange(val)}
-              style={{ width: 72 }}
-              dropdownMatchSelectWidth={false}
-            >
-              <Option value="Kg">Kg</Option>
-              <Option value="lbs">lbs</Option>
-            </Select>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <div style={{ display: 'flex', alignItems: 'center' }}>
+              <Input
+                type="number"
+                min={weightLimits.min}
+                max={weightLimits.max}
+                step="any"
+                value={weight}
+                onChange={(e) => onWeightChange && onWeightChange(e.target.value)}
+                placeholder="e.g. 9.5"
+                style={{
+                  width: 72,
+                  height: 34,
+                  borderTopRightRadius: 0,
+                  borderBottomRightRadius: 0,
+                  borderColor: weightError ? '#EF4444' : '#CBD5E1',
+                  fontWeight: 600,
+                  fontSize: 14,
+                  color: '#1E293B',
+                  textAlign: 'center',
+                }}
+              />
+              <Select
+                value={weightUnit}
+                onChange={(val) => onWeightUnitChange && onWeightUnitChange(val)}
+                style={{ width: 72 }}
+                dropdownMatchSelectWidth={false}
+              >
+                <Option value="Kg">Kg</Option>
+                <Option value="lbs">lbs</Option>
+              </Select>
+            </div>
+            {weightError && (
+              <div style={{ color: '#DC2626', fontSize: 11, fontWeight: 600, marginTop: 4, maxWidth: 145, lineHeight: 1.2 }}>
+                {weightError}
+              </div>
+            )}
           </div>
         </div>
 
         {/* 3. BMI Item (Calculated Display / Read-only) */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ color: '#6366F1', display: 'flex', alignItems: 'center' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+          <div style={{ color: '#6366F1', display: 'flex', alignItems: 'center', marginTop: 7 }}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 2a6 6 0 0 0-6 6c0 2.2 1.2 4.2 3 5.3V18a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-4.7c1.8-1.1 3-3.1 3-5.3a6 6 0 0 0-6-6z" />
               <path d="M9 10h6" />
             </svg>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', marginTop: 4 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <span style={{ fontSize: 14, fontWeight: 700, color: '#0F172A', fontFamily: 'Inter, system-ui, sans-serif' }}>
                 BMI
@@ -177,59 +237,60 @@ const GrowthVitalsBar = ({
         </div>
 
         {/* 4. OFC Item (Head Circumference - Editable Input) */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ color: '#0284C7', display: 'flex', alignItems: 'center' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+          <div style={{ color: '#0284C7', display: 'flex', alignItems: 'center', marginTop: 7 }}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 3a6 6 0 0 0-6 6c0 2.5 1.5 4.8 3.8 5.7L9 21h6l-.8-6.3A6 6 0 0 0 18 9a6 6 0 0 0-6-6z" />
             </svg>
           </div>
 
-          <span style={{ fontSize: 14, fontWeight: 700, color: '#0F172A', fontFamily: 'Inter, system-ui, sans-serif' }}>
+          <span style={{ fontSize: 14, fontWeight: 700, color: '#0F172A', fontFamily: 'Inter, system-ui, sans-serif', marginTop: 7 }}>
             OFC
           </span>
 
-          <div style={{ display: 'flex', alignItems: 'center' }}>
-            <Input
-              value={ofc}
-              onChange={(e) => onOfcChange && onOfcChange(e.target.value)}
-              placeholder="e.g. 35.0"
-              style={{
-                width: 68,
-                height: 34,
-                borderTopRightRadius: 0,
-                borderBottomRightRadius: 0,
-                borderColor: '#CBD5E1',
-                fontWeight: 600,
-                fontSize: 14,
-                color: '#1E293B',
-                textAlign: 'center',
-              }}
-            />
-            <div
-              style={{
-                height: 34,
-                padding: '0 10px',
-                backgroundColor: '#F8FAFC',
-                border: '1px solid #CBD5E1',
-                borderLeft: 'none',
-                borderTopRightRadius: 6,
-                borderBottomRightRadius: 6,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: 13,
-                fontWeight: 600,
-                color: '#475569',
-              }}
-            >
-              cm
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <div style={{ display: 'flex', alignItems: 'center' }}>
+              <Input
+                type="number"
+                min={ofcLimits.min}
+                max={ofcLimits.max}
+                step="any"
+                value={ofc}
+                onChange={(e) => onOfcChange && onOfcChange(e.target.value)}
+                placeholder="e.g. 35.0"
+                style={{
+                  width: 72,
+                  height: 34,
+                  borderTopRightRadius: 0,
+                  borderBottomRightRadius: 0,
+                  borderColor: ofcError ? '#EF4444' : '#CBD5E1',
+                  fontWeight: 600,
+                  fontSize: 14,
+                  color: '#1E293B',
+                  textAlign: 'center',
+                }}
+              />
+              <Select
+                value={ofcUnit}
+                onChange={(val) => onOfcUnitChange && onOfcUnitChange(val)}
+                style={{ width: 72 }}
+                dropdownMatchSelectWidth={false}
+              >
+                <Option value="cm">cm</Option>
+                <Option value="inch">in</Option>
+              </Select>
             </div>
+            {ofcError && (
+              <div style={{ color: '#DC2626', fontSize: 11, fontWeight: 600, marginTop: 4, maxWidth: 145, lineHeight: 1.2 }}>
+                {ofcError}
+              </div>
+            )}
           </div>
         </div>
       </div>
 
       {/* Action Button: Styled as "Update" */}
-      <div>
+      <div style={{ alignSelf: 'center' }}>
         <Button
           type="primary"
           onClick={onSaveVitals}
@@ -275,3 +336,4 @@ const GrowthVitalsBar = ({
 };
 
 export default GrowthVitalsBar;
+

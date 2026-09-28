@@ -232,7 +232,16 @@ export default function getPrescriptionBody({
       symptoms={prescriptionDetails?.symptoms}
       medicalHistory={prescriptionDetails?.medical_history}
       followupNote={prescriptionDetails?.followup_note}
-      medicinalNote={prescriptionDetails?.medicinalNote}
+      medicinalNote={
+        prescriptionDetails?.medicinalNote ||
+        prescriptionDetails?.medicinal_note ||
+        prescriptionDetails?.medical_note ||
+        prescriptionDetails?.internal_notes ||
+        prescriptionDetails?.medicine_note ||
+        prescriptionDetails?.medicine_notes ||
+        prescriptionDetails?.medicine_json?.notes ||
+        ""
+      }
       date={date}
       {...settings}
     />

@@ -2213,7 +2213,27 @@ function PrescriptionModel() {
     // 11. Follow-up & Notes
     const follow_up_date = raw.follow_up_date || raw.next_follow_up || pBlob.next_follow_up || raw.next_follow_up_date || null;
     const followup_note = raw.followup_note || pBlob.followup_note || raw.followupNote || pBlob.followupNote || '';
-    const medicinal_note = raw.medicinal_note || raw.medicinalNote || pBlob.medicinalNote || pBlob.medicinal_note || '';
+    const medicinal_note =
+      raw.medicinal_note ||
+      raw.medicinalNote ||
+      raw.medical_note ||
+      raw.internal_notes ||
+      raw.medicine_note ||
+      raw.medicine_notes ||
+      (typeof raw.notes === 'string' ? raw.notes : '') ||
+      raw.medicine_json?.notes ||
+      pBlob.medicinalNote ||
+      pBlob.medicinal_note ||
+      pBlob.medical_note ||
+      pBlob.internal_notes ||
+      pBlob.medicine_note ||
+      pBlob.medicine_notes ||
+      pBlob.medicine_json?.notes ||
+      raw.prescription_data?.medicinal_note ||
+      raw.prescription_data?.medical_note ||
+      raw.prescription_data?.medicinalNote ||
+      raw.prescription_data?.medicine_json?.notes ||
+      '';
     const notes = raw.notes || pBlob.notes || '';
 
     // 12. Summary
@@ -2268,6 +2288,7 @@ function PrescriptionModel() {
       follow_up_date,
       followup_note,
       medicinal_note,
+      medicinalNote: medicinal_note,
       notes,
       raw,
       rawPrescriptionBlob: pBlob,
@@ -2867,7 +2888,27 @@ function PrescriptionModel() {
       setSelectedFollowUp(null);
       setFollowupNote("");
       try {
-        const rawMedicinalNote = v.medicinal_note || visitData.medicinal_note || pBlob.medicinal_note || pBlob.medicinalNote || rawObj.medicinal_note;
+        const rawMedicinalNote =
+          v.medicinal_note ||
+          v.medicinalNote ||
+          v.medical_note ||
+          v.internal_notes ||
+          v.medicine_note ||
+          v.medicine_notes ||
+          v.medicine_json?.notes ||
+          visitData.medicinal_note ||
+          visitData.medicinalNote ||
+          visitData.medical_note ||
+          visitData.internal_notes ||
+          visitData.medicine_json?.notes ||
+          pBlob.medicinal_note ||
+          pBlob.medicinalNote ||
+          pBlob.medical_note ||
+          pBlob.internal_notes ||
+          rawObj.medicinal_note ||
+          rawObj.medicinalNote ||
+          rawObj.medical_note ||
+          rawObj.internal_notes;
         if (rawMedicinalNote) {
           setMedicinalNote({ note: typeof rawMedicinalNote === 'object' ? (rawMedicinalNote.note || '') : String(rawMedicinalNote), show: true });
         }
@@ -3089,9 +3130,25 @@ function PrescriptionModel() {
     }
 
     // 12. Medicinal note
-    const medNoteVal = pBlob.medicinalNote || v.medicinal_note || rawObj.medicinal_note;
-    if (medNoteVal !== undefined) {
-      setMedicinalNote({ note: medNoteVal || "", show: Boolean(medNoteVal) });
+    const medNoteVal =
+      pBlob.medicinalNote ||
+      pBlob.medicinal_note ||
+      pBlob.medical_note ||
+      pBlob.internal_notes ||
+      pBlob.medicine_json?.notes ||
+      v.medicinal_note ||
+      v.medicinalNote ||
+      v.medical_note ||
+      v.internal_notes ||
+      v.medicine_note ||
+      v.medicine_notes ||
+      v.medicine_json?.notes ||
+      rawObj.medicinal_note ||
+      rawObj.medicinalNote ||
+      rawObj.medical_note ||
+      rawObj.internal_notes;
+    if (medNoteVal !== undefined && medNoteVal !== null) {
+      setMedicinalNote({ note: typeof medNoteVal === 'object' ? (medNoteVal.note || '') : String(medNoteVal), show: Boolean(medNoteVal) });
     }
 
     // 13. Summary
@@ -14343,6 +14400,9 @@ function PrescriptionModel() {
         follow_up_date: prescriptionData["next_follow_up"] || null,
         followup_note: followupNote || "",
         medicinal_note: medicinalNote?.note || "",
+        medicinalNote: medicinalNote?.note || "",
+        medical_note: medicinalNote?.note || "",
+        internal_notes: medicinalNote?.note || "",
         notes: "",
         language: lang || 'en',
         patient_name: patient?.first_name ? `${patient.first_name} ${patient.last_name || ''}`.trim() : '',
@@ -14363,6 +14423,10 @@ function PrescriptionModel() {
           summary: summaryText || prescriptionDetails?.summary || "",
           advice: Array.isArray(advice) ? [...advice] : [],
           instruction: Array.isArray(instruction) ? [...instruction] : [],
+          medicinal_note: medicinalNote?.note || "",
+          medicinalNote: medicinalNote?.note || "",
+          medical_note: medicinalNote?.note || "",
+          internal_notes: medicinalNote?.note || "",
           medical_history: Array.isArray(prescriptionDetails.medical_history)
             ? prescriptionDetails.medical_history.map(m => typeof m === 'string' ? m : (m.label || m.name || '')).filter(Boolean)
             : [],
@@ -14750,10 +14814,25 @@ function PrescriptionModel() {
       setSelectedFollowUp(null);
       setFollowupNote("");
 
-      if (presData?.medicinalNote) {
+      const lastMedNote =
+        presData?.medicinal_note ||
+        presData?.medicinalNote ||
+        presData?.medical_note ||
+        presData?.internal_notes ||
+        presData?.medicine_note ||
+        presData?.medicine_notes ||
+        presData?.medicine_json?.notes ||
+        prescription?.medicinal_note ||
+        prescription?.medicinalNote ||
+        prescription?.medical_note ||
+        prescription?.internal_notes ||
+        prescription?.medicine_note ||
+        prescription?.medicine_notes ||
+        prescription?.medicine_json?.notes;
+      if (lastMedNote) {
         setMedicinalNote({
           show: true,
-          note: presData.medicinalNote
+          note: typeof lastMedNote === 'object' ? (lastMedNote.note || '') : String(lastMedNote)
         });
       }
 
@@ -15961,7 +16040,20 @@ function PrescriptionModel() {
             findings={prescription?.findings || []}
             observations={prescription?.observations || []}
             medicalHistory={prescription?.medical_history || []}
-            medicinalNote={prescription?.medicinalNote || ''}
+            medicinalNote={
+              prescription?.medicinal_note ||
+              prescription?.medicinalNote ||
+              prescription?.medical_note ||
+              prescription?.internal_notes ||
+              prescription?.medicine_json?.notes ||
+              history[i]?.medicinal_note ||
+              history[i]?.medicinalNote ||
+              history[i]?.medical_note ||
+              history[i]?.internal_notes ||
+              history[i]?.prescription_blob?.medicinal_note ||
+              history[i]?.prescription_blob?.medicinalNote ||
+              ''
+            }
             date={history[i]?.submitted_at || history[i]?.created_at || history[i]?.date}
             {...settings}
           />
@@ -21542,6 +21634,23 @@ function PrescriptionModel() {
                                             })}
                                           </tbody>
                                         </table>
+                                        {(() => {
+                                          const visitMedNote =
+                                            visit.medicinal_note ||
+                                            visit.medicinalNote ||
+                                            visit.medical_note ||
+                                            visit.internal_notes ||
+                                            visit.medicine_note ||
+                                            visit.medicine_notes ||
+                                            (typeof visit.notes === 'string' ? visit.notes : null) ||
+                                            visit.medicine_json?.notes;
+                                          if (!visitMedNote || !String(visitMedNote).trim()) return null;
+                                          return (
+                                            <div style={{ marginTop: '10px', fontSize: '13px', color: '#475569', background: '#F8FAFC', padding: '8px 12px', borderRadius: '6px', border: '1px solid #BFDBFE' }}>
+                                              <span style={{ fontWeight: 600, color: '#0F172A' }}>Medicine Note: </span>{typeof visitMedNote === 'object' ? (visitMedNote.note || '') : String(visitMedNote)}
+                                            </div>
+                                          );
+                                        })()}
                                       </div>
                                     </div>
                                   )}
@@ -21646,7 +21755,20 @@ function PrescriptionModel() {
                                         </div>
                                         <Button icon={<CopyOutlined />} onClick={() => {
                                           if (visit.followup_note) setFollowupNote(visit.followup_note);
-                                          if (visit.medicinal_note) setMedicinalNote({ note: visit.medicinal_note, show: true });
+                                          const copyMedNote =
+                                            visit.medicinal_note ||
+                                            visit.medicinalNote ||
+                                            visit.medical_note ||
+                                            visit.internal_notes ||
+                                            visit.medicine_note ||
+                                            visit.medicine_notes ||
+                                            visit.medicine_json?.notes;
+                                          if (copyMedNote) {
+                                            setMedicinalNote({
+                                              note: typeof copyMedNote === 'object' ? (copyMedNote.note || '') : String(copyMedNote),
+                                              show: true,
+                                            });
+                                          }
                                           message.success('Follow up & notes copied');
                                         }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
                                       </div>
@@ -21664,11 +21786,22 @@ function PrescriptionModel() {
                                             <span style={{ fontWeight: 600, color: '#0F172A' }}>Follow-up Note: </span>{visit.followup_note}
                                           </div>
                                         )}
-                                        {visit.medicinal_note && (
-                                          <div style={{ fontSize: '13px', color: '#475569', background: '#F8FAFC', padding: '6px 10px', borderRadius: '6px', border: '1px solid #F1F5F9' }}>
-                                            <span style={{ fontWeight: 600, color: '#0F172A' }}>Medicinal Note: </span>{visit.medicinal_note}
-                                          </div>
-                                        )}
+                                        {(() => {
+                                          const dispMedNote =
+                                            visit.medicinal_note ||
+                                            visit.medicinalNote ||
+                                            visit.medical_note ||
+                                            visit.internal_notes ||
+                                            visit.medicine_note ||
+                                            visit.medicine_notes ||
+                                            visit.medicine_json?.notes;
+                                          if (!dispMedNote || !String(dispMedNote).trim()) return null;
+                                          return (
+                                            <div style={{ fontSize: '13px', color: '#475569', background: '#F8FAFC', padding: '6px 10px', borderRadius: '6px', border: '1px solid #F1F5F9' }}>
+                                              <span style={{ fontWeight: 600, color: '#0F172A' }}>Medicine Note: </span>{typeof dispMedNote === 'object' ? (dispMedNote.note || '') : String(dispMedNote)}
+                                            </div>
+                                          );
+                                        })()}
                                         {visit.notes && !visit.followup_note && (
                                           <div style={{ fontSize: '13px', color: '#475569', background: '#F8FAFC', padding: '6px 10px', borderRadius: '6px', border: '1px solid #F1F5F9' }}>
                                             <span style={{ fontWeight: 600, color: '#0F172A' }}>Notes: </span>{visit.notes}
@@ -23963,7 +24096,22 @@ function PrescriptionModel() {
                 revisit={selectedVisitForPreview.follow_up_date || selectedVisitForPreview.next_follow_up_date || selectedVisitForPreview.next_follow_up || ''}
                 tests={selectedVisitForPreview.tests_for_next_visit || selectedVisitForPreview.lab_test || []}
                 followupNote={selectedVisitForPreview.followup_note || ''}
-                medicinalNote={selectedVisitForPreview.medicinal_note || ''}
+                medicinalNote={
+                  selectedVisitForPreview.medicinal_note ||
+                  selectedVisitForPreview.medicinalNote ||
+                  selectedVisitForPreview.medical_note ||
+                  selectedVisitForPreview.internal_notes ||
+                  selectedVisitForPreview.medicine_note ||
+                  selectedVisitForPreview.medicine_notes ||
+                  (typeof selectedVisitForPreview.notes === 'string' ? selectedVisitForPreview.notes : '') ||
+                  selectedVisitForPreview.medicine_json?.notes ||
+                  selectedVisitForPreview.prescription_blob?.medicinal_note ||
+                  selectedVisitForPreview.prescription_blob?.medicinalNote ||
+                  selectedVisitForPreview.raw?.medicinal_note ||
+                  selectedVisitForPreview.raw?.medicinalNote ||
+                  selectedVisitForPreview.raw?.medical_note ||
+                  ''
+                }
                 medicalHistory={selectedVisitForPreview.medical_history || []}
               />
             )}

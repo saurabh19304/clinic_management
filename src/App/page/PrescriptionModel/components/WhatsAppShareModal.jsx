@@ -270,7 +270,15 @@ export const WhatsAppShareModal = ({
     (visit?.next_follow_up === "No Follow Up" ? "" : (visit?.next_follow_up || ""));
   const tests = visit?.tests_for_next_visit || visit?.lab_test || visit?.tests || [];
   const followupNote = visit?.followup_note || visit?.followupNote || "";
-  const medicinalNote = visit?.medicinal_note || visit?.medicinalNote || "";
+  const medicinalNote =
+    visit?.medicinal_note ||
+    visit?.medicinalNote ||
+    visit?.medical_note ||
+    visit?.internal_notes ||
+    visit?.medicine_note ||
+    visit?.medicine_notes ||
+    visit?.medicine_json?.notes ||
+    "";
   const medicalHistory = visit?.medical_history || visit?.medicalHistory || [];
 
   return (

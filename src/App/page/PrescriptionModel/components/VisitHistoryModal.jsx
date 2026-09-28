@@ -1716,6 +1716,35 @@ const VisitHistoryModal = ({
                     record._isTaperStep ? "taper-step-row" : "parent-medicine-row"
                   }
                 />
+                {(() => {
+                  const mNote =
+                    data?.medicinal_note ||
+                    data?.medicinalNote ||
+                    data?.medical_note ||
+                    data?.internal_notes ||
+                    data?.medicine_note ||
+                    data?.medicine_notes ||
+                    data?.medicine_json?.notes;
+                  if (!mNote || !String(mNote).trim()) return null;
+                  return (
+                    <div
+                      style={{
+                        marginTop: "10px",
+                        fontSize: "13px",
+                        color: "#475569",
+                        background: "#F8FAFC",
+                        padding: "8px 12px",
+                        borderRadius: "6px",
+                        border: "1px solid #BFDBFE",
+                      }}
+                    >
+                      <span style={{ fontWeight: 600, color: "#0F172A" }}>
+                        Medicine Note:{" "}
+                      </span>
+                      {typeof mNote === "object" ? (mNote.note || "") : String(mNote)}
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           </Card>
@@ -1757,22 +1786,32 @@ const VisitHistoryModal = ({
           </Card>
 
           {/* 9. Follow-up / Next Visit & Notes */}
-          {renderSection({
-            title: "Follow-up / Next Visit & Notes",
-            icon: NotificationOutlined,
-            copyData: {
-              follow_up_date: data?.follow_up_date,
-              followup_note: data?.followup_note,
-              medicinal_note: data?.medicinal_note,
-              notes: data?.notes,
-            },
-            children: renderFollowUpAndNotes(
-              data?.follow_up_date,
-              data?.followup_note,
-              data?.medicinal_note,
-              data?.notes
-            ),
-          })}
+          {(() => {
+            const effMedNote =
+              data?.medicinal_note ||
+              data?.medicinalNote ||
+              data?.medical_note ||
+              data?.internal_notes ||
+              data?.medicine_note ||
+              data?.medicine_notes ||
+              data?.medicine_json?.notes;
+            return renderSection({
+              title: "Follow-up / Next Visit & Notes",
+              icon: NotificationOutlined,
+              copyData: {
+                follow_up_date: data?.follow_up_date,
+                followup_note: data?.followup_note,
+                medicinal_note: effMedNote,
+                notes: data?.notes,
+              },
+              children: renderFollowUpAndNotes(
+                data?.follow_up_date,
+                data?.followup_note,
+                effMedNote,
+                data?.notes
+              ),
+            });
+          })()}
 
           {/* 10. Advice */}
           {renderSection({

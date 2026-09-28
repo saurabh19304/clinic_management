@@ -184,6 +184,15 @@ export const GROWTH_METRICS = [
     xTitle: "Height (in cm)",
     yMin: 0,
   },
+  {
+    key: "head_circumference_for_age",
+    label: "Head Circumference (OFC) for Age",
+    tabLabel: "Head Circumference (OFC)",
+    unit: "cm",
+    yTitle: "OFC (cm)",
+    xTitle: "Age (in years)",
+    yMin: 0,
+  },
 ];
 
 /**
@@ -382,6 +391,21 @@ export const LIFECYCLE_STANDARDS = {
       { age: 210, p3: 79.0, p15: 89.0, p50: 102.0, p85: 118.0, p97: 136.0 },
       { age: 220, p3: 86.0, p15: 96.5, p50: 110.5, p85: 127.0, p97: 146.0 },
     ],
+    head_circumference_for_age: [
+      { age: 0, p3: 31.9, p15: 33.1, p50: 34.5, p85: 35.8, p97: 37.0 },
+      { age: 0.25, p3: 38.3, p15: 39.5, p50: 40.5, p85: 41.8, p97: 42.9 },
+      { age: 0.5, p3: 41.0, p15: 42.2, p50: 43.3, p85: 44.5, p97: 45.8 },
+      { age: 0.75, p3: 42.5, p15: 43.7, p50: 44.8, p85: 46.0, p97: 47.3 },
+      { age: 1, p3: 43.5, p15: 44.7, p50: 45.8, p85: 47.1, p97: 48.3 },
+      { age: 1.5, p3: 44.8, p15: 46.0, p50: 47.2, p85: 48.5, p97: 49.7 },
+      { age: 2, p3: 45.7, p15: 47.0, p50: 48.3, p85: 49.6, p97: 50.8 },
+      { age: 3, p3: 47.0, p15: 48.3, p50: 49.5, p85: 50.8, p97: 52.0 },
+      { age: 4, p3: 47.9, p15: 49.2, p50: 50.4, p85: 51.7, p97: 52.9 },
+      { age: 5, p3: 48.6, p15: 49.9, p50: 51.1, p85: 52.4, p97: 53.6 },
+      { age: 10, p3: 50.0, p15: 51.5, p50: 53.0, p85: 54.5, p97: 55.8 },
+      { age: 18, p3: 52.5, p15: 54.2, p50: 56.0, p85: 57.8, p97: 59.5 },
+      { age: 80, p3: 52.5, p15: 54.2, p50: 56.0, p85: 57.8, p97: 59.5 },
+    ],
   },
   girls: {
     weight_for_age: [
@@ -462,6 +486,21 @@ export const LIFECYCLE_STANDARDS = {
       { age: 210, p3: 73.0, p15: 82.0, p50: 93.5, p85: 109.0, p97: 125.0 },
       { age: 220, p3: 79.0, p15: 88.5, p50: 100.5, p85: 117.0, p97: 133.5 },
     ],
+    head_circumference_for_age: [
+      { age: 0, p3: 31.5, p15: 32.7, p50: 33.9, p85: 35.1, p97: 36.2 },
+      { age: 0.25, p3: 37.4, p15: 38.6, p50: 39.5, p85: 40.7, p97: 41.8 },
+      { age: 0.5, p3: 39.9, p15: 41.1, p50: 42.2, p85: 43.4, p97: 44.6 },
+      { age: 0.75, p3: 41.3, p15: 42.5, p50: 43.6, p85: 44.8, p97: 46.0 },
+      { age: 1, p3: 42.3, p15: 43.6, p50: 44.8, p85: 46.0, p97: 47.3 },
+      { age: 1.5, p3: 43.8, p15: 45.0, p50: 46.2, p85: 47.5, p97: 48.7 },
+      { age: 2, p3: 44.8, p15: 46.0, p50: 47.2, p85: 48.5, p97: 49.7 },
+      { age: 3, p3: 46.1, p15: 47.4, p50: 48.6, p85: 49.9, p97: 51.1 },
+      { age: 4, p3: 47.1, p15: 48.3, p50: 49.5, p85: 50.8, p97: 52.1 },
+      { age: 5, p3: 47.7, p15: 49.0, p50: 50.2, p85: 51.6, p97: 52.9 },
+      { age: 10, p3: 49.0, p15: 50.5, p50: 52.0, p85: 53.5, p97: 55.0 },
+      { age: 18, p3: 51.5, p15: 53.2, p50: 55.0, p85: 56.8, p97: 58.5 },
+      { age: 80, p3: 51.5, p15: 53.2, p50: 55.0, p85: 56.8, p97: 58.5 },
+    ],
   },
 };
 
@@ -520,19 +559,19 @@ export const calculateGrowthStats = (gender = "male", metric = "weight_for_age",
       let status = "Normal";
       let badgeColor = "#059669";
       if (z < -2.0) {
-        status = metric === "height_for_age" ? "Stunted" : "Underweight";
+        status = metric === "head_circumference_for_age" ? "Microcephaly" : metric === "height_for_age" ? "Stunted" : "Underweight";
         badgeColor = "#DC2626";
       } else if (z < -1.0) {
-        status = metric === "height_for_age" ? "Mildly Short" : "At risk";
+        status = metric === "head_circumference_for_age" ? "Below Average" : metric === "height_for_age" ? "Mildly Short" : "At risk";
         badgeColor = "#EA580C";
       } else if (z <= 1.0) {
         status = "Normal";
         badgeColor = "#059669";
       } else if (z <= 2.0) {
-        status = metric === "height_for_age" ? "Tall" : "Overweight";
+        status = metric === "head_circumference_for_age" ? "Above Average" : metric === "height_for_age" ? "Tall" : "Overweight";
         badgeColor = "#EA580C";
       } else {
-        status = metric === "height_for_age" ? "Very Tall" : "Very High";
+        status = metric === "head_circumference_for_age" ? "Macrocephaly" : metric === "height_for_age" ? "Very Tall" : "Very High";
         badgeColor = "#DC2626";
       }
       return { percentile: p, zScore: z, status, badgeColor };
@@ -550,12 +589,14 @@ export const calculateGrowthStats = (gender = "male", metric = "weight_for_age",
   const minAge = refList[0].age;
   const maxAge = refList[refList.length - 1].age;
 
-  let lookupX = parseFloat(ageMonths !== undefined && ageMonths !== null ? ageMonths : 1);
-  if (metric !== 'weight_for_height' && lookupX > 30) {
-    lookupX = lookupX / 12; // convert months to years if passed in months
+  let lookupX = parseFloat(ageMonths !== undefined && ageMonths !== null ? ageMonths : 12);
+  let targetAge = lookupX;
+  if (metric !== 'weight_for_height') {
+    // If age is provided in months, convert to years for the 0-80y continuum
+    targetAge = lookupX / 12;
   }
 
-  const targetAge = Math.max(minAge, Math.min(maxAge, lookupX));
+  targetAge = Math.max(minAge, Math.min(maxAge, targetAge));
 
   // Find nearest age slice or interpolate between adjacent slices
   let lower = refList[0];
@@ -634,19 +675,19 @@ export const calculateGrowthStats = (gender = "male", metric = "weight_for_age",
   let badgeColor = "#059669";
 
   if (zScore < -2.0) {
-    status = metric === "height_for_age" ? "Stunted" : "Underweight";
+    status = metric === "head_circumference_for_age" ? "Microcephaly" : metric === "height_for_age" ? "Stunted" : "Underweight";
     badgeColor = "#DC2626";
   } else if (zScore < -1.0) {
-    status = metric === "height_for_age" ? "Mildly Short" : "At risk";
+    status = metric === "head_circumference_for_age" ? "Below Average" : metric === "height_for_age" ? "Mildly Short" : "At risk";
     badgeColor = "#EA580C";
   } else if (zScore <= 1.0) {
     status = "Normal";
     badgeColor = "#059669";
   } else if (zScore <= 2.0) {
-    status = metric === "height_for_age" ? "Tall" : "Overweight";
+    status = metric === "head_circumference_for_age" ? "Above Average" : metric === "height_for_age" ? "Tall" : "Overweight";
     badgeColor = "#EA580C";
   } else {
-    status = metric === "height_for_age" ? "Very Tall" : "Very High";
+    status = metric === "head_circumference_for_age" ? "Macrocephaly" : metric === "height_for_age" ? "Very Tall" : "Very High";
     badgeColor = "#DC2626";
   }
 

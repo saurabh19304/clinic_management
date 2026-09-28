@@ -833,6 +833,7 @@ function Prescription() {
                     symptoms={dummyPrescriptionData?.symptoms}
                     revisit={dummyPrescriptionData?.revisit}
                     advice={dummyPrescriptionData?.advice}
+                    medicinalNote={dummyPrescriptionData?.medicinalNote || dummyPrescriptionData?.medicinal_note || "Take medicines with warm water"}
                     date={dummyPrescriptionData?.date}
                     image={logo}
                     pageSize={settings?.pageSize}

@@ -107,12 +107,15 @@ const AddGrowthMeasurementModal = ({
             <Form.Item
               name="weight"
               label={<span style={{ fontWeight: 600, color: '#334155' }}>Weight (kg)</span>}
-              rules={[{ required: true, message: 'Enter weight' }]}
+              rules={[
+                { required: true, message: 'Enter weight' },
+                { type: 'number', min: 0.5, max: 300, message: 'Weight must be between 0.5 and 300 kg' },
+              ]}
             >
               <InputNumber
                 placeholder="e.g. 10.5"
                 min={0.5}
-                max={200}
+                max={300}
                 step={0.1}
                 style={{ width: '100%', height: 40, borderRadius: 8, display: 'flex', alignItems: 'center' }}
               />
@@ -122,11 +125,14 @@ const AddGrowthMeasurementModal = ({
             <Form.Item
               name="height"
               label={<span style={{ fontWeight: 600, color: '#334155' }}>Length / Height (cm)</span>}
-              rules={[{ required: true, message: 'Enter height' }]}
+              rules={[
+                { required: true, message: 'Enter height' },
+                { type: 'number', min: 25, max: 250, message: 'Height must be between 25 and 250 cm' },
+              ]}
             >
               <InputNumber
                 placeholder="e.g. 75.0"
-                min={20}
+                min={25}
                 max={250}
                 step={0.5}
                 style={{ width: '100%', height: 40, borderRadius: 8, display: 'flex', alignItems: 'center' }}
@@ -138,11 +144,14 @@ const AddGrowthMeasurementModal = ({
         <Form.Item
           name="head_circumference"
           label={<span style={{ fontWeight: 600, color: '#334155' }}>Head Circumference (cm)</span>}
+          rules={[
+            { type: 'number', min: 20, max: 75, message: 'Head circumference must be between 20 and 75 cm' },
+          ]}
         >
           <InputNumber
             placeholder="e.g. 44.5"
-            min={10}
-            max={100}
+            min={20}
+            max={75}
             step={0.2}
             style={{ width: '100%', height: 40, borderRadius: 8, display: 'flex', alignItems: 'center' }}
           />

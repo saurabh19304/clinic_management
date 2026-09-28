@@ -6,7 +6,7 @@ import { Layout, Button, Avatar, Space, Drawer, Flex } from "antd";
 import { useAuth } from "../../../../../context/auth-context";
 import Branch from "./Branch";
 
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import timeProvider from "../../../../utils/timeProvider";
 import { useSubscriptionData } from "../../../../../context/subscription-data-context";
 import NotificationBell from "../../../UtilComponents/NotificationBell";
@@ -21,6 +21,11 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
   const [filterOpen, setFilterOpen] = useState(false);
   const [profileDrawerOpen, setProfileDrawerOpen] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const isVaccinationOrCaseStudy =
+    location.pathname.includes('/vaccination') ||
+    location.pathname.includes('/prescription');
 
   const calculateSubscriptionRemainingTime= () => {
     const remainingTime = getSubscriptionRemainingDays();
@@ -99,7 +104,7 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
               </>
             )}
 
-            {currUserData?.roles?.id !== 3 && (
+            {!isVaccinationOrCaseStudy && currUserData?.roles?.id !== 3 && (
               <>
                 <div className="d-none d-md-block">
                   <Button
@@ -139,43 +144,45 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
                 </div>
               </>
             )}
-                <a
-                  className="abha-link"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                textDecoration: "none",
-                color: "#003366",
-                fontWeight: "bold",
-                fontSize: "14px",
-              }}
-              onClick={(e) => {
-                e.preventDefault();
-                navigate("/abha");
-              }}
-              href="/abha"
-            >
-              <img
+            {!isVaccinationOrCaseStudy && (
+              <a
+                className="abha-link"
                 style={{
-                  width: "42px",
-                  height: "42px",
-                  cursor: "pointer",
-                  objectFit: "contain",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  textDecoration: "none",
+                  color: "#003366",
+                  fontWeight: "bold",
+                  fontSize: "14px",
                 }}
-                alt="ABHA Logo"
-                src={ABHALogo}
-              />
-              <span style={{
-                fontFamily: "Roboto, sans-serif",
-                fontWeight: 700,
-                fontSize: "16px",
-                lineHeight: "100%",
-                letterSpacing: "-0.02em",
-                color: "#1E293B",
-                display: window.innerWidth < 840 ? "none" : "inline",
-              }}>Create ABHA</span>
-            </a>
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate("/abha");
+                }}
+                href="/abha"
+              >
+                <img
+                  style={{
+                    width: "42px",
+                    height: "42px",
+                    cursor: "pointer",
+                    objectFit: "contain",
+                  }}
+                  alt="ABHA Logo"
+                  src={ABHALogo}
+                />
+                <span style={{
+                  fontFamily: "Roboto, sans-serif",
+                  fontWeight: 700,
+                  fontSize: "16px",
+                  lineHeight: "100%",
+                  letterSpacing: "-0.02em",
+                  color: "#1E293B",
+                  display: window.innerWidth < 840 ? "none" : "inline",
+                }}>Create ABHA</span>
+              </a>
+            )}
             <div role="button" onClick={() => setProfileDrawerOpen(true)}>
               {(() => {
                 // Fixed colors array - each doctor gets consistent color based on their ID/name

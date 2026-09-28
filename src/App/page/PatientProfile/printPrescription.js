@@ -152,7 +152,16 @@ function printPrescription({
         symptoms={prescriptionDetails?.symptoms}
         medicalHistory={prescriptionDetails?.medical_history || prescriptionDetails?.medicalHistory}
         followupNote={prescriptionDetails?.followup_note || prescriptionDetails?.followupNote}
-        medicinalNote={prescriptionDetails?.medicinalNote || prescriptionDetails?.medicinal_note}
+        medicinalNote={
+          prescriptionDetails?.medicinalNote ||
+          prescriptionDetails?.medicinal_note ||
+          prescriptionDetails?.medical_note ||
+          prescriptionDetails?.internal_notes ||
+          prescriptionDetails?.medicine_note ||
+          prescriptionDetails?.medicine_notes ||
+          prescriptionDetails?.medicine_json?.notes ||
+          ""
+        }
         date={date}
         image={
           layoutLogo ??

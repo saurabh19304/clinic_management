@@ -10,7 +10,7 @@ export default function PatientInfoHeader({
   patientName = "Patient",
   gender = "Male",
   age = "—",
-  doctorName = "Dr. Yash Chopra",
+  doctorName = "",
   stats = null,
   statusFilter = "all",
   onSelectStatusFilter,
@@ -141,9 +141,11 @@ export default function PatientInfoHeader({
           <div style={{ fontSize: "12px", color: "#64748B", marginTop: 1, fontWeight: 500 }}>
             {gender || "—"} | {formatDisplayAge(age)}
           </div>
-          <div style={{ fontSize: "11px", color: "#94A3B8", marginTop: 1 }}>
-            Consultation with {doctorName || "Dr. Yash Chopra"}
-          </div>
+          {doctorName ? (
+            <div style={{ fontSize: "11px", color: "#94A3B8", marginTop: 1 }}>
+              Consultation with {doctorName.startsWith("Dr.") ? doctorName : `Dr. ${doctorName}`}
+            </div>
+          ) : null}
         </div>
       </div>
 

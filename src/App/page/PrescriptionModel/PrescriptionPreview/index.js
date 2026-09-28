@@ -7,6 +7,7 @@ import dayjs from "dayjs";
 import logo from "../../../assest/images/welldone.png";
 import defaultWatermark from "../../../assest/images/default_watermark.svg";
 import { mapPatientPrefix } from "../../../utils/constants";
+import calculateAge from "../../../utils/calculateAge";
 import {
   getBMIClassification,
   calculateBMI,
@@ -934,6 +935,20 @@ function PrescriptionPreview({
   const observations = _resolveSection(propObservations, 'observations', null);
   const medicalHistory = _resolveSection(propMedicalHistory, 'medical_history', 'medicalHistory');
 
+  const rawMedicinalNote =
+    (typeof medicinalNote === 'object' && medicinalNote !== null ? medicinalNote.note : medicinalNote) ||
+    propPrescription?.medicinal_note ||
+    propPrescription?.medicinalNote ||
+    propPrescription?.medical_note ||
+    propPrescription?.internal_notes ||
+    propPrescription?.notes ||
+    propPrescription?.medicine_json?.notes ||
+    "";
+  const resolvedMedicinalNote = _resolveSection(rawMedicinalNote, 'medicinal_note', 'medical_note');
+  const displayMedicinalNote = typeof resolvedMedicinalNote === 'string'
+    ? resolvedMedicinalNote.trim()
+    : (resolvedMedicinalNote?.note ? String(resolvedMedicinalNote.note).trim() : "");
+
   const isModern = format === "modern";
   const headerBg = isModern ? "#134E4A" : "#0F172A";
   const accentColor = isModern ? "#10B981" : "#E11D48";
@@ -1679,11 +1694,11 @@ function PrescriptionPreview({
       : "Reg. No. 2006/02/050";
 
     // 2. Patient Details
-    const fPatientName = [patient?.prefix ? mapPatientPrefix[patient?.prefix] : '', patient?.first_name ?? '', patient?.middle_name ?? '', patient?.last_name ?? ''].filter(Boolean).join(' ').trim() || 'Navinkumar Sudhir waghmare';
-    const ageVal = patient?.age != null ? `${String(patient.age).split('.')[0]} Years` : (patient?.age_months ? `${patient.age_months} Months` : '27 Years');
-    const genderVal = patient?.gender ? (String(patient.gender).charAt(0).toUpperCase() + String(patient.gender).slice(1).toLowerCase()) : 'Male';
-    const ageGenderDisplay = `${ageVal} / ${genderVal}`;
-    const addressDisplay = patient?.address || clinicDetails?.owner_details_address?.address || 'Ashok Nagar, Dhule - 424001';
+    const fPatientName = [patient?.prefix ? mapPatientPrefix[patient?.prefix] : '', patient?.first_name ?? '', patient?.middle_name ?? '', patient?.last_name ?? ''].filter(Boolean).join(' ').trim() || patient?.name || (isVaccination ? '' : 'Navinkumar Sudhir waghmare');
+    const ageVal = (patient?.age != null && patient?.age !== '') ? `${String(patient.age).split('.')[0]} Years` : (patient?.age_months ? `${patient.age_months} Months` : (patient?.dob ? calculateAge(patient.dob) : (isVaccination ? '' : '27 Years')));
+    const genderVal = patient?.gender ? (String(patient.gender).charAt(0).toUpperCase() + String(patient.gender).slice(1).toLowerCase()) : (isVaccination ? '' : 'Male');
+    const ageGenderDisplay = [ageVal, genderVal].filter(Boolean).join(' / ') || '-';
+    const addressDisplay = patient?.address || [patient?.area, patient?.city, patient?.state].filter(Boolean).join(", ") || (isVaccination ? '-' : (clinicDetails?.owner_details_address?.address || '-'));
     const referredByDisplay = vitalSigns?.referred_by || patient?.referred_by || '';
 
     // 3. Date & Barcode
@@ -1711,8 +1726,8 @@ function PrescriptionPreview({
       .map(d => typeof d === "object" && d !== null ? (d.diagnosis || d.symptomes || d.name || d.label || d.value || d.diagnosis_name || "") : String(d || "").trim())
       .filter(Boolean)
       .join(", ");
-    const fDiagnosis = diagStr || (isVaccination && prescription?.length > 0 ? `${prescription[0].vaccineName || prescription[0].drug_name} Immunization (${prescription[0].doseName || prescription[0].durationNumber || 'Dose'})` : (isVaccination ? "Hepatitis B Immunization (2nd Dose)" : ""));
-    const fSummary = summary || (isVaccination && prescription?.length > 0 ? `Administration of ${prescription[0].vaccineName || prescription[0].drug_name} (${prescription[0].doseName || prescription[0].durationNumber || 'Dose'})` : (isVaccination ? "Administration of Hepatitis B Vaccine (HB-2)" : ""));
+    const fDiagnosis = diagStr || (isVaccination && prescription?.length > 0 ? `${prescription[0].vaccineName || prescription[0].drug_name} Immunization (${prescription[0].doseName || prescription[0].durationNumber || 'Dose'})` : (isVaccination ? "Routine Immunization" : ""));
+    const fSummary = summary || (isVaccination && prescription?.length > 0 ? `Administration of ${prescription[0].vaccineName || prescription[0].drug_name} (${prescription[0].doseName || prescription[0].durationNumber || 'Dose'})` : (isVaccination ? "Immunization record updated" : ""));
 
     // 6. Signoff doctor info
     const signoffDocName = (doctor?.name || ([doctor?.first_name, doctor?.middle_name, doctor?.last_name].filter(Boolean).length > 0
@@ -2101,16 +2116,16 @@ function PrescriptionPreview({
                           {idx + 1}
                         </div>
                         <div style={{ flex: 2.5, fontWeight: 600, color: '#0F172A' }}>
-                          {item.drug_name || item.vaccineName || 'Hepatitis B Vaccine'}
+                          {item.drug_name || item.vaccineName || '-'}
                         </div>
                         <div style={{ flex: 1.5, color: '#0F172A', fontWeight: 500 }}>
-                          {item.durationNumber || item.doseName || 'HB-2 (2nd Dose)'}
+                          {item.durationNumber || item.doseName || '-'}
                         </div>
                         <div style={{ flex: 1.2, color: '#0F172A' }}>
-                          {item.siteFormatted || item.Intake || item.site || 'Left deltoid'}
+                          {item.siteFormatted || item.Intake || item.site || '-'}
                         </div>
                         <div style={{ flex: 1.2, textAlign: 'right', color: '#0F172A', fontWeight: 500 }}>
-                          {item.frequency || item.batch || item.batch_number || 'HB240315A'}
+                          {item.frequency || item.batch || item.batch_number || '-'}
                         </div>
                       </div>
                     ))
@@ -2119,17 +2134,15 @@ function PrescriptionPreview({
                       style={{
                         display: 'flex',
                         alignItems: 'center',
-                        padding: '12px 16px',
+                        justifyContent: 'center',
+                        padding: '24px 16px',
                         borderBottom: '1px solid #E2E8F0',
-                        fontSize: fFs(12.5),
-                        color: '#0F172A',
+                        fontSize: fFs(12),
+                        color: '#64748B',
+                        fontStyle: 'italic',
                       }}
                     >
-                      <div style={{ width: '50px', fontWeight: 700, color: '#0F172A' }}>1</div>
-                      <div style={{ flex: 2.5, fontWeight: 600, color: '#0F172A' }}>Hepatitis B Vaccine</div>
-                      <div style={{ flex: 1.5, color: '#0F172A', fontWeight: 500 }}>HB-2 (2nd Dose)</div>
-                      <div style={{ flex: 1.2, color: '#0F172A' }}>Left deltoid</div>
-                      <div style={{ flex: 1.2, textAlign: 'right', color: '#0F172A', fontWeight: 500 }}>HB240315A</div>
+                      No administered vaccines recorded on chart for this patient
                     </div>
                   )}
                 </>
@@ -2192,6 +2205,31 @@ function PrescriptionPreview({
                     </div>
                   )}
                 </>
+              )}
+
+              {/* General Medicine Note (from Add Notes button) */}
+              {displayMedicinalNote && (
+                <div
+                  style={{
+                    marginTop: '10px',
+                    padding: '8px 12px',
+                    background: '#F8FAFC',
+                    borderRadius: '6px',
+                    border: '1px solid #E2E8F0',
+                    fontSize: fFs(12),
+                    color: '#334155',
+                    display: 'flex',
+                    gap: '6px',
+                    alignItems: 'baseline',
+                  }}
+                >
+                  <span style={{ fontWeight: 700, color: '#0F172A', whiteSpace: 'nowrap' }}>
+                    {getRxHeader("Medicine Note:", "Medicine Note:", language)}
+                  </span>
+                  <span style={{ fontWeight: 500, color: '#334155', wordBreak: 'break-word' }}>
+                    {displayMedicinalNote}
+                  </span>
+                </div>
               )}
             </div>
           </div>
@@ -2806,6 +2844,7 @@ function PrescriptionPreview({
     findingsAndObservationsText: [findingsText, observationsText].filter(Boolean).join(", "),
     medicalHistoryText,
     parsedMedicines,
+    medicinalNote: displayMedicinalNote,
     investigationsText,
     revisitText,
     followupNote,

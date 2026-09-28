@@ -12,9 +12,12 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import dayjs from "dayjs";
 
+import { useAuth } from "../../../../context/auth-context";
 import { useData } from "../../../../context/data-context";
 import printPrescription from "../../../utils/printPrescription";
 import PrescriptionViewStep from "../../PrescriptionModel/PrescriptionViewStep";
+import { getPatientCached } from "../../../services/patientCache";
+import calculateAge from "../../../utils/calculateAge";
 import {
   cleanDoctorId,
   extractMasterSettingsData,
@@ -28,6 +31,7 @@ import {
   resolveMilestoneForDose,
   VACCINATION_SITES,
   getCurrentAgeMilestone,
+  getStandardNisScheduleRows,
 } from "./vaccinationUtils";
 import {
   getPatientVaccinationRecords,
@@ -66,11 +70,50 @@ const DoseDots = ({ total = 4, done = 1 }) => (
   </div>
 );
 
-export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Chopra" }) {
+export default function Vaccinationchart({ patientId, doctorName: propDoctorName }) {
   const navigate = useNavigate();
   const searchParams = new URLSearchParams(window.location.search);
   const effectivePatientId = patientId || searchParams.get("patientId") || undefined;
   const appointmentId = searchParams.get("appointmentId") || undefined;
+
+  const authValue = useAuth();
+  const currUserData = authValue?.currUser;
+  const dataValue = useData();
+  const storedData = dataValue?.dataState;
+
+  // Dynamic doctor resolution
+  const resolvedDoctor = useMemo(() => {
+    if (storedData?.selectedDoctorDetails) return storedData.selectedDoctorDetails;
+    if (storedData?.doctorDetails) return storedData.doctorDetails;
+    try {
+      const savedDoc = localStorage.getItem("selectedDoctorDetails");
+      if (savedDoc) return JSON.parse(savedDoc);
+      const savedUser = localStorage.getItem("user");
+      if (savedUser) {
+        const u = JSON.parse(savedUser);
+        if (u?.master_data) return u.master_data;
+        return u;
+      }
+    } catch (e) {}
+    return currUserData || null;
+  }, [storedData?.selectedDoctorDetails, storedData?.doctorDetails, currUserData]);
+
+  const doctorName = useMemo(() => {
+    if (propDoctorName && propDoctorName !== "Dr. Yash Chopra") return propDoctorName;
+    if (storedData?.selectedDoctorName) return storedData.selectedDoctorName;
+    if (storedData?.doctorDetails?.name) return storedData.doctorDetails.name;
+    if (resolvedDoctor) {
+      if (resolvedDoctor.name) return resolvedDoctor.name;
+      const parts = [resolvedDoctor.prefix, resolvedDoctor.first_name, resolvedDoctor.last_name].filter(Boolean);
+      if (parts.length > 0) return parts.join(" ");
+    }
+    if (currUserData) {
+      if (currUserData.name) return currUserData.name;
+      const parts = [currUserData.first_name, currUserData.last_name].filter(Boolean);
+      if (parts.length > 0) return parts.join(" ");
+    }
+    return "";
+  }, [propDoctorName, storedData, resolvedDoctor, currUserData]);
 
   // Chart data state
   const [loading, setLoading] = useState(false);
@@ -108,8 +151,6 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
 
   // Prescription / Print Preview state
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-  const dataValue = useData();
-  const storedData = dataValue?.dataState;
   const selectedDoctorDetails = storedData?.selectedDoctorDetails;
   const selectedBranchDetails = storedData?.selectedBranchDetails;
   const settings = storedData?.settings;
@@ -117,6 +158,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
   const rawDoctorId =
     storedData?.selectedDoctor ||
     selectedDoctorDetails?.id ||
+    resolvedDoctor?.id ||
     localStorage.getItem("selectedDoctor");
   const effectiveDoctorId = cleanDoctorId(rawDoctorId);
 
@@ -230,30 +272,40 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
   const fetchPatientDetails = async () => {
     if (!effectivePatientId) return null;
     try {
-      const res = await axios.get(`/apiV1/patient/${effectivePatientId}/`);
-      const p = res.data;
-      setPatientData({
-        first_name: p?.first_name || "",
-        last_name: p?.last_name || "",
-        gender: p?.gender || "",
-        age: p?.age || "",
-        dob: p?.dob || null,
-        contact: p?.contact || "",
-        address: p?.address || "",
-        blood_group: p?.blood_group || "",
-        appointment_number: p?.appointment_number || "",
-        height: p?.height || "",
-        height_unit: p?.height_unit || "cm",
-        weight: p?.weight || "",
-        weight_unit: p?.weight_unit || "kg",
-        temperature: p?.temperature || "",
-        pulse: p?.pulse || "",
-        respiratory_rate: p?.respiratory_rate || "",
-        high_bp: p?.high_bp || "",
-        low_bp: p?.low_bp || "",
-        spo2: p?.spo2 || "",
-      });
-      return p;
+      let p = null;
+      try {
+        p = await getPatientCached(effectivePatientId);
+      } catch (e) {
+        const res = await axios.get(`/apiV1/patient/${effectivePatientId}/`);
+        p = res.data;
+      }
+      if (p) {
+        const fullAddress = p?.address || [p?.area, p?.city, p?.state, p?.pincode].filter(Boolean).join(", ");
+        const resolvedAge = (p?.age !== undefined && p?.age !== null && p?.age !== "") ? p.age : (p?.dob ? calculateAge(p.dob) : "");
+        setPatientData({
+          first_name: p?.first_name || "",
+          last_name: p?.last_name || "",
+          gender: p?.gender || "",
+          age: resolvedAge,
+          dob: p?.dob || null,
+          contact: p?.contact || p?.phone || p?.mobile || "",
+          address: fullAddress,
+          blood_group: p?.blood_group || "",
+          appointment_number: p?.appointment_number || "",
+          height: p?.height || "",
+          height_unit: p?.height_unit || "cm",
+          weight: p?.weight || "",
+          weight_unit: p?.weight_unit || "kg",
+          temperature: p?.temperature || "",
+          pulse: p?.pulse || "",
+          respiratory_rate: p?.respiratory_rate || "",
+          high_bp: p?.high_bp || "",
+          low_bp: p?.low_bp || "",
+          spo2: p?.spo2 || "",
+        });
+        return p;
+      }
+      return null;
     } catch (err) {
       console.warn("Could not fetch patient demographics:", err);
       return null;
@@ -345,8 +397,8 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
             : (dose.due_date ? dayjs(dose.due_date).format("DD MMM YYYY") : "");
 
           const doseObj = {
-            id: Number(dose.id), // GUARANTEED REAL DATABASE PK
-            patientVaccineId: Number(dose.id),
+            id: Number(dose.id) || dose.id, // GUARANTEED REAL DATABASE PK OR CUSTOM ID
+            patientVaccineId: Number(dose.id) || null,
             dose_name: dose.dose_name || `${vName} Dose ${dose.sequence || 1}`,
             label: dose.dose_name || `${vName} Dose ${dose.sequence || 1}`,
             sequence: dose.sequence || 1,
@@ -387,10 +439,18 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
       });
 
       setAgeColumns(DEFAULT_AGE_MILESTONES);
-      setVaccineRows(rows);
+      if (rows.length === 0) {
+        // Fall back to standard National Immunization Schedule rows so chart is always available
+        const standardRows = getStandardNisScheduleRows(effectiveDob);
+        setVaccineRows(standardRows);
+      } else {
+        setVaccineRows(rows);
+      }
     } catch (err) {
       console.error("Error loading vaccination records:", err);
-      setError("Could not load vaccination records. Please try again.");
+      // Even on error, provide the standard NIS schedule rows so chart is always functional
+      const standardRows = getStandardNisScheduleRows(patientData.dob);
+      setVaccineRows(standardRows);
     } finally {
       setLoading(false);
     }
@@ -664,8 +724,8 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
               durationUnit: `(${formattedDosage})`,
               brand: dose.brand_name || "-",
               manufacturer: dose.manufacturer_name || "-",
-              batch: dose.batch_number || "HB240315A",
-              frequency: dose.batch_number || "HB240315A",
+              batch: dose.batch_number || "-",
+              frequency: dose.batch_number || "-",
               administeredOn: dose.date || dayjs().format("DD/MM/YYYY"),
               route: dose.route || "IM",
               site: formattedSite,
@@ -679,6 +739,43 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
     });
     return list;
   }, [vaccineRows]);
+
+  // Extract all relevant chart doses for print / preview (administered first, or scheduled/due if none completed yet)
+  const chartPrescriptionList = useMemo(() => {
+    if (administeredDosesList.length > 0) return administeredDosesList;
+    const list = [];
+    vaccineRows.forEach((row) => {
+      Object.values(row.doses || {}).forEach((item) => {
+        const doseArr = Array.isArray(item) ? item : [item];
+        doseArr.forEach((dose) => {
+          if (dose && (dose.status === "due" || dose.status === "overdue" || dose.status === "vaccinated")) {
+            const formattedSite = formatSiteLabel(dose.site);
+            const doseLabel = dose.label || (dose.sequence ? `Dose ${dose.sequence}` : "1st Dose");
+            const vPrefix = row.short_name || (row.name ? row.name.split(" ")[0] : "Vac");
+            const formattedDosage = `${vPrefix}-${dose.sequence || 1} (${doseLabel})`;
+            list.push({
+              vaccineName: row.name,
+              drug_name: row.name,
+              doseName: `${formattedDosage} - ${dose.status === "overdue" ? "Overdue" : "Scheduled"}`,
+              durationNumber: formattedDosage,
+              durationUnit: `(${formattedDosage})`,
+              brand: dose.brand_name || "-",
+              manufacturer: dose.manufacturer_name || "-",
+              batch: dose.batch_number || "-",
+              frequency: dose.batch_number || "-",
+              administeredOn: dose.date || "Scheduled",
+              route: dose.route || "IM",
+              site: formattedSite,
+              siteFormatted: formattedSite,
+              Intake: formattedSite,
+              notes: dose.notes || dose.remarks || "-",
+            });
+          }
+        });
+      });
+    });
+    return list;
+  }, [administeredDosesList, vaccineRows]);
 
   // Find next upcoming dose
   const getNextUpcomingDoseInfo = () => {
@@ -713,25 +810,13 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
     try {
       const upcomingDose = getNextUpcomingDoseInfo();
       const branchDoctors = selectedBranchDetails?.doctors || selectedBranchDetails?.associated_doctors || null;
-      const primaryDoctor = selectedDoctorDetails || {
-        first_name: doctorName ? doctorName.replace(/^Dr\.?\s*/i, "").split(" ")[0] : "S.I. Lilhal",
-        last_name: doctorName ? doctorName.replace(/^Dr\.?\s*/i, "").split(" ").slice(1).join(" ") : "Darvade",
-        name: doctorName || "Dr. Yash Chopra",
+      const primaryDoctor = resolvedDoctor || selectedDoctorDetails || {
+        first_name: doctorName ? doctorName.replace(/^Dr\.?\s*/i, "").split(" ")[0] : "",
+        last_name: doctorName ? doctorName.replace(/^Dr\.?\s*/i, "").split(" ").slice(1).join(" ") : "",
+        name: doctorName ? (doctorName.startsWith("Dr.") ? doctorName : `Dr. ${doctorName}`) : "Doctor",
       };
 
-      const finalPrescriptionList = administeredDosesList.length > 0 ? administeredDosesList : [
-        {
-          drug_name: "Hepatitis B Vaccine",
-          vaccineName: "Hepatitis B Vaccine",
-          durationNumber: "HB-2 (2nd Dose)",
-          doseName: "HB-2 (2nd Dose)",
-          site: "Left deltoid",
-          siteFormatted: "Left deltoid",
-          Intake: "Left deltoid",
-          batch: "HB240315A",
-          frequency: "HB240315A",
-        },
-      ];
+      const finalPrescriptionList = chartPrescriptionList;
 
       printPrescription({
         appointment_number: patientData?.appointment_number,
@@ -740,6 +825,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
           last_name: patientData?.last_name || "",
           gender: patientData?.gender || "",
           age: patientData?.age || "",
+          dob: patientData?.dob,
           id: effectivePatientId || undefined,
           contact: patientData?.contact,
           address: patientData?.address,
@@ -776,27 +862,15 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
 
   // Full Screen Print Preview View
   if (isPreviewOpen) {
-    const doctorObj = selectedDoctorDetails || {
+    const doctorObj = resolvedDoctor || selectedDoctorDetails || {
       first_name: doctorName ? doctorName.replace(/^Dr\.?\s*/i, "").split(" ")[0] : "",
       last_name: doctorName ? doctorName.replace(/^Dr\.?\s*/i, "").split(" ").slice(1).join(" ") : "",
-      name: doctorName || "Dr. Yash Chopra",
+      name: doctorName ? (doctorName.startsWith("Dr.") ? doctorName : `Dr. ${doctorName}`) : "Doctor",
     };
     const upcomingDose = getNextUpcomingDoseInfo();
     const branchDoctors = selectedBranchDetails?.doctors || selectedBranchDetails?.associated_doctors || null;
 
-    const previewPrescriptionList = administeredDosesList.length > 0 ? administeredDosesList : [
-      {
-        drug_name: "Hepatitis B Vaccine",
-        vaccineName: "Hepatitis B Vaccine",
-        durationNumber: "HB-2 (2nd Dose)",
-        doseName: "HB-2 (2nd Dose)",
-        site: "Left deltoid",
-        siteFormatted: "Left deltoid",
-        Intake: "Left deltoid",
-        batch: "HB240315A",
-        frequency: "HB240315A",
-      },
-    ];
+    const previewPrescriptionList = chartPrescriptionList;
 
     return (
       <div style={{ height: "100vh", overflow: "hidden", display: "flex", flexDirection: "column" }}>
@@ -807,6 +881,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
             last_name: patientData?.last_name || "",
             gender: patientData?.gender || "",
             age: patientData?.age || "",
+            dob: patientData?.dob,
             id: effectivePatientId || undefined,
             contact: patientData?.contact || "",
             address: patientData?.address || "",

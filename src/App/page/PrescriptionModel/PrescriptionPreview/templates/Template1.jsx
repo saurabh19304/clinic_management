@@ -42,6 +42,7 @@ export const Template1 = ({
   observationsText,
   medicalHistoryText,
   parsedMedicines = [],
+  medicinalNote = "",
   investigationsText,
   revisitText,
   followupNote,
@@ -479,6 +480,32 @@ export const Template1 = ({
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {/* General Medicine Note (from Add Notes button) */}
+        {medicinalNote && (
+          <div
+            style={{
+              marginTop: "6px",
+              marginBottom: "10px",
+              padding: "8px 12px",
+              backgroundColor: "#F8FAFC",
+              border: "1px solid #E2E8F0",
+              borderRadius: "6px",
+              fontSize: fs(11.5),
+              color: "#334155",
+              display: "flex",
+              alignItems: "baseline",
+              gap: "6px",
+            }}
+          >
+            <span style={{ fontWeight: 700, color: "#0F2547", flexShrink: 0 }}>
+              {getRxHeader ? getRxHeader("Medicine Note:", "Medicine Note:", language) : "Medicine Note:"}
+            </span>
+            <span style={{ fontWeight: 500, color: "#334155", wordBreak: "break-word" }}>
+              {medicinalNote}
+            </span>
           </div>
         )}
 

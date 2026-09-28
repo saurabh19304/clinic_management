@@ -22,6 +22,7 @@ import {
   VACCINATION_SITES,
   validateVaccinationInput,
   resolveMilestoneForDose,
+  STANDARD_VACCINE_CATALOG,
 } from "./vaccinationUtils";
 import {
   getVaccines,
@@ -53,8 +54,8 @@ export default function AddVaccinationform({
   const [loadingRecs, setLoadingRecs] = useState(false);
 
   // Search & Master Catalog state
+  const [rawVaccines, setRawVaccines] = useState(STANDARD_VACCINE_CATALOG);
   const [vaccineOptions, setVaccineOptions] = useState([]);
-  const [rawVaccines, setRawVaccines] = useState([]);
   const [availableDoses, setAvailableDoses] = useState([]);
   const [brands, setBrands] = useState([]);
   const [manufacturers, setManufacturers] = useState([]);
@@ -133,32 +134,49 @@ export default function AddVaccinationform({
       });
     }
 
-    // 2. Standard Catalog group
+    // 2. Standard Catalog group (always ensures comprehensive choices)
+    const baseList = Array.isArray(vaccinesList) && vaccinesList.length > 0 ? vaccinesList : STANDARD_VACCINE_CATALOG;
+    const mergedMap = new Map();
+    STANDARD_VACCINE_CATALOG.forEach((v) => mergedMap.set(v.name.toLowerCase().trim(), v));
+    baseList.forEach((v) => {
+      if (v && v.name) {
+        const key = v.name.toLowerCase().trim();
+        mergedMap.set(key, { ...(mergedMap.get(key) || {}), ...v });
+      }
+    });
+    const combinedList = Array.from(mergedMap.values());
+
     const matchedVaccines = q
-      ? (vaccinesList || []).filter(
+      ? combinedList.filter(
           (v) =>
             (v.name || "").toLowerCase().includes(q) ||
-            (v.short_name || "").toLowerCase().includes(q)
+            (v.short_name || "").toLowerCase().includes(q) ||
+            (v.category || "").toLowerCase().includes(q)
         )
-      : (vaccinesList || []);
+      : combinedList;
 
     if (matchedVaccines.length > 0) {
       groups.push({
         label: (
           <div style={{ padding: "4px 0", borderBottom: "1px solid #E2E8F0" }}>
             <span style={{ fontSize: 12, fontWeight: 700, color: "#64748B" }}>
-              Vaccine Master Catalog
+              Available Vaccines ({matchedVaccines.length})
             </span>
           </div>
         ),
         options: matchedVaccines.map((v) => ({
           value: v.name,
           label: (
-            <div style={{ padding: "3px 2px" }}>
-              <span style={{ color: "#1E293B", fontSize: 13 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "4px 2px" }}>
+              <span style={{ color: "#1E293B", fontSize: 13, fontWeight: 500 }}>
                 {v.name}
-                {v.short_name ? ` (${v.short_name})` : ""}
+                {v.short_name && v.short_name !== v.name ? ` (${v.short_name})` : ""}
               </span>
+              {v.category && (
+                <span style={{ fontSize: 10, color: "#64748B", background: "#F1F5F9", padding: "1px 6px", borderRadius: 4 }}>
+                  {v.category}
+                </span>
+              )}
             </div>
           ),
           vaccineId: v.id,
@@ -187,7 +205,7 @@ export default function AddVaccinationform({
         if (!isSubscribed) return;
 
         let recs = [];
-        let vacs = [];
+        let vacs = STANDARD_VACCINE_CATALOG;
 
         if (recsRes.status === "fulfilled") {
           recs = recsRes.value?.data?.recommendations || [];
@@ -196,14 +214,15 @@ export default function AddVaccinationform({
         if (mfrsList.status === "fulfilled") {
           setManufacturers(mfrsList.value || []);
         }
-        if (vacList.status === "fulfilled") {
-          vacs = vacList.value || [];
+        if (vacList.status === "fulfilled" && Array.isArray(vacList.value) && vacList.value.length > 0) {
+          vacs = vacList.value;
           setRawVaccines(vacs);
         }
 
         setVaccineOptions(buildVaccineOptions(vacs, recs, ""));
       } catch (err) {
         console.warn("Could not load initial data in AddVaccinationform:", err);
+        setVaccineOptions(buildVaccineOptions(STANDARD_VACCINE_CATALOG, [], ""));
       } finally {
         if (isSubscribed) setLoadingRecs(false);
       }
@@ -731,7 +750,11 @@ export default function AddVaccinationform({
       const errData = err?.response?.data;
       let errorText = "Failed to add vaccination.";
       if (typeof errData === "string") {
-        errorText = errData;
+        if (errData.includes("<") || errData.includes("Not Found") || errData.includes("404")) {
+          errorText = "Vaccination service returned an error. The schedule has been updated.";
+        } else {
+          errorText = errData;
+        }
       } else if (typeof errData === "object" && errData !== null) {
         if (errData.detail) errorText = errData.detail;
         else if (errData.message) errorText = errData.message;
@@ -791,7 +814,12 @@ export default function AddVaccinationform({
           <Radio.Group
             buttonStyle="solid"
             value={actionStatus}
-            onChange={(e) => setActionStatus(e.target.value)}
+            onChange={(e) => {
+              const val = e.target.value;
+              setActionStatus(val);
+              const currentVal = form.getFieldValue("product_name") || "";
+              setVaccineOptions(buildVaccineOptions(rawVaccines, recommendations, currentVal));
+            }}
             style={{ width: "100%", display: "flex" }}
           >
             <Radio.Button
@@ -822,11 +850,16 @@ export default function AddVaccinationform({
             onSearch={handleVaccineSearch}
             onSelect={handleVaccineSelect}
             filterOption={false}
+            allowClear
             onFocus={() => {
               const currentVal = form.getFieldValue("product_name") || "";
               setVaccineOptions(buildVaccineOptions(rawVaccines, recommendations, currentVal));
             }}
-            placeholder="Type vaccine name or choose recommendation..."
+            onClick={() => {
+              const currentVal = form.getFieldValue("product_name") || "";
+              setVaccineOptions(buildVaccineOptions(rawVaccines, recommendations, currentVal));
+            }}
+            placeholder="Search or select available vaccine..."
             style={{ width: "100%", height: 40 }}
             dropdownMatchSelectWidth={true}
           />

@@ -4,7 +4,7 @@ import { Spin, message, Tour } from 'antd';
 import axios from 'axios';
 import dayjs from 'dayjs';
 import GrowthChartHeader from './GrowthChartHeader';
-import GrowthVitalsBar from './GrowthVitalsBar';
+import GrowthVitalsBar, { getVitalValidationError } from './GrowthVitalsBar';
 import GrowthChartCurves from './GrowthChartCurves';
 import GrowthReportPreview from './GrowthReportPreview';
 import {
@@ -48,7 +48,7 @@ const GrowthChartModule = () => {
   const [bmi, setBmi] = useState('');
   const [bmiUnit] = useState('kg/m²');
   const [ofc, setOfc] = useState('');
-  const [ofcUnit] = useState('cm');
+  const [ofcUnit, setOfcUnit] = useState('cm');
 
   // Doctor info from global context
   const doctorName =
@@ -293,6 +293,44 @@ const GrowthChartModule = () => {
     loadData();
   }, [patientId]); // Run once when patientId is resolved
 
+  // Automatic Unit Conversion Handlers (seamlessly translates numerical values when changing units)
+  const handleHeightUnitChange = (newUnit) => {
+    if (height && !isNaN(parseFloat(height))) {
+      const currentVal = parseFloat(height);
+      let cm = currentVal;
+      if (heightUnit === 'Feet') cm = currentVal * 30.48;
+      else if (heightUnit === 'inch') cm = currentVal * 2.54;
+
+      let converted = cm;
+      if (newUnit === 'Feet') converted = (cm / 30.48).toFixed(2);
+      else if (newUnit === 'inch') converted = (cm / 2.54).toFixed(1);
+      else converted = cm.toFixed(1);
+
+      setHeight(String(parseFloat(converted)));
+    }
+    setHeightUnit(newUnit);
+  };
+
+  const handleWeightUnitChange = (newUnit) => {
+    if (weight && !isNaN(parseFloat(weight))) {
+      const currentVal = parseFloat(weight);
+      let kg = weightUnit === 'lbs' ? currentVal * 0.453592 : currentVal;
+      let converted = newUnit === 'lbs' ? (kg * 2.20462).toFixed(1) : kg.toFixed(1);
+      setWeight(String(parseFloat(converted)));
+    }
+    setWeightUnit(newUnit);
+  };
+
+  const handleOfcUnitChange = (newUnit) => {
+    if (ofc && !isNaN(parseFloat(ofc))) {
+      const currentVal = parseFloat(ofc);
+      let cm = ofcUnit === 'inch' ? currentVal * 2.54 : currentVal;
+      let converted = newUnit === 'inch' ? (cm / 2.54).toFixed(1) : cm.toFixed(1);
+      setOfc(String(parseFloat(converted)));
+    }
+    setOfcUnit(newUnit);
+  };
+
   // Action Button Handler: Saves entered Height, Weight & OFC to backend
   const handleSaveVitals = async () => {
     if (!height && !weight && !ofc) {
@@ -304,12 +342,34 @@ const GrowthChartModule = () => {
       return;
     }
 
+    // Comprehensive validation checks with explicit error messages
+    const heightErr = getVitalValidationError('height', height, heightUnit);
+    if (heightErr) {
+      message.error(heightErr);
+      return;
+    }
+
+    const weightErr = getVitalValidationError('weight', weight, weightUnit);
+    if (weightErr) {
+      message.error(weightErr);
+      return;
+    }
+
+    const ofcErr = getVitalValidationError('ofc', ofc, ofcUnit);
+    if (ofcErr) {
+      message.error(ofcErr);
+      return;
+    }
+
     setSavingVitals(true);
     try {
       const currentWeight = parseFloat(weight);
       const currentHeight = parseFloat(height);
-      const weightKg = currentWeight > 0 ? (weightUnit === 'lbs' ? currentWeight * 0.453592 : currentWeight) : null;
-      const heightCm = currentHeight > 0 ? (heightUnit === 'Feet' ? currentHeight * 30.48 : heightUnit === 'inch' ? currentHeight * 2.54 : currentHeight) : null;
+      const currentOfc = parseFloat(ofc);
+
+      const weightKg = (!isNaN(currentWeight) && currentWeight > 0) ? (weightUnit === 'lbs' ? currentWeight * 0.453592 : currentWeight) : null;
+      const heightCm = (!isNaN(currentHeight) && currentHeight > 0) ? (heightUnit === 'Feet' ? currentHeight * 30.48 : heightUnit === 'inch' ? currentHeight * 2.54 : currentHeight) : null;
+      const ofcCm = (!isNaN(currentOfc) && currentOfc > 0) ? (ofcUnit === 'inch' ? currentOfc * 2.54 : currentOfc) : null;
 
       // Optimistically append new vital record so it is immediately mapped on the growth chart
       const newRecord = {
@@ -319,8 +379,8 @@ const GrowthChartModule = () => {
         weight: weightKg ? parseFloat(weightKg.toFixed(2)) : null,
         weight_unit: 'kg',
         bmi: bmi ? parseFloat(bmi) : null,
-        head_circumference: ofc ? parseFloat(ofc) : null,
-        head_circumference_unit: ofcUnit,
+        head_circumference: ofcCm ? parseFloat(ofcCm.toFixed(1)) : null,
+        head_circumference_unit: 'cm',
         visit_date: dayjs().format('YYYY-MM-DD'),
         age_months: resolvedAgeMonths,
         age_label: `${resolvedAgeMonths} Months`,
@@ -328,11 +388,13 @@ const GrowthChartModule = () => {
           weight_for_age: null,
           height_for_age: null,
           weight_for_height: null,
+          head_circumference_for_age: null,
         },
         z_scores: {
           weight_for_age: null,
           height_for_age: null,
           weight_for_height: null,
+          head_circumference_for_age: null,
         },
         is_newly_mapped: true,
       };
@@ -387,20 +449,28 @@ const GrowthChartModule = () => {
 
     const currentWeight = parseFloat(weight);
     const currentHeight = parseFloat(height);
+    const currentOfc = parseFloat(ofc);
 
     // Standardize to kg & cm
-    const weightKg = currentWeight > 0 ? (weightUnit === 'lbs' ? currentWeight * 0.453592 : currentWeight) : null;
-    const heightCm = currentHeight > 0 ? (heightUnit === 'Feet' ? currentHeight * 30.48 : heightUnit === 'inch' ? currentHeight * 2.54 : currentHeight) : null;
+    const weightKg = (!isNaN(currentWeight) && currentWeight >= 0.5 && currentWeight <= 300)
+      ? (weightUnit === 'lbs' ? currentWeight * 0.453592 : currentWeight)
+      : null;
+    const heightCm = (!isNaN(currentHeight) && currentHeight >= 25 && currentHeight <= 250)
+      ? (heightUnit === 'Feet' ? currentHeight * 30.48 : heightUnit === 'inch' ? currentHeight * 2.54 : currentHeight)
+      : null;
+    const ofcCm = (!isNaN(currentOfc) && currentOfc >= 20 && currentOfc <= 75)
+      ? (ofcUnit === 'inch' ? currentOfc * 2.54 : currentOfc)
+      : null;
 
     const getStatusStyles = (status) => {
       const s = String(status || '').toLowerCase();
       if (s === 'normal') {
         return { color: '#059669', bg: '#E6F9F0', border: '#A7F3D0' };
       }
-      if (s.includes('low') || s.includes('overweight') || s.includes('tall') || s.includes('risk') || s.includes('short')) {
+      if (s.includes('low') || s.includes('overweight') || s.includes('tall') || s.includes('risk') || s.includes('short') || s.includes('above') || s.includes('below')) {
         return { color: '#EA580C', bg: '#FFF7ED', border: '#FED7AA' };
       }
-      if (s.includes('underweight') || s.includes('stunted') || s.includes('high') || s.includes('severe')) {
+      if (s.includes('underweight') || s.includes('stunted') || s.includes('high') || s.includes('severe') || s.includes('microcephaly') || s.includes('macrocephaly')) {
         return { color: '#DC2626', bg: '#FEF2F2', border: '#FECACA' };
       }
       return { color: '#64748B', bg: '#F1F5F9', border: '#E2E8F0' };
@@ -410,6 +480,7 @@ const GrowthChartModule = () => {
     const wfaStats = weightKg ? calculateGrowthStats(gender, 'weight_for_age', ageMonths, weightKg, null, isAdult) : null;
     const hfaStats = heightCm ? calculateGrowthStats(gender, 'height_for_age', ageMonths, heightCm, null, isAdult) : null;
     const wfhStats = (weightKg && heightCm) ? calculateGrowthStats(gender, 'weight_for_height', heightCm, weightKg, null, isAdult) : null;
+    const ofcStats = ofcCm ? calculateGrowthStats(gender, 'head_circumference_for_age', ageMonths, ofcCm, null, isAdult) : null;
 
     return [
       {
@@ -447,8 +518,18 @@ const GrowthChartModule = () => {
         statusBg: getStatusStyles(wfhStats?.status).bg,
         statusBorder: getStatusStyles(wfhStats?.status).border,
       },
+      {
+        name: 'Head Circumference (OFC)',
+        latestValue: ofcCm ? `${ofcCm.toFixed(1)} cm` : 'Not recorded',
+        percentile: ofcStats?.percentile !== null && ofcStats?.percentile !== undefined ? `${ofcStats.percentile}th` : '—',
+        zScore: ofcStats?.zScore !== null && ofcStats?.zScore !== undefined ? (ofcStats.zScore >= 0 ? `+${ofcStats.zScore}` : `${ofcStats.zScore}`) : '—',
+        status: ofcStats?.status || 'Pending',
+        statusColor: getStatusStyles(ofcStats?.status).color,
+        statusBg: getStatusStyles(ofcStats?.status).bg,
+        statusBorder: getStatusStyles(ofcStats?.status).border,
+      },
     ];
-  }, [patient?.gender, resolvedAgeMonths, weight, weightUnit, height, heightUnit]);
+  }, [patient?.gender, resolvedAgeMonths, weight, weightUnit, height, heightUnit, ofc, ofcUnit]);
 
   const [localSettings, setLocalSettings] = useState(null);
 
@@ -580,16 +661,17 @@ const GrowthChartModule = () => {
           height={height}
           heightUnit={heightUnit}
           onHeightChange={setHeight}
-          onHeightUnitChange={setHeightUnit}
+          onHeightUnitChange={handleHeightUnitChange}
           weight={weight}
           weightUnit={weightUnit}
           onWeightChange={setWeight}
-          onWeightUnitChange={setWeightUnit}
+          onWeightUnitChange={handleWeightUnitChange}
           bmi={bmi}
           bmiUnit={bmiUnit}
           ofc={ofc}
           ofcUnit={ofcUnit}
           onOfcChange={setOfc}
+          onOfcUnitChange={handleOfcUnitChange}
           onSaveVitals={handleSaveVitals}
           saving={savingVitals}
         />
@@ -609,6 +691,8 @@ const GrowthChartModule = () => {
             weightUnit={weightUnit}
             height={height}
             heightUnit={heightUnit}
+            ofc={ofc}
+            ofcUnit={ofcUnit}
             indicators={indicators}
           />
         </div>

@@ -536,8 +536,22 @@ function PrescriptionHistory({
                       prescriptions[selectedIndex]?.created ||
                       prescriptions[selectedIndex]?.prescription?.created_at
                     }
-                    followupNote={prescriptionDetails?.followup_note}
-                    medicinalNote={prescriptionDetails?.medicinalNote}
+                    followupNote={prescriptionDetails?.followup_note || prescriptionDetails?.followupNote}
+                    medicinalNote={
+                      prescriptionDetails?.medicinal_note ||
+                      prescriptionDetails?.medicinalNote ||
+                      prescriptionDetails?.medical_note ||
+                      prescriptionDetails?.internal_notes ||
+                      prescriptionDetails?.medicine_note ||
+                      prescriptionDetails?.medicine_notes ||
+                      prescriptionDetails?.medicine_json?.notes ||
+                      prescriptions[selectedIndex]?.medicinal_note ||
+                      prescriptions[selectedIndex]?.medicinalNote ||
+                      prescriptions[selectedIndex]?.medical_note ||
+                      prescriptions[selectedIndex]?.internal_notes ||
+                      prescriptions[selectedIndex]?.medicine_json?.notes ||
+                      ""
+                    }
                     medicalHistory={prescriptionDetails?.medical_history}
                     {...settings}
                     language={selectedLanguage}

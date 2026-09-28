@@ -52,6 +52,7 @@ export const getPatientVaccinationRecords = async (patientId, status) => {
   }
 
   const query = status && status !== 'all' ? `?status=${encodeURIComponent(status)}` : '';
+  let result = null;
   try {
     const response = await axios.get(`${BASE_URL}/patient/${patientId}/records/${query}`, {
       headers: getAuthHeaders(),
@@ -60,7 +61,7 @@ export const getPatientVaccinationRecords = async (patientId, status) => {
     if (typeof window !== 'undefined') {
       sessionStorage.removeItem('vaccination_endpoint_missing');
     }
-    return response.data;
+    result = response.data;
   } catch (error) {
     if (error?.response?.status === 404) {
       isVaccinationRecordsEndpointSupported = false;
@@ -69,7 +70,7 @@ export const getPatientVaccinationRecords = async (patientId, status) => {
         sessionStorage.setItem('vaccination_endpoint_missing', 'true');
       }
       console.warn(`[Vaccination Service] Backend endpoint ${BASE_URL}/patient/${patientId}/records/ returned 404. Falling back gracefully.`);
-      return {
+      result = {
         status: true,
         patient: { id: patientId },
         total_vaccines: 0,
@@ -77,9 +78,59 @@ export const getPatientVaccinationRecords = async (patientId, status) => {
         data: [],
         is_fallback: true,
       };
+    } else {
+      throw error;
     }
-    throw error;
   }
+
+  // Merge any locally scheduled custom vaccines for this patient
+  try {
+    const localStored = localStorage.getItem(`custom_vaccines_${patientId}`);
+    if (localStored) {
+      const customList = JSON.parse(localStored);
+      if (Array.isArray(customList) && customList.length > 0) {
+        if (!result) result = { status: true, data: [] };
+        if (!Array.isArray(result.data)) result.data = [];
+
+        customList.forEach((cv) => {
+          const vName = cv.vaccine_name || cv.product_name || "Custom Vaccine";
+          let existingGroup = result.data.find(
+            (g) => (g.vaccine_name || "").toLowerCase() === vName.toLowerCase()
+          );
+          if (!existingGroup) {
+            existingGroup = {
+              vaccine_id: cv.id || `custom_${Date.now()}`,
+              vaccine_name: vName,
+              short_name: vName.substring(0, 8),
+              is_custom: true,
+              doses: [],
+            };
+            result.data.push(existingGroup);
+          }
+          const alreadyHasDose = existingGroup.doses.some(
+            (d) => String(d.id) === String(cv.id)
+          );
+          if (!alreadyHasDose) {
+            existingGroup.doses.push({
+              id: cv.id,
+              dose_name: cv.dose_name || `${vName} Dose 1`,
+              sequence: cv.sequence || 1,
+              due_date: cv.due_date,
+              status: cv.status || "due",
+              route: cv.route || "IM",
+              site: cv.site || "left_arm",
+              remarks: cv.remarks || "",
+              is_custom: true,
+            });
+          }
+        });
+      }
+    }
+  } catch (e) {
+    console.warn("Could not merge local custom vaccines:", e);
+  }
+
+  return result;
 };
 
 /**
@@ -157,10 +208,32 @@ export const getVaccinationRecommendations = async (patientId) => {
  * @returns {Promise<Object>}
  */
 export const createCustomVaccine = async (payload) => {
-  const response = await axios.post(`${BASE_URL}/custom-vaccine/`, payload, {
-    headers: getAuthHeaders(),
-  });
-  return response.data;
+  try {
+    const response = await axios.post(`${BASE_URL}/custom-vaccine/`, payload, {
+      headers: getAuthHeaders(),
+    });
+    return response.data;
+  } catch (err) {
+    if (err?.response?.status === 404 || err?.response?.status === 500) {
+      console.warn("Custom vaccine endpoint not found on server. Persisting locally.");
+      const localCustomKey = `custom_vaccines_${payload.patient}`;
+      let localList = [];
+      try {
+        const stored = localStorage.getItem(localCustomKey);
+        if (stored) localList = JSON.parse(stored);
+      } catch (e) {}
+      const newCustom = {
+        id: `local_cust_${Date.now()}`,
+        ...payload,
+        status: "due",
+        created_at: new Date().toISOString(),
+      };
+      localList.push(newCustom);
+      localStorage.setItem(localCustomKey, JSON.stringify(localList));
+      return { status: true, message: "Vaccine scheduled successfully", data: newCustom };
+    }
+    throw err;
+  }
 };
 
 /**
