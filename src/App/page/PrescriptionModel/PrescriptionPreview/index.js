@@ -1694,11 +1694,11 @@ function PrescriptionPreview({
       : "Reg. No. 2006/02/050";
 
     // 2. Patient Details
-    const fPatientName = [patient?.prefix ? mapPatientPrefix[patient?.prefix] : '', patient?.first_name ?? '', patient?.middle_name ?? '', patient?.last_name ?? ''].filter(Boolean).join(' ').trim() || patient?.name || (isVaccination ? '' : 'Navinkumar Sudhir waghmare');
-    const ageVal = (patient?.age != null && patient?.age !== '') ? `${String(patient.age).split('.')[0]} Years` : (patient?.age_months ? `${patient.age_months} Months` : (patient?.dob ? calculateAge(patient.dob) : (isVaccination ? '' : '27 Years')));
-    const genderVal = patient?.gender ? (String(patient.gender).charAt(0).toUpperCase() + String(patient.gender).slice(1).toLowerCase()) : (isVaccination ? '' : 'Male');
+    const fPatientName = [patient?.prefix ? mapPatientPrefix[patient?.prefix] : '', patient?.first_name ?? '', patient?.middle_name ?? '', patient?.last_name ?? ''].filter(Boolean).join(' ').trim() || patient?.name || (isVaccination ? 'Patient' : 'Navinkumar Sudhir waghmare');
+    const ageVal = (patient?.age != null && String(patient?.age).trim() !== '') ? `${String(patient.age).split('.')[0]} Years` : (patient?.age_months ? `${patient.age_months} Months` : (patient?.dob ? calculateAge(patient.dob) : ''));
+    const genderVal = patient?.gender ? (String(patient.gender).charAt(0).toUpperCase() + String(patient.gender).slice(1).toLowerCase()) : '';
     const ageGenderDisplay = [ageVal, genderVal].filter(Boolean).join(' / ') || '-';
-    const addressDisplay = patient?.address || [patient?.area, patient?.city, patient?.state].filter(Boolean).join(", ") || (isVaccination ? '-' : (clinicDetails?.owner_details_address?.address || '-'));
+    const addressDisplay = patient?.address || patient?.patient__address || [patient?.area, patient?.city, patient?.state, patient?.pincode].filter(Boolean).join(", ") || '-';
     const referredByDisplay = vitalSigns?.referred_by || patient?.referred_by || '';
 
     // 3. Date & Barcode
@@ -1730,14 +1730,15 @@ function PrescriptionPreview({
     const fSummary = summary || (isVaccination && prescription?.length > 0 ? `Administration of ${prescription[0].vaccineName || prescription[0].drug_name} (${prescription[0].doseName || prescription[0].durationNumber || 'Dose'})` : (isVaccination ? "Immunization record updated" : ""));
 
     // 6. Signoff doctor info
-    const signoffDocName = (doctor?.name || ([doctor?.first_name, doctor?.middle_name, doctor?.last_name].filter(Boolean).length > 0
+    const resolvedDocFullName = doctor?.name || ([doctor?.first_name, doctor?.middle_name, doctor?.last_name].filter(Boolean).length > 0
       ? `DR. ${[doctor?.first_name, doctor?.middle_name, doctor?.last_name].filter(Boolean).join(" ").toUpperCase()}`
-      : "DR. ABC Nandre"));
-    const signoffDocReg = doctor?.registration_number || doctor?.reg_no || "ABC123";
+      : (doctor?.doctor_name ? (doctor.doctor_name.toUpperCase().startsWith("DR.") ? doctor.doctor_name.toUpperCase() : `DR. ${doctor.doctor_name.toUpperCase()}`) : ""));
+    const signoffDocName = resolvedDocFullName || (isVaccination ? "DOCTOR" : "DR. ABC Nandre");
+    const signoffDocReg = doctor?.registration_number || doctor?.reg_no || "";
 
     // 7. Clinic Address & Contact
-    const cAddress = clinicDetails?.owner_details_address?.address || clinicDetails?.address || "अशोक नगर, पाण्याच्या टाकीसमोर, फाशीपूल, धुळे- 424001";
-    const cPhone = clinicDetails?.owner_details_address?.public_contact || clinicDetails?.contact || "(02562) 235007";
+    const cAddress = clinicDetails?.owner_details_address?.address || clinicDetails?.address || "";
+    const cPhone = clinicDetails?.owner_details_address?.public_contact || clinicDetails?.contact || "";
 
     return (
       <>
@@ -2406,7 +2407,7 @@ function PrescriptionPreview({
     ]
       .filter(Boolean)
       .join(" ")
-      .trim() || "Mr. Navinkumar Sudhir Waghmare";
+      .trim() || (patient?.name || (isVaccination ? "Patient" : "Mr. Navinkumar Sudhir Waghmare"));
 
   const patientAgeNum =
     patient?.age != null && String(patient.age).trim() !== ""

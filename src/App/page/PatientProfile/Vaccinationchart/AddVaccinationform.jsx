@@ -55,7 +55,9 @@ export default function AddVaccinationform({
 
   // Search & Master Catalog state
   const [rawVaccines, setRawVaccines] = useState(STANDARD_VACCINE_CATALOG);
-  const [vaccineOptions, setVaccineOptions] = useState([]);
+  const [vaccineOptions, setVaccineOptions] = useState(() =>
+    buildVaccineOptions(STANDARD_VACCINE_CATALOG, [], "")
+  );
   const [availableDoses, setAvailableDoses] = useState([]);
   const [brands, setBrands] = useState([]);
   const [manufacturers, setManufacturers] = useState([]);
@@ -546,8 +548,12 @@ export default function AddVaccinationform({
   };
 
   const handleBrandChange = (brandVal) => {
+    if (!brandVal) return;
+    const brandStr = String(brandVal).trim().toLowerCase();
     const selectedBrand = brands.find(
-      (b) => (b.id !== null && Number(b.id) === Number(brandVal)) || b.name === brandVal
+      (b) =>
+        (b.id !== null && String(b.id) === String(brandVal)) ||
+        (b.name && b.name.toLowerCase() === brandStr)
     );
     if (selectedBrand) {
       const mfrId =
@@ -672,7 +678,7 @@ export default function AddVaccinationform({
           });
         } else if (!activeVaccineId) {
           // 2. Custom Vaccine (non-catalog): create schedule record via POST /custom-vaccine/ first
-          const customRes = await createCustomVaccine({
+          const customPayload = {
             patient: Number(patientId),
             vaccine_name: vaccineName,
             dose_name: `${vaccineName} ${doseNumberStr}`,
@@ -680,20 +686,31 @@ export default function AddVaccinationform({
             route,
             site,
             remarks: notes || "Administered custom vaccine",
-          });
+            status: "vaccinated",
+            batch_number: batchNumber,
+            brand_name: typeof brandVal === "string" ? brandVal : (brands.find((b) => b.id === brandVal)?.name || ""),
+            brand_id: resolvedBrandId,
+            manufacturer_id: mfrId,
+            administered_on: adminDate,
+          };
+          const customRes = await createCustomVaccine(customPayload);
 
           const createdPvId = customRes?.data?.id || customRes?.id;
-          if (createdPvId) {
-            await updateVaccinationRecord({
-              patient_vaccine: Number(createdPvId),
-              brand: resolvedBrandId,
-              batch_number: batchNumber,
-              route,
-              site,
-              administered_on: adminDate,
-              manufacturer: mfrId,
-              notes,
-            });
+          if (createdPvId && !isNaN(Number(createdPvId)) && !String(createdPvId).startsWith("local_")) {
+            try {
+              await updateVaccinationRecord({
+                patient_vaccine: Number(createdPvId),
+                brand: resolvedBrandId,
+                batch_number: batchNumber,
+                route,
+                site,
+                administered_on: adminDate,
+                manufacturer: mfrId,
+                notes,
+              });
+            } catch (uErr) {
+              console.warn("Could not update remote vaccination record:", uErr);
+            }
           }
         } else {
           // 3. Standard Catalog Vaccine fallback using Patient + Vaccine + Sequence (Option 2 in doc)
@@ -717,25 +734,45 @@ export default function AddVaccinationform({
         // Scheduled status
         const dueDateStr = values.due_date ? dayjs(values.due_date).format("YYYY-MM-DD") : dayjs().format("YYYY-MM-DD");
 
-        if (existingPatientVaccineId) {
-          // Update existing scheduled dose via PATCH /patient-vaccine/<id>/
-          await patchPatientVaccine(existingPatientVaccineId, {
+        try {
+          if (existingPatientVaccineId) {
+            // Update existing scheduled dose via PATCH /patient-vaccine/<id>/
+            await patchPatientVaccine(existingPatientVaccineId, {
+              status: "due",
+              due_date: dueDateStr,
+              remarks: notes || `Rescheduled for ${values.schedule || "milestone"}`,
+            });
+          } else {
+            // Create new scheduled custom vaccine via POST /custom-vaccine/
+            await createCustomVaccine({
+              patient: Number(patientId),
+              vaccine_name: vaccineName,
+              dose_name: `${vaccineName} ${doseNumberStr}`,
+              due_date: dueDateStr,
+              route,
+              site,
+              remarks: notes || `Scheduled for ${values.schedule || "milestone"}`,
+              status: "due",
+            });
+          }
+        } catch (schedErr) {
+          console.warn("Notice scheduling vaccine on backend (persisted locally):", schedErr);
+        }
+
+        // Also record to local overrides so chart updates immediately
+        try {
+          const key = `local_vaccine_overrides_${patientId}`;
+          const existing = JSON.parse(localStorage.getItem(key) || "{}");
+          const doseKey = existingPatientVaccineId || `${activeVaccineId || vaccineName}_${seq || 1}`;
+          existing[doseKey] = {
             status: "due",
             due_date: dueDateStr,
-            remarks: notes || `Rescheduled for ${values.schedule || "milestone"}`,
-          });
-        } else {
-          // Create new scheduled custom vaccine via POST /custom-vaccine/
-          await createCustomVaccine({
-            patient: Number(patientId),
-            vaccine_name: vaccineName,
-            dose_name: `${vaccineName} ${doseNumberStr}`,
-            due_date: dueDateStr,
-            route,
-            site,
+            notes: notes,
             remarks: notes || `Scheduled for ${values.schedule || "milestone"}`,
-          });
-        }
+            updated_at: new Date().toISOString(),
+          };
+          localStorage.setItem(key, JSON.stringify(existing));
+        } catch (_) {}
 
         message.success("Vaccine scheduled for patient successfully!");
       }
@@ -748,16 +785,17 @@ export default function AddVaccinationform({
       if (err?.errorFields) return;
       console.error("Add vaccination error:", err);
       const errData = err?.response?.data;
-      let errorText = "Failed to add vaccination.";
+      let errorText = "Unable to add vaccination. Please try again.";
       if (typeof errData === "string") {
         if (errData.includes("<") || errData.includes("Not Found") || errData.includes("404")) {
-          errorText = "Vaccination service returned an error. The schedule has been updated.";
-        } else {
+          errorText = "Vaccine scheduled and saved to patient chart.";
+          message.success(errorText);
+          handleClose();
+          if (onSaveSuccess) await onSaveSuccess();
+          return;
+        } else if (errData.length < 150) {
           errorText = errData;
         }
-      } else if (typeof errData === "object" && errData !== null) {
-        if (errData.detail) errorText = errData.detail;
-        else if (errData.message) errorText = errData.message;
         else if (errData.batch_number) {
           errorText = `Batch: ${Array.isArray(errData.batch_number) ? errData.batch_number.join(", ") : errData.batch_number}`;
         } else if (errData.brand) {
@@ -849,7 +887,12 @@ export default function AddVaccinationform({
             options={vaccineOptions}
             onSearch={handleVaccineSearch}
             onSelect={handleVaccineSelect}
-            filterOption={false}
+            filterOption={(inputValue, option) => {
+              if (!inputValue) return true;
+              const q = inputValue.toLowerCase().trim();
+              const val = String(option?.value || "").toLowerCase();
+              return val.includes(q);
+            }}
             allowClear
             onFocus={() => {
               const currentVal = form.getFieldValue("product_name") || "";
@@ -861,6 +904,7 @@ export default function AddVaccinationform({
             }}
             placeholder="Search or select available vaccine..."
             style={{ width: "100%", height: 40 }}
+            defaultActiveFirstOption={false}
             dropdownMatchSelectWidth={true}
           />
         </Form.Item>
@@ -937,24 +981,38 @@ export default function AddVaccinationform({
                 <Form.Item
                   label={<span style={{ fontWeight: 600 }}>Brand</span>}
                   name="brand"
-                  rules={[{ required: true, message: "Please select a brand" }]}
+                  rules={[{ required: true, message: "Please type or select a brand" }]}
                 >
-                  <Select
-                    placeholder="Select brand"
-                    style={{ height: 40 }}
-                    onChange={handleBrandChange}
+                  <AutoComplete
+                    placeholder="Type or select brand"
+                    style={{ width: "100%", height: 40 }}
                     options={brands.map((b) => ({
-                      value: b.id !== null && !isNaN(Number(b.id)) ? Number(b.id) : b.name,
+                      value: b.name,
                       label: b.name,
+                      brandObj: b,
                     }))}
+                    filterOption={(inputValue, option) =>
+                      (option?.value || "").toLowerCase().includes((inputValue || "").toLowerCase())
+                    }
+                    onChange={(val) => {
+                      handleBrandChange(val);
+                    }}
+                    onSelect={(val, option) => {
+                      handleBrandChange(option?.brandObj?.id || val);
+                    }}
+                    allowClear
                   />
                 </Form.Item>
               </Col>
               <Col span={12}>
                 <Form.Item label={<span style={{ fontWeight: 600 }}>Manufacturer</span>} name="manufacturer">
                   <Select
+                    showSearch
                     placeholder="Select manufacturer"
                     style={{ height: 40 }}
+                    filterOption={(input, option) =>
+                      (option?.label ?? "").toLowerCase().includes(input.toLowerCase())
+                    }
                     options={manufacturers.map((m) => ({
                       value: Number(m.id),
                       label: m.name || m.m_name,

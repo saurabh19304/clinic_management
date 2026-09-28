@@ -81,8 +81,19 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
   const dataValue = useData();
   const storedData = dataValue?.dataState;
 
-  // Dynamic doctor resolution
+  // Dynamic doctor resolution prioritizing logged-in doctor
+  const isDoctorUser =
+    currUserData?.roles?.id == 8 ||
+    currUserData?.roles?.name?.toLowerCase()?.includes("doctor") ||
+    currUserData?.is_doctor ||
+    currUserData?.user_type === "doctor";
+
   const resolvedDoctor = useMemo(() => {
+    // 1. If logged-in user is a doctor, prioritize their profile
+    if (isDoctorUser && currUserData) {
+      return currUserData?.master_data || currUserData;
+    }
+    // 2. Global stored doctor selections (for staff/receptionist)
     if (storedData?.selectedDoctorDetails) return storedData.selectedDoctorDetails;
     if (storedData?.doctorDetails) return storedData.doctorDetails;
     try {
@@ -96,24 +107,48 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
       }
     } catch (e) {}
     return currUserData || null;
-  }, [storedData?.selectedDoctorDetails, storedData?.doctorDetails, currUserData]);
+  }, [isDoctorUser, currUserData, storedData?.selectedDoctorDetails, storedData?.doctorDetails]);
 
   const doctorName = useMemo(() => {
-    if (propDoctorName && propDoctorName !== "Dr. Yash Chopra") return propDoctorName;
-    if (storedData?.selectedDoctorName) return storedData.selectedDoctorName;
-    if (storedData?.doctorDetails?.name) return storedData.doctorDetails.name;
-    if (resolvedDoctor) {
-      if (resolvedDoctor.name) return resolvedDoctor.name;
-      const parts = [resolvedDoctor.prefix, resolvedDoctor.first_name, resolvedDoctor.last_name].filter(Boolean);
-      if (parts.length > 0) return parts.join(" ");
+    // 1. If logged-in user is a doctor, use logged-in doctor's name
+    if (isDoctorUser && currUserData) {
+      const parts = [currUserData.prefix, currUserData.first_name, currUserData.middle_name, currUserData.last_name].filter(Boolean);
+      const rawName = parts.length > 0 ? parts.join(" ") : (currUserData.name || "");
+      if (rawName) return rawName.startsWith("Dr.") ? rawName : `Dr. ${rawName}`;
     }
+    // 2. Prop doctor name if valid (and not dummy Yash Chopra)
+    if (propDoctorName && propDoctorName !== "Dr. Yash Chopra") {
+      return propDoctorName.startsWith("Dr.") ? propDoctorName : `Dr. ${propDoctorName}`;
+    }
+    // 3. Stored/selected doctor from clinic
+    if (storedData?.selectedDoctorName && storedData.selectedDoctorName !== "Dr. Yash Chopra") {
+      return storedData.selectedDoctorName.startsWith("Dr.") ? storedData.selectedDoctorName : `Dr. ${storedData.selectedDoctorName}`;
+    }
+    if (storedData?.selectedDoctorDetails?.name) {
+      const n = storedData.selectedDoctorDetails.name;
+      return n.startsWith("Dr.") ? n : `Dr. ${n}`;
+    }
+    if (storedData?.doctorDetails?.name) {
+      const n = storedData.doctorDetails.name;
+      return n.startsWith("Dr.") ? n : `Dr. ${n}`;
+    }
+    // 4. Resolved doctor
+    if (resolvedDoctor) {
+      if (resolvedDoctor.name) return resolvedDoctor.name.startsWith("Dr.") ? resolvedDoctor.name : `Dr. ${resolvedDoctor.name}`;
+      const parts = [resolvedDoctor.prefix, resolvedDoctor.first_name, resolvedDoctor.middle_name, resolvedDoctor.last_name].filter(Boolean);
+      if (parts.length > 0) {
+        const n = parts.join(" ");
+        return n.startsWith("Dr.") ? n : `Dr. ${n}`;
+      }
+    }
+    // 5. Fallback to currUserData
     if (currUserData) {
-      if (currUserData.name) return currUserData.name;
-      const parts = [currUserData.first_name, currUserData.last_name].filter(Boolean);
-      if (parts.length > 0) return parts.join(" ");
+      const parts = [currUserData.prefix, currUserData.first_name, currUserData.middle_name, currUserData.last_name].filter(Boolean);
+      const rawName = parts.length > 0 ? parts.join(" ") : (currUserData.name || "");
+      if (rawName) return rawName.startsWith("Dr.") ? rawName : `Dr. ${rawName}`;
     }
     return "";
-  }, [propDoctorName, storedData, resolvedDoctor, currUserData]);
+  }, [isDoctorUser, currUserData, propDoctorName, storedData, resolvedDoctor]);
 
   // Chart data state
   const [loading, setLoading] = useState(false);
@@ -156,6 +191,7 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
   const settings = storedData?.settings;
 
   const rawDoctorId =
+    (isDoctorUser ? (currUserData?.id || currUserData?.master_data?.id) : null) ||
     storedData?.selectedDoctor ||
     selectedDoctorDetails?.id ||
     resolvedDoctor?.id ||
@@ -273,25 +309,74 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
     if (!effectivePatientId) return null;
     try {
       let p = null;
+      // 1. Check local session/store first for immediate display and fallback
       try {
-        p = await getPatientCached(effectivePatientId);
-      } catch (e) {
-        const res = await axios.get(`/apiV1/patient/${effectivePatientId}/`);
-        p = res.data;
+        const storedAppt = sessionStorage.getItem("appointmentDetails");
+        if (storedAppt) {
+          const parsed = JSON.parse(storedAppt);
+          if (
+            String(parsed?.patient) === String(effectivePatientId) ||
+            String(parsed?.id) === String(effectivePatientId) ||
+            !parsed?.patient
+          ) {
+            p = parsed;
+          }
+        }
+      } catch (_) {}
+      if (!p) {
+        p = storedData?.selectedPatientDetails || storedData?.patientDetails || null;
       }
+
+      // 2. Fetch fresh details from cache or API
+      let apiData = null;
+      try {
+        apiData = await getPatientCached(effectivePatientId);
+      } catch (e) {
+        try {
+          const res = await axios.get(`/apiV1/patient/${effectivePatientId}/`);
+          apiData = res.data;
+        } catch (_) {}
+      }
+      if (apiData) {
+        p = { ...p, ...apiData };
+      }
+
       if (p) {
-        const fullAddress = p?.address || [p?.area, p?.city, p?.state, p?.pincode].filter(Boolean).join(", ");
-        const resolvedAge = (p?.age !== undefined && p?.age !== null && p?.age !== "") ? p.age : (p?.dob ? calculateAge(p.dob) : "");
+        const firstName = p?.first_name || p?.patient__first_name || p?.patient_details?.first_name || "";
+        const lastName = p?.last_name || p?.patient__last_name || p?.patient_details?.last_name || "";
+        const gender = p?.gender || p?.patient__gender || p?.patient_details?.gender || "";
+        const rawDob = p?.dob || p?.patient__dob || p?.patient_details?.dob || null;
+        const rawAge = p?.age ?? p?.patient__age ?? p?.patient_details?.age;
+        const resolvedAge =
+          rawAge !== undefined && rawAge !== null && rawAge !== ""
+            ? (String(rawAge).includes(".") ? Math.floor(parseFloat(rawAge)) : rawAge)
+            : rawDob
+            ? calculateAge(rawDob)
+            : "";
+        const fullAddress =
+          p?.address ||
+          p?.patient__address ||
+          p?.patient_details?.address ||
+          [
+            p?.area || p?.patient__area,
+            p?.city || p?.patient__city,
+            p?.state || p?.patient__state,
+            p?.pincode || p?.patient__pincode,
+          ]
+            .filter(Boolean)
+            .join(", ") ||
+          "";
+
         setPatientData({
-          first_name: p?.first_name || "",
-          last_name: p?.last_name || "",
-          gender: p?.gender || "",
+          first_name: firstName,
+          last_name: lastName,
+          gender: gender,
           age: resolvedAge,
-          dob: p?.dob || null,
-          contact: p?.contact || p?.phone || p?.mobile || "",
+          dob: rawDob,
+          contact: p?.contact || p?.phone || p?.mobile || p?.patient__contact || "",
           address: fullAddress,
-          blood_group: p?.blood_group || "",
-          appointment_number: p?.appointment_number || "",
+          blood_group: p?.blood_group || p?.patient__blood_group || "",
+          appointment_number: p?.appointment_number || p?.appointment_id || "",
           height: p?.height || "",
           height_unit: p?.height_unit || "cm",
           weight: p?.weight || "",
@@ -326,6 +411,97 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
     } finally {
       setLoadingRecs(false);
     }
+  };
+
+  const applyLocalVaccineOverrides = (rowsList, patientId) => {
+    if (!patientId || !Array.isArray(rowsList)) return rowsList;
+    try {
+      const rawOverrides = localStorage.getItem(`local_vaccine_overrides_${patientId}`);
+      if (!rawOverrides) return rowsList;
+      const overrides = JSON.parse(rawOverrides);
+      if (!overrides || typeof overrides !== "object") return rowsList;
+
+      return rowsList.map((row) => {
+        let updatedDoneCount = 0;
+        const updatedDoses = {};
+
+        Object.entries(row.doses || {}).forEach(([milestone, doses]) => {
+          updatedDoses[milestone] = (doses || []).map((d) => {
+            const doseIdKey = d.id;
+            const vaccineSeqKey = `${row.vaccineId || row.name}_${d.sequence}`;
+            const nameSeqKey = `${row.name}_${d.sequence}`;
+            const ov = overrides[doseIdKey] || overrides[vaccineSeqKey] || overrides[nameSeqKey];
+
+            if (!ov) {
+              if (d.completed || d.status === "vaccinated") updatedDoneCount += 1;
+              return d;
+            }
+
+            const isVaccinated = ov.status === "vaccinated";
+            if (isVaccinated) updatedDoneCount += 1;
+
+            const adminDate = ov.administered_on || d.record?.administered_on;
+            const displayDate = isVaccinated
+              ? (adminDate ? dayjs(adminDate).format("DD MMM YYYY") : dayjs().format("DD MMM YYYY"))
+              : (ov.due_date ? dayjs(ov.due_date).format("DD MMM YYYY") : d.date);
+
+            return {
+              ...d,
+              status: ov.status || d.status,
+              completed: isVaccinated,
+              date: displayDate,
+              due_date: ov.due_date || d.due_date,
+              batch_number: ov.batch_number !== undefined ? ov.batch_number : d.batch_number,
+              brand_id: ov.brand_id !== undefined ? ov.brand_id : d.brand_id,
+              brand_name: ov.brand_name || d.brand_name,
+              manufacturer_id: ov.manufacturer_id !== undefined ? ov.manufacturer_id : d.manufacturer_id,
+              route: ov.route || d.route,
+              site: ov.site || d.site,
+              notes: ov.notes || ov.remarks || d.notes,
+              remarks: ov.remarks || ov.notes || d.remarks,
+              record: {
+                ...(d.record || {}),
+                administered_on: adminDate,
+                brand_name: ov.brand_name || d.brand_name,
+                batch_number: ov.batch_number || d.batch_number,
+                route: ov.route || d.route,
+                site: ov.site || d.site,
+                notes: ov.notes || d.notes,
+              },
+            };
+          });
+        });
+
+        return {
+          ...row,
+          doneCount: updatedDoneCount,
+          doses: updatedDoses,
+        };
+      });
+    } catch (e) {
+      console.warn("Could not apply local vaccine overrides:", e);
+      return rowsList;
+    }
+  };
+
+  const calculateChartStats = (rowsList) => {
+    let total = 0;
+    let vaccinated = 0;
+    let due = 0;
+    let overdue = 0;
+
+    (rowsList || []).forEach((r) => {
+      Object.values(r.doses || {}).forEach((dList) => {
+        (dList || []).forEach((d) => {
+          total += 1;
+          if (d.status === "vaccinated" || d.completed) vaccinated += 1;
+          else if (d.status === "overdue") overdue += 1;
+          else if (d.status === "due") due += 1;
+        });
+      });
+    });
+
+    return { total, vaccinated, due, overdue };
   };
 
   // Fetch 100% Backend Primary Vaccination Chart Data
@@ -439,18 +615,21 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
       });
 
       setAgeColumns(DEFAULT_AGE_MILESTONES);
-      if (rows.length === 0) {
+      let finalRows = rows;
+      if (finalRows.length === 0) {
         // Fall back to standard National Immunization Schedule rows so chart is always available
-        const standardRows = getStandardNisScheduleRows(effectiveDob);
-        setVaccineRows(standardRows);
-      } else {
-        setVaccineRows(rows);
+        finalRows = getStandardNisScheduleRows(effectiveDob);
       }
+      finalRows = applyLocalVaccineOverrides(finalRows, effectivePatientId);
+      setVaccineRows(finalRows);
+      setChartStats(calculateChartStats(finalRows));
     } catch (err) {
       console.error("Error loading vaccination records:", err);
       // Even on error, provide the standard NIS schedule rows so chart is always functional
-      const standardRows = getStandardNisScheduleRows(patientData.dob);
+      let standardRows = getStandardNisScheduleRows(patientData.dob);
+      standardRows = applyLocalVaccineOverrides(standardRows, effectivePatientId);
       setVaccineRows(standardRows);
+      setChartStats(calculateChartStats(standardRows));
     } finally {
       setLoading(false);
     }
@@ -479,6 +658,7 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
       vaccineId: row.vaccineId,
       ageCol: ageCol,
       dose: dose,
+      patientId: effectivePatientId,
     });
     setIsUpdateModalOpen(true);
   };
@@ -710,28 +890,33 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
       Object.values(row.doses || {}).forEach((item) => {
         const doseArr = Array.isArray(item) ? item : [item];
         doseArr.forEach((dose) => {
-          if (dose && dose.completed) {
-            const formattedSite = formatSiteLabel(dose.site);
+          const isDone = dose && (dose.completed || dose.status === "vaccinated" || !!dose.record);
+          if (isDone) {
+            const formattedSite = formatSiteLabel(dose.site || dose.record?.site);
             const doseLabel = dose.label || (dose.sequence ? `Dose ${dose.sequence}` : "1st Dose");
             const vPrefix = row.short_name || (row.name ? row.name.split(" ")[0] : "Vac");
             const formattedDosage = `${vPrefix}-${dose.sequence || 1} (${doseLabel})`;
+            const brand = dose.brand_name || dose.record?.brand_name || "-";
+            const batch = dose.batch_number || dose.record?.batch_number || "-";
+            const adminDate = dose.record?.administered_on || dose.date || dayjs().format("DD/MM/YYYY");
 
             list.push({
               vaccineName: row.name,
               drug_name: row.name,
-              doseName: formattedDosage,
+              doseName: `${formattedDosage} - Administered`,
               durationNumber: formattedDosage,
               durationUnit: `(${formattedDosage})`,
-              brand: dose.brand_name || "-",
-              manufacturer: dose.manufacturer_name || "-",
-              batch: dose.batch_number || "-",
-              frequency: dose.batch_number || "-",
-              administeredOn: dose.date || dayjs().format("DD/MM/YYYY"),
-              route: dose.route || "IM",
+              brand: brand,
+              manufacturer: dose.manufacturer_name || dose.record?.manufacturer_name || "-",
+              batch: batch,
+              frequency: batch !== "-" ? batch : (brand !== "-" ? brand : "Administered"),
+              administeredOn: adminDate,
+              route: dose.route || dose.record?.route || "IM",
               site: formattedSite,
               siteFormatted: formattedSite,
               Intake: formattedSite,
-              notes: dose.notes || "-",
+              notes: dose.notes || dose.record?.notes || "-",
+              status: "vaccinated",
             });
           }
         });
@@ -740,36 +925,47 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
     return list;
   }, [vaccineRows]);
 
-  // Extract all relevant chart doses for print / preview (administered first, or scheduled/due if none completed yet)
+  // Extract all relevant chart doses for print / preview (administered first, followed by pending/scheduled)
   const chartPrescriptionList = useMemo(() => {
-    if (administeredDosesList.length > 0) return administeredDosesList;
-    const list = [];
+    const list = [...administeredDosesList];
+    const seenKeys = new Set(list.map((d) => `${d.vaccineName}_${d.durationNumber}`));
+
     vaccineRows.forEach((row) => {
       Object.values(row.doses || {}).forEach((item) => {
         const doseArr = Array.isArray(item) ? item : [item];
         doseArr.forEach((dose) => {
-          if (dose && (dose.status === "due" || dose.status === "overdue" || dose.status === "vaccinated")) {
+          const isDone = dose && (dose.completed || dose.status === "vaccinated" || !!dose.record);
+          if (dose && !isDone && (dose.status === "due" || dose.status === "overdue" || dose.status === "scheduled" || dose.due_date || dose.date)) {
             const formattedSite = formatSiteLabel(dose.site);
             const doseLabel = dose.label || (dose.sequence ? `Dose ${dose.sequence}` : "1st Dose");
             const vPrefix = row.short_name || (row.name ? row.name.split(" ")[0] : "Vac");
             const formattedDosage = `${vPrefix}-${dose.sequence || 1} (${doseLabel})`;
-            list.push({
-              vaccineName: row.name,
-              drug_name: row.name,
-              doseName: `${formattedDosage} - ${dose.status === "overdue" ? "Overdue" : "Scheduled"}`,
-              durationNumber: formattedDosage,
-              durationUnit: `(${formattedDosage})`,
-              brand: dose.brand_name || "-",
-              manufacturer: dose.manufacturer_name || "-",
-              batch: dose.batch_number || "-",
-              frequency: dose.batch_number || "-",
-              administeredOn: dose.date || "Scheduled",
-              route: dose.route || "IM",
-              site: formattedSite,
-              siteFormatted: formattedSite,
-              Intake: formattedSite,
-              notes: dose.notes || dose.remarks || "-",
-            });
+            const key = `${row.name}_${formattedDosage}`;
+
+            if (!seenKeys.has(key)) {
+              seenKeys.add(key);
+              const statusLabel = dose.status === "overdue" ? "Overdue" : dose.status === "due" ? "Due" : "Scheduled";
+              const dueDateDisplay = dose.due_date || dose.date || "Scheduled";
+
+              list.push({
+                vaccineName: row.name,
+                drug_name: row.name,
+                doseName: `${formattedDosage} - ${statusLabel}`,
+                durationNumber: formattedDosage,
+                durationUnit: `(${formattedDosage})`,
+                brand: dose.brand_name || "-",
+                manufacturer: dose.manufacturer_name || "-",
+                batch: dose.batch_number || statusLabel,
+                frequency: statusLabel,
+                administeredOn: dueDateDisplay,
+                route: dose.route || "IM",
+                site: formattedSite,
+                siteFormatted: formattedSite,
+                Intake: formattedSite,
+                notes: dose.notes || dose.remarks || `Due: ${dueDateDisplay}`,
+                status: dose.status || "due",
+              });
+            }
           }
         });
       });
@@ -1075,6 +1271,7 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
         open={isUpdateModalOpen}
         onClose={() => setIsUpdateModalOpen(false)}
         activeDoseInfo={activeDoseInfo}
+        patientId={effectivePatientId}
         onSuccess={loadVaccinationRecords}
       />
 

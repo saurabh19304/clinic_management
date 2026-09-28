@@ -25,7 +25,9 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
 
   const isVaccinationOrCaseStudy =
     location.pathname.includes('/vaccination') ||
-    location.pathname.includes('/prescription');
+    location.pathname.includes('/prescription') ||
+    location.pathname.includes('/patient-profile/details') ||
+    location.search.includes('vaccination');
 
   const calculateSubscriptionRemainingTime= () => {
     const remainingTime = getSubscriptionRemainingDays();

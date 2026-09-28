@@ -81,8 +81,11 @@ const FileUploadModal = ({
         message.error("You can only upload PDF, JPG, PNG, or JPEG files!");
         return Upload.LIST_IGNORE;
       }
-      if (file.size > 5 * 1024 * 1024) {
-        message.error("Enter file with size less than 5MB");
+      if (file.size > 10 * 1024 * 1024) {
+        message.warning({
+          content: `"${file.name}" is too large (${(file.size / 1024 / 1024).toFixed(1)} MB). Maximum allowed size is 10 MB. Please compress or crop the file.`,
+          duration: 6,
+        });
         return Upload.LIST_IGNORE;
       }
       setSelectedFile(file);
@@ -168,10 +171,22 @@ const FileUploadModal = ({
         fetchExtraFiles();
       }
     } catch (error) {
-      console.error("Upload/extract failed:", error);
-      message.error(
-        error?.response?.data?.message || error.message || `${file.name} file upload failed.`
-      );
+      if (error?.response?.status === 413) {
+        message.destroy();
+        message.warning({
+          content: `"${file.name}" is too large for the server. Please compress or reduce the file size and try again.`,
+          duration: 6,
+        });
+      } else if (!error?.response) {
+        // CORS / network error
+        message.destroy();
+        message.error("Upload failed. Please check your connection and try again.");
+      } else {
+        message.destroy();
+        message.error(
+          error?.response?.data?.message || error.message || `${file.name} file upload failed.`
+        );
+      }
     } finally {
       setFileLoading(false);
       setIsExtracting(false);

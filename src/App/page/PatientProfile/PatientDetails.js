@@ -5971,8 +5971,12 @@ function PatientDetails({
       message.error("You can only upload PDF, JPG, PNG, or JPEG files!");
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      message.error("Enter file with size less than 5MB");
+    const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB — backend hard limit
+    if (file.size > MAX_UPLOAD_BYTES) {
+      message.warning({
+        content: `"${file.name}" is too large (${(file.size / 1024 / 1024).toFixed(1)} MB). Maximum allowed size is 10 MB. Please compress or crop the file and try again.`,
+        duration: 6,
+      });
       return;
     }
 
@@ -5983,6 +5987,7 @@ function PatientDetails({
     let uploadedSuccessfully = false;
 
     // Try primary extract-investigations endpoint (saves file AND extracts in one call)
+    // Silently skipped if endpoint is not deployed on this host (CORS / 404 / network error)
     if (targetPatientId) {
       try {
         const formData = new FormData();
@@ -5995,13 +6000,25 @@ function PatientDetails({
         );
         if (response?.data?.success) {
           uploadedSuccessfully = true;
+          hideLoading();
           message.success(`"${file.name}" uploaded successfully.`);
           if (typeof fetchExtraFiles === 'function') {
             fetchExtraFiles({ patient: targetPatientId });
           }
         }
       } catch (extractErr) {
-        console.warn("extract-investigations failed, falling back to upload-to-aws:", extractErr);
+        const status = extractErr?.response?.status;
+        if (status === 413) {
+          // Server explicitly rejected the file as too large — stop here, no fallback
+          hideLoading();
+          setDirectUploadLoading(false);
+          message.warning({
+            content: `"${file.name}" is too large for upload. Please compress or reduce the file size and try again.`,
+            duration: 6,
+          });
+          return;
+        }
+        // CORS / 404 / network error — silently fall through to upload-to-aws
       }
     }
 
@@ -6051,8 +6068,17 @@ function PatientDetails({
           message.error("Invalid response from server during upload");
         }
       } catch (err) {
-        console.error(err);
-        message.error(`Failed to upload "${file.name}"`);
+        if (err?.response?.status === 413) {
+          message.warning({
+            content: `"${file.name}" is too large for upload. Please compress or reduce the file size and try again.`,
+            duration: 6,
+          });
+        } else if (!err?.response) {
+          // CORS / network error — don't show raw AxiosError to user
+          message.error(`Upload failed. Please check your connection and try again.`);
+        } else {
+          message.error(`Failed to upload "${file.name}". Please try again.`);
+        }
       }
     }
 

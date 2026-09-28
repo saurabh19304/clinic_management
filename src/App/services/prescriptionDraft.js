@@ -109,6 +109,10 @@ export function sanitizeDraftPayload(payload, doctorOverride, patientOverride, a
   return sanitized;
 }
 
+const inFlightDraftGet = new Map();
+let lastDraft500Timestamp = 0;
+const DRAFT_500_COOLDOWN_MS = 30000;
+
 /**
  * GET /apiV1/prescription-draft/?doctor={doctor_id}&patient={patient_id}&appointment={appointment_id}
  * Returns a single draft object or null if not found.
@@ -121,53 +125,76 @@ export async function getPrescriptionDraft(doctor, patient, appointment) {
     return null;
   }
 
-  try {
-    const { data } = await axios.get(DRAFT_BASE, { params });
-    if (!data) return null;
-
-    const selectBestDraft = (list) => {
-      if (!Array.isArray(list) || !list.length) return null;
-      if (params.appointment) {
-        const match = list.find(item =>
-          resolveNumericId(item.appointment || item.appointment_id || item.appointment_number) === params.appointment
-        );
-        if (match) return match;
-      }
-      return [...list].sort((a, b) => {
-        const timeA = new Date(a.updated_at || a.created_at || 0).getTime();
-        const timeB = new Date(b.updated_at || b.created_at || 0).getTime();
-        return timeB - timeA;
-      })[0] || list[0];
-    };
-
-    let result = null;
-    if (Array.isArray(data)) result = selectBestDraft(data);
-    else if (data.results && Array.isArray(data.results)) result = selectBestDraft(data.results);
-    else if (data.data && Array.isArray(data.data)) result = selectBestDraft(data.data);
-    else if (data.data && typeof data.data === 'object' && !Array.isArray(data.data)) result = data.data;
-    else if (
-      data.doctor !== undefined ||
-      data.patient !== undefined ||
-      data.medicine_details !== undefined ||
-      data.medicine_json !== undefined ||
-      data.id !== undefined
-    ) {
-      result = data;
-    }
-
-    return result;
-  } catch (err) {
-    if (axios.isAxiosError(err)) {
-      if (err.response?.status === 404) {
-        // 404 simply means no draft currently exists
-        return null;
-      }
-      if (err.response?.status === 403) {
-        console.warn(`[Draft] 403 Forbidden on GET draft: doctor ID ${params.doctor} does not match authenticated doctor.`);
-      }
-    }
+  // Prevent multiple redundant calls while 500 server error is active
+  if (Date.now() - lastDraft500Timestamp < DRAFT_500_COOLDOWN_MS) {
     return null;
   }
+
+  const cacheKey = `${params.doctor}_${params.patient}_${params.appointment || 'none'}`;
+  if (inFlightDraftGet.has(cacheKey)) {
+    return inFlightDraftGet.get(cacheKey);
+  }
+
+  const promise = (async () => {
+    try {
+      const { data } = await axios.get(DRAFT_BASE, { params });
+      if (!data) return null;
+
+      const selectBestDraft = (list) => {
+        if (!Array.isArray(list) || !list.length) return null;
+        if (params.appointment) {
+          const match = list.find(item =>
+            resolveNumericId(item.appointment || item.appointment_id || item.appointment_number) === params.appointment
+          );
+          if (match) return match;
+        }
+        return [...list].sort((a, b) => {
+          const timeA = new Date(a.updated_at || a.created_at || 0).getTime();
+          const timeB = new Date(b.updated_at || b.created_at || 0).getTime();
+          return timeB - timeA;
+        })[0] || list[0];
+      };
+
+      let result = null;
+      if (Array.isArray(data)) result = selectBestDraft(data);
+      else if (data.results && Array.isArray(data.results)) result = selectBestDraft(data.results);
+      else if (data.data && Array.isArray(data.data)) result = selectBestDraft(data.data);
+      else if (data.data && typeof data.data === 'object' && !Array.isArray(data.data)) result = data.data;
+      else if (
+        data.doctor !== undefined ||
+        data.patient !== undefined ||
+        data.medicine_details !== undefined ||
+        data.medicine_json !== undefined ||
+        data.id !== undefined
+      ) {
+        result = data;
+      }
+
+      return result;
+    } catch (err) {
+      if (axios.isAxiosError(err)) {
+        if (err.response?.status === 404) {
+          // 404 simply means no draft currently exists
+          return null;
+        }
+        if (err.response?.status === 403) {
+          console.warn(`[Draft] 403 Forbidden on GET draft: doctor ID ${params.doctor} does not match authenticated doctor.`);
+          return null;
+        }
+        if (err.response?.status >= 500) {
+          lastDraft500Timestamp = Date.now();
+          console.warn(`[Draft] ${err.response.status} Server Error on GET draft; suppressing draft network polling for 30s.`);
+          return null;
+        }
+      }
+      return null;
+    } finally {
+      inFlightDraftGet.delete(cacheKey);
+    }
+  })();
+
+  inFlightDraftGet.set(cacheKey, promise);
+  return promise;
 }
 
 /**

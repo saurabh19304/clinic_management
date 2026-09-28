@@ -6,9 +6,7 @@
  * (Local, Testing, Production / Main), change this single URL:
  * =============================================================================
  */
-export const API_BASE_URL = "https://staging-api.welldonehealth.in";
-
-// Also, local Git code contains apidemo.welldonehealth.in , but the deployed production application is making requests to staging-api.welldonehealth.in  .
+export const API_BASE_URL = "https://apidemo.welldonehealth.in";
 
 // Ensure trailing slash for axios and API clients
 export const BASE_URL = API_BASE_URL.endsWith("/") ? API_BASE_URL : `${API_BASE_URL}/`;

@@ -2619,20 +2619,33 @@ function PrescriptionModel() {
   const handleUseAsTemplate = (visitData) => {
     if (!visitData) return;
     try {
+      // Unwrap: API returns data either at top level, or nested under prescription/prescription_data/rawPrescriptionBlob
       const rawObj = visitData.raw || visitData;
+
+      // Resolve the prescription blob — could be a JSON string, an object, or an array (medicines)
       let pBlob = rawObj.rawPrescriptionBlob || rawObj.prescription_data || rawObj.prescription || {};
       if (typeof pBlob === 'string') {
         try { pBlob = JSON.parse(pBlob); } catch (e) { pBlob = {}; }
       }
+      // If prescription is a medicines array, capture it and fall back to prescription_data for pBlob
       const arrayPrescription = Array.isArray(pBlob) ? pBlob : (Array.isArray(rawObj.prescription) ? rawObj.prescription : null);
       if (Array.isArray(pBlob)) {
         pBlob = rawObj.rawPrescriptionBlob || rawObj.prescription_data || {};
       }
-      const v = parsePrescriptionToVisit(rawObj) || visitData;
 
-      // 1. Medical History
+      // Helper: first non-empty array wins
+      const firstArr = (...candidates) => {
+        for (const c of candidates) {
+          if (Array.isArray(c) && c.length > 0) return c;
+        }
+        return null;
+      };
+
+      // ── 1. Medical History ─────────────────────────────────────────────────────
       try {
-        const rawMedHistory = v.medical_history || visitData.medical_history || pBlob.medical_history || rawObj.medical_history;
+        const rawMedHistory =
+          rawObj.medical_history || pBlob.medical_history || pBlob.medicalHistory ||
+          visitData.medical_history || rawObj.medicalHistory || rawObj.past_medical_history || [];
         if (rawMedHistory) {
           const parsed = parseMedicalHistoryItems(rawMedHistory);
           if (parsed.length > 0) {
@@ -2641,11 +2654,9 @@ function PrescriptionModel() {
             setSavedMedicalHistoryMostUsed(items);
           }
         }
-      } catch (errMed) {
-        console.warn("handleUseAsTemplate - medical history error:", errMed);
-      }
+      } catch (e) {}
 
-      // 2. Vitals - must NOT be of last case; must be fresh. If there are vitals of that day, use them, otherwise empty.
+      // ── 2. Vitals — keep today's vitals; clear only if no clinical vitals yet ──
       try {
         const emptyVitals = {
           weight: "", weight_unit: "kg", high_bp: "", low_bp: "", temperature: "", temperature_unit: "°F",
@@ -2655,136 +2666,91 @@ function PrescriptionModel() {
           bmi: "", bsa: "", waist_hip: "", quicki: "", child: "", meld: "", egfr: "", lmp: null, edo: null,
           medical_history_hindi: "", clinical_examination: "", diet_preferences: "", activity_level: "", notes: "",
         };
-
         const hasTodayVitals = (() => {
           if (vitalSign && typeof vitalSign === 'object') {
             const isDateToday = !vitalSign.date || dayjs(vitalSign.date).isSame(dayjs(), 'day');
-            const hasClinicalValues = Boolean(
-              vitalSign.weight || vitalSign.high_bp || vitalSign.low_bp || vitalSign.temperature || vitalSign.pulse || vitalSign.spo2 || vitalSign.glucose_level
-            );
-            return isDateToday && hasClinicalValues;
+            const hasVals = Boolean(vitalSign.weight || vitalSign.high_bp || vitalSign.low_bp || vitalSign.temperature || vitalSign.pulse || vitalSign.spo2 || vitalSign.glucose_level);
+            return isDateToday && hasVals;
           }
           return false;
         })();
-
         if (!hasTodayVitals) {
           setVitalSign(emptyVitals);
-          try {
-            vitalsForm?.setFieldsValue?.(emptyVitals);
-          } catch (e) {}
+          try { vitalsForm?.setFieldsValue?.(emptyVitals); } catch (e) {}
         }
-      } catch (errVit) {
-        console.warn("handleUseAsTemplate - vitals error:", errVit);
-      }
+      } catch (e) {}
 
       isPrescriptionSubmittedRef.current = false;
 
-      // 3. Complaints / Symptoms
+      // ── 3. Complaints / Symptoms ───────────────────────────────────────────────
+      // API stores as: symptoms_data (array of objects with {symptomes,label,name})
+      // Also aliased as: symptom_with_severity, symptoms_json, selected_complaints, complaints
       try {
-        const rawComplaints =
-          pBlob.symptoms_data ||
-          pBlob.symptoms ||
-          pBlob.symptom_with_severity ||
-          rawObj.symptoms_data ||
-          rawObj.symptoms ||
-          rawObj.complaints ||
-          v.complaints ||
-          visitData.complaints ||
-          [];
-        if (Array.isArray(rawComplaints) && rawComplaints.length > 0) {
-          setSelectedSymptoms(rawComplaints.map((c, idx) => {
-            if (c && typeof c === 'object') {
-              const nameVal = c.symptomes || c.symptom_name || c.label || c.name || '';
-              return {
-                id: c.id || `complaint-${idx}-${Date.now()}`,
-                symptomes: nameVal,
-                label: nameVal,
-                name: nameVal,
-                ...c
-              };
-            }
-            return { symptomes: String(c).trim(), label: String(c).trim(), name: String(c).trim(), id: `complaint-${idx}-${Date.now()}` };
-          }).filter(item => item.symptomes));
+        const rawComplaints = firstArr(
+          pBlob.symptoms_data, pBlob.symptom_with_severity, pBlob.symptoms_json, pBlob.selected_complaints,
+          rawObj.symptoms_data, rawObj.symptom_with_severity, rawObj.symptoms_json, rawObj.selected_complaints,
+          pBlob.symptoms, rawObj.symptoms, rawObj.complaints, pBlob.complaints,
+        );
+        if (rawComplaints) {
+          const mapped = rawComplaints.map((c, idx) => {
+            if (!c) return null;
+            if (typeof c === 'string') return { id: `complaint-${idx}-${Date.now()}`, symptomes: c.trim(), label: c.trim(), name: c.trim() };
+            const nameVal = c.symptomes || c.symptom_name || c.symptoms || c.label || c.name || '';
+            if (!nameVal.trim()) return null;
+            return { id: c.id || `complaint-${idx}-${Date.now()}`, symptomes: nameVal, label: nameVal, name: nameVal, ...c };
+          }).filter(Boolean);
+          if (mapped.length > 0) setSelectedSymptoms(mapped);
         }
-        const sevData = pBlob.symptom_severity_data || v.symptom_severity_data || visitData.symptom_severity_data || rawObj.symptom_severity_data;
-        if (sevData && typeof sevData === 'object') {
-          setSymptomSeverityData(sevData);
-        }
-      } catch (errSym) {
-        console.warn("handleUseAsTemplate - complaints error:", errSym);
-      }
+        const sevData = pBlob.symptom_severity_data || rawObj.symptom_severity_data || visitData.symptom_severity_data;
+        if (sevData && typeof sevData === 'object') setSymptomSeverityData(sevData);
+      } catch (e) {}
 
-      // 4. Findings / Observations
+      // ── 4. Findings ────────────────────────────────────────────────────────────
       try {
-        const rawFindings =
-          pBlob.findings ||
-          pBlob.observations ||
-          v.findings ||
-          visitData.findings ||
-          rawObj.findings ||
-          rawObj.observations ||
-          [];
-        if (Array.isArray(rawFindings) && rawFindings.length > 0) {
-          const fItems = rawFindings.map(f => typeof f === 'object' && f !== null ? (f.label || f.name || f.value || f.finding || '') : String(f || '').trim()).filter(Boolean);
-          setFindings(fItems);
-          setFindingsTagList(fItems);
+        const rawFindings = firstArr(
+          pBlob.findings_data, pBlob.findings, rawObj.findings_data, rawObj.findings,
+          pBlob.observations, rawObj.observations,
+        );
+        if (rawFindings) {
+          const fItems = rawFindings
+            .map(f => typeof f === 'string' ? f.trim() : (f?.label || f?.name || f?.findings || f?.value || f?.finding || '').trim())
+            .filter(Boolean);
+          if (fItems.length > 0) { setFindings(fItems); setFindingsTagList(fItems); }
         }
-      } catch (errFin) {
-        console.warn("handleUseAsTemplate - findings error:", errFin);
-      }
+      } catch (e) {}
 
-      // 5. Diagnosis - prioritize diagnosis_data (contains real IDs from backend) over names-only arrays
+      // ── 5. Diagnosis ───────────────────────────────────────────────────────────
+      // API stores as: diagnosis_data (objects with {id,diagnosis,name,label})
+      // Also aliased as: diagnosis_names, selected_diagnoses
       try {
-        const rawDiag =
-          rawObj.diagnosis_data ||
-          pBlob.diagnosis_data ||
-          v.diagnosis_data ||
-          visitData.diagnosis_data ||
-          pBlob.diagnosis ||
-          pBlob.diagnoses ||
-          rawObj.diagnosis ||
-          rawObj.diagnoses ||
-          v.diagnosis ||
-          visitData.diagnosis ||
-          [];
-        if (Array.isArray(rawDiag) && rawDiag.length > 0) {
-          setSelectedDiagnosis(rawDiag.map((d, idx) => {
-            if (d && typeof d === 'object') {
-              const val = d.diagnosis || d.name || d.label || d.symptomes || d.value || '';
-              return {
-                id: d.id || `diagnosis-${idx}-${Date.now()}`,
-                symptomes: val,
-                label: val,
-                name: val,
-                diagnosis: val,
-                ...d
-              };
-            }
-            const strVal = String(d).trim();
-            return { symptomes: strVal, label: strVal, name: strVal, diagnosis: strVal, id: `diagnosis-${idx}-${Date.now()}` };
-          }).filter(item => item.diagnosis || item.symptomes));
+        const rawDiag = firstArr(
+          pBlob.diagnosis_data, pBlob.diagnosis_names, pBlob.selected_diagnoses,
+          rawObj.diagnosis_data, rawObj.diagnosis_names, rawObj.selected_diagnoses,
+          pBlob.diagnoses, rawObj.diagnoses, pBlob.diagnosis, rawObj.diagnosis,
+        );
+        if (rawDiag) {
+          const mapped = rawDiag.map((d, idx) => {
+            if (!d) return null;
+            if (typeof d === 'string') { const v = d.trim(); return v ? { id: `dx-${idx}-${Date.now()}`, diagnosis: v, symptomes: v, label: v, name: v } : null; }
+            const val = d.diagnosis || d.name || d.label || d.symptomes || d.value || '';
+            if (!val.trim()) return null;
+            return { id: d.id || `dx-${idx}-${Date.now()}`, symptomes: val, label: val, name: val, diagnosis: val, ...d };
+          }).filter(Boolean);
+          if (mapped.length > 0) setSelectedDiagnosis(mapped);
         }
-      } catch (errDx) {
-        console.warn("handleUseAsTemplate - diagnosis error:", errDx);
-      }
+      } catch (e) {}
 
-      // 6. Medicines (Prescription) - copy exactly as-is without changing based on confidence score
+      // ── 6. Medicines ───────────────────────────────────────────────────────────
+      // API stores as: medicine_details (primary) and medicine_data (alias)
       try {
-        let rawMeds =
-          arrayPrescription ||
-          pBlob.medicine_details ||
-          pBlob.prescription ||
-          pBlob.medicines ||
-          pBlob.medicine_data ||
-          v.medicines ||
-          visitData.medicines ||
-          rawObj.medicines ||
-          rawObj.medicine_details ||
-          rawObj.prescription ||
-          rawObj.medicine_data ||
-          [];
-        if (!Array.isArray(rawMeds) && typeof rawMeds === 'object' && rawMeds !== null) {
-          rawMeds = rawMeds.prescription || rawMeds.medicines || rawMeds.medicine_details || rawMeds.medicine_data || [];
+        let rawMeds = firstArr(
+          arrayPrescription,
+          pBlob.medicine_details, pBlob.medicine_data, pBlob.medicines,
+          rawObj.medicine_details, rawObj.medicine_data, rawObj.medicines,
+          pBlob.prescription, rawObj.prescription,
+        );
+        if (!rawMeds && typeof pBlob.medicine_details === 'object' && !Array.isArray(pBlob.medicine_details)) {
+          rawMeds = Object.values(pBlob.medicine_details);
         }
         const medsList = Array.isArray(rawMeds) ? rawMeds : [];
         if (medsList.length > 0) {
@@ -2794,35 +2760,22 @@ function PrescriptionModel() {
             _autoSelectedOnce: true,
             _isCopied: true,
             isCopied: true,
-            _userModified: {
-              type: true,
-              frequency: true,
-              Intake: true,
-              duration: true,
-              durationType: true,
-              durationNumber: true,
-              route_of_administration: true,
-              quantity: true,
-            },
+            _userModified: { type: true, frequency: true, Intake: true, duration: true, durationType: true, durationNumber: true, route_of_administration: true, quantity: true },
           }));
           setPrescription(mapped);
           setPrescriptionIds(mapped.map(m => m.id).filter(Boolean));
         }
-      } catch (errMeds) {
-        console.warn("handleUseAsTemplate - medicines error:", errMeds);
-      }
+      } catch (e) {}
 
-      // 7. Investigations
+      // ── 7. Investigations ──────────────────────────────────────────────────────
+      // API stores as: investigation (in submission), investigations (in blob)
       try {
-        const rawInv =
-          pBlob.investigations ||
-          v.investigations ||
-          visitData.investigations ||
-          rawObj.investigations ||
-          [];
-        const invList = Array.isArray(rawInv) ? rawInv : [];
-        if (invList.length > 0) {
-          const mappedInv = invList.map(inv => ({
+        const rawInv = firstArr(
+          pBlob.investigations, rawObj.investigations, visitData.investigations,
+          pBlob.investigation, rawObj.investigation, visitData.investigation,
+        );
+        if (rawInv) {
+          const mapped = rawInv.map(inv => ({
             id: inv.id || generateId(),
             parameter: inv.parameter || inv.name || inv.label || '',
             result: inv.result || '',
@@ -2831,110 +2784,96 @@ function PrescriptionModel() {
             isNewParameter: false,
             backendId: inv.backendId || null,
           })).filter(inv => inv.parameter);
-          if (mappedInv.length > 0) {
-            setInvestigations(mappedInv);
+          if (mapped.length > 0) {
+            setInvestigations([...mapped, { id: generateId(), parameter: '', result: '', unit: '', ref_range: '', isNewParameter: true, backendId: null }]);
           }
         }
-      } catch (errInv) {
-        console.warn("handleUseAsTemplate - investigations error:", errInv);
-      }
+      } catch (e) {}
 
-      // 8. Advice
+      // ── 8. Advice ──────────────────────────────────────────────────────────────
+      // API stores as: advice_list (array), advice (joined string)
       try {
-        const rawAdvice = pBlob.advice || v.advice || visitData.advice || rawObj.advice || [];
-        if (Array.isArray(rawAdvice) ? rawAdvice.length > 0 : rawAdvice) {
-          setAdvice(Array.isArray(rawAdvice) ? rawAdvice : [rawAdvice]);
+        const rawAdvice = firstArr(
+          pBlob.advice_list, rawObj.advice_list, visitData.advice_list,
+        ) || (() => {
+          const a = pBlob.advice || rawObj.advice || visitData.advice;
+          if (!a) return null;
+          if (Array.isArray(a)) return a.length > 0 ? a : null;
+          if (typeof a === 'string' && a.trim()) return a.split(',').map(s => s.trim()).filter(Boolean);
+          return null;
+        })();
+        if (rawAdvice && rawAdvice.length > 0) {
+          setAdvice(rawAdvice.map(a => typeof a === 'string' ? a.trim() : (a?.label || a?.name || a?.advice || '').trim()).filter(Boolean));
         }
-      } catch (errAdv) {
-        console.warn("handleUseAsTemplate - advice error:", errAdv);
-      }
+      } catch (e) {}
 
-      // 9. Instructions
+      // ── 9. Instructions ────────────────────────────────────────────────────────
+      // API stores as: instruction_list (array), instruction (joined string)
       try {
-        const rawInst =
-          pBlob.instruction ||
-          pBlob.instructions ||
-          v.instructions ||
-          visitData.instructions ||
-          rawObj.instructions ||
-          rawObj.instruction ||
-          [];
-        if (Array.isArray(rawInst) ? rawInst.length > 0 : rawInst) {
-          setInstruction(Array.isArray(rawInst) ? rawInst : [rawInst]);
+        const rawInst = firstArr(
+          pBlob.instruction_list, rawObj.instruction_list, visitData.instruction_list,
+        ) || (() => {
+          const inst = pBlob.instruction || pBlob.instructions || rawObj.instruction || rawObj.instructions || visitData.instruction || visitData.instructions;
+          if (!inst) return null;
+          if (Array.isArray(inst)) return inst.length > 0 ? inst : null;
+          if (typeof inst === 'string' && inst.trim()) return inst.split(',').map(s => s.trim()).filter(Boolean);
+          return null;
+        })();
+        if (rawInst && rawInst.length > 0) {
+          setInstruction(rawInst.map(i => typeof i === 'string' ? i.trim() : (i?.label || i?.name || i?.instruction || '').trim()).filter(Boolean));
         }
-      } catch (errInst) {
-        console.warn("handleUseAsTemplate - instructions error:", errInst);
-      }
+      } catch (e) {}
 
-      // 10. Diagnostics / Tests for next visit
+      // ── 10. Diagnostic Tests / Lab Tests ──────────────────────────────────────
+      // API stores as: lab_test_data (array of objects)
       try {
-        const rawTests =
-          pBlob.lab_test ||
-          pBlob.lab_test_data ||
-          pBlob.tests_for_next_visit ||
-          v.tests_for_next_visit ||
-          visitData.tests_for_next_visit ||
-          rawObj.lab_test ||
-          rawObj.tests_for_next_visit ||
-          [];
-        const testsList = Array.isArray(rawTests) ? rawTests : [];
-        if (testsList.length > 0) {
-          setLabTest(testsList.map((t, idx) => typeof t === 'object' ? t : { label: t, name: t, id: `test-${idx}-${Date.now()}` }));
+        const rawTests = firstArr(
+          pBlob.lab_test_data, pBlob.diagnostics_data, rawObj.lab_test_data, rawObj.diagnostics_data,
+          visitData.lab_test_data, pBlob.tests_for_next_visit, rawObj.tests_for_next_visit,
+          pBlob.lab_test, rawObj.lab_test,
+        );
+        if (rawTests) {
+          const mapped = rawTests.map((t, idx) => typeof t === 'object' && t !== null ? t : { label: String(t), name: String(t), id: `test-${idx}-${Date.now()}` });
+          if (mapped.length > 0) setLabTest(mapped);
         }
-      } catch (errTests) {
-        console.warn("handleUseAsTemplate - tests error:", errTests);
-      }
+      } catch (e) {}
 
-      // 11. Follow-up & Notes - keep fresh / empty (do NOT copy from last visit)
+      // ── 11. Follow-up — always fresh (do NOT copy from last visit) ─────────────
       setSelectedDate(null);
       setSelectedFollowUp(null);
       setFollowupNote("");
-      try {
-        const rawMedicinalNote =
-          v.medicinal_note ||
-          v.medicinalNote ||
-          v.medical_note ||
-          v.internal_notes ||
-          v.medicine_note ||
-          v.medicine_notes ||
-          v.medicine_json?.notes ||
-          visitData.medicinal_note ||
-          visitData.medicinalNote ||
-          visitData.medical_note ||
-          visitData.internal_notes ||
-          visitData.medicine_json?.notes ||
-          pBlob.medicinal_note ||
-          pBlob.medicinalNote ||
-          pBlob.medical_note ||
-          pBlob.internal_notes ||
-          rawObj.medicinal_note ||
-          rawObj.medicinalNote ||
-          rawObj.medical_note ||
-          rawObj.internal_notes;
-        if (rawMedicinalNote) {
-          setMedicinalNote({ note: typeof rawMedicinalNote === 'object' ? (rawMedicinalNote.note || '') : String(rawMedicinalNote), show: true });
-        }
-      } catch (errMedNote) {
-        console.warn("handleUseAsTemplate - medicinal note error:", errMedNote);
-      }
 
-      // 12. Summary
+      // ── 12. Medicinal / Internal Note ─────────────────────────────────────────
       try {
-        const tSummary = extractSummaryString(v.summary || v.summary_text || v.ml_summary || rawObj.summary || rawObj.summary_text || pBlob.summary || pBlob.summary_text);
-        if (tSummary) {
-          setSummaryText(tSummary);
+        const rawNote =
+          pBlob.medicinal_note || pBlob.medicinalNote || pBlob.medical_note || pBlob.internal_notes ||
+          rawObj.medicinal_note || rawObj.medicinalNote || rawObj.medical_note || rawObj.internal_notes ||
+          visitData.medicinal_note || visitData.medicinalNote || visitData.medical_note || visitData.internal_notes ||
+          pBlob.medicine_json?.notes || rawObj.medicine_json?.notes;
+        if (rawNote) {
+          setMedicinalNote({ note: typeof rawNote === 'object' ? (rawNote.note || '') : String(rawNote), show: true });
         }
-      } catch (errSum) {
-        console.warn("handleUseAsTemplate - summary error:", errSum);
-      }
+      } catch (e) {}
+
+      // ── 13. Summary ────────────────────────────────────────────────────────────
+      try {
+        const tSummary = extractSummaryString(
+          pBlob.summary || pBlob.summary_text || pBlob.ml_summary ||
+          rawObj.summary || rawObj.summary_text || rawObj.ml_summary ||
+          visitData.summary || visitData.summary_text
+        );
+        if (tSummary) setSummaryText(tSummary);
+      } catch (e) {}
 
       message.success("Last visit data loaded successfully");
       setVisitHistoryModalOpen(false);
     } catch (globalErr) {
       console.error("handleUseAsTemplate encountered an unexpected error:", globalErr);
-      message.error("Failed to apply all last visit data");
+      message.error("Failed to apply last visit data");
     }
   };
+
+
   const fallbackCopyToClipboard = (text) => {
     try {
       const textarea = document.createElement("textarea");
@@ -14651,18 +14590,15 @@ function PrescriptionModel() {
 
       if (list && list.length > 0) {
         let lastPrescription = list[0];
-        // If list item lacks detailed clinical contents and has id, fetch the detail endpoint
+        // Always fetch the detail endpoint — the list API returns shallow summaries
+        // and omits investigations, advice, lab_test_data, instructions, etc.
         if (lastPrescription?.id) {
-          const blob = lastPrescription.rawPrescriptionBlob || lastPrescription.prescription_data || lastPrescription.prescription;
-          const hasMeds = Array.isArray(blob) ? blob.length > 0 : Boolean(blob?.prescription?.length || blob?.medicines?.length || lastPrescription.medicines?.length);
-          if (!hasMeds) {
-            try {
-              const detailRes = await axios.get(`/apiV1/prescription/${lastPrescription.id}/`);
-              if (detailRes?.data) {
-                lastPrescription = detailRes.data;
-              }
-            } catch (_) {}
-          }
+          try {
+            const detailRes = await axios.get(`/apiV1/prescription/${lastPrescription.id}/`);
+            if (detailRes?.data) {
+              lastPrescription = detailRes.data;
+            }
+          } catch (_) {}
         }
         setLastPrescriptionData(lastPrescription);
         return lastPrescription;
@@ -14903,22 +14839,27 @@ function PrescriptionModel() {
       const meds = Array.isArray(blob) ? blob : (blob?.medicine_details || blob?.prescription || blob?.medicines || blob?.medicine_data || rx?.medicines || rx?.medicine_details);
       const dx = blob?.diagnosis_data || blob?.diagnosis || blob?.diagnoses || rx?.diagnosis;
       const sym = blob?.symptoms_data || blob?.symptoms || blob?.symptom_with_severity || rx?.complaints || rx?.symptoms;
-      return Boolean(
-        (Array.isArray(meds) && meds.length > 0) ||
-        (Array.isArray(dx) && dx.length > 0) ||
-        (Array.isArray(sym) && sym.length > 0)
-      );
+      const inv = blob?.investigations || rx?.investigations;
+      const adv = blob?.advice || rx?.advice;
+      const labTest = blob?.lab_test_data || blob?.lab_test || rx?.lab_test_data || rx?.lab_test;
+      // Require medicines OR (diagnosis AND symptoms) — not just any one field,
+      // because list-endpoint responses often include partial data.
+      // Investigations/advice/lab tests are never in list responses, so don't count them here.
+      const hasMeds = Array.isArray(meds) && meds.length > 0;
+      const hasDxAndSym = (Array.isArray(dx) && dx.length > 0) && (Array.isArray(sym) && sym.length > 0);
+      return Boolean(hasMeds || hasDxAndSym);
     };
 
-    // If lastPrescription has an ID but lacks expanded clinical fields, fetch the full detail
-    if (lastPrescription?.id && !hasClinicalData(lastPrescription)) {
+    // Always fetch detail endpoint when we have an ID — list responses are shallow
+    // and drop investigations, advice, lab_test_data, instructions completely.
+    if (lastPrescription?.id) {
       try {
         const detailRes = await axios.get(`/apiV1/prescription/${lastPrescription.id}/`);
         if (detailRes?.data) {
           lastPrescription = detailRes.data;
         }
       } catch (e) {
-        console.warn("Could not fetch full prescription details by ID:", e);
+        // keep the shallow data if detail fetch fails
       }
     }
 
