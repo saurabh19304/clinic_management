@@ -268,29 +268,22 @@ export async function updatePrescriptionDraft(doctor, patient, payload, draftIdO
 }
 
 /**
- * DELETE /apiV1/prescription-draft/?doctor={doctor_id}&patient={patient_id}&appointment={appointment_id}
- * Deletes the draft for the specified doctor, patient, and appointment.
- * NEVER calls /apiV1/prescription-draft/<id>/
+ * "Delete" the draft for the specified doctor, patient, and appointment.
+ *
+ * NOTE: The backend endpoint /apiV1/prescription-draft/ only supports
+ * GET, POST, PUT, HEAD, OPTIONS — DELETE returns 405 Method Not Allowed.
+ * The backend automatically clears the draft when the prescription is
+ * submitted, so no explicit DELETE network call is required.
+ * This function is a no-op on the network; localStorage cleanup is handled
+ * by the caller before invoking this function.
  */
 export async function deletePrescriptionDraft(doctor, patient, appointment) {
   const params = buildDraftQueryParams(doctor, patient, appointment);
   if (!params.doctor || !params.patient) {
     return { ok: true, skipped: true };
   }
-
-  try {
-    await axios.delete(DRAFT_BASE, { params });
-    return { ok: true };
-  } catch (err) {
-    if (axios.isAxiosError(err)) {
-      if (err.response?.status === 404 || err.response?.status === 405) {
-        // 404: Draft already removed; 405: Collection DELETE is not supported on this backend endpoint
-        return { ok: true, notFound: true, methodNotAllowed: err.response?.status === 405 };
-      }
-      if (err.response?.status === 403) {
-        return { ok: false, forbidden: true };
-      }
-    }
-    return { ok: false, error: err };
-  }
+  // Backend does not support DELETE on the collection endpoint (405).
+  // Draft is cleared by the backend on prescription submission.
+  // No HTTP request needed — return success immediately.
+  return { ok: true, skipped: true };
 }

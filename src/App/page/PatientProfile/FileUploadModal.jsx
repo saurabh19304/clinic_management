@@ -92,16 +92,17 @@ const FileUploadModal = ({
     }
   };
 
-  // Upload + extract in one call. The backend response looks like:
+  // Upload + extract in one call using the new unified endpoint.
+  // POST /apiV1/patient/{id}/ehr-documents/extract-investigations/ (multipart/form-data)
+  // The backend saves the file into the patient's EHR record AND extracts investigations.
+  // Response shape:
   // {
   //   success: true,
-  //   message: "File uploaded; text extraction failed." | "...",
-  //   file_url, file_id, ehr_id,
-  //   extracted_text: "",
-  //   extracted_data: { medications: "", investigations: [] }
+  //   message: "...",
+  //   extracted_text: "...",
+  //   extracted_data: { medications: "", investigations: [ { parameter, result, unit, reference_range, is_abnormal } ] }
   // }
-  // Note: the EHR record is already created/updated server-side (ehr_id is
-  // returned) — there is NO separate save step needed on the frontend.
+  // Note: the EHR record is created/updated server-side — no separate save step needed.
   async function uploadAndExtract(file) {
     const formData = new FormData();
     formData.append("file", file);
@@ -110,12 +111,12 @@ const FileUploadModal = ({
     }
 
     const response = await axios.post(
-      `apiV1/patient/${patientId}/ehr-documents/upload-extract/`,
+      `/apiV1/patient/${patientId}/ehr-documents/extract-investigations/`,
       formData
     );
     const responseData = response.data;
 
-    if (!responseData || !responseData.success || !responseData.file_url) {
+    if (!responseData || !responseData.success) {
       console.error("Unexpected API response:", responseData);
       throw new Error(responseData?.message || "Invalid response from server");
     }

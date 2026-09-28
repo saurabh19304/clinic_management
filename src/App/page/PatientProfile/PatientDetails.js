@@ -5982,7 +5982,7 @@ function PatientDetails({
 
     let uploadedSuccessfully = false;
 
-    // Try primary upload-extract endpoint so extraction runs immediately
+    // Try primary extract-investigations endpoint (saves file AND extracts in one call)
     if (targetPatientId) {
       try {
         const formData = new FormData();
@@ -5990,10 +5990,10 @@ function PatientDetails({
         formData.append("document_type", "prescription");
 
         const response = await axios.post(
-          `apiV1/patient/${targetPatientId}/ehr-documents/upload-extract/`,
+          `/apiV1/patient/${targetPatientId}/ehr-documents/extract-investigations/`,
           formData
         );
-        if (response?.data?.success || response?.data?.file_url) {
+        if (response?.data?.success) {
           uploadedSuccessfully = true;
           message.success(`"${file.name}" uploaded successfully.`);
           if (typeof fetchExtraFiles === 'function') {
@@ -6001,7 +6001,7 @@ function PatientDetails({
           }
         }
       } catch (extractErr) {
-        console.warn("upload-extract failed, falling back to upload-to-aws:", extractErr);
+        console.warn("extract-investigations failed, falling back to upload-to-aws:", extractErr);
       }
     }
 
@@ -6137,28 +6137,52 @@ function PatientDetails({
         (each.file_name && each.file_name.toLowerCase().endsWith('.pdf'))
       );
 
-      // Strategy 0: Direct URL-based extraction (if backend implements the EHR extraction endpoint)
+      // ── Strategy A: URL-based extraction (primary path)
+      // POST /apiV1/patient/{id}/ehr-documents/extract-investigations/
+      // with { file_url, ehr_id, file_id, document_type }
+      // Backend caches result onto ehr_id+file_id — next Export is instant.
+      let extractEndpointAvailable = true; // set to false on 404 to skip Strategy B
       if (fileUrl && targetPatientId) {
         try {
-          const directUrlRes = await axios.post(`/apiV1/patient/${targetPatientId}/ehr-documents/extract-investigations/`, {
-            file_url: fileUrl,
-            ehr_id: extraFileId,
-            file_id: fileId,
-            document_type: each.document_type || (isPdf ? 'lab_report' : 'prescription')
-          });
-          if (directUrlRes?.data?.extracted_data?.investigations?.length > 0) {
-            extractedRows = directUrlRes.data.extracted_data.investigations;
+          const optionARes = await axios.post(
+            `/apiV1/patient/${targetPatientId}/ehr-documents/extract-investigations/`,
+            {
+              file_url: fileUrl,
+              ehr_id: extraFileId || undefined,
+              file_id: fileId || undefined,
+              document_type: each.document_type || (isPdf ? 'lab_report' : 'prescription'),
+            }
+          );
+          const aData = optionARes?.data;
+          if (aData?.success && Array.isArray(aData?.extracted_data?.investigations) && aData.extracted_data.investigations.length > 0) {
+            extractedRows = aData.extracted_data.investigations;
+            extractedRawText = aData.extracted_text || extractedRawText;
+          } else if (aData?.success === false && Array.isArray(aData?.extracted_data?.investigations) && aData.extracted_data.investigations.length === 0) {
+            // 422-style: endpoint responded but found nothing in the document
+            message.warning({
+              content: aData.message || "No laboratory investigations could be detected in this document. You can enter them manually.",
+              key: "export-extract",
+              duration: 4
+            });
+            return;
           }
-        } catch (directErr) {
-          // Endpoint not yet deployed by backend; fall through to client extraction cascades
+        } catch (optionAErr) {
+          const status = optionAErr?.response?.status;
+          if (status === 404 || status === 503 || !optionAErr?.response) {
+            // 404 = endpoint not deployed on this host; skip Strategy B entirely
+            extractEndpointAvailable = false;
+          }
+          console.warn("Strategy A (extract-investigations URL) failed:", status, optionAErr?.response?.data?.message);
         }
       }
 
-      // Download file blob cleanly using fetch WITHOUT Authorization header (AWS S3 returns 400 if JWT Authorization is sent)
-      let fileBlob = null;
-      let mimeType = isPdf ? 'application/pdf' : 'image/jpeg';
-
-      if (extractedRows.length === 0 && fileUrl) {
+      // ── Strategy B: Multipart upload + extract (fallback when Option A fails for non-404 reasons)
+      // POST /apiV1/patient/{id}/ehr-documents/extract-investigations/ with form-data { file, document_type }
+      // Skipped if Strategy A already confirmed the endpoint is unavailable (404) on this host.
+      if (extractedRows.length === 0 && extractEndpointAvailable && fileUrl && targetPatientId) {
+        // Download blob without Authorization header (S3 rejects JWT)
+        let fileBlob = null;
+        let mimeType = isPdf ? 'application/pdf' : 'image/jpeg';
         try {
           const rawRes = await fetch(fileUrl, { method: 'GET' });
           if (rawRes.ok) {
@@ -6166,35 +6190,48 @@ function PatientDetails({
             if (fileBlob.type) mimeType = fileBlob.type;
           }
         } catch (fetchErr) {
-          console.warn("Direct blob download failed:", fetchErr);
+          console.warn("Blob download failed:", fetchErr);
         }
-      }
 
-      // Strategy 1: Call upload-extract with fileBlob if available
-      if (extractedRows.length === 0 && fileBlob && targetPatientId) {
-        try {
-          const formData = new FormData();
-          const fileName = each.file_name || (each.file && each.file.file_name) || `document_${Date.now()}.${isPdf ? 'pdf' : 'jpg'}`;
-          formData.append("file", fileBlob, fileName);
-          formData.append("document_type", each.document_type || (isPdf ? 'lab_report' : 'prescription'));
-          const uploadExtractRes = await axios.post(`apiV1/patient/${targetPatientId}/ehr-documents/upload-extract/`, formData);
-          const uploadExtractData = uploadExtractRes.data;
-          if (uploadExtractData) {
-            if (uploadExtractData.extracted_text) {
-              extractedRawText = uploadExtractData.extracted_text;
+        if (fileBlob) {
+          try {
+            const formData = new FormData();
+            const fileName = each.file_name || (each.file && each.file.file_name) || `document_${Date.now()}.${isPdf ? 'pdf' : 'jpg'}`;
+            formData.append("file", fileBlob, fileName);
+            formData.append("document_type", each.document_type || (isPdf ? 'lab_report' : 'prescription'));
+            const optionBRes = await axios.post(
+              `/apiV1/patient/${targetPatientId}/ehr-documents/extract-investigations/`,
+              formData
+            );
+            const bData = optionBRes?.data;
+            if (bData?.success && Array.isArray(bData?.extracted_data?.investigations) && bData.extracted_data.investigations.length > 0) {
+              extractedRows = bData.extracted_data.investigations;
+              extractedRawText = bData.extracted_text || extractedRawText;
             }
-            const invs = uploadExtractData.extracted_data?.investigations;
-            if (Array.isArray(invs) && invs.length > 0) {
-              extractedRows = invs;
-            }
+          } catch (optionBErr) {
+            console.warn("Strategy B (extract-investigations multipart) failed:", optionBErr?.response?.status);
           }
-        } catch (ueErr) {
-          console.warn("Strategy 1 (upload-extract) failed, falling back:", ueErr?.response?.status);
         }
       }
 
-      // Strategy 2: If image (NOT PDF), convert to base64 and call extract-report-investigations
-      if (extractedRows.length === 0 && fileBlob && !isPdf && targetPatientId) {
+      // ── Strategies C & D: Legacy fallbacks (run when extract-investigations is unavailable or empty)
+      // Download blob if not already downloaded (needed for C)
+      let legacyFileBlob = null;
+      let legacyMimeType = isPdf ? 'application/pdf' : 'image/jpeg';
+      if (extractedRows.length === 0 && fileUrl && (!extractEndpointAvailable || true)) {
+        try {
+          const rawRes = await fetch(fileUrl, { method: 'GET' });
+          if (rawRes.ok) {
+            legacyFileBlob = await rawRes.blob();
+            if (legacyFileBlob.type) legacyMimeType = legacyFileBlob.type;
+          }
+        } catch (fetchErr) {
+          console.warn("Legacy blob download failed:", fetchErr);
+        }
+      }
+
+      // ── Strategy C: Legacy image-only base64 (non-PDF only)
+      if (extractedRows.length === 0 && legacyFileBlob && !isPdf && targetPatientId) {
         try {
           const rawBase64 = await new Promise((resolve, reject) => {
             const reader = new FileReader();
@@ -6204,33 +6241,29 @@ function PatientDetails({
               resolve(comma !== -1 ? str.substring(comma + 1) : str);
             };
             reader.onerror = reject;
-            reader.readAsDataURL(fileBlob);
+            reader.readAsDataURL(legacyFileBlob);
           });
-
           const imgRes = await axios.post(`/apiV1/patient/${targetPatientId}/extract-report-investigations/`, {
             image_base64: rawBase64,
-            image_type: mimeType || 'image/jpeg'
+            image_type: legacyMimeType || 'image/jpeg'
           });
-
           if (Array.isArray(imgRes.data) && imgRes.data.length > 0) {
             extractedRows = imgRes.data;
           }
         } catch (imgErr) {
-          console.warn("Strategy 2 (extract-report-investigations) failed:", imgErr?.response?.status);
+          console.warn("Strategy C (extract-report-investigations legacy) failed:", imgErr?.response?.status);
         }
       }
 
-      // Strategy 3: If we have raw extracted text, parse it with /apiV1/parse-lab-report/
-      if (extractedRows.length === 0 && extractedRawText && typeof extractedRawText === 'string' && extractedRawText.trim()) {
+      // ── Strategy D: Parse stored raw text (last resort)
+      if (extractedRows.length === 0 && extractedRawText && extractedRawText.trim()) {
         try {
-          const parseRes = await axios.post('/apiV1/parse-lab-report/', {
-            text: extractedRawText.trim()
-          });
+          const parseRes = await axios.post('/apiV1/parse-lab-report/', { text: extractedRawText.trim() });
           if (Array.isArray(parseRes.data) && parseRes.data.length > 0) {
             extractedRows = parseRes.data;
           }
         } catch (pErr) {
-          console.warn("Strategy 3 (parse-lab-report) failed:", pErr);
+          console.warn("Strategy D (parse-lab-report) failed:", pErr);
         }
       }
 
@@ -6242,19 +6275,11 @@ function PatientDetails({
       })).filter(row => row.parameter || row.result);
 
       if (formattedData.length === 0) {
-        if (isPdf) {
-          message.warning({
-            content: "PDF report extraction requires the backend OCR endpoint. Please share EHR_DOCUMENT_EXPORT_BACKEND_REQUIREMENTS.md with the backend team.",
-            key: "export-extract",
-            duration: 6
-          });
-        } else {
-          message.warning({
-            content: "No lab investigation parameters detected in this document. You can still enter them manually.",
-            key: "export-extract",
-            duration: 4
-          });
-        }
+        message.warning({
+          content: "No laboratory investigations could be detected in this document. You can enter them manually.",
+          key: "export-extract",
+          duration: 4
+        });
         return;
       }
 
