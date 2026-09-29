@@ -805,6 +805,7 @@ function MedicineMetrics({
   const [instructionSearchInput, setInstructionSearchInput] = useState("");
   const [addNewInput, setAddNewInput] = useState("");
   const [addNewLoading, setAddNewLoading] = useState(false);
+  const [fetchedComposition, setFetchedComposition] = useState("");
   const compositionName =
     medicine?.composition_name ||
     medicine?.composition ||
@@ -817,8 +818,68 @@ function MedicineMetrics({
     medicine?.data?.salt ||
     medicine?.additional?.composition_name ||
     medicine?.additional?.composition ||
+    fetchedComposition ||
+    (() => {
+      const dName = medicine?.drug_name || medicine?.product_name || medicine?.name;
+      if (!dName || typeof window === 'undefined') return "";
+      try {
+        const clean = String(dName).trim().toLowerCase();
+        const map = JSON.parse(localStorage.getItem('emr_drug_compositions') || '{}');
+        if (map[clean]) return map[clean];
+        const stripped = clean
+          .replace(/\b(tab|tabs|tablet|tablets|cap|caps|capsule|capsules|syp|syrup|inj|injection|drops|drop|cream|gel|susp|suspension|oint|ointment|solution|soln|infusion|spray|pdr|powder|liq|liquid)\b/gi, '')
+          .replace(/[^a-z0-9]/g, '')
+          .trim();
+        if (map[stripped]) return map[stripped];
+      } catch (_e) {}
+      return "";
+    })() ||
     "";
   const doctorId = dataValue?.dataState?.selectedDoctor;
+
+  useEffect(() => {
+    if (compositionName) return;
+    const drugName = medicine?.drug_name || medicine?.product_name || medicine?.name;
+    if (!drugName || typeof drugName !== 'string' || drugName.trim().length < 2) return;
+    const clean = drugName.trim().toLowerCase();
+    try {
+      const map = JSON.parse(localStorage.getItem('emr_drug_compositions') || '{}');
+      if (map[clean]) {
+        setFetchedComposition(map[clean]);
+        return;
+      }
+    } catch (_e) {}
+
+    let isMounted = true;
+    const fetchComp = async () => {
+      try {
+        const docId = doctorId || (typeof window !== 'undefined' ? localStorage.getItem('selectedDoctor') : null);
+        const res = await axios.get('/apiV1/medicine-catlog/', {
+          params: { search: drugName.trim(), limit: 5, ...(docId ? { doctor_id: docId } : {}) }
+        });
+        const list = Array.isArray(res?.data) ? res.data : (res?.data?.results || []);
+        if (!isMounted || !Array.isArray(list) || list.length === 0) return;
+        const match = list.find(item => {
+          const itemDrug = (item?.product_name || item?.drug_name || item?.label || item?.name || '').toLowerCase();
+          return itemDrug === clean || clean.startsWith(itemDrug) || itemDrug.startsWith(clean);
+        }) || list[0];
+
+        const foundComp = match?.composition_name || match?.composition || match?.generic_name || match?.salt || '';
+        if (foundComp && isMounted) {
+          setFetchedComposition(foundComp);
+          const cacheKey = 'emr_drug_compositions';
+          const curMap = JSON.parse(localStorage.getItem(cacheKey) || '{}');
+          curMap[clean] = foundComp;
+          localStorage.setItem(cacheKey, JSON.stringify(curMap));
+          if (typeof setPrescription === 'function') {
+            setPrescription(prev => (prev || []).map(m => (m?.id === medicine?.id || (m?.drug_name && m.drug_name === medicine?.drug_name)) ? { ...m, composition_name: foundComp, composition: foundComp } : m));
+          }
+        }
+      } catch (_e) {}
+    };
+    fetchComp();
+    return () => { isMounted = false; };
+  }, [medicine?.drug_name, medicine?.product_name, medicine?.id, compositionName, doctorId, setPrescription]);
   const [durationTypeChoices, setDurationTypeChoices] = useState([]);
   const [durationChoices, setDurationChoices] = useState([]);
   const [quantityChoices, setQuantityChoices] = useState([]);

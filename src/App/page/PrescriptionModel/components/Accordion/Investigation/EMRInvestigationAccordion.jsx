@@ -95,7 +95,7 @@ const EMRInvestigationAccordion = forwardRef(({
     <>
       <Button className="investigation-action-btn" onClick={(e) => { e.stopPropagation(); onPastInvestigations?.(); }}>
         <HistoryOutlined />
-        <span>Past History</span>
+        <span>Past RX</span>
       </Button>
       <Button
         ref={createGroupButtonRef}

@@ -34,6 +34,7 @@ import {
 import { cleanMedicalHistoryLabel } from "../../../utils/cleanMedicalHistory";
 import { formatMedicalHistoryItemLabel } from "../../../components/EMR/MedicalHistory/medicalHistoryFormatters";
 import { normalizeRxFormat } from "../../Config/PrescriptionNew/configForm";
+import { resolveDosageFrequency } from "../../../utils/dosageFrequencyHelper";
 import { Template1 } from "./templates/Template1";
 import { Template2 } from "./templates/Template2";
 import { Template3 } from "./templates/Template3";
@@ -2608,15 +2609,18 @@ function PrescriptionPreview({
       ""
     ).trim();
 
-    const rawFreq = String(
+    const resolvedRawFreq = resolveDosageFrequency(
       med.frequency ||
       med.frequency_obj?.title ||
       med.dosage_frequency ||
       med.dosage ||
       med.dose ||
       med.amount ||
-      ""
-    ).trim();
+      "",
+      med
+    );
+
+    const rawFreq = String(resolvedRawFreq || "").trim();
 
     let dosagePart = "";
     let schedulePart = "";
@@ -2675,15 +2679,18 @@ function PrescriptionPreview({
         ? (med.taperingSteps || med.taper_schedule || med.steps)
         : []
       ).map((step, sIdx) => {
-        const rawStepFreq = String(
+        const resolvedStepFreq = resolveDosageFrequency(
           step.frequency ||
           step.frequency_obj?.title ||
           step.dosage_frequency ||
           step.dosage ||
           step.dose ||
           step.amount ||
-          ""
-        ).trim();
+          "",
+          step
+        );
+
+        const rawStepFreq = String(resolvedStepFreq || "").trim();
 
         let stepDosagePart = "";
         let stepSchedulePart = "";

@@ -118,9 +118,12 @@ import { calculateChildPugh } from "../../utils/calculateChildPugh";
 import { calculateEDO } from "../../utils/calculateEDO";
 import { calculateWaistHipRatio } from "../../utils/calculateWaistHipRatio";
 import { calculateEGFR } from "../../utils/calculateEGFR";
-import { calculateMeld } from "../../utils/calculateMeld";
-import { resolveDosageFrequency, formatFrequencyWithEmDash } from "../../utils/dosageFrequencyHelper";
-import SectionHeader from "./components/SectionHeader";
+import {
+  resolveDosageFrequency,
+  formatFrequencyWithEmDash,
+  ensureDosageFrequenciesLoaded,
+  subscribeDosageFrequencyUpdates,
+} from "../../utils/dosageFrequencyHelper";
 import EMRGroupDropdown from "./components/Accordion/GroupDropdown/EMRGroupDropdown";
 import AIAnimationButton from "../../components/EMR/Summary/components/AIAnimationButton";
 import EMRSuggestionChips from "./components/Accordion/EMRSuggestionChips";
@@ -973,13 +976,28 @@ const saveDrugCompositionToCache = (drugName, composition) => {
   } catch (_e) {}
 };
 
+const getCachedDrugComposition = (drugName) => {
+  if (!drugName) return '';
+  try {
+    const cleanDrug = String(drugName).trim().toLowerCase();
+    const map = JSON.parse(localStorage.getItem('emr_drug_compositions') || '{}');
+    if (map[cleanDrug]) return map[cleanDrug];
+    const strippedDrug = cleanDrug
+      .replace(/\b(tab|tabs|tablet|tablets|cap|caps|capsule|capsules|syp|syrup|inj|injection|drops|drop|cream|gel|susp|suspension|oint|ointment|solution|soln|infusion|spray|pdr|powder|liq|liquid)\b/gi, '')
+      .replace(/[^a-z0-9]/g, '')
+      .trim();
+    if (map[strippedDrug]) return map[strippedDrug];
+  } catch (_e) {}
+  return '';
+};
+
 const extractMedicineComposition = (med) => {
   if (!med) return '';
   if (typeof med === 'string') {
     try {
       const clean = med.trim().toLowerCase();
       const map = JSON.parse(localStorage.getItem('emr_drug_compositions') || '{}');
-      return map[clean] || '';
+      return map[clean] || getCachedDrugComposition(clean) || '';
     } catch (_e) {
       return '';
     }
@@ -1042,13 +1060,13 @@ const extractMedicineComposition = (med) => {
       const parts = compObj.map(item => {
         if (typeof item === 'string') return item.trim();
         if (item && typeof item === 'object') {
-          return item.name || item.composition_name || item.composition || item.salt || item.generic_name || '';
+          return item.name || item.composition_name || item.composition || item.salt || item.salt_name || item.generic_name || item.label || item.value || '';
         }
         return '';
       }).filter(Boolean);
       if (parts.length > 0) return parts.join(' + ');
     } else if (compObj && typeof compObj === 'object') {
-      const name = compObj.name || compObj.composition_name || compObj.composition || compObj.title || compObj.generic_name;
+      const name = compObj.name || compObj.composition_name || compObj.composition || compObj.title || compObj.generic_name || compObj.salt || compObj.salt_name || compObj.label || compObj.value;
       if (typeof name === 'string' && name.trim()) return name.trim();
     }
   }
@@ -1056,16 +1074,8 @@ const extractMedicineComposition = (med) => {
   // 3. Fallback: Lookup by medicine name in persistent emr_drug_compositions
   const drugName = med.drug_name || med.name || med.product_name || '';
   if (drugName) {
-    try {
-      const cleanName = String(drugName).trim().toLowerCase();
-      const map = JSON.parse(localStorage.getItem('emr_drug_compositions') || '{}');
-      if (map[cleanName]) return map[cleanName];
-      const stripped = cleanName
-        .replace(/\b(tab|tabs|tablet|tablets|cap|caps|capsule|capsules|syp|syrup|inj|injection|drops|drop|cream|gel|susp|suspension|oint|ointment|solution|soln|infusion|spray|pdr|powder|liq|liquid)\b/gi, '')
-        .replace(/[^a-z0-9]/g, '')
-        .trim();
-      if (map[stripped]) return map[stripped];
-    } catch (_e) {}
+    const cached = getCachedDrugComposition(drugName);
+    if (cached) return cached;
   }
 
   return '';
@@ -1145,6 +1155,33 @@ const saveDoctorInvestigationDefaultToStorage = (paramName, unit, refRange, docI
 function saveDoctorInvestigationDefault(paramName, unit, refRange, docId) {
   saveDoctorInvestigationDefaultToStorage(paramName, unit, refRange, docId);
 }
+
+const getDoctorInvestigationDefaultFromStorage = (paramName, docId) => {
+  if (!paramName) return null;
+  const cleanParam = String(paramName).trim().toLowerCase();
+  const canonKey = getCanonicalInvestigationKey(cleanParam);
+  const bracketMatch = cleanParam.match(/\(([^)]+)\)/);
+  const bracketAbbr = bracketMatch ? bracketMatch[1].trim().toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+  const stripped = cleanParam.replace(/\([^)]+\)/g, '').replace(/[^a-z0-9]/g, '').trim();
+
+  try {
+    if (docId) {
+      const storageKey = `doctor_inv_defaults_${docId}`;
+      const map = JSON.parse(localStorage.getItem(storageKey) || '{}');
+      if (map[cleanParam]) return map[cleanParam];
+      if (canonKey && map[canonKey]) return map[canonKey];
+      if (bracketAbbr && map[bracketAbbr]) return map[bracketAbbr];
+      if (stripped && map[stripped]) return map[stripped];
+    }
+    const emrKey = 'emr_investigation_defaults';
+    const emrMap = JSON.parse(localStorage.getItem(emrKey) || '{}');
+    if (emrMap[cleanParam]) return emrMap[cleanParam];
+    if (canonKey && emrMap[canonKey]) return emrMap[canonKey];
+    if (bracketAbbr && emrMap[bracketAbbr]) return emrMap[bracketAbbr];
+    if (stripped && emrMap[stripped]) return emrMap[stripped];
+  } catch (_e) {}
+  return null;
+};
 
 /** Normalize a medicine row before POST /apiV1/prescription/ (staging requires frequency + duration). */
 function sanitizeMedicineRowForSubmit(med) {
@@ -2110,8 +2147,12 @@ function PrescriptionModel() {
               : (Number(sNum) === 1 ? 'Day' : 'Days');
           sVal = `${sNum} ${sLabel}`;
         }
+        const sFreq = step.dosage_frequency || step.frequency || step.frequency_obj?.title || step.frequency_title || '';
+        const resolvedStepFreq = resolveDosageFrequency(sFreq, step);
         return {
           ...step,
+          dosage_frequency: resolvedStepFreq || sFreq || step.dosage_frequency || step.frequency || '',
+          frequency: resolvedStepFreq || sFreq || step.frequency || step.dosage_frequency || '',
           durationNumber: sNum,
           duration_number: sNum,
           durationType: sType,
@@ -2120,9 +2161,14 @@ function PrescriptionModel() {
         };
       }) : [];
 
+      const rawFreqVal = med.dosage_frequency || med.frequency || med.frequency_obj?.title || med.frequency_obj?.name || med.frequency_title || med.dosage_frequency_title || '';
+      const resolvedFreqVal = resolveDosageFrequency(rawFreqVal, med);
+
       return {
         ...med,
         drug_name: med.drug_name || med.name || med.product_name || '',
+        dosage_frequency: resolvedFreqVal || rawFreqVal || med.dosage_frequency || med.frequency || '',
+        frequency: resolvedFreqVal || rawFreqVal || med.frequency || med.dosage_frequency || '',
         composition_name: comp,
         composition: comp,
         durationNumber: dNum,
@@ -2136,8 +2182,63 @@ function PrescriptionModel() {
     });
 
     // 7. Investigations
-    const rawInvestigations = raw.investigations || pBlob.investigations || [];
-    const investigations = Array.isArray(rawInvestigations) ? rawInvestigations : [];
+    let rawInvestigations =
+      raw.investigations ||
+      raw.investigation ||
+      raw.investigation_data ||
+      raw.investigations_data ||
+      pBlob.investigations ||
+      pBlob.investigation ||
+      pBlob.investigation_data ||
+      pBlob.investigations_data ||
+      raw.prescription?.investigations ||
+      raw.prescription?.investigation ||
+      pBlob.prescription?.investigations ||
+      pBlob.prescription?.investigation ||
+      raw.rawPrescriptionBlob?.investigations ||
+      raw.rawPrescriptionBlob?.investigation ||
+      [];
+    if (typeof rawInvestigations === 'string') {
+      try {
+        const parsed = JSON.parse(rawInvestigations);
+        rawInvestigations = Array.isArray(parsed) ? parsed : [parsed];
+      } catch (_e) {
+        rawInvestigations = [rawInvestigations];
+      }
+    }
+    const investigations = (Array.isArray(rawInvestigations) ? rawInvestigations : [rawInvestigations])
+      .map(inv => {
+        if (!inv) return null;
+        const parsed = parseInvestigationGroupItem(inv);
+        const parameter = parsed.parameter || inv?.parameter || inv?.name || (typeof inv === 'string' ? inv : '');
+        if (!parameter || typeof parameter !== 'string' || !parameter.trim()) return null;
+        let refRange = parsed.ref_range || inv?.ref_range || inv?.reference_range || '';
+        let unit = parsed.unit || inv?.unit || inv?.units || '';
+        let result = parsed.result !== undefined && parsed.result !== null ? parsed.result : (inv?.result || '');
+        let pastResult = parsed.past_result || inv?.past_result || '';
+        let pastResults = Array.isArray(parsed.past_results) ? parsed.past_results : (Array.isArray(inv?.past_results) ? inv.past_results : []);
+
+        if (!unit || !refRange) {
+          const def = getDoctorInvestigationDefaultFromStorage(parameter, raw.doctor || currentDocId);
+          if (def) {
+            if (!unit && def.unit) unit = def.unit;
+            if (!refRange && (def.ref_range || def.refRange)) refRange = def.ref_range || def.refRange;
+          }
+        }
+
+        return {
+          id: inv?.id || generateId(),
+          parameter: parameter.trim(),
+          result: result || '',
+          unit: unit || '',
+          ref_range: refRange || '',
+          reference_range: refRange || '',
+          past_result: pastResult || '',
+          past_results: pastResults,
+          date: parsed.date || inv?.date || '',
+        };
+      })
+      .filter(Boolean);
 
     // 8. Advice
     const rawAdvice = raw.advice || pBlob.advice || [];
@@ -2398,6 +2499,9 @@ function PrescriptionModel() {
           if ((!matchingApiVisit.diagnosis || matchingApiVisit.diagnosis.length === 0) && loc.diagnosis?.length > 0) {
             matchingApiVisit.diagnosis = loc.diagnosis;
           }
+          if ((!matchingApiVisit.investigations || matchingApiVisit.investigations.length === 0) && loc.investigations?.length > 0) {
+            matchingApiVisit.investigations = loc.investigations;
+          }
           if (loc.vitals && typeof loc.vitals === 'object') {
             const mergedVitals = { ...(matchingApiVisit.vitals || {}) };
             Object.keys(loc.vitals).forEach(k => {
@@ -2472,6 +2576,7 @@ function PrescriptionModel() {
             vitals: mergedVitals,
             medicines: (v.medicines && v.medicines.length > 0) ? v.medicines : existing.medicines,
             diagnosis: (v.diagnosis && v.diagnosis.length > 0) ? v.diagnosis : existing.diagnosis,
+            investigations: (v.investigations && v.investigations.length > 0) ? v.investigations : (existing.investigations || []),
           };
         }
       });
@@ -2566,7 +2671,10 @@ function PrescriptionModel() {
         else durationType = 'days';
       }
 
-      const comp = extractMedicineComposition(med);
+      let comp = extractMedicineComposition(med);
+      if (!comp && drug_name) {
+        comp = getCachedDrugComposition(drug_name);
+      }
       if (drug_name && comp) {
         saveDrugCompositionToCache(drug_name, comp);
       }
@@ -2577,6 +2685,16 @@ function PrescriptionModel() {
         type,
         composition_name: comp,
         composition: comp,
+        generic_name: comp,
+        salt: comp,
+        drug_composition: comp,
+        data: {
+          ...(med?.data || {}),
+          composition_name: comp,
+          composition: comp,
+          generic_name: comp,
+          salt: comp,
+        },
         number_of_tablets: med?.number_of_tablets ?? null,
         frequency,
         frequency_obj,
@@ -2656,7 +2774,9 @@ function PrescriptionModel() {
         }
       } catch (e) {}
 
-      // ── 2. Vitals — keep today's vitals; clear only if no clinical vitals yet ──
+      // ── 2. Vitals ──
+      // Vitals will only be copied in last case follow-up if prescribed TODAY.
+      // If from past days (not today), vitals MUST NOT be copied from the past prescription.
       try {
         const emptyVitals = {
           weight: "", weight_unit: "kg", high_bp: "", low_bp: "", temperature: "", temperature_unit: "°F",
@@ -2666,17 +2786,48 @@ function PrescriptionModel() {
           bmi: "", bsa: "", waist_hip: "", quicki: "", child: "", meld: "", egfr: "", lmp: null, edo: null,
           medical_history_hindi: "", clinical_examination: "", diet_preferences: "", activity_level: "", notes: "",
         };
-        const hasTodayVitals = (() => {
-          if (vitalSign && typeof vitalSign === 'object') {
-            const isDateToday = !vitalSign.date || dayjs(vitalSign.date).isSame(dayjs(), 'day');
-            const hasVals = Boolean(vitalSign.weight || vitalSign.high_bp || vitalSign.low_bp || vitalSign.temperature || vitalSign.pulse || vitalSign.spo2 || vitalSign.glucose_level);
-            return isDateToday && hasVals;
+
+        const rxDate = visitData?.submitted_at || visitData?.date || visitData?.created_at || rawObj?.submitted_at || rawObj?.date || rawObj?.created_at || pBlob?.date;
+        const isRxPrescribedToday = rxDate && dayjs(rxDate).isValid() && dayjs(rxDate).isSame(dayjs(), 'day');
+
+        const pastVitals = pBlob.vital_sign || rawObj.vital_sign || visitData.vital_sign || pBlob.vitals || rawObj.vitals || visitData.vitals;
+
+        if (isRxPrescribedToday && pastVitals && typeof pastVitals === 'object') {
+          // Prescription was prescribed TODAY -> copy vitals from this visit
+          const merged = { ...emptyVitals, ...pastVitals, date: dayjs().format('YYYY-MM-DD') };
+          setVitalSign(merged);
+          try { vitalsForm?.setFieldsValue?.(merged); } catch (_e) {}
+        } else {
+          // Prescription was from past days -> do NOT copy past vitals.
+          // Keep vitals only if the patient has vitals explicitly recorded TODAY.
+          let storedPatientObj = null;
+          try {
+            storedPatientObj = JSON.parse(sessionStorage.getItem("patientData") || "{}");
+          } catch (_e) {}
+          const isPatientVitalsRecordedToday = Boolean(
+            storedPatientObj?.vital_updated_date &&
+            dayjs(storedPatientObj.vital_updated_date).isValid() &&
+            dayjs(storedPatientObj.vital_updated_date).isSame(dayjs(), 'day')
+          );
+
+          if (isPatientVitalsRecordedToday) {
+            const todayVitals = {
+              ...emptyVitals,
+              weight: storedPatientObj.weight || "",
+              high_bp: storedPatientObj.high_bp || "",
+              low_bp: storedPatientObj.low_bp || "",
+              temperature: storedPatientObj.temperature || "",
+              pulse: storedPatientObj.pulse || "",
+              height: storedPatientObj.height || "",
+              spo2: storedPatientObj.spo2 || "",
+              date: dayjs().format('YYYY-MM-DD'),
+            };
+            setVitalSign(prev => ({ ...prev, ...todayVitals }));
+            try { vitalsForm?.setFieldsValue?.(todayVitals); } catch (_e) {}
+          } else {
+            setVitalSign(emptyVitals);
+            try { vitalsForm?.setFieldsValue?.(emptyVitals); } catch (_e) {}
           }
-          return false;
-        })();
-        if (!hasTodayVitals) {
-          setVitalSign(emptyVitals);
-          try { vitalsForm?.setFieldsValue?.(emptyVitals); } catch (e) {}
         }
       } catch (e) {}
 
@@ -2770,22 +2921,63 @@ function PrescriptionModel() {
       // ── 7. Investigations ──────────────────────────────────────────────────────
       // API stores as: investigation (in submission), investigations (in blob)
       try {
+        let localSubmittedVisits = [];
+        try {
+          localSubmittedVisits = safeJsonParse(localStorage.getItem(`patient_submitted_visits_${patient?.id || patientId}`)) || [];
+        } catch (_e) {}
+        const latestLocalVisit = localSubmittedVisits[0];
+        const latestTimelineVisit = patientVisitHistory?.[0];
+
         const rawInv = firstArr(
           pBlob.investigations, rawObj.investigations, visitData.investigations,
           pBlob.investigation, rawObj.investigation, visitData.investigation,
+          pBlob.investigation_data, rawObj.investigation_data,
+          pBlob.prescription?.investigations, pBlob.prescription?.investigation,
+          rawObj.prescription?.investigations, rawObj.prescription?.investigation,
+          visitData.prescription?.investigations, visitData.prescription?.investigation,
+          latestTimelineVisit?.investigations,
+          latestLocalVisit?.investigations,
+          latestLocalVisit?.prescription?.investigations,
         );
         if (rawInv) {
-          const mapped = rawInv.map(inv => ({
-            id: inv.id || generateId(),
-            parameter: inv.parameter || inv.name || inv.label || '',
-            result: inv.result || '',
-            unit: inv.unit || '',
-            ref_range: inv.ref_range || inv.reference_range || '',
-            isNewParameter: false,
-            backendId: inv.backendId || null,
-          })).filter(inv => inv.parameter);
+          const mapped = rawInv.map(inv => {
+            const parsed = parseInvestigationGroupItem(inv);
+            const parameter = parsed.parameter || inv?.parameter || inv?.name || inv?.label || (typeof inv === 'string' ? inv : '');
+            if (!parameter || typeof parameter !== 'string' || !parameter.trim()) return null;
+            let refRange = parsed.ref_range || inv?.ref_range || inv?.reference_range || inv?.refRange || '';
+            let unit = parsed.unit || inv?.unit || inv?.units || '';
+            let result = parsed.result || inv?.result || inv?.value || '';
+            let pastResult = parsed.past_result || inv?.past_result || '';
+            let date = parsed.date || inv?.date || '';
+
+            // If unit or refRange missing, check doctor investigation defaults catalog
+            if (!unit || !refRange) {
+              const def = getDoctorInvestigationDefaultFromStorage(parameter, selectedDoctor || doctorId);
+              if (def) {
+                if (!unit && def.unit) unit = def.unit;
+                if (!refRange && (def.ref_range || def.refRange)) refRange = def.ref_range || def.refRange;
+              }
+            }
+
+            return {
+              id: inv?.id || generateId(),
+              parameter: parameter.trim(),
+              result: result || '',
+              unit: unit || '',
+              ref_range: refRange || '',
+              reference_range: refRange || '',
+              past_result: pastResult || '',
+              date: date || '',
+              isNewParameter: false,
+              backendId: inv?.backendId || null,
+            };
+          }).filter(Boolean);
+
           if (mapped.length > 0) {
-            setInvestigations([...mapped, { id: generateId(), parameter: '', result: '', unit: '', ref_range: '', isNewParameter: true, backendId: null }]);
+            setInvestigations([
+              ...mapped,
+              { id: generateId(), parameter: '', result: '', unit: '', ref_range: '', isNewParameter: true, backendId: null }
+            ]);
           }
         }
       } catch (e) {}
@@ -5342,6 +5534,15 @@ function PrescriptionModel() {
   const [visitHistoryLoading, setVisitHistoryLoading] = useState(false);
   const [visitHistoryError, setVisitHistoryError] = useState(null);
   const [visitHistoryTotalCount, setVisitHistoryTotalCount] = useState(0);
+  const [, setFreqRevision] = useState(0);
+
+  useEffect(() => {
+    ensureDosageFrequenciesLoaded(selectedDoctor);
+    const unsubscribe = subscribeDosageFrequencyUpdates(() => {
+      setFreqRevision((r) => r + 1);
+    });
+    return unsubscribe;
+  }, [selectedDoctor]);
 
   const visibleVisitCount = showAllVisitsInTimeline ? patientVisitHistory.length : 5;
   const visiblePatientVisitHistory = patientVisitHistory.slice(0, visibleVisitCount);
@@ -6895,6 +7096,60 @@ function PrescriptionModel() {
     });
   }, [customComplaintGroups, complaintGroups]);
 
+  const parseInvestigationGroupItem = (rawItem) => {
+    if (!rawItem) return { parameter: '', result: '', unit: '', ref_range: '', past_result: '', date: '' };
+    let item = rawItem;
+    if (typeof item === 'string') {
+      const trimmed = item.trim();
+      if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+        try {
+          item = JSON.parse(trimmed);
+        } catch (_e1) {
+          try {
+            const jsonLike = trimmed
+              .replace(/'/g, '"')
+              .replace(/None/g, 'null')
+              .replace(/True/g, 'true')
+              .replace(/False/g, 'false');
+            item = JSON.parse(jsonLike);
+          } catch (_e2) {
+            const getField = (fieldName) => {
+              const regex = new RegExp(`['"]?${fieldName}['"]?\\s*:\\s*['"]?([^,'"}]+)['"]?`, 'i');
+              const match = trimmed.match(regex);
+              return match ? match[1].trim() : '';
+            };
+            item = {
+              parameter: getField('parameter') || getField('investigation') || getField('name') || trimmed,
+              result: getField('result'),
+              unit: getField('unit'),
+              ref_range: getField('ref_range') || getField('reference_range'),
+              past_result: getField('past_result'),
+              date: getField('date'),
+            };
+          }
+        }
+      }
+    }
+
+    const parameter = typeof item === 'string'
+      ? item
+      : (item?.parameter || item?.investigation || item?.label || item?.name || '');
+    const result = typeof item === 'object' && item !== null ? (item.result ?? '') : '';
+    const unit = typeof item === 'object' && item !== null ? (item.unit ?? '') : '';
+    const ref_range = typeof item === 'object' && item !== null ? (item.ref_range || item.reference_range || '') : '';
+    const past_result = typeof item === 'object' && item !== null ? (item.past_result ?? '') : '';
+    const date = typeof item === 'object' && item !== null ? (item.date ?? '') : '';
+
+    return {
+      parameter: String(parameter || '').trim(),
+      result: String(result || '').trim(),
+      unit: String(unit || '').trim(),
+      ref_range: String(ref_range || '').trim(),
+      past_result: String(past_result || '').trim(),
+      date: String(date || '').trim(),
+    };
+  };
+
   const toggleInvestigationGroupSelection = useCallback((groups) => {
     const selectedGroupNames = Array.isArray(groups) ? groups : (groups ? [groups] : []);
     const prevGroupNames = prevInvestigationGroupsRef.current;
@@ -6914,9 +7169,13 @@ function PrescriptionModel() {
         nextGroupNames: selectedGroupNames,
         currentItems: prev || [],
         extractGroupItems: extractItems,
-        getItemKey: (item) => String(typeof item === 'string' ? item : (item?.parameter || item?.investigation || item?.label || item?.name || '')).toLowerCase().trim(),
+        getItemKey: (item) => {
+          const parsed = parseInvestigationGroupItem(item);
+          return String(parsed.parameter || '').toLowerCase().trim();
+        },
         buildNewItem: (item) => {
-          const paramName = typeof item === 'string' ? item : (item?.parameter || item?.investigation || item?.label || item?.name || '');
+          const parsed = parseInvestigationGroupItem(item);
+          const paramName = parsed.parameter;
           const key = paramName.toLowerCase().trim();
           const displayName = capitalizeFirstLetter(paramName);
           const template = (allInvestigationTemplates || []).find(t => {
@@ -6926,13 +7185,14 @@ function PrescriptionModel() {
           return {
             id: generateId(),
             parameter: template ? capitalizeFirstLetter(getInvestigationParameterName(template)) : displayName,
-            result: typeof item === 'object' ? (item.result || '') : '',
-            unit: typeof item === 'object' ? (item.unit || template?.unit || '') : (template?.unit || ''),
-            ref_range: typeof item === 'object' ? (item.ref_range || item.reference_range || template?.ref_range || '') : (template?.ref_range || ''),
+            result: parsed.result || (typeof item === 'object' ? (item.result || '') : ''),
+            unit: parsed.unit || (typeof item === 'object' ? (item.unit || template?.unit || '') : (template?.unit || '')),
+            ref_range: parsed.ref_range || (typeof item === 'object' ? (item.ref_range || item.reference_range || template?.ref_range || '') : (template?.ref_range || '')),
             isNewParameter: !template,
             templateId: template?.id || null,
             backendId: null,
-            past_result: typeof item === 'object' ? (item.past_result || '') : '',
+            past_result: parsed.past_result || (typeof item === 'object' ? (item.past_result || '') : ''),
+            date: parsed.date || (typeof item === 'object' ? (item.date || '') : ''),
           };
         },
       });
@@ -7031,6 +7291,140 @@ function PrescriptionModel() {
     });
   }, [instructionGroups, customInstructionGroups]);
 
+  const parseMedicineGroupItem = (raw) => {
+    if (!raw) return { drug_name: '', type: 'TAB', frequency: '', dosage_frequency: '', Intake: '', instructions: '', durationNumber: '', duration: 'Days', durationType: 'days', unit: '', quantity: 1 };
+    let obj = raw;
+    if (typeof obj === 'string') {
+      const trimmed = obj.trim();
+      if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+        try {
+          obj = JSON.parse(trimmed);
+        } catch (_e1) {
+          try {
+            const jsonLike = trimmed
+              .replace(/'/g, '"')
+              .replace(/None/g, 'null')
+              .replace(/True/g, 'true')
+              .replace(/False/g, 'false');
+            obj = JSON.parse(jsonLike);
+          } catch (_e2) {
+            const getField = (f) => {
+              const match = trimmed.match(new RegExp(`['"]?${f}['"]?\\s*:\\s*['"]?([^,'"}]+)['"]?`, 'i'));
+              return match ? match[1].trim() : '';
+            };
+            obj = {
+              drug_name: getField('drug_name') || getField('product_name') || getField('name') || trimmed,
+              type: getField('type') || getField('drug_form') || 'TAB',
+              frequency: getField('frequency') || getField('dosage_frequency'),
+              Intake: getField('Intake') || getField('instructions') || getField('instruction'),
+              durationNumber: getField('durationNumber') || getField('duration_number'),
+              duration: getField('duration') || 'Days',
+              durationType: getField('durationType') || getField('duration_type') || 'days',
+              unit: getField('unit'),
+              quantity: getField('quantity') || 1,
+              composition: getField('composition') || getField('composition_name'),
+            };
+          }
+        }
+      }
+    }
+
+    if (typeof obj === 'string') {
+      return {
+        drug_name: obj.trim(),
+        type: 'TAB',
+        frequency: '',
+        dosage_frequency: '',
+        Intake: '',
+        instructions: '',
+        durationNumber: '',
+        duration_number: '',
+        duration: 'Days',
+        durationType: 'days',
+        duration_type: 'days',
+        unit: '',
+        quantity: 1,
+        composition: '',
+        composition_name: '',
+        route_of_administration: '',
+        route: '',
+        internal_notes: '',
+        notes: '',
+        isTapering: false,
+        taperingSteps: [],
+      };
+    }
+
+    const drugName = (obj?.drug_name || obj?.product_name || obj?.name || obj?.label || obj?.value || '').trim();
+    const type = obj?.type || obj?.drug_form || obj?.form || 'TAB';
+
+    let frequency = obj?.frequency || obj?.dosage_frequency || obj?.dosage || '';
+    if (typeof frequency === 'object' && frequency !== null) {
+      frequency = frequency.title || frequency.name || frequency.label || '';
+    }
+    if (!frequency && obj?.frequency_obj) {
+      frequency = typeof obj.frequency_obj === 'object' ? (obj.frequency_obj.title || obj.frequency_obj.name || '') : obj.frequency_obj;
+    }
+    const resolvedFreq = resolveDosageFrequency(frequency, obj);
+
+    let intake = obj?.Intake || obj?.instructions || obj?.instruction || obj?.timing || '';
+    if (typeof intake === 'object' && intake !== null) {
+      intake = intake.title || intake.name || intake.label || '';
+    }
+    if (!intake && obj?.Intake_obj) {
+      intake = typeof obj.Intake_obj === 'object' ? (obj.Intake_obj.title || obj.Intake_obj.name || '') : obj.Intake_obj;
+    }
+
+    let durationNumber = obj?.durationNumber ?? obj?.duration_number ?? '';
+    let durationType = obj?.durationType || obj?.duration_type || '';
+    let duration = obj?.duration || '';
+
+    if ((!durationNumber || !durationType) && duration) {
+      const dMatch = String(duration).trim().match(/^(\d+)\s*(.*)$/);
+      if (dMatch) {
+        if (!durationNumber) durationNumber = dMatch[1];
+        if (!durationType && dMatch[2]) durationType = dMatch[2].toLowerCase();
+      }
+    }
+    if (!durationType) durationType = 'days';
+    if (!duration) {
+      duration = durationNumber ? `${durationNumber} ${durationType.charAt(0).toUpperCase() + durationType.slice(1)}` : 'Days';
+    }
+
+    const unit = obj?.unit || '';
+    const quantity = obj?.quantity || 1;
+    const composition = obj?.composition || obj?.composition_name || '';
+    const route = obj?.route_of_administration || obj?.route || '';
+    const notes = obj?.internal_notes || obj?.notes || obj?.note || '';
+    const isTapering = Boolean(obj?.isTapering || obj?.is_tapering);
+    const rawTapering = obj?.taperingSteps || obj?.taper_schedule || obj?.steps || [];
+    const taperingSteps = Array.isArray(rawTapering) ? rawTapering : [];
+
+    return {
+      drug_name: drugName,
+      type,
+      frequency: resolvedFreq || frequency,
+      dosage_frequency: resolvedFreq || frequency,
+      Intake: intake,
+      instructions: intake,
+      durationNumber: durationNumber ? String(durationNumber) : '',
+      duration_number: durationNumber ? String(durationNumber) : '',
+      duration,
+      durationType,
+      duration_type: durationType,
+      unit,
+      quantity,
+      composition,
+      composition_name: composition,
+      route_of_administration: route,
+      route,
+      internal_notes: notes,
+      notes,
+      isTapering,
+      taperingSteps,
+    };
+  };
+
   const toggleMedicineGroupSelection = useCallback((groups) => {
     const selectedGroupNames = Array.isArray(groups) ? groups : (groups ? [groups] : []);
     const prevGroupNames = prevMedicineGroupsRef.current;
@@ -7050,21 +7444,35 @@ function PrescriptionModel() {
         nextGroupNames: selectedGroupNames,
         currentItems: prev || [],
         extractGroupItems: extractItems,
-        getItemKey: (m) => String(typeof m === 'string' ? m : (m?.drug_name || m?.product_name || m?.name || m?.label || '')).toLowerCase().trim(),
+        getItemKey: (m) => {
+          const parsed = parseMedicineGroupItem(m);
+          return String(parsed.drug_name || '').toLowerCase().trim();
+        },
         buildNewItem: (m) => {
-          const rawName = typeof m === 'string' ? m : (m?.drug_name || m?.product_name || m?.name || m?.label || '');
-          const obj = typeof m === 'object' ? m : {};
+          const parsed = parseMedicineGroupItem(m);
           return {
             id: `temp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-            drug_name: rawName,
-            type: obj.type || obj.drug_form || "TAB",
-            frequency: obj.frequency || "",
-            Intake: obj.Intake || obj.instructions || "",
-            durationNumber: obj.durationNumber || "",
-            duration: obj.duration || "Days",
-            durationType: obj.durationType || "days",
-            unit: obj.unit || "",
-            quantity: obj.quantity || 1,
+            drug_name: parsed.drug_name,
+            type: parsed.type || "TAB",
+            frequency: parsed.frequency || "",
+            dosage_frequency: parsed.dosage_frequency || parsed.frequency || "",
+            Intake: parsed.Intake || "",
+            instructions: parsed.instructions || parsed.Intake || "",
+            durationNumber: parsed.durationNumber || "",
+            duration_number: parsed.duration_number || parsed.durationNumber || "",
+            duration: parsed.duration || "Days",
+            durationType: parsed.durationType || "days",
+            duration_type: parsed.duration_type || parsed.durationType || "days",
+            unit: parsed.unit || "",
+            quantity: parsed.quantity || 1,
+            composition: parsed.composition || "",
+            composition_name: parsed.composition_name || parsed.composition || "",
+            route_of_administration: parsed.route_of_administration || "",
+            route: parsed.route || "",
+            internal_notes: parsed.internal_notes || "",
+            notes: parsed.notes || "",
+            isTapering: parsed.isTapering,
+            taperingSteps: parsed.taperingSteps,
           };
         },
       });
@@ -7477,18 +7885,18 @@ function PrescriptionModel() {
       newGroup.items = dItems;
     } else if (section === "Investigation") {
       const rawList = (investigationsDataRef.current || investigations || []).filter(i => {
-        const param = typeof i === 'string' ? i : (i?.parameter || i?.investigation || i?.name || '');
-        return param && param.trim();
+        const parsed = parseInvestigationGroupItem(i);
+        return parsed.parameter && parsed.parameter.trim();
       });
       const invItems = rawList.map(i => {
-        if (typeof i === 'string') return { parameter: i, result: '', unit: '', ref_range: '' };
+        const parsed = parseInvestigationGroupItem(i);
         return {
-          parameter: i.parameter || i.investigation || i.name || '',
-          result: i.result || '',
-          unit: i.unit || '',
-          ref_range: i.ref_range || i.reference_range || '',
-          past_result: i.past_result || '',
-          date: i.date || '',
+          parameter: parsed.parameter,
+          result: parsed.result || '',
+          unit: parsed.unit || '',
+          ref_range: parsed.ref_range || '',
+          past_result: parsed.past_result || '',
+          date: parsed.date || '',
         };
       });
       newGroup.investigations = invItems;
@@ -7502,7 +7910,33 @@ function PrescriptionModel() {
       newGroup.instructions = iItems;
       newGroup.items = iItems;
     } else if (section === "Medicines") {
-      const mItems = (prescriptionStateRef.current || prescription || []).map(m => typeof m === 'string' ? m : (m?.drug_name || m?.name || m?.label || m?.value || ''));
+      const mItems = (prescriptionStateRef.current || prescription || []).map(m => {
+        const parsed = parseMedicineGroupItem(m);
+        if (!parsed.drug_name) return null;
+        return {
+          drug_name: parsed.drug_name,
+          type: parsed.type || 'TAB',
+          frequency: parsed.frequency || '',
+          dosage_frequency: parsed.dosage_frequency || parsed.frequency || '',
+          Intake: parsed.Intake || '',
+          instructions: parsed.instructions || parsed.Intake || '',
+          durationNumber: parsed.durationNumber || '',
+          duration_number: parsed.duration_number || parsed.durationNumber || '',
+          duration: parsed.duration || 'Days',
+          durationType: parsed.durationType || 'days',
+          duration_type: parsed.duration_type || parsed.durationType || 'days',
+          unit: parsed.unit || '',
+          quantity: parsed.quantity || 1,
+          composition: parsed.composition || '',
+          composition_name: parsed.composition_name || parsed.composition || '',
+          route_of_administration: parsed.route_of_administration || '',
+          route: parsed.route || '',
+          internal_notes: parsed.internal_notes || '',
+          notes: parsed.notes || '',
+          isTapering: parsed.isTapering,
+          taperingSteps: parsed.taperingSteps,
+        };
+      }).filter(Boolean);
       newGroup.medicines = mItems;
       newGroup.items = mItems;
     } else if (section === "Diagnostic Tests") {
@@ -9063,9 +9497,9 @@ function PrescriptionModel() {
       setSummaryText("");
       const storedPatientObj = safeJsonParse(sessionStorage.getItem("patientData")) || location?.state?.patient;
       const keepTodayVitals = Boolean(
-        storedPatientObj?.isRecentPatient ||
-        (storedPatientObj?.vital_updated_date && dayjs(storedPatientObj.vital_updated_date).isSame(dayjs(), "day")) ||
-        (storedPatientObj?.weight || storedPatientObj?.height || storedPatientObj?.pulse || storedPatientObj?.high_bp || storedPatientObj?.temperature)
+        storedPatientObj?.vital_updated_date &&
+        dayjs(storedPatientObj.vital_updated_date).isValid() &&
+        dayjs(storedPatientObj.vital_updated_date).isSame(dayjs(), "day")
       );
 
       if (keepTodayVitals && storedPatientObj && (storedPatientObj.weight || storedPatientObj.height || storedPatientObj.temperature || storedPatientObj.pulse || storedPatientObj.high_bp)) {
@@ -9253,14 +9687,10 @@ function PrescriptionModel() {
           localStorage.setItem(`prescription-draft-${doctorId}-${patientId}-${appointmentIdForDraft}`, JSON.stringify(payload));
           localStorage.setItem(`prescription-draft-${doctorId}-${patientId}-no-appointment`, JSON.stringify(payload));
         }
-        // Auto-save silently to backend if online
-        if (navigator.onLine && typeof saveDraftRef.current === 'function') {
-          saveDraftRef.current({ silent: true });
-        }
       } catch (e) {
-        console.warn('Failed to auto-save draft:', e);
+        console.warn('Failed to cache draft locally:', e);
       }
-    }, 2000); // 2-second debounce for auto-save
+    }, 1000);
 
     return () => clearTimeout(timer);
   }, [
@@ -14000,6 +14430,14 @@ function PrescriptionModel() {
       formValue.lab_test = validLabTestIds;
       formValue.lab_tests = validLabTestIds;
     }
+    const submittableInvestigations = (prescriptionDetails.investigations && prescriptionDetails.investigations.length > 0)
+      ? prescriptionDetails.investigations
+      : (investigations || []).filter(inv => inv?.parameter && inv.parameter.trim());
+    if (submittableInvestigations.length > 0) {
+      formValue.investigations = submittableInvestigations;
+      formValue.investigation = submittableInvestigations;
+      formValue.investigation_data = submittableInvestigations;
+    }
     if (resolvedApptId) {
       formValue.appointment = resolvedApptId;
     }
@@ -14086,7 +14524,9 @@ function PrescriptionModel() {
       instruction: prescriptionDetails.instruction,
       instruction_file: instructionFile,
       lab_test: labTest,
-      investigations: prescriptionDetails.investigations || [],
+      investigations: submittableInvestigations,
+      investigation: submittableInvestigations,
+      investigation_data: submittableInvestigations,
       vital_sign: submittedVitals,
       vitals: submittedVitals,
       followup_note: followupNote,
@@ -14362,7 +14802,8 @@ function PrescriptionModel() {
         diagnosis: diagnosisList,
         summary: summaryText || prescriptionDetails?.summary || "",
         medicines: formattedMedicines,
-        investigations: (investigationsStateRef.current || []).filter(inv => inv?.parameter),
+        investigations: submittableInvestigations,
+        investigation: submittableInvestigations,
         advice: Array.isArray(advice) ? [...advice] : [],
         instructions: Array.isArray(instruction) ? [...instruction] : [],
         tests_for_next_visit: Array.isArray(labTest) ? labTest.map(t => typeof t === 'string' ? t : (t.name || t.label || '')).filter(Boolean) : [],
@@ -14399,7 +14840,8 @@ function PrescriptionModel() {
           medical_history: Array.isArray(prescriptionDetails.medical_history)
             ? prescriptionDetails.medical_history.map(m => typeof m === 'string' ? m : (m.label || m.name || '')).filter(Boolean)
             : [],
-          investigations: (investigationsStateRef.current || []).filter(inv => inv?.parameter),
+          investigations: submittableInvestigations,
+          investigation: submittableInvestigations,
           language: lang || 'en',
         }
       };
@@ -14649,64 +15091,21 @@ function PrescriptionModel() {
       const medicinesList = Array.isArray(rawMedicines) ? rawMedicines : [];
 
       if (medicinesList.length > 0) {
-        setPrescription(medicinesList.map(m => {
-          const durationVal = m?.duration ?? m?.additional?.duration ?? "Days";
-          const comp = String(
-            m?.composition_name ||
-            m?.composition ||
-            m?.generic_name ||
-            m?.salt ||
-            m?.drug_composition ||
-            m?.data?.composition_name ||
-            m?.data?.composition ||
-            m?.data?.generic_name ||
-            m?.data?.salt ||
-            m?.additional?.composition_name ||
-            m?.additional?.composition ||
-            m?.composition_details ||
-            ''
-          ).trim();
-          return {
-            id: m?.id ?? null,
-            drug_name: m?.drug_name ?? m?.product_name ?? m?.name ?? '',
-            type: m?.type ?? m?.drug_form ?? '',
-            composition_name: comp,
-            composition: comp,
-            number_of_tablets: m?.number_of_tablets ?? null,
-            frequency: resolveDosageFrequency(
-              m?.frequency ?? m?.dosage_frequency ?? m?.additional?.frequency ?? '',
-              m?.frequency_obj ?? m?.additional?.frequency_obj ?? null
-            ),
-            frequency_obj: m?.frequency_obj ?? m?.additional?.frequency_obj ?? null,
-            Intake: m?.Intake ?? m?.additional?.Intake ?? '',
-            Intake_obj: m?.Intake_obj ?? m?.additional?.Intake_obj ?? null,
-            durationNumber: m?.durationNumber ?? m?.additional?.durationNumber ?? '',
-            duration: durationVal,
-            durationType: m?.durationType ?? m?.additional?.durationType ?? (
-              durationVal.toLowerCase().includes('week') ? 'weeks' :
-                durationVal.toLowerCase().includes('month') ? 'months' : 'days'
-            ),
-            new_dosage: m?.new_dosage ?? '',
-            new_route: m?.new_route ?? '',
-            new_route_type: m?.new_route_type ?? '',
-            new_route_sub_type: m?.new_route_sub_type ?? '',
-            new_instruction: m?.new_instruction ?? '',
-            route_of_administration: m?.route_of_administration ?? '',
-            route_obj: m?.route_obj ?? '',
-            isTapering: m?.isTapering ?? false,
-            taperingSteps: m?.taperingSteps ?? [],
-            quantity: m?.quantity ?? null,
-            unit: m?.unit ?? '',
-            date_range: m?.date_range ?? '',
-            internal_notes: m?.internal_notes ?? '',
-            dose_unit_mapping: m?.dose_unit_mapping ?? '',
-          };
+        const mapped = mapVisitMedicinesToPrescription(medicinesList).map((m, idx) => ({
+          ...m,
+          id: m.id || `med-copy-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
+          _autoSelectedOnce: true,
+          _isCopied: true,
+          isCopied: true,
+          _userModified: { type: true, frequency: true, Intake: true, duration: true, durationType: true, durationNumber: true, route_of_administration: true, quantity: true },
         }));
-        setPrescriptionIds(medicinesList.map(m => m?.id).filter(Boolean));
+        setPrescription(mapped);
+        setPrescriptionIds(mapped.map(m => m.id).filter(Boolean));
       }
 
-      // DO NOT restore vitals from last prescription; vitals should be fresh
-      // If there are vitals of that day, keep them; otherwise leave empty
+      // ── Vitals ──
+      // Vitals will only be copied in last case follow-up if prescribed TODAY.
+      // If from past days (not today), vitals MUST NOT be copied from the past prescription.
       const emptyVitals = {
         weight: "", weight_unit: "kg", high_bp: "", low_bp: "", temperature: "", temperature_unit: "°F",
         pulse: "", respiratory_rate: "", height: "", height_unit: "cm", menstrual: "", glucose_level: "",
@@ -14715,16 +15114,44 @@ function PrescriptionModel() {
         bmi: "", bsa: "", waist_hip: "", quicki: "", child: "", meld: "", egfr: "", lmp: null, edo: null,
         medical_history_hindi: "", clinical_examination: "", diet_preferences: "", activity_level: "", notes: "",
       };
-      const hasTodayVitals = (() => {
-        if (vitalSign && typeof vitalSign === 'object') {
-          const isDateToday = !vitalSign.date || dayjs(vitalSign.date).isSame(dayjs(), 'day');
-          const hasVals = Boolean(vitalSign.weight || vitalSign.high_bp || vitalSign.low_bp || vitalSign.temperature || vitalSign.pulse || vitalSign.spo2 || vitalSign.glucose_level);
-          return isDateToday && hasVals;
+
+      const rxDate = prescription?.submitted_at || prescription?.date || prescription?.created_at || presData?.submitted_at || presData?.date || presData?.created_at;
+      const isRxPrescribedToday = rxDate && dayjs(rxDate).isValid() && dayjs(rxDate).isSame(dayjs(), 'day');
+      const pastVitals = presData?.vital_sign || prescription?.vital_sign || presData?.vitals || prescription?.vitals;
+
+      if (isRxPrescribedToday && pastVitals && typeof pastVitals === 'object') {
+        const merged = { ...emptyVitals, ...pastVitals, date: dayjs().format('YYYY-MM-DD') };
+        setVitalSign(merged);
+        try { vitalsForm?.setFieldsValue?.(merged); } catch (_e) {}
+      } else {
+        let storedPatientObj = null;
+        try {
+          storedPatientObj = JSON.parse(sessionStorage.getItem("patientData") || "{}");
+        } catch (_e) {}
+        const isPatientVitalsRecordedToday = Boolean(
+          storedPatientObj?.vital_updated_date &&
+          dayjs(storedPatientObj.vital_updated_date).isValid() &&
+          dayjs(storedPatientObj.vital_updated_date).isSame(dayjs(), 'day')
+        );
+
+        if (isPatientVitalsRecordedToday) {
+          const todayVitals = {
+            ...emptyVitals,
+            weight: storedPatientObj.weight || "",
+            high_bp: storedPatientObj.high_bp || "",
+            low_bp: storedPatientObj.low_bp || "",
+            temperature: storedPatientObj.temperature || "",
+            pulse: storedPatientObj.pulse || "",
+            height: storedPatientObj.height || "",
+            spo2: storedPatientObj.spo2 || "",
+            date: dayjs().format('YYYY-MM-DD'),
+          };
+          setVitalSign(prev => ({ ...prev, ...todayVitals }));
+          try { vitalsForm?.setFieldsValue?.(todayVitals); } catch (_e) {}
+        } else {
+          setVitalSign(emptyVitals);
+          try { vitalsForm?.setFieldsValue?.(emptyVitals); } catch (_e) {}
         }
-        return false;
-      })();
-      if (!hasTodayVitals) {
-        setVitalSign(emptyVitals);
       }
 
       if (Array.isArray(presData?.symptoms_data)) {
@@ -14753,26 +15180,53 @@ function PrescriptionModel() {
         setInstruction(Array.isArray(presData.instruction) ? presData.instruction : [presData.instruction]);
       }
 
-      if (Array.isArray(presData?.investigations)) {
-        const investigationRows = presData.investigations.map(inv => ({
-          id: generateId(),
-          parameter: inv.parameter || '',
-          result: inv.result || '',
-          unit: inv.unit || '',
-          ref_range: inv.ref_range || '',
-          isNewParameter: false,
-          backendId: null
-        }));
-        investigationRows.push({
-          id: generateId(),
-          parameter: '',
-          result: '',
-          unit: '',
-          ref_range: '',
-          isNewParameter: true,
-          backendId: null
-        });
-        setInvestigations(investigationRows);
+      const rawInvs = presData?.investigations || presData?.investigation || presData?.investigation_data || prescription?.investigations || prescription?.investigation;
+      if (Array.isArray(rawInvs) && rawInvs.length > 0) {
+        const investigationRows = rawInvs.map(inv => {
+          const parsed = parseInvestigationGroupItem(inv);
+          const parameter = parsed.parameter || inv?.parameter || inv?.name || inv?.label || (typeof inv === 'string' ? inv : '');
+          if (!parameter || typeof parameter !== 'string' || !parameter.trim()) return null;
+          let refRange = parsed.ref_range || inv?.ref_range || inv?.reference_range || inv?.refRange || '';
+          let unit = parsed.unit || inv?.unit || inv?.units || '';
+          let result = parsed.result || inv?.result || inv?.value || '';
+          let pastResult = parsed.past_result || inv?.past_result || '';
+          let date = parsed.date || inv?.date || '';
+
+          // If unit or refRange missing, check doctor investigation defaults catalog
+          if (!unit || !refRange) {
+            const def = getDoctorInvestigationDefaultFromStorage(parameter, selectedDoctor || doctorId);
+            if (def) {
+              if (!unit && def.unit) unit = def.unit;
+              if (!refRange && (def.ref_range || def.refRange)) refRange = def.ref_range || def.refRange;
+            }
+          }
+
+          return {
+            id: inv?.id || generateId(),
+            parameter: parameter.trim(),
+            result: result || '',
+            unit: unit || '',
+            ref_range: refRange || '',
+            reference_range: refRange || '',
+            past_result: pastResult || '',
+            date: date || '',
+            isNewParameter: false,
+            backendId: inv?.backendId || null,
+          };
+        }).filter(Boolean);
+
+        if (investigationRows.length > 0) {
+          investigationRows.push({
+            id: generateId(),
+            parameter: '',
+            result: '',
+            unit: '',
+            ref_range: '',
+            isNewParameter: true,
+            backendId: null
+          });
+          setInvestigations(investigationRows);
+        }
       }
 
       // Follow-up: keep fresh / empty (do NOT copy from last prescription)
@@ -17538,29 +17992,15 @@ function PrescriptionModel() {
     }
   }, [navigate, patient, location?.search, location?.state]);
 
-  const handleBackClick = useCallback(() => {
-    Modal.confirm({
-      title: 'Exit without saving?',
-      content: 'Do you want to go back to the patient details page without saving?',
-      okText: 'OK',
-      cancelText: 'Cancel',
-      centered: true,
-      okButtonProps: {
-        style: {
-          backgroundColor: '#004B8F',
-          borderColor: '#004B8F',
-          borderRadius: '8px',
-        },
-      },
-      cancelButtonProps: {
-        style: {
-          borderRadius: '8px',
-        },
-      },
-      onOk: () => {
-        handleExitWithoutSaving();
-      },
-    });
+  const handleBackClick = useCallback(async () => {
+    try {
+      if (typeof saveDraftRef.current === 'function') {
+        await saveDraftRef.current({ force: true });
+      }
+    } catch (e) {
+      console.warn('Error saving draft on back:', e);
+    }
+    handleExitWithoutSaving();
   }, [handleExitWithoutSaving]);
 
   // Removed duplicate diagnostic search useEffect — handleDiagnosticSearchChange already debounces
@@ -19395,7 +19835,7 @@ function PrescriptionModel() {
                                                 );
                                               } else {
                                                 let content = '-';
-                                                if (col.id === "dosage_frequency") content = step.frequency || '-';
+                                                if (col.id === "dosage_frequency") content = resolveDosageFrequency(step.frequency || step.dosage_frequency, step) || '-';
                                                 else if (col.id === "instructions") content = step.Intake || '-';
                                                 else if (col.id === "duration_type") {
                                                   const rawUnit = step.duration || '';
@@ -20069,18 +20509,38 @@ function PrescriptionModel() {
                           setPastSectionModal({ open: true, section: 'investigations', title: 'Investigations', data: [], loading: true });
                           fetchHistoryData()
                             .then(res => {
-                              const data = (res || []).map(r => ({
-                                date: moment(r.created_at).format('D MMMM YYYY'),
-                                doctor: r.doctor?.name || null,
-                                // keep full objects for table display
-                                rawItems: Array.isArray(r.investigations)
-                                  ? r.investigations.filter(inv => typeof inv === 'object' ? inv?.parameter : inv)
-                                  : [],
-                                items: Array.isArray(r.investigations)
-                                  ? r.investigations.map(inv => typeof inv === 'string' ? inv : (inv?.parameter || inv?.name || ''))
-                                  : [],
-                              })).filter(r => r.items.length > 0).slice(0, 5);
-                              setPastSectionModal(s => ({ ...s, data, loading: false }));
+                              let localVisits = [];
+                              try {
+                                localVisits = safeJsonParse(localStorage.getItem(`patient_submitted_visits_${patient?.id || patientId}`)) || [];
+                              } catch (_e) {}
+                              const allSources = [...(res || []), ...(patientVisitHistory || []), ...localVisits];
+                              const seenVisitIds = new Set();
+                              const data = [];
+                              for (const r of allSources) {
+                                if (!r) continue;
+                                const vId = r.id || r.created_at || r.date;
+                                if (vId && seenVisitIds.has(String(vId))) continue;
+                                if (vId) seenVisitIds.add(String(vId));
+
+                                let pBlob = r.rawPrescriptionBlob || r.prescription_data || r.prescription || {};
+                                if (typeof pBlob === 'string') {
+                                  try { pBlob = JSON.parse(pBlob); } catch (_e) { pBlob = {}; }
+                                }
+                                const rawInvs = r.investigations || r.investigation || r.investigation_data || pBlob.investigations || pBlob.investigation || pBlob.investigation_data || pBlob.prescription?.investigations || pBlob.prescription?.investigation || [];
+                                const invList = (Array.isArray(rawInvs) ? rawInvs : [rawInvs])
+                                  .map(inv => parseInvestigationGroupItem(inv))
+                                  .filter(inv => inv && inv.parameter);
+
+                                if (invList.length > 0) {
+                                  data.push({
+                                    date: r.date ? dayjs(r.date).format('D MMMM YYYY') : (r.created_at ? moment(r.created_at).format('D MMMM YYYY') : 'Past Visit'),
+                                    doctor: r.doctor?.name || r.doctor_name || null,
+                                    rawItems: invList,
+                                    items: invList.map(inv => inv.parameter),
+                                  });
+                                }
+                              }
+                              setPastSectionModal(s => ({ ...s, data: data.slice(0, 5), loading: false }));
                             })
                             .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
                         }}
@@ -21494,7 +21954,7 @@ function PrescriptionModel() {
                                                         )}
                                                       </div>
                                                     </td>
-                                                    <td style={{ padding: '10px 8px', color: '#3B82F6', textAlign: 'left', verticalAlign: 'top' }}>{med.dosage_frequency || med.frequency || '-'}</td>
+                                                    <td style={{ padding: '10px 8px', color: '#3B82F6', textAlign: 'left', verticalAlign: 'top' }}>{resolveDosageFrequency(med.dosage_frequency || med.frequency, med) || '-'}</td>
                                                     <td style={{ padding: '10px 8px', color: '#111827', verticalAlign: 'top' }}>
                                                       {(() => {
                                                         const inst = med.instructions || med.Intake || med.instruction || '';
@@ -21550,7 +22010,7 @@ function PrescriptionModel() {
                                                         <td style={{ padding: '2px 8px 2px 20px', color: '#374151', fontSize: '12px', lineHeight: 1.1, verticalAlign: 'middle' }}>
                                                           <span style={{ fontWeight: 500, color: '#334155' }}>{stepDoseLabel}</span>
                                                         </td>
-                                                        <td style={{ padding: '2px 8px', color: '#3B82F6', textAlign: 'left', fontSize: '12px', lineHeight: 1.1, verticalAlign: 'middle' }}>{stepFreq}</td>
+                                                        <td style={{ padding: '2px 8px', color: '#3B82F6', textAlign: 'left', fontSize: '12px', lineHeight: 1.1, verticalAlign: 'middle' }}>{resolveDosageFrequency(stepFreq, step) || '-'}</td>
                                                         <td style={{ padding: '2px 8px', color: '#374151', fontSize: '12px', lineHeight: 1.2, verticalAlign: 'middle' }}>
                                                           {(() => {
                                                             if (!hasSInst && !hasSNote && !hasSRoute) return '-';
@@ -21611,13 +22071,31 @@ function PrescriptionModel() {
                                           <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
                                           <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Investigations</Typography.Text>
                                         </div>
-                                        <Button icon={<CopyOutlined />} onClick={() => { setInvestigations(visit.investigations || []); message.success('Investigations copied'); }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
+                                        <Button icon={<CopyOutlined />} onClick={() => {
+                                          const parsedInvs = (visit.investigations || []).map(inv => {
+                                            const p = parseInvestigationGroupItem(inv);
+                                            return {
+                                              id: generateId(),
+                                              parameter: p.parameter,
+                                              result: p.result || '',
+                                              unit: p.unit || '',
+                                              ref_range: p.ref_range || '',
+                                              past_result: p.past_result || '',
+                                              date: p.date || '',
+                                              isNewParameter: false,
+                                              backendId: p.backendId || null,
+                                            };
+                                          }).filter(inv => inv.parameter);
+                                          setInvestigations(parsedInvs);
+                                          message.success('Investigations copied');
+                                        }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
                                       </div>
                                       <div className="emr-visit-card-content" style={{ marginTop: '12px', paddingBottom: '4px', overflowX: 'auto' }}>
                                         {(() => {
                                           // Collect all unique past_result date columns across all investigations
                                           const allPastCols = [];
-                                          visit.investigations.forEach(inv => {
+                                          visit.investigations.forEach(rawInv => {
+                                            const inv = parseInvestigationGroupItem(rawInv);
                                             if (typeof inv === 'object' && Array.isArray(inv.past_results) && inv.past_results.length > 0) {
                                               inv.past_results.forEach((pr, idx) => {
                                                 if (!allPastCols.find(c => c.date === pr.date)) {
@@ -21645,20 +22123,22 @@ function PrescriptionModel() {
                                                 </tr>
                                               </thead>
                                               <tbody>
-                                                {visit.investigations.map((investigation, i) => (
-                                                  <tr key={i} style={{ borderBottom: '1px solid #F1F5F9' }}>
-                                                    <td style={{ padding: '10px 8px', fontWeight: 600, color: '#111827' }}>
-                                                      {typeof investigation === 'string' ? investigation : investigation.parameter || investigation.name || '-'}
-                                                    </td>
-                                                    <td style={{ padding: '10px 8px', color: '#3B82F6' }}>
-                                                      {typeof investigation === 'string' ? '-' : (investigation.ref_range || investigation.reference_range || '-')}
-                                                    </td>
-                                                    <td style={{ padding: '10px 8px', color: '#3B82F6' }}>
-                                                      {typeof investigation === 'string' ? '-' : (investigation.unit || '-')}
-                                                    </td>
-                                                    <td style={{ padding: '10px 8px', color: '#3B82F6' }}>
-                                                      {typeof investigation === 'string' ? '-' : (investigation.result || '-')}
-                                                    </td>
+                                                {visit.investigations.map((rawInv, i) => {
+                                                  const investigation = parseInvestigationGroupItem(rawInv);
+                                                  return (
+                                                    <tr key={i} style={{ borderBottom: '1px solid #F1F5F9' }}>
+                                                      <td style={{ padding: '10px 8px', fontWeight: 600, color: '#111827' }}>
+                                                        {investigation.parameter || '-'}
+                                                      </td>
+                                                      <td style={{ padding: '10px 8px', color: '#3B82F6' }}>
+                                                        {investigation.ref_range || investigation.reference_range || '-'}
+                                                      </td>
+                                                      <td style={{ padding: '10px 8px', color: '#3B82F6' }}>
+                                                        {investigation.unit || '-'}
+                                                      </td>
+                                                      <td style={{ padding: '10px 8px', color: '#3B82F6' }}>
+                                                        {investigation.result || '-'}
+                                                      </td>
                                                     {allPastCols.map((col, ci) => {
                                                       const prArray = typeof investigation === 'object' ? (investigation.past_results || []) : [];
                                                       const prEntry = prArray.find(pr => pr.date === col.date) || prArray[col.idx];
@@ -21667,8 +22147,9 @@ function PrescriptionModel() {
                                                         <td key={ci} style={{ padding: '10px 8px', color: '#111827' }}>{val}</td>
                                                       );
                                                     })}
-                                                  </tr>
-                                                ))}
+                                                    </tr>
+                                                  );
+                                                })}
                                               </tbody>
                                             </table>
                                           );
@@ -22112,7 +22593,7 @@ function PrescriptionModel() {
                                     ) : null;
                                   })()}
                                 </td>
-                                <td>{med.dosage_frequency || med.frequency || '—'}</td>
+                                <td>{resolveDosageFrequency(med.dosage_frequency || med.frequency, med) || '—'}</td>
                                 <td>{med.instructions || med.Intake || med.instruction || '—'}</td>
                                 <td>{med.duration || (med.durationNumber ? `${med.durationNumber} ${med.duration_type || ''}`.trim() : '—')}</td>
                                 <td style={{ textAlign: 'center' }}>
