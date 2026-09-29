@@ -16471,6 +16471,7 @@ function PrescriptionModel() {
       ) {
         children = (
           <PrescriptionPreview
+            emrSettings={emrSettings}
             patient={patient}
             doctor={dataValue?.dataState?.selectedDoctorDetails}
             vitalSigns={prescription?.vital_sign}
@@ -18254,6 +18255,7 @@ function PrescriptionModel() {
       ) : previewModal ? (
 
         <PrescriptionViewStep
+          emrSettings={emrSettings}
           appointment_number={patient?.appointment_number}
           patient={patient}
           doctor={dataValue?.dataState?.selectedDoctorDetails}
@@ -24570,6 +24572,7 @@ function PrescriptionModel() {
           <div id="visit-prescription-preview">
             {selectedVisitForPreview && (
               <PrescriptionPreview
+                emrSettings={emrSettings}
                 {...settings}
                 calculatorConfigs={calculatorConfigs}
                 vitalSettingRows={vitalSettingRows}

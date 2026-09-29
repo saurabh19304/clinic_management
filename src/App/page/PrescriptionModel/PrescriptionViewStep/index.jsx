@@ -61,6 +61,7 @@ function PrescriptionViewStep({
   handlePrintAndSave,
   onSubmit,
   settings,
+  emrSettings,
   followupNote,
   submitLoading,
   referredDoctor,
@@ -503,6 +504,7 @@ function PrescriptionViewStep({
             <div className="prescription-preview-step__pdf-scroll">
               <div className="prescription-preview-step__pdf-inner">
                 <PrescriptionPreview
+                  emrSettings={emrSettings}
                   {...effectiveSettings}
                   settings={effectiveSettings}
                   appointment_number={appointment_number}

@@ -14,6 +14,8 @@ import { resolvePatientBarcodeRaw } from "../../../utils/prescriptionBarcode";
 import { loadRxSettingsLocally } from "../../../utils/rxSettingsStorage";
 import PrescriptionPreview from "../PrescriptionPreview";
 
+import moment from "moment";
+
 const { Text } = Typography;
 
 export const WhatsAppShareModal = ({
@@ -95,7 +97,7 @@ export const WhatsAppShareModal = ({
     }
   }, [open, barcodeValue]);
 
-  const patientName =
+  const rawPatientName =
     (effectivePatient?.first_name
       ? `${effectivePatient.first_name} ${effectivePatient.last_name || ""}`.trim()
       : null) ||
@@ -103,7 +105,7 @@ export const WhatsAppShareModal = ({
     visit?.patient?.name ||
     "Patient";
 
-  const docName =
+  const rawDocName =
     effectiveDoctor?.name ||
     (effectiveDoctor?.first_name
       ? `Dr. ${effectiveDoctor.first_name} ${effectiveDoctor.last_name || ""}`.trim()
@@ -111,26 +113,30 @@ export const WhatsAppShareModal = ({
     visit?.doctor_name ||
     "Doctor";
 
+  // Clean extra stars/asterisks from names
+  const patientName = String(rawPatientName).replace(/[*_~`]/g, "").trim();
+  const docName = String(rawDocName).replace(/[*_~`]/g, "").trim();
+
   const uhid = barcodeValue || "";
 
-  const dateStr =
-    visit?.submitted_at ||
-    visit?.created_at ||
-    visit?.date ||
-    new Date().toLocaleDateString("en-IN", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
+  // Format date and time cleanly
+  const rawDate = visit?.submitted_at || visit?.created_at || visit?.date;
+  const formattedDateTime = rawDate && moment(rawDate).isValid()
+    ? moment(rawDate).format("DD MMM YYYY, hh:mm A")
+    : moment().format("DD MMM YYYY, hh:mm A");
+
+  const dateStr = rawDate && moment(rawDate).isValid()
+    ? moment(rawDate).format("DD_MMM_YYYY")
+    : moment().format("DD_MMM_YYYY");
 
   const prescriptionUrl = "https://welldonehealth.in";
 
-  // Build formatted text message
+  // Build clean formatted text message without unwanted asterisks
   const lines = [
-    `*Medical Prescription Summary*`,
-    `*Patient:* ${patientName}${uhid ? ` (UHID: ${uhid})` : ""}`,
-    `*Doctor:* ${docName}`,
-    `*Date:* ${dateStr}`,
+    `Medical Prescription Summary`,
+    `Patient: ${patientName}${uhid ? ` (UHID: ${uhid})` : ""}`,
+    `Doctor: ${docName}`,
+    `Date & Time: ${formattedDateTime}`,
   ];
 
   if (visit?.diagnosis) {
@@ -143,20 +149,24 @@ export const WhatsAppShareModal = ({
     } else {
       diagStr = String(visit.diagnosis || "");
     }
-    if (diagStr.trim()) {
-      lines.push(`*Diagnosis:* ${diagStr.trim()}`);
+    const cleanDiag = diagStr.replace(/[*_~`]/g, "").trim();
+    if (cleanDiag) {
+      lines.push(`Diagnosis: ${cleanDiag}`);
     }
   }
 
-  const followUpDate =
+  const rawFollowUp =
     visit?.follow_up_date ||
     visit?.next_follow_up_date ||
     (visit?.next_follow_up === "No Follow Up" ? "" : (visit?.next_follow_up || ""));
-  if (followUpDate && followUpDate !== "—") {
-    lines.push(`*Next Follow Up:* ${followUpDate}`);
+  if (rawFollowUp && rawFollowUp !== "—") {
+    const formattedFollowUp = moment(rawFollowUp).isValid()
+      ? moment(rawFollowUp).format("DD MMM YYYY")
+      : String(rawFollowUp).replace(/[*_~`]/g, "");
+    lines.push(`Next Follow Up: ${formattedFollowUp}`);
   }
 
-  lines.push(`\n*Attached:* Full Prescription Template PDF\n*Online Portal:* ${prescriptionUrl}`);
+  lines.push(`\nAttached: Full Prescription Template PDF\nOnline Portal: ${prescriptionUrl}`);
   const fullMessage = lines.join("\n");
 
   const handleDownloadPdf = async () => {

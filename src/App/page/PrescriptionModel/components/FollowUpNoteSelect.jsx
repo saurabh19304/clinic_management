@@ -401,15 +401,30 @@ export default function FollowUpNoteSelect({
         value={value}
         options={searchOptions}
         disabled={disabled}
-        open={dropdownOpen}
-        onFocus={() => setDropdownOpen(true)}
+        open={dropdownOpen && Boolean(value && String(value).trim().length > 0)}
+        onFocus={() => {
+          // Do not open dropdown on focus if empty; only open if characters already exist
+          if (value && String(value).trim().length > 0) {
+            setDropdownOpen(true);
+          }
+        }}
         onDropdownVisibleChange={(open) => {
-          setDropdownOpen(open);
-          if (!open) setOpenMenuKey(null);
+          if (open) {
+            if (value && String(value).trim().length > 0) {
+              setDropdownOpen(true);
+            } else {
+              setDropdownOpen(false);
+            }
+          } else {
+            setDropdownOpen(false);
+            setOpenMenuKey(null);
+          }
         }}
         onChange={(val) => {
           onChange?.(val);
-          if (!dropdownOpen) setDropdownOpen(true);
+          // Dropdown only opens when a character has been entered
+          const hasText = Boolean(val && String(val).trim().length > 0);
+          setDropdownOpen(hasText);
         }}
         onSelect={(selectedVal, opt) => {
           onChange?.(selectedVal);

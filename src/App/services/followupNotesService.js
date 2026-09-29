@@ -13,6 +13,7 @@
  */
 
 import { createEMRAxiosInstance } from '../components/EMR/shared/emrApiClient';
+import { BASE_URL } from '../utils/apiConfig';
 
 const api = createEMRAxiosInstance();
 
@@ -57,13 +58,18 @@ const formatConfidence = (rawConf) => {
   return Math.round(num > 1 ? num : num * 100);
 };
 
-const isApidemoHost = typeof window !== 'undefined' && (
-  window.location.hostname.includes('apidemo') ||
+const isApidemoHost = Boolean(
+  (typeof window !== 'undefined' && (
+    window.location.hostname.includes('apidemo') ||
+    window.location.href.includes('apidemo') ||
+    window.location.origin.includes('apidemo')
+  )) ||
+  (typeof BASE_URL === 'string' && BASE_URL.includes('apidemo')) ||
   (typeof api?.defaults?.baseURL === 'string' && api.defaults.baseURL.includes('apidemo'))
 );
 
 let isDoctorFollowupNotesEndpointSupported = !isApidemoHost;
-let lastFollowup404Time = 0;
+let lastFollowup404Time = isApidemoHost ? Infinity : 0;
 const FOLLOWUP_RETRY_INTERVAL_MS = 10 * 60 * 1000; // 10 minutes — prevents 404 hammering
 let hasLoggedFollowup404 = false; // only warn once per session
 
@@ -77,7 +83,10 @@ export const fetchDoctorFollowupNotes = async (doctorId, search = '') => {
 
   // 1. Primary: Attempt database API fetch if endpoint is supported by backend (or retry interval elapsed)
   const now = Date.now();
-  const shouldAttemptApi = isDoctorFollowupNotesEndpointSupported || (now - lastFollowup404Time > FOLLOWUP_RETRY_INTERVAL_MS);
+  const shouldAttemptApi = !isApidemoHost && (
+    isDoctorFollowupNotesEndpointSupported ||
+    (lastFollowup404Time > 0 && now - lastFollowup404Time > FOLLOWUP_RETRY_INTERVAL_MS)
+  );
   if (docId && shouldAttemptApi) {
     try {
       const response = await api.get('/doctor-followup-notes/', {
@@ -154,9 +163,10 @@ export const saveDoctorFollowupNote = async (doctorId, noteText, context = {}) =
   let savedRecord = null;
 
   // 1. Primary: Save to Database via dedicated doctor-followup-notes API
-  if (docId) {
+  if (docId && !isApidemoHost) {
     const now = Date.now();
-    const shouldAttemptApi = isDoctorFollowupNotesEndpointSupported || (now - lastFollowup404Time > FOLLOWUP_RETRY_INTERVAL_MS);
+    const shouldAttemptApi = isDoctorFollowupNotesEndpointSupported ||
+      (lastFollowup404Time > 0 && now - lastFollowup404Time > FOLLOWUP_RETRY_INTERVAL_MS);
     if (shouldAttemptApi) {
       try {
         const response = await api.post('/doctor-followup-notes/', {
@@ -257,7 +267,7 @@ export const deleteDoctorFollowupNote = async (doctorId, noteIdOrText) => {
   const docId = resolveDoctorId(doctorId);
   const isNumeric = typeof noteIdOrText === 'number' || /^\d+$/.test(String(noteIdOrText).trim());
 
-  if (isNumeric) {
+  if (isNumeric && !isApidemoHost && isDoctorFollowupNotesEndpointSupported) {
     const id = Number(noteIdOrText);
     try {
       const url = docId
@@ -310,7 +320,7 @@ export const trackDoctorFollowupNoteUsage = async (doctorId, noteItemOrId) => {
     }
   }
 
-  if (noteId && typeof noteId === 'number') {
+  if (noteId && typeof noteId === 'number' && !isApidemoHost && isDoctorFollowupNotesEndpointSupported) {
     try {
       const payload = docId ? { doctor: docId, doctor_id: docId } : {};
       const response = await api.post(`/doctor-followup-notes/${noteId}/track-usage/`, payload);

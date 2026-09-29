@@ -343,6 +343,7 @@ function printPrescription({
         }
         date={date}
         barcodeDataUrl={generatedBarcodeUrl}
+        emrSettings={settings?.emrSettings}
         {...sanitizedSettings}
         settings={sanitizedSettings}
         leftMargin={leftMargin}

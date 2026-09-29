@@ -7007,7 +7007,7 @@ function PatientDetails({
         </div>
       </div>
       {/* MAIN GRID LAYOUT */}
-      <div style={(() => {
+      <div className="patient-profile-main-grid" style={(() => {
         if (viewLayout === 'spotlight')  {
           return Spotlight_view(screenWidth);
         };

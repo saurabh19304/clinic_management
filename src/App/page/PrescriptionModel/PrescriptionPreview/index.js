@@ -801,7 +801,7 @@ function PrescriptionPreview({
   patient,
   appointment_number,
   doctor,
-  vitalSigns,
+  vitalSigns: propVitalSigns,
   calculatorConfigs = null,
   vitalSettingRows = null,
   diagnosis: propDiagnosis,
@@ -809,8 +809,8 @@ function PrescriptionPreview({
   prescription: propPrescription,
   clinicDetails,
   format,
-  revisit,
-  tests,
+  revisit: propRevisit,
+  tests: propTests,
   instruction: propInstruction,
   advice: propAdvice,
   customLayout,
@@ -829,10 +829,10 @@ function PrescriptionPreview({
   showBackground,
   backgroundGraphics,
   signature = null,
-  followupNote,
+  followupNote: propFollowupNote,
   isPrint = false,
   medicinalNote,
-  investigations = [],
+  investigations: propInvestigations = [],
   medicalHistory: propMedicalHistory = [],
   headerHeight = 0,
   useHeaderHeight = false,
@@ -854,9 +854,29 @@ function PrescriptionPreview({
   clinicNote: propClinicNote = "",
   footer_note: propFooterNote = "",
   barcodeDataUrl: propBarcodeDataUrl = "",
+  emrSettings: propEmrSettings = null,
 }) {
   const isNonEn = Boolean(language && language !== "en");
   const docId = doctor?._id || doctor?.id || "default";
+
+  const effectiveEmrSettings = propEmrSettings || settings?.emrSettings || (() => {
+    try {
+      const saved = localStorage.getItem(`emr_settings_${docId}`) ||
+                    localStorage.getItem('emr_settings_default') ||
+                    localStorage.getItem('emr_settings');
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return null;
+  })();
+
+  const isSectionEnabled = (sectionKey, aliasKey = null) => {
+    if (!effectiveEmrSettings) return true;
+    const sec = effectiveEmrSettings[sectionKey] ?? (aliasKey ? effectiveEmrSettings[aliasKey] : undefined);
+    if (sec && typeof sec.show === 'boolean') {
+      return sec.show;
+    }
+    return true;
+  };
 
   const effectiveCalculatorConfigs = calculatorConfigs || (() => {
     try {
@@ -932,25 +952,59 @@ function PrescriptionPreview({
     return resolved;
   };
 
-  const diagnosis = _resolveSection(propDiagnosis, 'diagnosis', 'diagnosis_data');
-  const summary = _resolveSection(propSummary, 'summary', null);
-  const prescription = _resolveSection(propPrescription, 'prescription', 'medicines');
-  const instruction = _resolveSection(propInstruction, 'instruction', 'instructions');
-  const advice = propAdvice;
-  const symptoms = _resolveSection(propSymptoms, 'symptoms', 'complaints');
-  const findings = _resolveSection(propFindings, 'findings', null);
-  const observations = _resolveSection(propObservations, 'observations', null);
-  const medicalHistory = _resolveSection(propMedicalHistory, 'medical_history', 'medicalHistory');
+  const diagnosis = isSectionEnabled('diagnosis')
+    ? _resolveSection(propDiagnosis, 'diagnosis', 'diagnosis_data')
+    : [];
+  const summary = isSectionEnabled('summary')
+    ? _resolveSection(propSummary, 'summary', null)
+    : "";
+  const prescription = isSectionEnabled('medicines', 'prescription')
+    ? _resolveSection(propPrescription, 'prescription', 'medicines')
+    : [];
+  const instruction = isSectionEnabled('instructions', 'instruction')
+    ? _resolveSection(propInstruction, 'instruction', 'instructions')
+    : [];
+  const advice = isSectionEnabled('advice')
+    ? (propAdvice || [])
+    : [];
+  const symptoms = isSectionEnabled('symptoms', 'complaints')
+    ? _resolveSection(propSymptoms, 'symptoms', 'complaints')
+    : [];
+  const findings = isSectionEnabled('findings')
+    ? _resolveSection(propFindings, 'findings', null)
+    : [];
+  const observations = isSectionEnabled('findings', 'observations')
+    ? _resolveSection(propObservations, 'observations', null)
+    : [];
+  const medicalHistory = isSectionEnabled('medical_history', 'medicalHistory')
+    ? _resolveSection(propMedicalHistory, 'medical_history', 'medicalHistory')
+    : [];
+  const investigations = isSectionEnabled('investigations')
+    ? (Array.isArray(propInvestigations) ? propInvestigations : [])
+    : [];
+  const tests = isSectionEnabled('diagnostics', 'tests')
+    ? (propTests || [])
+    : [];
+  const vitalSigns = isSectionEnabled('vitals', 'vitalSigns')
+    ? propVitalSigns
+    : null;
+  const revisit = isSectionEnabled('next_follow_up', 'follow_up')
+    ? (propRevisit || "")
+    : "";
+  const followupNote = isSectionEnabled('next_follow_up', 'followup_note')
+    ? (propFollowupNote || "")
+    : "";
 
-  const rawMedicinalNote =
-    (typeof medicinalNote === 'object' && medicinalNote !== null ? medicinalNote.note : medicinalNote) ||
-    propPrescription?.medicinal_note ||
-    propPrescription?.medicinalNote ||
-    propPrescription?.medical_note ||
-    propPrescription?.internal_notes ||
-    propPrescription?.notes ||
-    propPrescription?.medicine_json?.notes ||
-    "";
+  const rawMedicinalNote = isSectionEnabled('medicines', 'prescription')
+    ? ((typeof medicinalNote === 'object' && medicinalNote !== null ? medicinalNote.note : medicinalNote) ||
+       propPrescription?.medicinal_note ||
+       propPrescription?.medicinalNote ||
+       propPrescription?.medical_note ||
+       propPrescription?.internal_notes ||
+       propPrescription?.notes ||
+       propPrescription?.medicine_json?.notes ||
+       "")
+    : "";
   const resolvedMedicinalNote = _resolveSection(rawMedicinalNote, 'medicinal_note', 'medical_note');
   const displayMedicinalNote = typeof resolvedMedicinalNote === 'string'
     ? resolvedMedicinalNote.trim()
@@ -1325,6 +1379,9 @@ function PrescriptionPreview({
     patient?.appointment__appointment_number ?? appointment_number ?? "";
 
   const vitalsBar = (() => {
+    if (!isSectionEnabled('vitals', 'vitalSigns') || !vitalSigns) {
+      return [];
+    }
     const rows = [];
     const hasVal = (v) => v !== undefined && v !== null && String(v).trim() !== "";
 
@@ -2594,10 +2651,9 @@ function PrescriptionPreview({
     )
     .filter(Boolean)
     .join(", ");
-  const medicalHistoryText = formatMedicalHistoryList(
-    propMedicalHistory,
-    language
-  );
+  const medicalHistoryText = isSectionEnabled('medical_history', 'medicalHistory') && medicalHistory?.length > 0
+    ? formatMedicalHistoryList(medicalHistory, language)
+    : "";
 
   // Medicines parsing
   const parsedMedicines = (prescription || []).map((med) => {
@@ -2755,10 +2811,12 @@ function PrescriptionPreview({
     revisit && revisit !== "No Follow Up" && revisit !== "—"
       ? formatDateWithDay(revisit, new Date(), language)
       : "";
-  const investigationsText = investigations?.length
+  const investigationsText = isSectionEnabled('investigations') && investigations?.length
     ? investigations.map(formatInvestigation).join(", ")
     : "";
-  const diagnosticTestsText = formatDiagnosticTests(tests);
+  const diagnosticTestsText = isSectionEnabled('diagnostics', 'tests')
+    ? formatDiagnosticTests(tests)
+    : "";
   const testsText = investigationsText || diagnosticTestsText;
   const adviceText = formatText(advice, "en");
   const instructionText = formatText(instruction, language);
