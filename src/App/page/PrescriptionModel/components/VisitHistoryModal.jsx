@@ -286,9 +286,10 @@ const parseVisitData = (raw) => {
 
   // 5. Diagnosis
   const rawDiagnosis =
+    raw.diagnosis_data ||
+    pBlob.diagnosis_data ||
     raw.diagnosis ||
     pBlob.diagnosis ||
-    pBlob.diagnosis_data ||
     [];
   const diagnosis = (
     Array.isArray(rawDiagnosis)
@@ -301,14 +302,32 @@ const parseVisitData = (raw) => {
       if (!d) return "";
       if (typeof d === "string") return d.trim();
       return (
-        d.label ||
         d.name ||
-        d.symptomes ||
         d.diagnosis ||
+        d.label ||
+        d.symptomes ||
         JSON.stringify(d)
       ).trim();
     })
     .filter(Boolean);
+
+  const diagnosis_data = (
+    Array.isArray(rawDiagnosis)
+      ? rawDiagnosis
+      : rawDiagnosis
+      ? [rawDiagnosis]
+      : []
+  )
+    .map((d) => {
+      if (!d) return null;
+      if (typeof d === "string") return { id: d, name: d.trim(), diagnosis: d.trim() };
+      return {
+        id: d.id || d.diagnosis_id || d.name || d.label,
+        name: (d.name || d.diagnosis || d.label || d.symptomes || "").trim(),
+        diagnosis: (d.diagnosis || d.name || d.label || d.symptomes || "").trim(),
+      };
+    })
+    .filter((d) => d && Boolean(d.name || d.diagnosis));
 
   // 6. Medicines
   let rawMedicines =
@@ -518,6 +537,7 @@ const parseVisitData = (raw) => {
     complaints,
     findings,
     diagnosis,
+    diagnosis_data,
     medicines,
     investigations,
     advice,
@@ -564,6 +584,17 @@ const VisitHistoryModal = ({
   }, [open, visitData?.id]);
 
   const fetchVisitDetails = async (visitId) => {
+    // If visitId is a client-side synthetic ID (e.g. visit_12345), use preloaded data directly
+    if (
+      !visitId ||
+      String(visitId).startsWith("visit_") ||
+      String(visitId).startsWith("local_") ||
+      String(visitId).startsWith("draft_") ||
+      isNaN(Number(visitId))
+    ) {
+      setVisitDetails(parseVisitData(visitData));
+      return;
+    }
     setLoading(true);
     try {
       const response = await axios.get(`/apiV1/prescription/${visitId}/`);

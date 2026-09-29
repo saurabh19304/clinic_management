@@ -44,6 +44,8 @@ import { renderMedicalHistory } from "./templates/common";
 export const formatDosageWithParentheses = (dosagePart) => {
   if (!dosagePart || dosagePart === "—" || dosagePart === "-") return "";
   let str = String(dosagePart).trim();
+  // Ensure large em-dash across dashes in dosage frequency, e.g. 1-1-2 -> 1 — 1 — 2
+  str = str.replace(/(\d+)\s*[-–—]\s*(?=\d+)/g, "$1 \u2014 ");
   let open = (str.match(/\(/g) || []).length;
   let close = (str.match(/\)/g) || []).length;
   while (open > close) { str += ')'; close++; }
@@ -84,7 +86,11 @@ const parseLeadingParentheses = (str) => {
 
 const formatFrequency = (freq) => {
   if (!freq) return "";
-  const str = String(freq).trim();
+  let str = String(freq).trim();
+  // Normalize any dash variant to large em-dash (consistent with medicine table)
+  if (/\d+\s*[-\u2013\u2014]\s*\d+/.test(str)) {
+    str = str.replace(/(\d+)\s*[-\u2013\u2014]\s*(?=\d+)/g, "$1 \u2014 ").trim();
+  }
   if (str.startsWith("(") && str.endsWith(")")) {
     return str;
   }
@@ -2633,7 +2639,7 @@ function PrescriptionPreview({
       dosagePart = rawFreq || getMedicineDosage(med, language);
     }
     if (dosagePart) {
-      dosagePart = String(dosagePart).replace(/(\d+)\s*[-–—]\s*(?=\d+)/g, "$1 - ");
+      dosagePart = String(dosagePart).replace(/(\d+)\s*[-–—]\s*(?=\d+)/g, "$1 \u2014 ");
     }
 
     const rawTiming = String(
@@ -2702,7 +2708,7 @@ function PrescriptionPreview({
           stepDosagePart = rawStepFreq || getMedicineDosage(step, language);
         }
         if (stepDosagePart) {
-          stepDosagePart = String(stepDosagePart).replace(/(\d+)\s*[-–—]\s*(?=\d+)/g, "$1 - ");
+          stepDosagePart = String(stepDosagePart).replace(/(\d+)\s*[-–—]\s*(?=\d+)/g, "$1 \u2014 ");
         }
 
         const rawStepTiming = String(

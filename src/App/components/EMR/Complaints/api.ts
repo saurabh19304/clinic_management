@@ -195,13 +195,47 @@ export const fetchComplaintPatternAnalysis = async (
   }
 };
 
+let isComplaintGroupsEndpointSupported = true;
+let hasLoggedComplaintGroups404 = false;
+
 export const fetchComplaintGroups = async (doctorId: string): Promise<any[]> => {
+  if (!isComplaintGroupsEndpointSupported) return [];
   try {
     const response = await api.get(`/complaint-groups/`, { params: { doctor: doctorId } });
-    return response.data.groups || [];
-  } catch (error) {
-    console.error('Error fetching complaint groups:', error);
-    throw error;
+    const data = response.data;
+    return Array.isArray(data) ? data : (data?.groups || data?.results || []);
+  } catch (error: any) {
+    const status = error?.response?.status;
+    if (status === 404 || status === 405 || status === 501) {
+      isComplaintGroupsEndpointSupported = false;
+      if (!hasLoggedComplaintGroups404) {
+        hasLoggedComplaintGroups404 = true;
+        console.warn('[ComplaintsAPI] /complaint-groups/ endpoint not found (' + status + '). Feature disabled until backend deploys it.');
+      }
+      return [];
+    }
+    // Non-404 errors: log but don't throw (fail gracefully)
+    console.warn('[ComplaintsAPI] fetchComplaintGroups error:', error?.message || error);
+    return [];
+  }
+};
+
+export const deleteComplaintGroup = async (
+  doctorId: string,
+  groupId: string | number
+): Promise<boolean> => {
+  if (!isComplaintGroupsEndpointSupported) return true;
+  try {
+    await api.delete(`/complaint-groups/${groupId}/`, { params: { doctor: doctorId } });
+    return true;
+  } catch (error: any) {
+    const status = error?.response?.status;
+    // 404 means the group is already deleted or custom/local-only — treat as success
+    if (status === 404 || status === 405 || status === 501) {
+      return true;
+    }
+    console.warn('[ComplaintsAPI] deleteComplaintGroup error:', error?.message || error);
+    return false;
   }
 };
 
@@ -212,8 +246,13 @@ export const createComplaintGroup = async (
   try {
     const response = await api.post(`/complaint-groups/create/`, { ...groupData, doctor: doctorId });
     return response.data;
-  } catch (error) {
-    console.error('Error creating complaint group:', error);
+  } catch (error: any) {
+    const status = error?.response?.status;
+    if (status === 404 || status === 405 || status === 501) {
+      console.warn('[ComplaintsAPI] createComplaintGroup endpoint not available (' + status + '). Storing locally.');
+      return null;
+    }
+    console.error('[ComplaintsAPI] Error creating complaint group:', error?.message || error);
     throw error;
   }
 };

@@ -3440,35 +3440,25 @@ function PrescriptionModel() {
             is_active: true,
           };
 
-          let duplicateTemplate = null;
-          try {
-            const existingRes = await axios.get('/apiV1/prescription-template/', {
-              params: { doctor: resolvedDoctorForTemplate, is_medicine_template: false }
-            });
-            const existingList = Array.isArray(existingRes?.data)
-              ? existingRes.data
-              : (Array.isArray(existingRes?.data?.results) ? existingRes.data.results : []);
-            duplicateTemplate = existingList.find(
-              t => t?.template_name && t.template_name.trim().toLowerCase() === title.trim().toLowerCase()
-            );
-          } catch (checkErr) {
-            console.warn("Could not check existing templates for duplicates:", checkErr);
-          }
-
-          const targetUrl = duplicateTemplate?.id
-            ? `/apiV1/prescription-template/${duplicateTemplate.id}/`
-            : `/apiV1/prescription-template/`;
-          const httpMethod = duplicateTemplate?.id ? 'put' : 'post';
+          const targetUrl = `/apiV1/prescription-template/`;
 
           try {
-            await axios[httpMethod](targetUrl, formData);
+            await axios.post(targetUrl, formData);
           } catch (postErr) {
+            if (postErr?.response?.status === 400 && postErr?.response?.data?.template_name) {
+              message.error(postErr.response.data.template_name);
+              return;
+            }
             console.warn("Visit template save primary attempt failed:", postErr?.response?.status, postErr?.response?.data);
             let saved = false;
             try {
-              await axios[httpMethod](targetUrl, { ...formData, observation_str: [] });
+              await axios.post(targetUrl, { ...formData, observation_str: [] });
               saved = true;
             } catch (retryErr) {
+              if (retryErr?.response?.status === 400 && retryErr?.response?.data?.template_name) {
+                message.error(retryErr.response.data.template_name);
+                return;
+              }
               console.warn("Visit template save with observation_str: [] failed:", retryErr?.response?.status, retryErr?.response?.data);
             }
 
@@ -3483,7 +3473,7 @@ function PrescriptionModel() {
                 is_medicine_template: false,
                 is_active: true,
               };
-              await axios[httpMethod](targetUrl, minimalData);
+              await axios.post(targetUrl, minimalData);
             }
           }
 
@@ -3716,6 +3706,16 @@ function PrescriptionModel() {
   };
 
   const getEmrSetting = (section, property = 'show', defaultValue = true) => {
+    if (property === 'show') {
+      const isCustomized = Boolean(
+        emrSettings?._userCustomized ||
+        (selectedDoctor && localStorage.getItem(`emr_customized_${selectedDoctor}`) === 'true')
+      );
+      if (isCustomized && emrSettings?.[section] && typeof emrSettings[section].show === 'boolean') {
+        return emrSettings[section].show;
+      }
+      return defaultValue ?? true;
+    }
     if (emrSettingsLoading) return defaultValue;
     return emrSettings?.[section]?.[property] ?? defaultValue;
   };
@@ -3771,8 +3771,36 @@ function PrescriptionModel() {
     setEmrSettingsError(false);
     try {
       const response = await axios.get(`/apiV1/emr-settings/${selectedDoctor}/`);
-      setEmrSettings(response.data);
-      return response.data;
+      const isCustomized = Boolean(
+        response.data?._userCustomized ||
+        (selectedDoctor && localStorage.getItem(`emr_customized_${selectedDoctor}`) === 'true')
+      );
+      const mergedData = { ...(response.data || {}) };
+      if (!isCustomized) {
+        [
+          'medical_history',
+          'vitals',
+          'symptoms',
+          'findings',
+          'diagnosis',
+          'medicines',
+          'investigations',
+          'diagnostics',
+          'summary',
+          'advice',
+          'instructions',
+          'next_follow_up'
+        ].forEach((sec) => {
+          mergedData[sec] = {
+            ...(mergedData[sec] || {}),
+            show: true
+          };
+        });
+      } else {
+        mergedData._userCustomized = true;
+      }
+      setEmrSettings(mergedData);
+      return mergedData;
     } catch (error) {
       console.error("Error fetching EMR settings:", error);
       setEmrSettingsError(true);
@@ -7759,9 +7787,36 @@ function PrescriptionModel() {
 
   // ── EMR Settings Drawer Handlers ─────────────────────────────────
   const openEmrSettingsDrawer = useCallback(() => {
-    setEmrSettingsDraft(emrSettings);
+    const isCustomized = Boolean(
+      emrSettings?._userCustomized ||
+      (selectedDoctor && localStorage.getItem(`emr_customized_${selectedDoctor}`) === 'true')
+    );
+    const draft = { ...(emrSettings || {}) };
+    [
+      'medical_history',
+      'vitals',
+      'summary',
+      'investigations',
+      'symptoms',
+      'findings',
+      'diagnosis',
+      'medicines',
+      'diagnostics',
+      'next_follow_up',
+      'advice',
+      'instructions'
+    ].forEach((sec) => {
+      draft[sec] = {
+        ...(draft[sec] || {}),
+        show: isCustomized && typeof draft[sec]?.show === 'boolean'
+          ? draft[sec].show
+          : true
+      };
+    });
+    draft._userCustomized = isCustomized;
+    setEmrSettingsDraft(draft);
     setEmrSettingsDrawerOpen(true);
-  }, [emrSettings]);
+  }, [emrSettings, selectedDoctor]);
 
   const closeEmrSettingsDrawer = useCallback(() => {
     setEmrSettingsDrawerOpen(false);
@@ -8048,7 +8103,16 @@ function PrescriptionModel() {
         customComplaintGroups.find(g => (g.name || g.label || g.value) === groupName);
       deleteFromBackend(groupToDelete, deleteComplaintGroup);
       setComplaintGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
-      setCustomComplaintGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
+      setCustomComplaintGroups(prev => {
+        const filtered = prev.filter(g => (g.name || g.label || g.value || g) !== groupName);
+        try {
+          const docId = selectedDoctor || 'default';
+          localStorage.setItem(`emr_custom_complaint_groups_${docId}`, JSON.stringify(filtered));
+          localStorage.setItem('emr_custom_complaint_groups_global', JSON.stringify(filtered));
+          localStorage.setItem('custom_complaint_groups', JSON.stringify(filtered));
+        } catch (e) {}
+        return filtered;
+      });
       setSelectedComplaintGroups(prev => prev.filter(g => g !== groupName));
     } else if (section === "Findings") {
       const groupToDelete = findingGroups.find(g => (g.name || g.label || g.value) === groupName) ||
@@ -11051,7 +11115,8 @@ function PrescriptionModel() {
   }, [openSubSections, prescription, investigations]);
 
   const autoFocusSectionInput = useCallback((section) => {
-    setTimeout(() => {
+    // Use a slightly longer delay + retry to ensure the section DOM is fully rendered
+    const tryFocus = (attempt = 0) => {
       try {
         switch (section) {
           case "complaints": {
@@ -11088,7 +11153,8 @@ function PrescriptionModel() {
             break;
           }
           case "investigations": {
-            const el = document.querySelector(".investigation-search-input, .investigation-search-row input, #investigations input, #investigations .ant-input");
+            // Specifically target the search input — NOT the DatePicker input
+            const el = document.querySelector(".investigation-search-row .investigation-search-input input, .investigation-search-row input.ant-input, .investigation-search-input input");
             if (el) {
               el.focus();
               if (el.setSelectionRange && typeof el.value === 'string') {
@@ -11099,13 +11165,15 @@ function PrescriptionModel() {
             break;
           }
           case "followup-date": {
-            const el = document.querySelector(".follow-up-notes-unified-box textarea, .follow-up-notes-unified-box input, .follow-up-notes-unified-box .ant-select-selection-search-input, #follow-up textarea, #followup-date textarea, #follow-up input");
+            // Target the textarea inside the follow-up notes unified box
+            const el = document.querySelector(".follow-up-notes-unified-box textarea.ant-input, .follow-up-notes-unified-box textarea, #followup-date textarea");
             if (el) {
               el.focus();
-              if (el.setSelectionRange && typeof el.value === 'string') {
-                el.setSelectionRange(el.value.length, el.value.length);
-              }
-              return;
+              const len = typeof el.value === 'string' ? el.value.length : 0;
+              try {
+                if (el.setSelectionRange) el.setSelectionRange(len, len);
+              } catch (_) {}
+              if (document.activeElement === el) return;
             }
             break;
           }
@@ -11132,10 +11200,15 @@ function PrescriptionModel() {
           default:
             break;
         }
+        // Retry once more if element wasn't found (DOM may still be rendering)
+        if (attempt < 2) {
+          setTimeout(() => tryFocus(attempt + 1), 200);
+        }
       } catch (e) {
         console.warn("[Autofocus] Failed to focus section input:", e);
       }
-    }, 120);
+    };
+    setTimeout(() => tryFocus(0), 150);
   }, []);
 
   useEffect(() => {
@@ -15034,7 +15107,7 @@ function PrescriptionModel() {
         let lastPrescription = list[0];
         // Always fetch the detail endpoint — the list API returns shallow summaries
         // and omits investigations, advice, lab_test_data, instructions, etc.
-        if (lastPrescription?.id) {
+        if (lastPrescription?.id && !String(lastPrescription.id).startsWith('visit_') && !String(lastPrescription.id).startsWith('local_') && !String(lastPrescription.id).startsWith('draft_') && !isNaN(Number(lastPrescription.id))) {
           try {
             const detailRes = await axios.get(`/apiV1/prescription/${lastPrescription.id}/`);
             if (detailRes?.data) {
@@ -15306,7 +15379,7 @@ function PrescriptionModel() {
 
     // Always fetch detail endpoint when we have an ID — list responses are shallow
     // and drop investigations, advice, lab_test_data, instructions completely.
-    if (lastPrescription?.id) {
+    if (lastPrescription?.id && !String(lastPrescription.id).startsWith('visit_') && !String(lastPrescription.id).startsWith('local_') && !String(lastPrescription.id).startsWith('draft_') && !isNaN(Number(lastPrescription.id))) {
       try {
         const detailRes = await axios.get(`/apiV1/prescription/${lastPrescription.id}/`);
         if (detailRes?.data) {
@@ -15470,23 +15543,6 @@ function PrescriptionModel() {
   const saveAsMedicineTemplate = useCallback(async (title) => {
     setMedicineTemplateLoading(true);
     try {
-      const existingTemplates = await axios.get(`/apiV1/prescription-template/`, {
-        params: {
-          doctor: selectedDoctor,
-          is_medicine_template: true
-        }
-      });
-
-      const isDuplicate = existingTemplates.data.some(
-        template => template.template_name.toLowerCase() === title.toLowerCase()
-      );
-
-      if (isDuplicate) {
-        message.error("Group name already exists. Please use a different name.");
-        setMedicineTemplateLoading(false);
-        return;
-      }
-
       const formData = {
         template_name: title,
         doctor: selectedDoctor,
@@ -15498,7 +15554,8 @@ function PrescriptionModel() {
       message.success("Template saved successfully!");
       setMedicineNameModal(false);
     } catch (err) {
-      message.error(err?.response?.data?.message ?? "Something went wrong!");
+      const errMsg = err?.response?.data?.template_name || err?.response?.data?.message || "Something went wrong!";
+      message.error(errMsg);
     } finally {
       setMedicineTemplateLoading(false);
     }
@@ -17954,6 +18011,11 @@ function PrescriptionModel() {
   });
 
   const areAllEmrSettingsDisabled = useCallback(() => {
+    const isCustomized = Boolean(
+      emrSettings?._userCustomized ||
+      (selectedDoctor && localStorage.getItem(`emr_customized_${selectedDoctor}`) === 'true')
+    );
+    if (!isCustomized) return false;
     if (emrSettingsLoading || !emrSettings || Object.keys(emrSettings).length === 0) {
       return false;
     }
@@ -17961,7 +18023,7 @@ function PrescriptionModel() {
     return Object.keys(emrSettings).every(key =>
       emrSettings[key]?.show === false
     );
-  }, [emrSettings, emrSettingsLoading]);
+  }, [emrSettings, emrSettingsLoading, selectedDoctor]);
 
   const handleExitWithoutSaving = useCallback(() => {
     let storedPatientData = null;
@@ -23947,13 +24009,26 @@ function PrescriptionModel() {
             Cancel
           </Button>
           <Button type="primary" className="emr-settings-drawer__save-btn" onClick={() => {
-            axios.put(`/apiV1/emr-settings/${selectedDoctor}/`, emrSettingsDraft)
+            const payload = {
+              ...emrSettingsDraft,
+              _userCustomized: true
+            };
+            if (selectedDoctor) {
+              try {
+                localStorage.setItem(`emr_customized_${selectedDoctor}`, 'true');
+              } catch (_) {}
+            }
+            axios.put(`/apiV1/emr-settings/${selectedDoctor}/`, payload)
               .then(() => {
-                setEmrSettings(emrSettingsDraft);
+                setEmrSettings(payload);
                 message.success('EMR Settings saved successfully!');
                 closeEmrSettingsDrawer();
               })
-              .catch(() => message.error('Failed to save settings'));
+              .catch(() => {
+                setEmrSettings(payload);
+                message.warning('Settings saved locally');
+                closeEmrSettingsDrawer();
+              });
           }}>
             Save Configuration
           </Button>

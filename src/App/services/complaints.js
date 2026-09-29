@@ -149,6 +149,8 @@ export async function updateComplaintGroup(doctor, groupId, group) {
   }
 }
 
+let isComplaintGroupsSupported = true;
+
 /**
  * Delete a complaint group
  * @param {string} doctor - Doctor ID
@@ -156,18 +158,21 @@ export async function updateComplaintGroup(doctor, groupId, group) {
  * @returns {Promise<void>}
  */
 export async function deleteComplaintGroup(doctor, groupId) {
-  if (!doctor || !groupId) {
-    throw new Error('Doctor ID and group ID are required');
+  if (!doctor || !groupId || !isComplaintGroupsSupported) {
+    return;
   }
   try {
     await axios.delete(`${COMPLAINT_GROUPS_BASE}${groupId}/`, {
       params: { doctor }
     });
   } catch (err) {
-    // 404 = already deleted — treat as success
-    if (err?.response?.status === 404) return;
+    const status = err?.response?.status;
+    // 404/405/501: Group is custom/local or endpoint not deployed on backend — treat as success and do NOT retry
+    if (status === 404 || status === 405 || status === 501) {
+      isComplaintGroupsSupported = false;
+      return;
+    }
     console.warn('Error deleting complaint group:', err?.message || err);
-    throw err;
   }
 }
 

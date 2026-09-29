@@ -57,7 +57,12 @@ const formatConfidence = (rawConf) => {
   return Math.round(num > 1 ? num : num * 100);
 };
 
-let isDoctorFollowupNotesEndpointSupported = true;
+const isApidemoHost = typeof window !== 'undefined' && (
+  window.location.hostname.includes('apidemo') ||
+  (typeof api?.defaults?.baseURL === 'string' && api.defaults.baseURL.includes('apidemo'))
+);
+
+let isDoctorFollowupNotesEndpointSupported = !isApidemoHost;
 let lastFollowup404Time = 0;
 const FOLLOWUP_RETRY_INTERVAL_MS = 10 * 60 * 1000; // 10 minutes — prevents 404 hammering
 let hasLoggedFollowup404 = false; // only warn once per session
@@ -150,29 +155,44 @@ export const saveDoctorFollowupNote = async (doctorId, noteText, context = {}) =
 
   // 1. Primary: Save to Database via dedicated doctor-followup-notes API
   if (docId) {
-    try {
-      const response = await api.post('/doctor-followup-notes/', {
-        doctor: docId,
-        note: cleanNote,
-        appointment_id: apptId ? String(apptId) : null,
-        patient_id: patId ? String(patId) : null,
-      });
+    const now = Date.now();
+    const shouldAttemptApi = isDoctorFollowupNotesEndpointSupported || (now - lastFollowup404Time > FOLLOWUP_RETRY_INTERVAL_MS);
+    if (shouldAttemptApi) {
+      try {
+        const response = await api.post('/doctor-followup-notes/', {
+          doctor: docId,
+          note: cleanNote,
+          appointment_id: apptId ? String(apptId) : null,
+          patient_id: patId ? String(patId) : null,
+        });
 
-      if (response?.data) {
-        const d = response.data;
-        savedRecord = {
-          id: d.id || `db-${Date.now()}`,
-          doctor: d.doctor || docId,
-          note: d.note || cleanNote,
-          confidence: formatConfidence(d.confidence ?? d.confidence_score ?? 90),
-          confidence_raw: d.confidence ?? d.confidence_score ?? 0.90,
-          usage_count: d.usage_count || 1,
-          is_active: d.is_active ?? true,
-          created_at: d.created_at || new Date().toISOString(),
-        };
+        isDoctorFollowupNotesEndpointSupported = true;
+
+        if (response?.data) {
+          const d = response.data;
+          savedRecord = {
+            id: d.id || `db-${Date.now()}`,
+            doctor: d.doctor || docId,
+            note: d.note || cleanNote,
+            confidence: formatConfidence(d.confidence ?? d.confidence_score ?? 90),
+            confidence_raw: d.confidence ?? d.confidence_score ?? 0.90,
+            usage_count: d.usage_count || 1,
+            is_active: d.is_active ?? true,
+            created_at: d.created_at || new Date().toISOString(),
+          };
+        }
+      } catch (err) {
+        if (err?.response?.status === 404 || err?.response?.status === 501) {
+          isDoctorFollowupNotesEndpointSupported = false;
+          lastFollowup404Time = Date.now();
+          if (!hasLoggedFollowup404) {
+            hasLoggedFollowup404 = true;
+            console.warn('[FollowUpNotesService] /doctor-followup-notes/ endpoint not found (404). Feature disabled until backend deploys it. Will retry in 10 min.');
+          }
+        } else {
+          console.warn('[FollowUpNotesService] Save note to DB notice:', err?.response?.data || err?.message || err);
+        }
       }
-    } catch (err) {
-      console.warn('[FollowUpNotesService] Save note to DB notice:', err?.response?.data || err?.message || err);
     }
 
     // 2. Also persist to active section state backend endpoint

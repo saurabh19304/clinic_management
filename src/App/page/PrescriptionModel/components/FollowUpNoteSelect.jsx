@@ -27,6 +27,22 @@ export default function FollowUpNoteSelect({
   const [openMenuKey, setOpenMenuKey] = useState(null);
   const [addNewLoading, setAddNewLoading] = useState(false);
   const containerRef = useRef(null);
+  const textareaRef = useRef(null);
+
+  // Position typing cursor in textarea on mount / section visibility
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const el = textareaRef.current?.resizableTextArea?.textArea || textareaRef.current;
+      if (el && typeof el.focus === "function") {
+        el.focus();
+        const len = typeof el.value === "string" ? el.value.length : 0;
+        try {
+          if (el.setSelectionRange) el.setSelectionRange(len, len);
+        } catch (_) {}
+      }
+    }, 150);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Load follow-up notes suggestions on mount and when doctorId changes
   useEffect(() => {
@@ -301,10 +317,17 @@ export default function FollowUpNoteSelect({
     <div
       ref={containerRef}
       className="follow-up-notes-unified-box"
+      onClick={() => {
+        const el = textareaRef.current?.resizableTextArea?.textArea || textareaRef.current;
+        if (el && typeof el.focus === "function") {
+          el.focus();
+        }
+      }}
       style={{
         width: "100%",
         position: "relative",
         boxSizing: "border-box",
+        cursor: "text",
       }}
     >
       <style>{`
@@ -314,6 +337,12 @@ export default function FollowUpNoteSelect({
           display: block !important;
           margin-top: 4px;
           margin-bottom: 4px;
+          cursor: text !important;
+        }
+        .follow-up-notes-unified-box,
+        .follow-up-notes-unified-box * {
+          user-select: text !important;
+          -webkit-user-select: text !important;
         }
         .follow-up-notes-unified-box .ant-select,
         .follow-up-notes-unified-box .ant-select-auto-complete {
@@ -321,6 +350,7 @@ export default function FollowUpNoteSelect({
           height: auto !important;
           min-height: 76px !important;
           display: block !important;
+          cursor: text !important;
         }
         .follow-up-notes-unified-box .ant-select-selector {
           height: auto !important;
@@ -329,6 +359,7 @@ export default function FollowUpNoteSelect({
           border: none !important;
           background: transparent !important;
           display: block !important;
+          cursor: text !important;
         }
         .follow-up-notes-unified-box .ant-select-selection-search {
           position: relative !important;
@@ -350,6 +381,13 @@ export default function FollowUpNoteSelect({
           font-size: 13px !important;
           line-height: 1.5 !important;
           background: #FFFFFF !important;
+          cursor: text !important;
+          caret-color: #01549A !important;
+          user-select: text !important;
+          -webkit-user-select: text !important;
+          pointer-events: auto !important;
+          position: relative !important;
+          z-index: 2 !important;
           transition: border-color 0.2s, box-shadow 0.2s !important;
         }
         .follow-up-notes-unified-box textarea.ant-input:focus,
@@ -524,12 +562,22 @@ export default function FollowUpNoteSelect({
         style={{ width: "100%", display: "block" }}
       >
         <TextArea
+          ref={textareaRef}
           value={value}
           placeholder="Follow up notes (type note directly, search suggestions, or add new)..."
           rows={3}
           size="large"
           allowClear
           disabled={disabled}
+          onMouseDown={(e) => {
+            // Stop propagation so AntD Select container won't preventDefault() on mousedown
+            e.stopPropagation();
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            const el = e.target;
+            if (el && typeof el.focus === "function") el.focus();
+          }}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               if (currentText && !hasExactMatch) {
@@ -544,6 +592,8 @@ export default function FollowUpNoteSelect({
             fontSize: "13px",
             lineHeight: "1.5",
             width: "100%",
+            cursor: "text",
+            caretColor: "#01549A",
           }}
         />
       </AutoComplete>

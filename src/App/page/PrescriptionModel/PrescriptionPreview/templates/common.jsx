@@ -4,8 +4,8 @@ import { QRCodeSVG } from "qrcode.react";
 export const formatDosageWithParentheses = (dosagePart) => {
   if (!dosagePart || dosagePart === "—" || dosagePart === "-") return "";
   let str = String(dosagePart).trim();
-  // Ensure visible space across dashes in dosage frequency, e.g. 1-1-2 -> 1 - 1 - 2
-  str = str.replace(/(\d+)\s*[-–—]\s*(?=\d+)/g, "$1 - ");
+  // Ensure large em-dash across dashes in dosage frequency, e.g. 1-1-2 -> 1 — 1 — 2
+  str = str.replace(/(\d+)\s*[-–—]\s*(?=\d+)/g, "$1 \u2014 ");
   let open = (str.match(/\(/g) || []).length;
   let close = (str.match(/\)/g) || []).length;
   while (open > close) { str += ')'; close++; }
