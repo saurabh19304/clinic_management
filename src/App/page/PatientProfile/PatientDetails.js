@@ -6856,24 +6856,34 @@ function PatientDetails({
           </Space>
           <div className="d-flex align-items-center" style={{ marginLeft: "16px", gap: "12px", flexShrink: 0 }}>
             {details?.is_paid ? (
-              /* PAID TAG — no click action */
-              <div
-                style={{
-                  display: "flex", alignItems: "center", gap: "8px",
-                  height: "30px",
-                  background: "linear-gradient(90deg, #D1FAE5 0%, #A7F3D0 100%)",
-                  borderRadius: "8px", padding: "4px 12px",
-                  boxSizing: "border-box",
-                  cursor: "default",
-                }}
-              >
-                <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 500, fontSize: "14px", color: "#065F46", whiteSpace: "nowrap" }}>
-                  Paid
-                </span>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#065F46" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="20 6 9 17 4 12"></polyline>
-                </svg>
-              </div>
+              /* PAID TAG — clickable and opens payment modal */
+              (() => {
+                const paidAmt = details?.paid_amount ?? details?.original_paid_amount ?? details?.amount ?? details?.total_amount;
+                const paidText = (paidAmt !== undefined && paidAmt !== null && paidAmt !== "" && !isNaN(Number(paidAmt)) && Number(paidAmt) > 0)
+                  ? `Paid ₹${Number(paidAmt)}`
+                  : (details?.is_paid && Number(paidAmt) === 0 ? "Free" : "Paid");
+
+                return (
+                  <div
+                    style={{
+                      display: "flex", alignItems: "center", gap: "8px",
+                      height: "30px",
+                      background: "linear-gradient(90deg, #D1FAE5 0%, #A7F3D0 100%)",
+                      borderRadius: "8px", padding: "4px 12px",
+                      boxSizing: "border-box",
+                      cursor: "pointer",
+                    }}
+                    onClick={() => setPaymentModal(true)}
+                  >
+                    <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 500, fontSize: "14px", color: "#065F46", whiteSpace: "nowrap" }}>
+                      {paidText}
+                    </span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#065F46" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                  </div>
+                );
+              })()
             ) : (
               /* UNPAID TAG — opens payment modal */
               <div

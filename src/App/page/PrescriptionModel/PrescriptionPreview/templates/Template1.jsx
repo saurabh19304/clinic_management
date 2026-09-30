@@ -245,7 +245,7 @@ export const Template1 = ({
             {symptomsText && (
               <div style={{ display: "flex", width: "100%", gap: "8px", alignItems: "baseline" }}>
                 <span style={{ fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, minWidth: "95px", color: "#000000", textTransform: "uppercase" }}>
-                  {getRxHeader("SYMPTOMS", "SYMPTOMS", language)}
+                  {getRxHeader("COMPLAINTS", "COMPLAINTS", language)}
                 </span>
                 <span style={{ flex: 1 }}>{symptomsText}</span>
               </div>
@@ -253,7 +253,7 @@ export const Template1 = ({
             {(findingsText || observationsText) && (
               <div style={{ display: "flex", width: "100%", gap: "8px", alignItems: "baseline" }}>
                 <span style={{ fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, minWidth: "95px", color: "#000000", textTransform: "uppercase" }}>
-                  {getRxHeader("FINDINGS & OBSERVATIONS", "FINDINGS & OBSERVATIONS", language)}
+                  {getRxHeader("FINDINGS", "FINDINGS", language)}
                 </span>
                 <span style={{ flex: 1 }}>{[findingsText, observationsText].filter(Boolean).join(", ")}</span>
               </div>

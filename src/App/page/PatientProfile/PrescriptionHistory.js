@@ -199,26 +199,9 @@ function PrescriptionHistory({
   };
 
   const [languageOptions, setLanguageOptions] = useState(DEFAULT_LANGUAGE_OPTIONS);
-  const [selectedLanguage, setSelectedLanguage] = useState(() => {
-    const firstItem = history?.[0];
-    return resolveItemLanguage(firstItem, patient?.id);
-  });
+  const [selectedLanguage, setSelectedLanguage] = useState('en');
   const prevIndexRef = useRef(selectedIndex);
   const prevHistoryLenRef = useRef(history?.length);
-
-  useEffect(() => {
-    if (
-      prevIndexRef.current !== selectedIndex ||
-      prevHistoryLenRef.current !== history?.length
-    ) {
-      prevIndexRef.current = selectedIndex;
-      prevHistoryLenRef.current = history?.length;
-      const currentItem = prescriptions[selectedIndex];
-      if (currentItem) {
-        setSelectedLanguage(resolveItemLanguage(currentItem, patient?.id));
-      }
-    }
-  }, [selectedIndex, prescriptions, history?.length, patient?.id]);
 
   // Fetch supported languages dynamically
   useEffect(() => {

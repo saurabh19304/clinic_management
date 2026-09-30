@@ -2962,7 +2962,7 @@ function PrescriptionModel() {
             return {
               id: inv?.id || generateId(),
               parameter: parameter.trim(),
-              result: result || '',
+              result: '', // In last case follow up, do not copy result; copy only unit and ref_range
               unit: unit || '',
               ref_range: refRange || '',
               reference_range: refRange || '',
@@ -5778,7 +5778,7 @@ function PrescriptionModel() {
 
   const [selectedDate, setSelectedDate] = useState(null);
   const [selectedFollowUp, setSelectedFollowUp] = useState(null);
-  const [days, setDays] = useState(7);
+  const [days, setDays] = useState(null);
   const [followupNote, setFollowupNote] = useState("");
 
   // NEW: Backend-aligned follow-up state variables
@@ -17533,9 +17533,16 @@ function PrescriptionModel() {
           past_results,  // new: array of {date, value} for all columns
         };
       }),
-      next_follow_up: (selectedFollowUp === -1 && selectedDate)
-        ? `On ${dayjs(selectedDate).format("DD MMM YYYY (dddd)")}`
-        : (days ? `After ${days} days` : getFollowUpDisplayText(selectedFollowUp, selectedDate)),
+      next_follow_up: (() => {
+        if (selectedFollowUp === -1 && selectedDate) {
+          return `On ${dayjs(selectedDate).format("DD MMM YYYY (dddd)")}`;
+        }
+        if (selectedFollowUp !== null && selectedFollowUp !== undefined && selectedFollowUp !== "") {
+          const text = getFollowUpDisplayText(selectedFollowUp, selectedDate);
+          return text && text !== "Not set" ? text : "";
+        }
+        return "";
+      })(),
       advice: advice,
       findings: findings,
       summary: summaryText,
@@ -22141,7 +22148,7 @@ function PrescriptionModel() {
                                             return {
                                               id: generateId(),
                                               parameter: p.parameter,
-                                              result: p.result || '',
+                                              result: '', // Do not copy past result; copy only unit and ref_range
                                               unit: p.unit || '',
                                               ref_range: p.ref_range || '',
                                               past_result: p.past_result || '',

@@ -430,7 +430,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   const categoryOptionsCacheRef = useRef<Record<string, any[]>>({});
 
   const getCategoryImmediateOptions = useCallback((catKey: string) => {
-    if (catKey === "custom") return ["Option 1", "Option 2"];
+    if (catKey === "custom") return ["", ""];
     if (categoryOptionsCacheRef.current[catKey]?.length > 0) {
       return categoryOptionsCacheRef.current[catKey];
     }
@@ -451,7 +451,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   const [answerType, setAnswerType] = useState("multi_select");
   const [options, setOptions] = useState<any[]>(() => {
     const cat = initialCategory || "medicalProblems";
-    if (cat === "custom") return ["Option 1", "Option 2"];
+    if (cat === "custom") return ["", ""];
     return getCategoryImmediateOptions(cat);
   });
  
@@ -642,7 +642,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       
       // Update options immediately to prevent any Yes/No flash
       if (activeCat === "custom") {
-        setOptions(["Option 1", "Option 2"]);
+        setOptions(["", ""]);
       } else {
         setOptions(getCategoryImmediateOptions(activeCat));
       }
@@ -832,7 +832,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       setSelectedCategory("medicalProblems");
       setQuestionText("");
       setAnswerType("multi_select");
-      setOptions(["Option 1", "Option 2"]);
+      setOptions(["", ""]);
       setRequired(false);
       setSearchValue("");
       setSelectedItems([]);
@@ -991,7 +991,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
 
     // INSTANTLY update options to the target tab synchronously — eliminating delay, lag, and cross-tab bleeding
     if (newCategoryKey === "custom") {
-      setOptions(["Option 1", "Option 2"]);
+      setOptions(["", ""]);
     } else {
       const immediate = getCategoryImmediateOptions(newCategoryKey);
       setOptions(immediate);
@@ -1188,7 +1188,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   }, [selectedCategory, doctorId, patientId, selectedSymptoms, selectedDiagnosis, getCategoryConfig]);
 
   const handleAddOption = () => {
-    setOptions([...options, `Option ${options.length + 1}`]);
+    setOptions([...options, ""]);
   };
 
   const handleRemoveOption = (index: number) => {
@@ -1313,7 +1313,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     // Reset builder form for adding another question
     setQuestionText("");
     setAnswerType("multi_select");
-    setOptions(["Option 1", "Option 2"]);
+    setOptions(["", ""]);
     setRequired(false);
     setEditingQuestionId(null);
     setIsSavingQuestion(false);
@@ -1323,7 +1323,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     setEditingQuestionId(null);
     setQuestionText("");
     setAnswerType("multi_select");
-    setOptions(["Option 1", "Option 2"]);
+    setOptions(["", ""]);
     setRequired(false);
     setTimeout(() => {
       const panel = document.querySelector(".mh-panel");
@@ -1608,12 +1608,8 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         return;
       }
 
-      // Only collect questions that are SELECTED (or active in custom tab) and have NON-BLANK answers
+      // Collect all custom questions that have answers provided
       const answeredCustomQuestions = savedCustomQuestions.filter((q) => {
-        const isSelected = selectedCustomQuestionIds.some((id) => String(id) === String(q.id));
-        if (selectedCustomQuestionIds.length > 0 && !isSelected) return false;
-        if (!isSelected && selectedCategory !== "custom") return false;
-
         const qText = (q.question || q.questionText || q.label || "").trim();
         const qType = (q.answer_type || q.type || "").toLowerCase().trim();
         const qCompoundKey = `${qText.toLowerCase()}___${qType}`;
@@ -1771,7 +1767,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       if (nonYesNo.length > 0) {
         setOptions(nonYesNo);
       } else {
-        setOptions(["Option 1", "Option 2"]);
+        setOptions(["", ""]);
       }
     } else if (newType === "multi_select") {
       // Multiple choice should have distinct options, not Yes/No
@@ -1781,9 +1777,9 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       if (nonYesNo.length >= 2) {
         setOptions(nonYesNo.slice(0, 10));
       } else if (nonYesNo.length === 1) {
-        setOptions([nonYesNo[0], "Option 2"]);
+        setOptions([nonYesNo[0], ""]);
       } else {
-        setOptions(["Option 1", "Option 2"]);
+        setOptions(["", ""]);
       }
     } else {
       setOptions([]);
@@ -1943,11 +1939,6 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
                         wordBreak: "break-word",
                       }}
                     >
-                      <Checkbox
-                        checked={selectedCustomQuestionIds.some((id) => String(id) === String(q.id))}
-                        onChange={() => handleToggleSelectCustomQuestion(q.id)}
-                        style={{ marginTop: 2, marginRight: 2, flexShrink: 0 }}
-                      />
                       <span
                         style={{
                           flex: 1,
@@ -2154,7 +2145,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
                     <Input
                       className="gf-option-input"
                       value={optVal}
-                      placeholder={`Option ${index + 1}`}
+                      placeholder={`Enter option ${index + 1}`}
                       onChange={(e) => handleOptionChange(index, e.target.value)}
                       maxLength={100}
                       disabled={answerType === "yes_no"}

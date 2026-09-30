@@ -442,15 +442,44 @@ export default function PatientForm({
     }
   };
 
+  const levenshteinDistance = (a, b) => {
+    if (!a || !b) return (a || b || '').length;
+    const s1 = a.toLowerCase();
+    const s2 = b.toLowerCase();
+    const m = s1.length;
+    const n = s2.length;
+    const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+    for (let i = 0; i <= m; i++) dp[i][0] = i;
+    for (let j = 0; j <= n; j++) dp[0][j] = j;
+    for (let i = 1; i <= m; i++) {
+      for (let j = 1; j <= n; j++) {
+        if (s1[i - 1] === s2[j - 1]) {
+          dp[i][j] = dp[i - 1][j - 1];
+        } else {
+          dp[i][j] = 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+        }
+      }
+    }
+    return dp[m][n];
+  };
+
+  const getFuzzySim = (s1, s2) => {
+    if (!s1 || !s2) return 0;
+    const maxLen = Math.max(s1.length, s2.length);
+    if (maxLen === 0) return 1;
+    const dist = levenshteinDistance(s1, s2);
+    return Math.max(0, 1 - dist / maxLen);
+  };
+
   const scorePatientMatch = (patient, rawQuery) => {
     if (!patient || !rawQuery) return 0;
     const q = String(rawQuery).trim().toLowerCase();
     const tokens = q.split(/\s+/).filter(Boolean);
     if (tokens.length === 0) return 0;
 
-    const firstName = (patient.first_name || '').toLowerCase();
-    const middleName = (patient.middle_name || '').toLowerCase();
-    const lastName = (patient.last_name || '').toLowerCase();
+    const firstName = (patient.first_name || '').toLowerCase().trim();
+    const middleName = (patient.middle_name || '').toLowerCase().trim();
+    const lastName = (patient.last_name || '').toLowerCase().trim();
     const fullName = `${firstName} ${middleName} ${lastName}`.replace(/\s+/g, ' ').trim();
     const reversedFullName = `${lastName} ${firstName}`.trim();
     const contact = (patient.contact || '').toLowerCase();
@@ -461,46 +490,63 @@ export default function PatientForm({
 
     // Exact full name match (standard or reversed order)
     if (fullName === q || reversedFullName === q) {
-      score += 1000;
+      score += 1500;
     } else if (fullName.startsWith(q) || reversedFullName.startsWith(q)) {
-      score += 500;
-    } else if (fullName.includes(q)) {
-      score += 300;
+      score += 700;
+    } else if (fullName.includes(q) || reversedFullName.includes(q)) {
+      score += 400;
+    } else {
+      // Fuzzy full-name match (e.g. slight typo in entire phrase)
+      const fullSim = Math.max(getFuzzySim(fullName, q), getFuzzySim(reversedFullName, q));
+      if (fullSim >= 0.75) {
+        score += Math.round(500 * fullSim);
+      }
     }
 
     // Exact UHID or contact match
     if (qDigits && (uhid.includes(qDigits) || contact.includes(qDigits))) {
-      score += 400;
+      score += 500;
     }
 
-    // Multi-token evaluation (order-independent matching)
+    // Multi-token evaluation with fuzzy typo tolerance and swapped-order matching
+    const patientTokens = [firstName, middleName, lastName].filter(Boolean);
     let matchedTokensCount = 0;
-    tokens.forEach((tok) => {
-      let tokenMatched = false;
-      if (firstName === tok || lastName === tok || middleName === tok) {
-        score += 150;
-        tokenMatched = true;
-      } else if (firstName.startsWith(tok) || lastName.startsWith(tok) || middleName.startsWith(tok)) {
-        score += 100;
-        tokenMatched = true;
-      } else if (fullName.includes(tok)) {
-        score += 50;
-        tokenMatched = true;
-      }
 
-      if (tokenMatched) {
+    tokens.forEach((tok) => {
+      let bestTokScore = 0;
+
+      patientTokens.forEach((pTok) => {
+        if (pTok === tok) {
+          bestTokScore = Math.max(bestTokScore, 200);
+        } else if (pTok.startsWith(tok) || tok.startsWith(pTok)) {
+          bestTokScore = Math.max(bestTokScore, 130);
+        } else if (pTok.includes(tok)) {
+          bestTokScore = Math.max(bestTokScore, 80);
+        } else {
+          // Fuzzy token comparison for typos like "Rakash" vs "Rakesh"
+          const sim = getFuzzySim(tok, pTok);
+          if (sim >= 0.75) {
+            bestTokScore = Math.max(bestTokScore, Math.round(160 * sim));
+          } else if (sim >= 0.6) {
+            bestTokScore = Math.max(bestTokScore, Math.round(90 * sim));
+          }
+        }
+      });
+
+      if (bestTokScore >= 60) {
         matchedTokensCount++;
+        score += bestTokScore;
       }
     });
 
-    // Huge relevance bonus if all query tokens are present in patient name
+    // Huge relevance bonus if all query tokens are accounted for
     if (tokens.length > 1 && matchedTokensCount === tokens.length) {
-      score += 600;
+      score += 700;
     } else if (matchedTokensCount > 0) {
-      score += matchedTokensCount * 50;
+      score += matchedTokensCount * 60;
     }
 
-    // Character-level overlap with full name
+    // Character-level overlap bonus
     let charMatches = 0;
     const qChars = q.replace(/\s+/g, '');
     for (let i = 0; i < qChars.length; i++) {
@@ -508,7 +554,7 @@ export default function PatientForm({
         charMatches++;
       }
     }
-    score += (charMatches / Math.max(qChars.length, 1)) * 30;
+    score += (charMatches / Math.max(qChars.length, 1)) * 40;
 
     return score;
   };
@@ -546,10 +592,46 @@ export default function PatientForm({
 
       const searchStr = searchParams.search ? String(searchParams.search).trim() : '';
 
-      axios
-        .get(`/apiV1/patient-basic-info/`, { params: searchParams })
-        .then((res) => {
-          let results = res?.data?.result || [];
+      // Prepare elastic queries: search by full query, individual tokens, and prefixes (to catch typos)
+      const queryPromises = [
+        axios.get(`/apiV1/patient-basic-info/`, { params: searchParams })
+      ];
+
+      if (searchStr) {
+        const tokens = searchStr.split(/\s+/).filter((t) => t.length >= 2);
+        // If multi-word, query each token independently so reversed names like "Nandre Rakesh" match
+        if (tokens.length > 1) {
+          tokens.forEach((tok) => {
+            const tokenParams = { ...searchParams, search: tok };
+            queryPromises.push(
+              axios.get(`/apiV1/patient-basic-info/`, { params: tokenParams }).catch(() => ({ data: { result: [] } }))
+            );
+          });
+        }
+        // Query prefixes (first 3 chars) to catch typos on backend like "rakash" -> "rak"
+        tokens.forEach((tok) => {
+          if (tok.length >= 4) {
+            const prefix = tok.slice(0, 3);
+            const prefixParams = { ...searchParams, search: prefix };
+            queryPromises.push(
+              axios.get(`/apiV1/patient-basic-info/`, { params: prefixParams }).catch(() => ({ data: { result: [] } }))
+            );
+          }
+        });
+      }
+
+      Promise.all(queryPromises)
+        .then((responses) => {
+          const patientMap = new Map();
+          responses.forEach((res) => {
+            const list = res?.data?.result || [];
+            list.forEach((p) => {
+              if (p && p.id && !patientMap.has(p.id)) {
+                patientMap.set(p.id, p);
+              }
+            });
+          });
+          let results = Array.from(patientMap.values());
 
           if (results.length === 0 && searchParams.contact && searchContact?.length === 10) {
             // Fallback: If 10-digit mobile search returned 0 results, try UHID search
@@ -576,13 +658,16 @@ export default function PatientForm({
             return;
           }
 
-          // When searching by name/multi-word, backend returns order-independent matches ranked by relevance.
-          // For contact or uhid queries where backend does simple filter, apply client-side score tiebreaker.
-          if (!searchParams.search && (searchParams.contact || searchParams.uhid)) {
-            const queryForScore = searchParams.contact || searchParams.uhid || '';
+          // Elastic ranking across all matched patients
+          const queryForScore = searchStr || searchParams.contact || searchParams.uhid || '';
+          if (queryForScore) {
             results.forEach((p) => {
               p._matchScore = scorePatientMatch(p, queryForScore);
             });
+            // If text search was used, keep only candidates that have a positive match score
+            if (searchStr) {
+              results = results.filter((p) => (p._matchScore || 0) > 15);
+            }
             results.sort((a, b) => (b._matchScore || 0) - (a._matchScore || 0));
           }
 

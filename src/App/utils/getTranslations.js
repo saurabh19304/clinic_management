@@ -267,8 +267,12 @@ export const translatePrescriptionForPreview = async (
         );
       if (!transMed) return origMed;
       const transInstruction = transMed.instructions || transMed.timing || '';
+      const transFreq = transMed.dosage_frequency || transMed.frequency || transMed.dosage || '';
       return {
         ...origMed,
+        dosage_frequency: transFreq || origMed.dosage_frequency,
+        frequency: transFreq || origMed.frequency,
+        dosage: transFreq || origMed.dosage,
         instructions: transInstruction || origMed.instructions,
         intake: transInstruction || origMed.intake,
         Intake: transInstruction || origMed.Intake,

@@ -2241,7 +2241,10 @@ export const DOSAGE_FREQUENCY_TRANSLATIONS = {
     "three times a day": "दिन में 3 बार (TDS)",
     "four times a day": "दिन में 4 बार (QID)",
     "as needed": "जरूरत पड़ने पर (SOS)",
+    "before sleep": "सोने से पहले (HS)",
+    "before sleeping": "सोने से पहले (HS)",
     "at bedtime": "सोते समय (HS)",
+    "bedtime": "सोते समय (HS)",
   },
   mr: {
     od: "OD (दिवसातून 1 वेळा)",
@@ -2270,7 +2273,10 @@ export const DOSAGE_FREQUENCY_TRANSLATIONS = {
     "three times a day": "दिवसातून 3 वेळा (TDS)",
     "four times a day": "दिवसातून 4 वेळा (QID)",
     "as needed": "गरज भासल्यास (SOS)",
+    "before sleep": "झोपण्यापूर्वी (HS)",
+    "before sleeping": "झोपण्यापूर्वी (HS)",
     "at bedtime": "झोपताना (HS)",
+    "bedtime": "झोपताना (HS)",
   },
   gu: {
     od: "OD (દિવસમાં 1 વાર)",
@@ -2299,7 +2305,10 @@ export const DOSAGE_FREQUENCY_TRANSLATIONS = {
     "three times a day": "દિવસમાં 3 વાર (TDS)",
     "four times a day": "દિવસમાં 4 વાર (QID)",
     "as needed": "જરૂર પડે ત્યારે (SOS)",
+    "before sleep": "સૂતા પહેલા (HS)",
+    "before sleeping": "સૂતા પહેલા (HS)",
     "at bedtime": "સૂતી વખતે (HS)",
+    "bedtime": "સૂતી વખતે (HS)",
   },
   ta: {
     od: "OD (ஒரு நாளைக்கு 1 முறை)",
@@ -2320,6 +2329,18 @@ export const DOSAGE_FREQUENCY_TRANSLATIONS = {
     "h.s.": "HS (படுக்கைக்கு முன்)",
     stat: "STAT (உடனடியாக)",
     prn: "PRN (தேவைப்படும் போது)",
+    "once daily": "ஒரு நாளைக்கு 1 முறை (OD)",
+    "once a day": "ஒரு நாளைக்கு 1 முறை (OD)",
+    "twice daily": "ஒரு நாளைக்கு 2 முறை (BD)",
+    "twice a day": "ஒரு நாளைக்கு 2 முறை (BD)",
+    "thrice daily": "ஒரு நாளைக்கு 3 முறை (TDS)",
+    "three times a day": "ஒரு நாளைக்கு 3 முறை (TDS)",
+    "four times a day": "ஒரு நாளைக்கு 4 முறை (QID)",
+    "as needed": "தேவைப்படும் போது (SOS)",
+    "before sleep": "தூங்குவதற்கு முன் (HS)",
+    "before sleeping": "தூங்குவதற்கு முன் (HS)",
+    "at bedtime": "படுக்கைக்கு முன் (HS)",
+    "bedtime": "படுக்கைக்கு முன் (HS)",
   },
   te: {
     od: "OD (రోజుకు 1 సారి)",
@@ -2340,6 +2361,18 @@ export const DOSAGE_FREQUENCY_TRANSLATIONS = {
     "h.s.": "HS (పడుకునే ముందు)",
     stat: "STAT (వెంటనే)",
     prn: "PRN (అవసరమైనప్పుడు)",
+    "once daily": "రోజుకు 1 సారి (OD)",
+    "once a day": "రోజుకు 1 సారి (OD)",
+    "twice daily": "రోజుకు 2 సార్లు (BD)",
+    "twice a day": "రోజుకు 2 సార్లు (BD)",
+    "thrice daily": "రోజుకు 3 సార్లు (TDS)",
+    "three times a day": "రోజుకు 3 సార్లు (TDS)",
+    "four times a day": "రోజుకు 4 సార్లు (QID)",
+    "as needed": "అవసరమైనప్పుడు (SOS)",
+    "before sleep": "పడుకునే ముందు (HS)",
+    "before sleeping": "పడుకునే ముందు (HS)",
+    "at bedtime": "పడుకునే ముందు (HS)",
+    "bedtime": "పడుకునే ముందు (HS)",
   },
   kn: {
     od: "OD (ದಿನಕ್ಕೆ 1 ಬಾರಿ)",
@@ -2360,6 +2393,18 @@ export const DOSAGE_FREQUENCY_TRANSLATIONS = {
     "h.s.": "HS (ಮಲಗುವ ಮುನ್ನ)",
     stat: "STAT (ತಕ್ಷಣ)",
     prn: "PRN (ಅಗತ್ಯವಿದ್ದಾಗ)",
+    "once daily": "ದಿನಕ್ಕೆ 1 ಬಾರಿ (OD)",
+    "once a day": "ದಿನಕ್ಕೆ 1 ಬಾರಿ (OD)",
+    "twice daily": "ದಿನಕ್ಕೆ 2 ಬಾರಿ (BD)",
+    "twice a day": "ದಿನಕ್ಕೆ 2 ಬಾರಿ (BD)",
+    "thrice daily": "ದಿನಕ್ಕೆ 3 ಬಾರಿ (TDS)",
+    "three times a day": "ದಿನಕ್ಕೆ 3 ಬಾರಿ (TDS)",
+    "four times a day": "ದಿನಕ್ಕೆ 4 ಬಾರಿ (QID)",
+    "as needed": "ಅಗತ್ಯವಿದ್ದಾಗ (SOS)",
+    "before sleep": "ಮಲಗುವ ಮುನ್ನ (HS)",
+    "before sleeping": "ಮಲಗುವ ಮುನ್ನ (HS)",
+    "at bedtime": "ಮಲಗುವ ಮುನ್ನ (HS)",
+    "bedtime": "ಮಲಗುವ ಮುನ್ನ (HS)",
   },
   bn: {
     od: "OD (দিনে 1 বার)",
@@ -2380,6 +2425,18 @@ export const DOSAGE_FREQUENCY_TRANSLATIONS = {
     "h.s.": "HS (ঘুমানোর আগে)",
     stat: "STAT (অবিলম্বে)",
     prn: "PRN (প্রয়োজনে)",
+    "once daily": "দিনে 1 বার (OD)",
+    "once a day": "দিনে 1 বার (OD)",
+    "twice daily": "দিনে 2 বার (BD)",
+    "twice a day": "দিনে 2 বার (BD)",
+    "thrice daily": "দিনে 3 বার (TDS)",
+    "three times a day": "দিনে 3 বার (TDS)",
+    "four times a day": "দিনে 4 বার (QID)",
+    "as needed": "প্রয়োজনে (SOS)",
+    "before sleep": "ঘুমানোর আগে (HS)",
+    "before sleeping": "ঘুমানোর আগে (HS)",
+    "at bedtime": "ঘুমানোর সময় (HS)",
+    "bedtime": "ঘুমানোর সময় (HS)",
   },
   pa: {
     od: "OD (ਦਿਨ ਵਿੱਚ 1 ਵਾਰ)",
@@ -2400,6 +2457,18 @@ export const DOSAGE_FREQUENCY_TRANSLATIONS = {
     "h.s.": "HS (ਸੌਣ ਵੇਲੇ)",
     stat: "STAT (ਤੁਰੰਤ)",
     prn: "PRN (ਲੋੜ ਪੈਣ 'ਤੇ)",
+    "once daily": "ਦਿਨ ਵਿੱਚ 1 ਵਾਰ (OD)",
+    "once a day": "ਦਿਨ ਵਿੱਚ 1 ਵਾਰ (OD)",
+    "twice daily": "ਦਿਨ ਵਿੱਚ 2 ਵਾਰ (BD)",
+    "twice a day": "ਦਿਨ ਵਿੱਚ 2 ਵਾਰ (BD)",
+    "thrice daily": "ਦਿਨ ਵਿੱਚ 3 ਵਾਰ (TDS)",
+    "three times a day": "ਦਿਨ ਵਿੱਚ 3 ਵਾਰ (TDS)",
+    "four times a day": "ਦਿਨ ਵਿੱਚ 4 ਵਾਰ (QID)",
+    "as needed": "ਲੋੜ ਪੈਣ 'ਤੇ (SOS)",
+    "before sleep": "ਸੌਣ ਤੋਂ ਪਹਿਲਾਂ (HS)",
+    "before sleeping": "ਸੌਣ ਤੋਂ ਪਹਿਲਾਂ (HS)",
+    "at bedtime": "ਸੌਣ ਵੇਲੇ (HS)",
+    "bedtime": "ਸੌਣ ਵੇਲੇ (HS)",
   },
   ur: {
     od: "OD (دن میں 1 بار)",
@@ -2420,6 +2489,18 @@ export const DOSAGE_FREQUENCY_TRANSLATIONS = {
     "h.s.": "HS (سوتے وقت)",
     stat: "STAT (فوری طور پر)",
     prn: "PRN (ضرورت پڑنے پر)",
+    "once daily": "دن میں 1 بار (OD)",
+    "once a day": "دن میں 1 بار (OD)",
+    "twice daily": "دن میں 2 بار (BD)",
+    "twice a day": "دن میں 2 بار (BD)",
+    "thrice daily": "دن میں 3 بار (TDS)",
+    "three times a day": "دن میں 3 بار (TDS)",
+    "four times a day": "دن میں 4 بار (QID)",
+    "as needed": "ضرورت پڑنے پر (SOS)",
+    "before sleep": "سونے سے پہلے (HS)",
+    "before sleeping": "سونے سے پہلے (HS)",
+    "at bedtime": "سوتے وقت (HS)",
+    "bedtime": "سوتے وقت (HS)",
   },
   ml: {
     od: "OD (ദിവസത്തിൽ 1 തവണ)",
@@ -2440,6 +2521,18 @@ export const DOSAGE_FREQUENCY_TRANSLATIONS = {
     "h.s.": "HS (ഉറങ്ങാൻ പോകുന്നതിനു മുൻപ്)",
     stat: "STAT (ഉടൻ)",
     prn: "PRN (ആവശ്യമെങ്കിൽ)",
+    "once daily": "ദിവസത്തിൽ 1 തവണ (OD)",
+    "once a day": "ദിവസത്തിൽ 1 തവണ (OD)",
+    "twice daily": "ദിവസത്തിൽ 2 തവണ (BD)",
+    "twice a day": "ദിവസത്തിൽ 2 തവണ (BD)",
+    "thrice daily": "ദിവസത്തിൽ 3 തവണ (TDS)",
+    "three times a day": "ദിവസത്തിൽ 3 തവണ (TDS)",
+    "four times a day": "ദിവസത്തിൽ 4 തവണ (QID)",
+    "as needed": "ആവശ്യമെങ്കിൽ (SOS)",
+    "before sleep": "ഉറങ്ങുന്നതിനു മുൻപ് (HS)",
+    "before sleeping": "ഉറങ്ങുന്നതിനു മുൻപ് (HS)",
+    "at bedtime": "ഉറങ്ങാൻ പോകുന്നതിനു മുൻപ് (HS)",
+    "bedtime": "ഉറങ്ങാൻ പോകുന്നതിനു മുൻപ് (HS)",
   },
 };
 
@@ -2457,10 +2550,11 @@ export const translateDosageText = (dosageStr, language = "en") => {
     return res;
   }
 
-  // Exact standalone frequency match
+  // Exact standalone frequency match (also test with parentheses stripped)
   const cleanLower = res.toLowerCase().trim();
-  if (freqDict && freqDict[cleanLower]) {
-    return freqDict[cleanLower];
+  const strippedLower = cleanLower.replace(/^\((.*)\)$/, '$1').trim();
+  if (freqDict && (freqDict[cleanLower] || freqDict[strippedLower])) {
+    return freqDict[cleanLower] || freqDict[strippedLower];
   }
 
   // Unit replacement (e.g. 5 ml, 5ml, 500 mg, 1 tab, 2 drops)

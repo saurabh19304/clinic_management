@@ -28,6 +28,7 @@ import {
   getMedicineDosage,
   getNoteLabel,
   getRouteLabel,
+  translateDosageText,
   translateClinicalText,
   translateFollowupText,
 } from "../../../utils/rxDynamicTranslations";
@@ -413,6 +414,9 @@ export const RX_HEADER_TRANSLATIONS = {
 export const getRxHeader = (key, defaultText, lang = "en") => {
   if (lang && lang !== "en") {
     if (RX_HEADER_TRANSLATIONS[lang]?.[key]) return RX_HEADER_TRANSLATIONS[lang][key];
+    if (key === "COMPLAINTS" && RX_HEADER_TRANSLATIONS[lang]?.["COMPLAINTS / SYMPTOMS"]) {
+      return RX_HEADER_TRANSLATIONS[lang]["COMPLAINTS / SYMPTOMS"].split("/")[0].trim();
+    }
     if (key === "INVESTIGATION" && RX_HEADER_TRANSLATIONS[lang]?.["INVESTIGATIONS"]) {
       return RX_HEADER_TRANSLATIONS[lang]["INVESTIGATIONS"];
     }
@@ -2696,6 +2700,9 @@ function PrescriptionPreview({
     }
     if (dosagePart) {
       dosagePart = String(dosagePart).replace(/(\d+)\s*[-–—]\s*(?=\d+)/g, "$1 \u2014 ");
+      if (language && language !== "en") {
+        dosagePart = translateDosageText(dosagePart, language) || translateClinicalText(dosagePart, language);
+      }
     }
 
     const rawTiming = String(
@@ -2765,6 +2772,9 @@ function PrescriptionPreview({
         }
         if (stepDosagePart) {
           stepDosagePart = String(stepDosagePart).replace(/(\d+)\s*[-–—]\s*(?=\d+)/g, "$1 \u2014 ");
+          if (language && language !== "en") {
+            stepDosagePart = translateDosageText(stepDosagePart, language) || translateClinicalText(stepDosagePart, language);
+          }
         }
 
         const rawStepTiming = String(
@@ -2808,7 +2818,7 @@ function PrescriptionPreview({
   });
 
   const revisitText =
-    revisit && revisit !== "No Follow Up" && revisit !== "—"
+    revisit && revisit !== "No Follow Up" && revisit !== "—" && revisit !== "Not set" && revisit !== "null"
       ? formatDateWithDay(revisit, new Date(), language)
       : "";
   const investigationsText = isSectionEnabled('investigations') && investigations?.length
