@@ -2784,7 +2784,9 @@ function PrescriptionModel() {
           medical_history_hindi: "", clinical_examination: "", diet_preferences: "", activity_level: "", notes: "",
         };
 
-        const rxDate = visitData?.submitted_at || visitData?.date || visitData?.created_at || rawObj?.submitted_at || rawObj?.date || rawObj?.created_at || pBlob?.date;
+        const rxDate = visit?.date || visit?.created_at || visit?.submitted_at ||
+          visitData?.submitted_at || visitData?.date || visitData?.created_at ||
+          rawObj?.submitted_at || rawObj?.date || rawObj?.created_at || pBlob?.date;
         const isRxPrescribedToday = rxDate && dayjs(rxDate).isValid() && dayjs(rxDate).isSame(dayjs(), 'day');
 
         const pastVitals = pBlob.vital_sign || rawObj.vital_sign || visitData.vital_sign || pBlob.vitals || rawObj.vitals || visitData.vitals;
@@ -2795,39 +2797,12 @@ function PrescriptionModel() {
           setVitalSign(merged);
           try { vitalsForm?.setFieldsValue?.(merged); } catch (_e) {}
         } else {
-          // Prescription was from past days -> do NOT copy past vitals.
-          // Keep vitals only if the patient has vitals explicitly recorded TODAY.
-          let storedPatientObj = null;
+          // Prescription was from past days -> strictly do NOT copy past vitals. Keep vitals empty.
+          setVitalSign(emptyVitals);
           try {
-            storedPatientObj = JSON.parse(sessionStorage.getItem("patientData") || "{}");
+            vitalsForm?.setFieldsValue?.(emptyVitals);
+            vitalsForm?.resetFields?.();
           } catch (_e) {}
-          const isPatientVitalsRecordedToday = Boolean(
-            storedPatientObj?.vital_updated_date &&
-            dayjs(storedPatientObj.vital_updated_date).isValid() &&
-            dayjs(storedPatientObj.vital_updated_date).isSame(dayjs(), 'day')
-          );
-
-          if (isPatientVitalsRecordedToday) {
-            const todayVitals = {
-              ...emptyVitals,
-              weight: storedPatientObj.weight || "",
-              high_bp: storedPatientObj.high_bp || "",
-              low_bp: storedPatientObj.low_bp || "",
-              temperature: storedPatientObj.temperature || "",
-              pulse: storedPatientObj.pulse || "",
-              height: storedPatientObj.height || "",
-              spo2: storedPatientObj.spo2 || "",
-              date: dayjs().format('YYYY-MM-DD'),
-            };
-            setVitalSign(todayVitals);
-            try { vitalsForm?.setFieldsValue?.(todayVitals); } catch (_e) {}
-          } else {
-            setVitalSign(emptyVitals);
-            try {
-              vitalsForm?.setFieldsValue?.(emptyVitals);
-              vitalsForm?.resetFields?.();
-            } catch (_e) {}
-          }
         }
       } catch (e) {}
 
@@ -15505,6 +15480,23 @@ function PrescriptionModel() {
     if (lastPrescription) {
       handleUseAsTemplate(lastPrescription);
       setDataSource('last-case');
+      const rxDate = lastPrescription?.date || lastPrescription?.created_at || lastPrescription?.submitted_at ||
+        lastPrescription?.prescription?.date || lastPrescription?.prescription?.created_at ||
+        lastPrescription?.rawPrescriptionBlob?.date;
+      const isRxPrescribedToday = rxDate && dayjs(rxDate).isValid() && dayjs(rxDate).isSame(dayjs(), 'day');
+      if (!isRxPrescribedToday) {
+        setVitalSign({
+          weight: "", weight_unit: "kg", high_bp: "", low_bp: "", temperature: "", temperature_unit: "°F",
+          pulse: "", respiratory_rate: "", height: "", height_unit: "cm", menstrual: "", glucose_level: "",
+          blood_group: "", referred_by: "", allergy: "", spo2: "", bp_unit: "mmHg", bp_position: "",
+          head_circumference: "", waist: "", hip: "", head_circumference_unit: "cm", waist_unit: "cm", hip_unit: "cm",
+          bmi: "", bsa: "", waist_hip: "", quicki: "", child: "", meld: "", egfr: "", lmp: null, edo: null,
+          medical_history_hindi: "", clinical_examination: "", diet_preferences: "", activity_level: "", notes: "",
+        });
+        try {
+          vitalsForm?.resetFields?.();
+        } catch (_e) {}
+      }
     } else {
       message.warning('No previous prescription data available');
     }
@@ -16953,13 +16945,33 @@ function PrescriptionModel() {
 
         // Snapshot what came from the API so auto-save won't fire on initial load
         vitalsFromApiRef.current = JSON.stringify(loadedVitals);
-        const vitalsRecordedDate = patientData.updated_at || patientData.created_at || vitalsData.date || vitalsData.created_at || vitalsData.updated_at;
+        const vitalsRecordedDate = patientData?.vital_updated_date || vitalsData?.vital_updated_date || vitalsData?.date || vitalsData?.recorded_at;
         const isRecordedToday = vitalsRecordedDate && dayjs(vitalsRecordedDate).isValid() && dayjs(vitalsRecordedDate).isSame(dayjs(), 'day');
 
-        if (!isNewCaseSessionRef?.current && isRecordedToday) {
+        const isLastCaseSession = Boolean(
+          dataSource === 'last-case' ||
+          location?.state?.source === 'last-case' ||
+          (typeof window !== 'undefined' && sessionStorage.getItem("lastCaseData"))
+        );
+
+        if (!isNewCaseSessionRef?.current && !isLastCaseSession && isRecordedToday) {
+          setVitalSign(prev => ({ ...prev, ...loadedVitals }));
+        } else if (isLastCaseSession && isRecordedToday) {
           setVitalSign(prev => ({ ...prev, ...loadedVitals }));
         } else {
-          setVitalSign(prev => ({ ...prev, notes: "" }));
+          const emptyVitals = {
+            weight: "", weight_unit: "kg", high_bp: "", low_bp: "", temperature: "", temperature_unit: "°F",
+            pulse: "", respiratory_rate: "", height: "", height_unit: "cm", menstrual: "", glucose_level: "",
+            blood_group: "", referred_by: "", allergy: "", spo2: "", bp_unit: "mmHg", bp_position: "",
+            head_circumference: "", waist: "", hip: "", head_circumference_unit: "cm", waist_unit: "cm", hip_unit: "cm",
+            bmi: "", bsa: "", waist_hip: "", quicki: "", child: "", meld: "", egfr: "", lmp: null, edo: null,
+            medical_history_hindi: "", clinical_examination: "", diet_preferences: "", activity_level: "", notes: "",
+          };
+          setVitalSign(emptyVitals);
+          try {
+            vitalsForm?.setFieldsValue?.(emptyVitals);
+            vitalsForm?.resetFields?.();
+          } catch (_e) {}
         }
 
         console.log(`[Vitals Fetch] Loaded vitals for patient ${id}:`, vitalsData);
@@ -20132,6 +20144,13 @@ function PrescriptionModel() {
                                 }
                                 refreshMedicineCounter={refreshMedicineCounter}
                                 onAddMedicine={openMedicineSettingsModal}
+                                onFocusDrugSearch={() => {
+                                  if (medicineSearchRef.current?.focus) {
+                                    medicineSearchRef.current.focus();
+                                  } else if (medicineSearchRef.current?.input?.focus) {
+                                    medicineSearchRef.current.input.focus();
+                                  }
+                                }}
                                 visibleOptionalColumns={visibleOptionalMedicineColumns}
                                 tableMinWidth={medicineTableMinWidth}
                                 medicineTypeOptions={medicineTypeOptions}

@@ -3659,7 +3659,19 @@ function PatientDetails({
       message.error('No previous prescription history found');
       return;
     }
-    const lastVisit = prescriptionHistory[0];
+    const lastVisit = { ...prescriptionHistory[0] };
+    const rxDate = lastVisit.date || lastVisit.created_at || lastVisit.submitted_at || lastVisit.prescription?.date || lastVisit.prescription?.created_at;
+    const isToday = rxDate && dayjs(rxDate).isValid() && dayjs(rxDate).isSame(dayjs(), 'day');
+    if (!isToday) {
+      delete lastVisit.vital_sign;
+      delete lastVisit.vitals;
+      if (lastVisit.prescription && typeof lastVisit.prescription === 'object') {
+        lastVisit.prescription = { ...lastVisit.prescription, vital_sign: null, vitals: null };
+      }
+      if (lastVisit.rawPrescriptionBlob && typeof lastVisit.rawPrescriptionBlob === 'object') {
+        lastVisit.rawPrescriptionBlob = { ...lastVisit.rawPrescriptionBlob, vital_sign: null, vitals: null };
+      }
+    }
     try {
       sessionStorage.setItem("lastCaseData", JSON.stringify(lastVisit));
     } catch (e) {

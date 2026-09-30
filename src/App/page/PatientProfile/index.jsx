@@ -781,8 +781,21 @@ function PatientProfile() {
     sessionStorage.setItem("filterDate", dayjs(selectedDate).format("YYYY-MM-DD"));
     sessionStorage.setItem("selectedTab", currentTab || "All");
     if (options?.lastVisit) {
+      const lastVisitCopy = { ...options.lastVisit };
+      const rxDate = lastVisitCopy.date || lastVisitCopy.created_at || lastVisitCopy.submitted_at || lastVisitCopy.prescription?.date || lastVisitCopy.prescription?.created_at;
+      const isToday = rxDate && dayjs(rxDate).isValid() && dayjs(rxDate).isSame(dayjs(), 'day');
+      if (!isToday) {
+        delete lastVisitCopy.vital_sign;
+        delete lastVisitCopy.vitals;
+        if (lastVisitCopy.prescription && typeof lastVisitCopy.prescription === 'object') {
+          lastVisitCopy.prescription = { ...lastVisitCopy.prescription, vital_sign: null, vitals: null };
+        }
+        if (lastVisitCopy.rawPrescriptionBlob && typeof lastVisitCopy.rawPrescriptionBlob === 'object') {
+          lastVisitCopy.rawPrescriptionBlob = { ...lastVisitCopy.rawPrescriptionBlob, vital_sign: null, vitals: null };
+        }
+      }
       try {
-        sessionStorage.setItem("lastCaseData", JSON.stringify(options.lastVisit));
+        sessionStorage.setItem("lastCaseData", JSON.stringify(lastVisitCopy));
       } catch (e) {
         console.warn("Failed to store lastCaseData in sessionStorage:", e);
       }

@@ -118,6 +118,32 @@ const HeaderSearchDropdown = ({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [isHeaderHovered, setIsHeaderHovered] = useState(false);
+  const inputRef = React.useRef(null);
+
+  useEffect(() => {
+    if (open) {
+      const focusInput = () => {
+        if (inputRef.current) {
+          if (typeof inputRef.current.focus === "function") {
+            inputRef.current.focus({ cursor: "all" });
+          } else if (inputRef.current.input && typeof inputRef.current.input.focus === "function") {
+            inputRef.current.input.focus();
+          }
+        }
+      };
+      focusInput();
+      const t1 = setTimeout(focusInput, 30);
+      const t2 = setTimeout(focusInput, 80);
+      const t3 = setTimeout(focusInput, 150);
+      return () => {
+        clearTimeout(t1);
+        clearTimeout(t2);
+        clearTimeout(t3);
+      };
+    } else {
+      setSearch("");
+    }
+  }, [open]);
 
   const filteredItems = useMemo(() => {
     let list = [...(items || [])];
@@ -161,6 +187,7 @@ const HeaderSearchDropdown = ({
     >
       <div style={{ padding: "8px", borderBottom: "1px solid #F1F5F9", background: "#F8FAFC" }}>
         <Input
+          ref={inputRef}
           prefix={<SearchOutlined style={{ color: "#94A3B8", fontSize: 13 }} />}
           placeholder={placeholder}
           size="small"
@@ -493,6 +520,7 @@ const HeaderDateRangeDropdown = ({
 
 const MedicineTableHeader = ({
   onAddMedicine,
+  onFocusDrugSearch,
   visibleOptionalColumns = [],
   tableMinWidth = 1243,
   prescription = [],
@@ -1048,13 +1076,18 @@ const MedicineTableHeader = ({
       {/* Drug */}
       <div
         className="col-header col-drug"
+        onClick={() => {
+          onFocusDrugSearch?.();
+        }}
         style={{
           display: "flex",
           alignItems: "center",
           width: "100%",
           height: "100%",
           userSelect: "none",
+          cursor: "pointer",
         }}
+        title="Click to search medicines"
       >
         <span>Drug</span>
       </div>
