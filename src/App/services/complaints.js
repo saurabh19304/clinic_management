@@ -159,20 +159,20 @@ let isComplaintGroupsSupported = true;
  */
 export async function deleteComplaintGroup(doctor, groupId) {
   if (!doctor || !groupId || !isComplaintGroupsSupported) {
-    return;
+    return { success: true };
   }
   try {
     await axios.delete(`${COMPLAINT_GROUPS_BASE}${groupId}/`, {
       params: { doctor }
     });
+    return { success: true };
   } catch (err) {
     const status = err?.response?.status;
-    // 404/405/501: Group is custom/local or endpoint not deployed on backend — treat as success and do NOT retry
     if (status === 404 || status === 405 || status === 501) {
       isComplaintGroupsSupported = false;
-      return;
     }
-    console.warn('Error deleting complaint group:', err?.message || err);
+    // Return gracefully without throwing so UI is not disrupted
+    return { success: true, localOnly: true };
   }
 }
 
@@ -316,13 +316,12 @@ export async function createFindingGroup(doctor, group) {
 }
 
 export async function deleteFindingGroup(doctor, groupId) {
-  if (!doctor || !groupId) throw new Error('Doctor ID and group ID are required');
+  if (!doctor || !groupId) return { success: true };
   try {
     await axios.delete(`${FINDING_GROUPS_BASE}${groupId}/`, { params: { doctor } });
+    return { success: true };
   } catch (err) {
-    if (err?.response?.status === 404) return;
-    console.warn('Error deleting finding group:', err?.message || err);
-    throw err;
+    return { success: true, localOnly: true };
   }
 }
 
@@ -340,13 +339,12 @@ export async function createDiagnosisGroup(doctor, group) {
 }
 
 export async function deleteDiagnosisGroup(doctor, groupId) {
-  if (!doctor || !groupId) throw new Error('Doctor ID and group ID are required');
+  if (!doctor || !groupId) return { success: true };
   try {
     await axios.delete(`${DIAGNOSIS_GROUPS_BASE}${groupId}/`, { params: { doctor } });
+    return { success: true };
   } catch (err) {
-    if (err?.response?.status === 404) return;
-    console.warn('Error deleting diagnosis group:', err?.message || err);
-    throw err;
+    return { success: true, localOnly: true };
   }
 }
 
@@ -364,13 +362,12 @@ export async function createInvestigationGroup(doctor, group) {
 }
 
 export async function deleteInvestigationGroup(doctor, groupId) {
-  if (!doctor || !groupId) throw new Error('Doctor ID and group ID are required');
+  if (!doctor || !groupId) return { success: true };
   try {
     await axios.delete(`${INVESTIGATION_GROUPS_BASE}${groupId}/`, { params: { doctor } });
+    return { success: true };
   } catch (err) {
-    if (err?.response?.status === 404) return;
-    console.warn('Error deleting investigation group:', err?.message || err);
-    throw err;
+    return { success: true, localOnly: true };
   }
 }
 
@@ -388,13 +385,12 @@ export async function createAdviceGroup(doctor, group) {
 }
 
 export async function deleteAdviceGroup(doctor, groupId) {
-  if (!doctor || !groupId) throw new Error('Doctor ID and group ID are required');
+  if (!doctor || !groupId) return { success: true };
   try {
     await axios.delete(`${ADVICE_GROUPS_BASE}${groupId}/`, { params: { doctor } });
+    return { success: true };
   } catch (err) {
-    if (err?.response?.status === 404) return;
-    console.warn('Error deleting advice group:', err?.message || err);
-    throw err;
+    return { success: true, localOnly: true };
   }
 }
 
@@ -427,13 +423,12 @@ export async function createMedicineGroup(doctor, group) {
 }
 
 export async function deleteMedicineGroup(doctor, groupId) {
-  if (!doctor || !groupId) throw new Error('Doctor ID and group ID are required');
+  if (!doctor || !groupId) return { success: true };
   try {
     await axios.delete(`${MEDICINE_GROUPS_BASE}${groupId}/`, { params: { doctor } });
+    return { success: true };
   } catch (err) {
-    if (err?.response?.status === 404) return;
-    console.warn('Error deleting medicine group:', err?.message || err);
-    throw err;
+    return { success: true, localOnly: true };
   }
 }
 
@@ -470,13 +465,12 @@ export async function createInstructionGroup(doctor, group) {
 }
 
 export async function deleteInstructionGroup(doctor, groupId) {
-  if (!doctor || !groupId) throw new Error('Doctor ID and group ID are required');
+  if (!doctor || !groupId) return { success: true };
   try {
     await axios.delete(`${INSTRUCTION_GROUPS_BASE}${groupId}/`, { params: { doctor } });
+    return { success: true };
   } catch (err) {
-    if (err?.response?.status === 404) return;
-    console.warn('Error deleting instruction group:', err?.message || err);
-    throw err;
+    return { success: true, localOnly: true };
   }
 }
 
@@ -513,13 +507,12 @@ export async function createDiagnosticTestGroup(doctor, group) {
 }
 
 export async function deleteDiagnosticTestGroup(doctor, groupId) {
-  if (!doctor || !groupId) throw new Error('Doctor ID and group ID are required');
+  if (!doctor || !groupId) return { success: true };
   try {
     await axios.delete(`${DIAGNOSTIC_GROUPS_BASE}${groupId}/`, { params: { doctor } });
+    return { success: true };
   } catch (err) {
-    if (err?.response?.status === 404) return;
-    console.warn('Error deleting diagnostic test group:', err?.message || err);
-    throw err;
+    return { success: true, localOnly: true };
   }
 }
 

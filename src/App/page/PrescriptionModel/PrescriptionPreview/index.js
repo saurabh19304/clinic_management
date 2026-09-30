@@ -31,6 +31,7 @@ import {
   translateDosageText,
   translateClinicalText,
   translateFollowupText,
+  safeExtractString,
 } from "../../../utils/rxDynamicTranslations";
 import { cleanMedicalHistoryLabel } from "../../../utils/cleanMedicalHistory";
 import { formatMedicalHistoryItemLabel } from "../../../components/EMR/MedicalHistory/medicalHistoryFormatters";
@@ -2705,14 +2706,14 @@ function PrescriptionPreview({
       }
     }
 
-    const rawTiming = String(
-      med.Intake ||
-      med.Intake_obj?.title ||
-      med.instructions ||
-      med.intake ||
-      med.timing ||
+    const rawTiming = (
+      safeExtractString(med.Intake) ||
+      safeExtractString(med.Intake_obj) ||
+      safeExtractString(med.instructions) ||
+      safeExtractString(med.intake) ||
+      safeExtractString(med.timing) ||
       ""
-    ).trim();
+    );
     const timing = rawTiming ? translateClinicalText(rawTiming, language) : "";
 
     let instruction = "";
@@ -2720,6 +2721,9 @@ function PrescriptionPreview({
       instruction = translateClinicalText(schedulePart, language);
     } else {
       instruction = getMedicineInstruction(med, language) || timing;
+    }
+    if (instruction && language && language !== "en") {
+      instruction = translateClinicalText(instruction, language);
     }
 
     const notes = getMedicineNotes(med, language);
@@ -2792,6 +2796,9 @@ function PrescriptionPreview({
           stepInstruction = translateClinicalText(stepSchedulePart, language);
         } else {
           stepInstruction = getMedicineInstruction(step, language);
+        }
+        if (stepInstruction && language && language !== "en") {
+          stepInstruction = translateClinicalText(stepInstruction, language);
         }
 
         const stepNotes = getMedicineNotes(step, language);

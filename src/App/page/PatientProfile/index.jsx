@@ -717,15 +717,16 @@ function PatientProfile() {
   function handleNewCase(templateDetails, options = {}) {
     let data = selectedPatient;
     const isNewCaseStudy = Boolean(options?.isNewCase && options?.source !== 'last-case');
+    const isLastCase = options?.source === 'last-case';
+    const isVitalsRecordedToday = Boolean(
+      (data?.patient__vital_updated_date && dayjs(data.patient__vital_updated_date).isValid() && dayjs(data.patient__vital_updated_date).isSame(dayjs(), "day")) ||
+      (data?.vital_updated_date && dayjs(data.vital_updated_date).isValid() && dayjs(data.vital_updated_date).isSame(dayjs(), "day"))
+    );
     const currentTab = new URLSearchParams(location.search).get("selectedTab") || "";
     const isRecentPatient = currentTab.toLowerCase() === "recent" || currentTab.toLowerCase() === "completed" || Boolean(options?.fromRecentTab);
-    const hasVitalsToday = Boolean(
-      (data?.patient__vital_updated_date && dayjs(data.patient__vital_updated_date).isSame(dayjs(), "day")) ||
-      (data?.vital_updated_date && dayjs(data.vital_updated_date).isSame(dayjs(), "day")) ||
-      (prescriptionHistory?.some(p => dayjs(p?.created_at).isSame(dayjs(), "day")))
-    );
-    const keepTodayVitals = Boolean(isRecentPatient || hasVitalsToday);
-    const clearVitals = Boolean(isNewCaseStudy && !keepTodayVitals);
+    const keepTodayVitals = Boolean(isRecentPatient || isVitalsRecordedToday);
+    // In last case follow-up, past day vitals must NOT come; only today's vitals should come, otherwise keep empty
+    const clearVitals = isLastCase ? !isVitalsRecordedToday : (isNewCaseStudy && !keepTodayVitals);
 
     let obj = {
       appointment_id: isNewCaseStudy ? null : data?.id,
@@ -739,7 +740,8 @@ function PatientProfile() {
       age: data?.patient__age,
       dob: data?.patient__dob,
       blood_group: data?.patient__blood_group,
-      isRecentPatient: keepTodayVitals,
+      isRecentPatient: isLastCase ? isVitalsRecordedToday : keepTodayVitals,
+      vital_updated_date: isVitalsRecordedToday ? (data?.patient__vital_updated_date || data?.vital_updated_date) : null,
       weight: clearVitals ? '' : (data?.patient__weight || ''),
       high_bp: clearVitals ? '' : (data?.patient__high_bp || ''),
       low_bp: clearVitals ? '' : (data?.patient__low_bp || ''),
@@ -750,6 +752,12 @@ function PatientProfile() {
       height_unit: clearVitals ? '' : (data?.patient__height_unit || 'cm'),
       menstrual: clearVitals ? '' : (data?.patient__menstrual || ''),
       glucose_level: clearVitals ? '' : (data?.patient__glucose_level || ''),
+      spo2: clearVitals ? '' : (data?.patient__spo2 || data?.spo2 || ''),
+      head_circumference: clearVitals ? '' : (data?.patient__head_circumference || data?.head_circumference || ''),
+      waist: clearVitals ? '' : (data?.patient__waist || data?.waist || ''),
+      hip: clearVitals ? '' : (data?.patient__hip || data?.hip || ''),
+      bmi: clearVitals ? '' : (data?.patient__bmi || data?.bmi || ''),
+      bsa: clearVitals ? '' : (data?.patient__bsa || data?.bsa || ''),
       allergy: data?.patient__allergy,
       medical_history: data?.patient__medical_history,
       referred_by: data?.patient__referred_by,
@@ -793,8 +801,6 @@ function PatientProfile() {
         localStorage.removeItem(`prescription-draft-${doctorId}-${patientId}-no-appointment`);
       }
     }
-
-    const isLastCase = options?.source === 'last-case';
     navigate(`/prescription`, {
       state: {
         patient: obj,
