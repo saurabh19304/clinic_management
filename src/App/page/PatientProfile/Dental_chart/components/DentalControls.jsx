@@ -96,11 +96,6 @@ const DentalControls = ({
             menu={{
               items: [
                 {
-                  key: "all",
-                  label: "All Tooth Types",
-                  onClick: () => onSelectToothType("all"),
-                },
-                {
                   key: "incisor",
                   label: "Incisors",
                   onClick: () => onSelectToothType("incisor"),

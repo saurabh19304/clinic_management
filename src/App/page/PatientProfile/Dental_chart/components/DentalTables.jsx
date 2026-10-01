@@ -188,7 +188,9 @@ const DentalTables = ({
               {oralFindings.map((finding) => (
                 <tr key={finding.id} style={{ borderBottom: "1px solid #F8FAFC" }}>
                   <td style={{ padding: "12px 8px", fontWeight: "700", color: "#003056", fontSize: "15px" }}>
-                    {finding.toothNumber}
+                    {Array.isArray(finding.toothNumbers) && finding.toothNumbers.length > 0
+                      ? finding.toothNumbers.join(", ")
+                      : finding.toothNumber || finding.toothId || "-"}
                   </td>
                   <td style={{ padding: "12px 8px", fontWeight: "600", color: "#0F172A" }}>
                     {finding.finding}
@@ -271,7 +273,9 @@ const DentalTables = ({
               {procedures.map((proc) => (
                 <tr key={proc.id} style={{ borderBottom: "1px solid #F8FAFC" }}>
                   <td style={{ padding: "12px 8px", fontWeight: "700", color: "#003056", fontSize: "15px" }}>
-                    {proc.toothNumber}
+                    {Array.isArray(proc.toothNumbers) && proc.toothNumbers.length > 0
+                      ? proc.toothNumbers.join(", ")
+                      : proc.toothNumber || proc.toothId || "-"}
                   </td>
                   <td style={{ padding: "12px 8px", fontWeight: "600", color: "#0F172A" }}>
                     {proc.procedure}

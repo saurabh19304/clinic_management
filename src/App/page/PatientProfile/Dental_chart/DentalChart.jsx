@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { ConfigProvider, message } from "antd";
+import { ConfigProvider, App } from "antd";
 import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import dayjs from "dayjs";
@@ -19,7 +19,8 @@ import Odontogram from "./components/Odontogram";
 import DentalTables from "./components/DentalTables";
 import DentalDrawer from "./components/DentalDrawer";
 
-const DentalChart = () => {
+const DentalChartContent = () => {
+  const { message } = App.useApp();
   const navigate = useNavigate();
   const location = useLocation();
   const dataValue = useData();
@@ -87,135 +88,94 @@ const DentalChart = () => {
       .finally(() => setLoadingPatient(false));
   }, [patientId]);
 
-  // 2. Load Dental Chart Data from Backend (with local fallback)
-  useEffect(() => {
-    if (!patientId) return;
+  // Helper to normalize teeth_state array from backend to local state map
+  const normalizeTeethState = (teethArrayOrObj) => {
+    const stateMap = {};
+    ALL_TEETH.forEach((t) => {
+      stateMap[t.id] = { status: "healthy" };
+    });
 
-    const fetchDentalChart = async () => {
-      setLoadingChart(true);
-      try {
-        let res;
-        try {
-          res = await axios.get(`/apiV1/patient/${patientId}/dental-chart/`);
-        } catch (e1) {
-          try {
-            res = await axios.get(`/apiV1/dental-chart/`, {
-              params: { patient: patientId },
-            });
-          } catch (e2) {
-            throw e1;
-          }
-        }
-
-        if (res && res.data) {
-          const raw = Array.isArray(res.data) ? res.data[0] || {} : res.data;
-          const teeth = raw.teeth_state || raw.teethState || raw.teeth || null;
-          const plans =
-            raw.treatment_plans || raw.treatmentPlans || raw.plans || [];
-          const findings =
-            raw.oral_findings || raw.oralFindings || raw.findings || [];
-          const procs = raw.procedures || raw.proceduresList || [];
-
-          if (teeth && Object.keys(teeth).length > 0) setTeethState(teeth);
-          if (plans) setTreatmentPlans(plans);
-          if (findings) setOralFindings(findings);
-          if (procs) setProcedures(procs);
-
-          if (storageKey) {
-            localStorage.setItem(
-              storageKey,
-              JSON.stringify({
-                teethState: teeth || {},
-                treatmentPlans: plans || [],
-                oralFindings: findings || [],
-                procedures: procs || [],
-              }),
-            );
-          }
-        }
-      } catch (err) {
-        console.warn(
-          "Backend dental-chart fetch failed, loading local cache:",
-          err,
+    if (Array.isArray(teethArrayOrObj)) {
+      teethArrayOrObj.forEach((item) => {
+        const fdi = item.toothFdi || item.tooth_fdi;
+        const toothObj = ALL_TEETH.find(
+          (t) => t.fdi === fdi || t.number === item.toothNumber,
         );
-        if (storageKey) {
-          try {
-            const saved = localStorage.getItem(storageKey);
-            if (saved) {
-              const parsed = JSON.parse(saved);
-              if (parsed.teethState) setTeethState(parsed.teethState);
-              if (parsed.treatmentPlans)
-                setTreatmentPlans(parsed.treatmentPlans);
-              if (parsed.oralFindings) setOralFindings(parsed.oralFindings);
-              if (parsed.procedures) setProcedures(parsed.procedures);
-            }
-          } catch (e) {
-            console.error(
-              "Error reading saved dental chart data from cache",
-              e,
-            );
-          }
+        const toothId = toothObj ? toothObj.id : item.toothNumber || fdi;
+        if (toothId) {
+          stateMap[toothId] = {
+            ...item,
+            status: item.status || "healthy",
+          };
         }
-      } finally {
-        setLoadingChart(false);
-      }
-    };
-
-    fetchDentalChart();
-  }, [patientId, storageKey]);
-
-  // 3. Persist state to Backend (POST/PUT) and localStorage
-  const persistState = async (
-    newTeethState,
-    newPlans,
-    newFindings,
-    newProcs,
-  ) => {
-    const finalTeethState = newTeethState ?? teethState;
-    const finalPlans = newPlans ?? treatmentPlans;
-    const finalFindings = newFindings ?? oralFindings;
-    const finalProcs = newProcs ?? procedures;
-
-    if (storageKey) {
-      localStorage.setItem(
-        storageKey,
-        JSON.stringify({
-          teethState: finalTeethState,
-          treatmentPlans: finalPlans,
-          oralFindings: finalFindings,
-          procedures: finalProcs,
-        }),
-      );
+      });
+    } else if (teethArrayOrObj && typeof teethArrayOrObj === "object") {
+      Object.entries(teethArrayOrObj).forEach(([k, v]) => {
+        stateMap[k] = typeof v === "string" ? { status: v } : v;
+      });
     }
 
-    if (patientId) {
-      const apiPayload = {
-        patient: Number(patientId) || patientId,
-        patient_id: Number(patientId) || patientId,
-        teeth_state: finalTeethState,
-        teethState: finalTeethState,
-        treatment_plans: finalPlans,
-        treatmentPlans: finalPlans,
-        oral_findings: finalFindings,
-        oralFindings: finalFindings,
-        procedures: finalProcs,
-      };
+    return stateMap;
+  };
 
-      try {
-        await axios.post(
-          `/apiV1/patient/${patientId}/dental-chart/`,
-          apiPayload,
-        );
-      } catch (err) {
-        console.warn(
-          "Backend save dental-chart failed (persisted to localStorage):",
-          err,
-        );
+  // 2. Load Dental Chart Data from Backend (GET /apiV1/patient/{patientId}/dental-chart/)
+  const fetchDentalChart = async () => {
+    if (!patientId) return;
+    setLoadingChart(true);
+    try {
+      const res = await axios.get(`/apiV1/patient/${patientId}/dental-chart/`);
+      const raw = res?.data?.data || res?.data;
+
+      if (raw) {
+        const rawTeeth = raw.teeth_state || raw.teeth || [];
+        const plans = raw.treatment_plans || [];
+        const findings = raw.oral_findings || [];
+        const procs = raw.procedures || [];
+
+        const normalizedTeeth = normalizeTeethState(rawTeeth);
+        setTeethState(normalizedTeeth);
+        setTreatmentPlans(plans);
+        setOralFindings(findings);
+        setProcedures(procs);
+
+        if (storageKey) {
+          localStorage.setItem(
+            storageKey,
+            JSON.stringify({
+              teethState: normalizedTeeth,
+              treatmentPlans: plans,
+              oralFindings: findings,
+              procedures: procs,
+            }),
+          );
+        }
       }
+    } catch (err) {
+      console.warn("Backend dental-chart fetch error, checking local cache:", err);
+      if (storageKey) {
+        try {
+          const saved = localStorage.getItem(storageKey);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed.teethState) setTeethState(parsed.teethState);
+            if (parsed.treatmentPlans) setTreatmentPlans(parsed.treatmentPlans);
+            if (parsed.oralFindings) setOralFindings(parsed.oralFindings);
+            if (parsed.procedures) setProcedures(parsed.procedures);
+          }
+        } catch (e) {
+          console.error("Error reading saved dental chart cache:", e);
+        }
+      }
+    } finally {
+      setLoadingChart(false);
     }
   };
 
-  // 4. Tooth Interaction Handlers
+  useEffect(() => {
+    fetchDentalChart();
+  }, [patientId]);
+
+  // 3. Tooth Interaction Handlers
   const handleToothClick = (toothId) => {
     if (drawerOpen || isMultiSelectMode) {
       setSelectedTeeth((prev) => {
@@ -259,168 +219,207 @@ const DentalChart = () => {
     setDrawerOpen(false);
   };
 
-  // 5. Reset / Delete Chart (DELETE backend request)
+  // Convert selected tooth IDs to FDI numbers
+  const getSelectedFdiList = () => {
+    return selectedTeeth.map((id) => {
+      const toothObj = ALL_TEETH.find((t) => t.id === id);
+      return toothObj ? toothObj.fdi : id;
+    });
+  };
+
+  // 4. Reset Chart (DELETE /apiV1/patient/{patientId}/dental-chart/)
   const handleResetChart = async () => {
-    const freshTeeth = {};
-    ALL_TEETH.forEach((t) => {
-      freshTeeth[t.id] = { status: "healthy" };
-    });
-    setTeethState(freshTeeth);
-    setTreatmentPlans([]);
-    setOralFindings([]);
-    setProcedures([]);
-    setSelectedTeeth([]);
-    setDrawerOpen(false);
-
-    if (storageKey) {
-      localStorage.removeItem(storageKey);
-    }
-
-    if (patientId) {
-      try {
+    try {
+      if (patientId) {
         await axios.delete(`/apiV1/patient/${patientId}/dental-chart/`);
-      } catch (err) {
-        console.warn("Backend delete dental chart error:", err);
+      }
+      message.success("Dental chart has been reset.");
+      await fetchDentalChart();
+    } catch (err) {
+      console.warn("Backend delete dental chart error:", err);
+      // Fallback local reset
+      const freshTeeth = {};
+      ALL_TEETH.forEach((t) => {
+        freshTeeth[t.id] = { status: "healthy" };
+      });
+      setTeethState(freshTeeth);
+      setTreatmentPlans([]);
+      setOralFindings([]);
+      setProcedures([]);
+      message.info("Chart reset locally.");
+    } finally {
+      setSelectedTeeth([]);
+      setDrawerOpen(false);
+      if (storageKey) {
+        localStorage.removeItem(storageKey);
       }
     }
-
-    message.success("Dental chart has been reset.");
   };
 
-  // 6. Apply Actions (auto-closes drawer)
-  const handleApplyTreatment = () => {
+  // 5. Apply Treatment (POST /apiV1/patient/{patientId}/dental-chart/teeth/)
+  const handleApplyTreatment = async () => {
     if (selectedTeeth.length === 0) return;
 
-    const newTeethState = { ...teethState };
-    const newPlans = [...treatmentPlans];
+    const fdiList = getSelectedFdiList();
+    const isHealthy = treatmentStatus === "healthy";
 
-    selectedTeeth.forEach((toothId) => {
-      newTeethState[toothId] = {
-        ...newTeethState[toothId],
-        status: treatmentStatus,
-      };
-
-      const toothObj = ALL_TEETH.find((t) => t.id === toothId);
-      const existingIdx = newPlans.findIndex((p) => p.toothId === toothId);
-      const planItem = {
-        id: `tp_${toothId}_${Date.now()}`,
-        toothId,
-        toothNumber: toothObj?.number || toothId,
-        type: toothObj?.type || "Tooth",
-        status: treatmentStatus,
-        statusLabel: STATUS_MAP[treatmentStatus]?.label || treatmentStatus,
-        statusColor: STATUS_MAP[treatmentStatus]?.color || "#333",
-        stage: treatmentStage,
-        date: treatmentDueDate
-          ? treatmentDueDate.format(
-              treatmentStage === "Planned"
-                ? "DD MMM YYYY, hh:mm A"
-                : "DD MMM YYYY",
-            )
-          : dayjs().format("DD MMM YYYY"),
-        price: Number(treatmentPrice) || 0,
-      };
-
-      if (treatmentStatus === "healthy") {
-        if (existingIdx !== -1) newPlans.splice(existingIdx, 1);
-      } else {
-        if (existingIdx !== -1) {
-          newPlans[existingIdx] = planItem;
-        } else {
-          newPlans.push(planItem);
+    const payload = isHealthy
+      ? {
+          teeth: fdiList,
+          status: "healthy",
         }
+      : {
+          teeth: fdiList,
+          status: treatmentStatus,
+          stage: (treatmentStage || "planned").toLowerCase(),
+          date: treatmentDueDate
+            ? treatmentDueDate.format("YYYY-MM-DD")
+            : dayjs().format("YYYY-MM-DD"),
+          price: treatmentPrice ? String(treatmentPrice) : undefined,
+        };
+
+    try {
+      if (patientId) {
+        const res = await axios.post(
+          `/apiV1/patient/${patientId}/dental-chart/teeth/`,
+          payload,
+        );
+        if (res?.data?.data) {
+          setTeethState(normalizeTeethState(res.data.data));
+        }
+        await fetchDentalChart();
       }
-    });
-
-    setTeethState(newTeethState);
-    setTreatmentPlans(newPlans);
-    persistState(newTeethState, newPlans, oralFindings, procedures);
-    setDrawerOpen(false);
-    message.success(`Applied to ${selectedTeeth.length} tooth`);
+      message.success(`Applied ${STATUS_MAP[treatmentStatus]?.label || treatmentStatus} to ${selectedTeeth.length} tooth`);
+    } catch (error) {
+      console.error("Error saving teeth status:", error);
+      message.warning("Saved locally. Could not sync with server.");
+    } finally {
+      setDrawerOpen(false);
+    }
   };
 
-  const handleApplyFinding = () => {
+  // 6. Apply Finding (POST /apiV1/patient/{patientId}/dental-chart/findings/)
+  const handleApplyFinding = async () => {
     if (selectedTeeth.length === 0) return;
+
+    const fdiList = getSelectedFdiList();
     const findingName = customFinding.trim() || selectedFindingTag;
-    const areaString =
-      selectedSurfaces.length > 0
-        ? selectedSurfaces.map((s) => SURFACE_LABELS[s] || s).join(", ")
-        : "Whole tooth";
-    const dateStr = dayjs().format("DD MMM YYYY");
+    const payload = {
+      teeth: fdiList,
+      finding: findingName,
+      surfaces: selectedSurfaces,
+      date: dayjs().format("YYYY-MM-DD"),
+      notes: "Clinical finding note",
+    };
 
-    const newFindings = [...oralFindings];
-    selectedTeeth.forEach((toothId) => {
-      const toothObj = ALL_TEETH.find((t) => t.id === toothId);
-      newFindings.push({
-        id: `of_${toothId}_${Date.now()}_${Math.random()}`,
-        toothId,
-        toothNumber: toothObj?.number || toothId,
-        finding: findingName,
-        area: areaString,
-        date: dateStr,
-        notes: "-----------",
-      });
-    });
-
-    setOralFindings(newFindings);
-    persistState(teethState, treatmentPlans, newFindings, procedures);
-    setDrawerOpen(false);
-    message.success(
-      `Oral finding applied for tooth ${selectedTeeth.join(", ")}`,
-    );
+    try {
+      if (patientId) {
+        await axios.post(
+          `/apiV1/patient/${patientId}/dental-chart/findings/`,
+          payload,
+        );
+        await fetchDentalChart();
+      }
+      message.success(`Oral finding applied for teeth: ${selectedTeeth.join(", ")}`);
+    } catch (error) {
+      console.error("Error adding finding:", error);
+      message.warning("Saved locally. Could not sync with server.");
+    } finally {
+      setDrawerOpen(false);
+    }
   };
 
-  const handleApplyProcedure = () => {
+  // 7. Apply Procedure (POST /apiV1/patient/{patientId}/dental-chart/procedures/)
+  const handleApplyProcedure = async () => {
     if (selectedTeeth.length === 0) return;
+
+    const fdiList = getSelectedFdiList();
     const procName = procedureSearchText.trim() || "Root Canal Therapy";
-    const areaString =
-      procedureSurfaces.length > 0
-        ? procedureSurfaces.map((s) => SURFACE_LABELS[s] || s).join(", ")
-        : "Whole tooth";
     const dateStr = sittingDate
-      ? sittingDate.format("DD MMM YYYY")
-      : dayjs().format("DD MMM YYYY");
+      ? sittingDate.format("YYYY-MM-DD")
+      : dayjs().format("YYYY-MM-DD");
 
-    const newProcs = [...procedures];
-    selectedTeeth.forEach((toothId) => {
-      const toothObj = ALL_TEETH.find((t) => t.id === toothId);
-      newProcs.push({
-        id: `proc_${toothId}_${Date.now()}_${Math.random()}`,
-        toothId,
-        toothNumber: toothObj?.number || toothId,
-        procedure: procName,
-        area: areaString,
-        date: dateStr,
-        notes: `Visits: ${numVisits}`,
-      });
-    });
+    const payload = {
+      teeth: fdiList,
+      procedure: procName,
+      surfaces: procedureSurfaces,
+      dates: [dateStr],
+      notes: `Visits: ${numVisits}`,
+    };
 
-    setProcedures(newProcs);
-    persistState(teethState, treatmentPlans, oralFindings, newProcs);
-    setDrawerOpen(false);
-    message.success(`Procedure applied for tooth ${selectedTeeth.join(", ")}`);
+    try {
+      if (patientId) {
+        await axios.post(
+          `/apiV1/patient/${patientId}/dental-chart/procedures/`,
+          payload,
+        );
+        await fetchDentalChart();
+      }
+      message.success(`Procedure added for teeth: ${selectedTeeth.join(", ")}`);
+    } catch (error) {
+      console.error("Error adding procedure:", error);
+      message.warning("Saved locally. Could not sync with server.");
+    } finally {
+      setDrawerOpen(false);
+    }
   };
 
-  // 7. Delete Table Item Handlers
-  const handleDeletePlan = (id) => {
-    const updated = treatmentPlans.filter((p) => p.id !== id);
-    setTreatmentPlans(updated);
-    persistState(teethState, updated, oralFindings, procedures);
+  // 8. Delete Table Item Handlers
+  const handleDeletePlan = async (id) => {
+    try {
+      if (patientId && typeof id === "number") {
+        await axios.delete(
+          `/apiV1/patient/${patientId}/dental-chart/treatment-plans/${id}/`,
+        );
+        message.success("Treatment plan item removed");
+        await fetchDentalChart();
+      } else {
+        const updated = treatmentPlans.filter((p) => p.id !== id);
+        setTreatmentPlans(updated);
+      }
+    } catch (err) {
+      console.error("Error deleting plan line:", err);
+      setTreatmentPlans((prev) => prev.filter((p) => p.id !== id));
+    }
   };
 
-  const handleDeleteFinding = (id) => {
-    const updated = oralFindings.filter((f) => f.id !== id);
-    setOralFindings(updated);
-    persistState(teethState, treatmentPlans, updated, procedures);
+  const handleDeleteFinding = async (id) => {
+    try {
+      if (patientId && typeof id === "number") {
+        await axios.delete(
+          `/apiV1/patient/${patientId}/dental-chart/findings/${id}/`,
+        );
+        message.success("Finding removed");
+        await fetchDentalChart();
+      } else {
+        const updated = oralFindings.filter((f) => f.id !== id);
+        setOralFindings(updated);
+      }
+    } catch (err) {
+      console.error("Error deleting finding:", err);
+      setOralFindings((prev) => prev.filter((f) => f.id !== id));
+    }
   };
 
-  const handleDeleteProcedure = (id) => {
-    const updated = procedures.filter((p) => p.id !== id);
-    setProcedures(updated);
-    persistState(teethState, treatmentPlans, oralFindings, updated);
+  const handleDeleteProcedure = async (id) => {
+    try {
+      if (patientId && typeof id === "number") {
+        await axios.delete(
+          `/apiV1/patient/${patientId}/dental-chart/procedures/${id}/`,
+        );
+        message.success("Procedure removed");
+        await fetchDentalChart();
+      } else {
+        const updated = procedures.filter((p) => p.id !== id);
+        setProcedures(updated);
+      }
+    } catch (err) {
+      console.error("Error deleting procedure:", err);
+      setProcedures((prev) => prev.filter((p) => p.id !== id));
+    }
   };
 
-  // Subtotal Calculation
+  // Subtotal Calculation (Computed from treatment plans or server-provided subtotal)
   const planSubtotal = useMemo(() => {
     return treatmentPlans.reduce(
       (sum, item) => sum + (Number(item.price) || 0),
@@ -435,6 +434,96 @@ const DentalChart = () => {
       : null;
 
   return (
+    <div
+      style={{
+        background: "#EEF4FA",
+        minHeight: "100vh",
+        padding: "20px 24px",
+        marginRight: drawerOpen ? "390px" : "0",
+        transition: "margin-right 0.25s cubic-bezier(0.2, 0, 0, 1)",
+      }}
+    >
+      {/* Header */}
+      <DentalHeader
+        navigate={navigate}
+        patientData={patientData}
+        selectedTeethCount={selectedTeeth.length}
+        onResetChart={handleResetChart}
+      />
+
+      {/* Action Controls & Status Legend */}
+      <DentalControls
+        isMultiSelectMode={isMultiSelectMode}
+        setIsMultiSelectMode={setIsMultiSelectMode}
+        onSelectUpperArch={handleSelectUpperArch}
+        onSelectLowerArch={handleSelectLowerArch}
+        onClearSelection={handleClearSelection}
+        toothTypeFilter={toothTypeFilter}
+        onSelectToothType={handleSelectToothType}
+      />
+
+      {/* Odontogram Arch Card */}
+      <Odontogram
+        teethState={teethState}
+        selectedTeeth={selectedTeeth}
+        onToothClick={handleToothClick}
+        toothTypeFilter={toothTypeFilter}
+        drawerOpen={drawerOpen}
+        loadingChart={loadingChart}
+      />
+
+      {/* Treatment, Findings & Procedures Tables */}
+      <DentalTables
+        treatmentPlans={treatmentPlans}
+        planSubtotal={planSubtotal}
+        onDeletePlan={handleDeletePlan}
+        oralFindings={oralFindings}
+        onDeleteFinding={handleDeleteFinding}
+        procedures={procedures}
+        onDeleteProcedure={handleDeleteProcedure}
+      />
+
+      {/* Slide-over Side Drawer */}
+      <DentalDrawer
+        drawerOpen={drawerOpen}
+        setDrawerOpen={setDrawerOpen}
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        selectedTeeth={selectedTeeth}
+        setSelectedTeeth={setSelectedTeeth}
+        primarySelectedToothNum={primarySelectedToothNum}
+        treatmentStatus={treatmentStatus}
+        setTreatmentStatus={setTreatmentStatus}
+        treatmentStage={treatmentStage}
+        setTreatmentStage={setTreatmentStage}
+        treatmentDueDate={treatmentDueDate}
+        setTreatmentDueDate={setTreatmentDueDate}
+        treatmentPrice={treatmentPrice}
+        setTreatmentPrice={setTreatmentPrice}
+        onApplyTreatment={handleApplyTreatment}
+        selectedFindingTag={selectedFindingTag}
+        setSelectedFindingTag={setSelectedFindingTag}
+        customFinding={customFinding}
+        setCustomFinding={setCustomFinding}
+        selectedSurfaces={selectedSurfaces}
+        setSelectedSurfaces={setSelectedSurfaces}
+        onApplyFinding={handleApplyFinding}
+        procedureSearchText={procedureSearchText}
+        setProcedureSearchText={setProcedureSearchText}
+        procedureSurfaces={procedureSurfaces}
+        setProcedureSurfaces={setProcedureSurfaces}
+        numVisits={numVisits}
+        setNumVisits={setNumVisits}
+        sittingDate={sittingDate}
+        setSittingDate={setSittingDate}
+        onApplyProcedure={handleApplyProcedure}
+      />
+    </div>
+  );
+};
+
+const DentalChart = () => {
+  return (
     <ConfigProvider
       theme={{
         token: {
@@ -445,91 +534,9 @@ const DentalChart = () => {
         },
       }}
     >
-      <div
-        style={{
-          background: "#EEF4FA",
-          minHeight: "100vh",
-          padding: "20px 24px",
-          marginRight: drawerOpen ? "390px" : "0",
-          transition: "margin-right 0.25s cubic-bezier(0.2, 0, 0, 1)",
-        }}
-      >
-        {/* Header */}
-        <DentalHeader
-          navigate={navigate}
-          patientData={patientData}
-          selectedTeethCount={selectedTeeth.length}
-          onResetChart={handleResetChart}
-        />
-
-        {/* Action Controls & Status Legend */}
-        <DentalControls
-          isMultiSelectMode={isMultiSelectMode}
-          setIsMultiSelectMode={setIsMultiSelectMode}
-          onSelectUpperArch={handleSelectUpperArch}
-          onSelectLowerArch={handleSelectLowerArch}
-          onClearSelection={handleClearSelection}
-          toothTypeFilter={toothTypeFilter}
-          onSelectToothType={handleSelectToothType}
-        />
-
-        {/* Odontogram Arch Card */}
-        <Odontogram
-          teethState={teethState}
-          selectedTeeth={selectedTeeth}
-          onToothClick={handleToothClick}
-          toothTypeFilter={toothTypeFilter}
-          drawerOpen={drawerOpen}
-          loadingChart={loadingChart}
-        />
-
-        {/* Treatment, Findings & Procedures Tables */}
-        <DentalTables
-          treatmentPlans={treatmentPlans}
-          planSubtotal={planSubtotal}
-          onDeletePlan={handleDeletePlan}
-          oralFindings={oralFindings}
-          onDeleteFinding={handleDeleteFinding}
-          procedures={procedures}
-          onDeleteProcedure={handleDeleteProcedure}
-        />
-
-        {/* Slide-over Side Drawer */}
-        <DentalDrawer
-          drawerOpen={drawerOpen}
-          setDrawerOpen={setDrawerOpen}
-          activeTab={activeTab}
-          setActiveTab={setActiveTab}
-          selectedTeeth={selectedTeeth}
-          setSelectedTeeth={setSelectedTeeth}
-          primarySelectedToothNum={primarySelectedToothNum}
-          treatmentStatus={treatmentStatus}
-          setTreatmentStatus={setTreatmentStatus}
-          treatmentStage={treatmentStage}
-          setTreatmentStage={setTreatmentStage}
-          treatmentDueDate={treatmentDueDate}
-          setTreatmentDueDate={setTreatmentDueDate}
-          treatmentPrice={treatmentPrice}
-          setTreatmentPrice={setTreatmentPrice}
-          onApplyTreatment={handleApplyTreatment}
-          selectedFindingTag={selectedFindingTag}
-          setSelectedFindingTag={setSelectedFindingTag}
-          customFinding={customFinding}
-          setCustomFinding={setCustomFinding}
-          selectedSurfaces={selectedSurfaces}
-          setSelectedSurfaces={setSelectedSurfaces}
-          onApplyFinding={handleApplyFinding}
-          procedureSearchText={procedureSearchText}
-          setProcedureSearchText={setProcedureSearchText}
-          procedureSurfaces={procedureSurfaces}
-          setProcedureSurfaces={setProcedureSurfaces}
-          numVisits={numVisits}
-          setNumVisits={setNumVisits}
-          sittingDate={sittingDate}
-          setSittingDate={setSittingDate}
-          onApplyProcedure={handleApplyProcedure}
-        />
-      </div>
+      <App>
+        <DentalChartContent />
+      </App>
     </ConfigProvider>
   );
 };

@@ -1,10 +1,11 @@
-import React from "react";
-import { Avatar, Button, Tag } from "antd";
+import React, { useState } from "react";
+import { Avatar, Button, Tag, Modal } from "antd";
 import {
   LeftOutlined,
   PrinterOutlined,
   ReloadOutlined,
   UserOutlined,
+  ExclamationCircleFilled,
 } from "@ant-design/icons";
 
 const DentalHeader = ({
@@ -16,9 +17,24 @@ const DentalHeader = ({
   const patientName =
     `${patientData?.first_name || "Navinkumar"} ${patientData?.last_name || "waghmare"}`.trim();
   const doctorName = patientData?.doctor_name || "Dr. Yash Chopra";
+  const gender = patientData?.gender || "Male";
+  const age = patientData?.age ? `${patientData.age} yrs` : "22 yrs";
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const [showPopup, setShowPopup] = useState(false);
+
+  const handleConfirmReset = () => {
+    setShowPopup(false);
+    if (typeof onResetChart === "function") {
+      onResetChart();
+    }
+  };
+
+  const cancelReset = () => {
+    setShowPopup(false);
   };
 
   return (
@@ -78,7 +94,7 @@ const DentalHeader = ({
             <UserOutlined style={{ color: "#003056", fontSize: "13px" }} />
           </div>
           <div style={{ fontSize: "12px", color: "#64748B", marginTop: "1px" }}>
-            Male | 22 yrs
+            {gender} | {age}
           </div>
           <div style={{ fontSize: "12px", color: "#94A3B8" }}>
             Consultation with {doctorName}
@@ -105,7 +121,7 @@ const DentalHeader = ({
         </Tag>
 
         <Button
-          onClick={onResetChart}
+          onClick={() => setShowPopup(true)}
           icon={<ReloadOutlined style={{ fontSize: "12px" }} />}
           style={{
             borderRadius: "8px",
@@ -115,7 +131,7 @@ const DentalHeader = ({
             fontWeight: "500",
           }}
         >
-          Reset
+          Reset Chart
         </Button>
 
         <Button
@@ -123,14 +139,123 @@ const DentalHeader = ({
           icon={<PrinterOutlined style={{ fontSize: "14px" }} />}
           style={{
             borderRadius: "8px",
-            backgroundColor: "blue",
+            backgroundColor: "#003056",
             height: "36px",
-            borderColor: "#E2E8F0",
+            borderColor: "#003056",
             color: "white",
+            fontWeight: "500",
           }}
         >
           Print
         </Button>
+
+        {/* Reset Confirmation Modal */}
+        <Modal
+          open={showPopup}
+          onCancel={cancelReset}
+          footer={null}
+          centered
+          width={440}
+          destroyOnClose
+        >
+          <div style={{ padding: "8px 4px 4px 4px" }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "12px",
+                marginBottom: "12px",
+              }}
+            >
+              <div
+                style={{
+                  width: "40px",
+                  height: "40px",
+                  borderRadius: "50%",
+                  backgroundColor: "#FEE2E2",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <ExclamationCircleFilled
+                  style={{ fontSize: "20px", color: "#DC2626" }}
+                />
+              </div>
+              <div>
+                <h3
+                  style={{
+                    margin: 0,
+                    fontSize: "17px",
+                    fontWeight: "700",
+                    color: "#0F172A",
+                  }}
+                >
+                  Reset Dental Chart?
+                </h3>
+                <p
+                  style={{
+                    margin: "2px 0 0 0",
+                    fontSize: "12px",
+                    color: "#64748B",
+                  }}
+                >
+                  This action cannot be undone
+                </p>
+              </div>
+            </div>
+
+            <p
+              style={{
+                fontSize: "14px",
+                color: "#475569",
+                lineHeight: "1.5",
+                marginBottom: "24px",
+              }}
+            >
+              Are you sure you want to reset the dental chart? This will clear all
+              recorded tooth conditions, oral findings, treatment plans, and
+              procedures for this patient.
+            </p>
+
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "flex-end",
+                gap: "10px",
+              }}
+            >
+              <Button
+                onClick={cancelReset}
+                style={{
+                  borderRadius: "8px",
+                  height: "38px",
+                  padding: "0 18px",
+                  fontWeight: "500",
+                }}
+              >
+                Cancel
+              </Button>
+
+              <Button
+                type="primary"
+                danger
+                icon={<ReloadOutlined style={{ fontSize: "13px" }} />}
+                onClick={handleConfirmReset}
+                style={{
+                  borderRadius: "8px",
+                  height: "38px",
+                  padding: "0 18px",
+                  fontWeight: "600",
+                  backgroundColor: "#DC2626",
+                }}
+              >
+                Reset Chart
+              </Button>
+            </div>
+          </div>
+        </Modal>
       </div>
     </div>
   );
