@@ -10,6 +10,7 @@ const Odontogram = ({
   toothTypeFilter,
   drawerOpen,
   loadingChart,
+  isBracePreview = false,
 }) => {
   const isToothVisible = (tooth) => {
     if (toothTypeFilter === "all") return true;
@@ -59,6 +60,7 @@ const Odontogram = ({
                 tooth={tooth}
                 isSelected={selectedTeeth.includes(tooth.id)}
                 status={teethState[tooth.id]?.status || "healthy"}
+                isBracePreview={isBracePreview}
                 isVisible={isToothVisible(tooth)}
                 onClick={() => onToothClick(tooth.id)}
               />
@@ -100,6 +102,7 @@ const Odontogram = ({
                 tooth={tooth}
                 isSelected={selectedTeeth.includes(tooth.id)}
                 status={teethState[tooth.id]?.status || "healthy"}
+                isBracePreview={isBracePreview}
                 isVisible={isToothVisible(tooth)}
                 onClick={() => onToothClick(tooth.id)}
               />

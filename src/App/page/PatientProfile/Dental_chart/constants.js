@@ -20,7 +20,7 @@ export const STATUS_OPTIONS = [
   { key: "crown", label: "Crown", color: "#8A38F5", bg: "#F5EEFF", border: "#C4B5FD", defaultPrice: 9000 },
   { key: "missing", label: "Missing tooth", color: "#7D1E0B", bg: "#FBECE9", border: "#FDBA74", defaultPrice: 1200 },
   { key: "recommended", label: "Recommended Treatment", color: "#1384E0", bg: "#E7F4FC", border: "#67E8F9", defaultPrice: 0 },
-  { key: "braces", label: "Braces", color: "#8A8A8A", bg: "#F3F4F6", border: "#CBD5E1", defaultPrice: 42000 },
+  { key: "braces", label: "Braces", color: "#5B7A99", bg: "#EEF2F6", border: "#5B7A99", defaultPrice: 42000 },
 ];
 
 export const STATUS_MAP = STATUS_OPTIONS.reduce((acc, curr) => {

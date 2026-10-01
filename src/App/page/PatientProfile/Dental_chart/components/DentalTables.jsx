@@ -281,8 +281,14 @@ const DentalTables = ({
                     {proc.procedure}
                   </td>
                   <td style={{ padding: "12px 8px", color: "#334155" }}>{proc.area}</td>
-                  <td style={{ padding: "12px 8px", color: "#64748B" }}>{proc.date}</td>
-                  <td style={{ padding: "12px 8px", color: "#64748B" }}>{proc.notes}</td>
+                  <td style={{ padding: "12px 8px", color: "#64748B" }}>
+                    {Array.isArray(proc.visits) && proc.visits.length > 0
+                      ? proc.visits.map((v) => v.date).join(", ")
+                      : proc.date || "-"}
+                  </td>
+                  <td style={{ padding: "12px 8px", color: "#64748B" }}>
+                    {proc.notes || (proc.visitCount ? `Visits: ${proc.visitCount}` : "-")}
+                  </td>
                   <td style={{ padding: "12px 8px", textAlign: "right" }}>
                     <DeleteOutlined
                       onClick={() => onDeleteProcedure(proc.id)}

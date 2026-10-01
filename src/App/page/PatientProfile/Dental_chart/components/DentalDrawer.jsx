@@ -27,6 +27,9 @@ const DentalDrawer = ({
   treatmentPrice,
   setTreatmentPrice,
   onApplyTreatment,
+  onSelectUpperArch,
+  onSelectLowerArch,
+  onSelectAllTeeth,
   // Finding Form State
   selectedFindingTag,
   setSelectedFindingTag,
@@ -41,9 +44,9 @@ const DentalDrawer = ({
   procedureSurfaces,
   setProcedureSurfaces,
   numVisits,
-  setNumVisits,
-  sittingDate,
-  setSittingDate,
+  onVisitsChange,
+  sittingDates,
+  onSittingDateChange,
   onApplyProcedure,
 }) => {
   // Toggle surface selection (B, M, O, D, L)
@@ -317,7 +320,12 @@ const DentalDrawer = ({
                 return (
                   <div
                     key={item.key}
-                    onClick={() => setTreatmentStatus(item.key)}
+                    onClick={() => {
+                      setTreatmentStatus(item.key);
+                      if (item.key === "braces") {
+                        setTreatmentPrice("42000");
+                      }
+                    }}
                     style={{
                       border: isSelected
                         ? `2px solid ${item.color}`
@@ -353,6 +361,79 @@ const DentalDrawer = ({
                 );
               })}
             </div>
+
+            {/* BRACES SPECIAL BANNER & QUICK SPAN SELECTION */}
+            {treatmentStatus === "braces" && (
+              <div style={{ marginBottom: "16px" }}>
+                <div
+                  style={{
+                    fontSize: "11px",
+                    fontWeight: "700",
+                    color: "#64748B",
+                    letterSpacing: "0.05em",
+                    marginBottom: "8px",
+                  }}
+                >
+                  QUICK SPAN SELECTION
+                </div>
+                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                  <button
+                    type="button"
+                    onClick={onSelectUpperArch}
+                    style={{
+                      flex: 1,
+                      minWidth: "85px",
+                      padding: "8px 10px",
+                      borderRadius: "10px",
+                      border: "1.5px solid #5B7A99",
+                      backgroundColor: "#EEF2F6",
+                      color: "#5B7A99",
+                      fontSize: "11.5px",
+                      fontWeight: "700",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Upper Arch
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onSelectLowerArch}
+                    style={{
+                      flex: 1,
+                      minWidth: "85px",
+                      padding: "8px 10px",
+                      borderRadius: "10px",
+                      border: "1.5px solid #5B7A99",
+                      backgroundColor: "#EEF2F6",
+                      color: "#5B7A99",
+                      fontSize: "11.5px",
+                      fontWeight: "700",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Lower Arch
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onSelectAllTeeth}
+                    style={{
+                      flex: 1,
+                      minWidth: "85px",
+                      padding: "8px 10px",
+                      borderRadius: "10px",
+                      border: "1.5px solid #5B7A99",
+                      backgroundColor: "#EEF2F6",
+                      color: "#5B7A99",
+                      fontSize: "11.5px",
+                      fontWeight: "700",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Full Mouth
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div
               style={{
@@ -460,19 +541,46 @@ const DentalDrawer = ({
 
             <div
               style={{
-                fontSize: "11px",
-                fontWeight: "700",
-                color: "#64748B",
-                letterSpacing: "0.05em",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
                 marginBottom: "6px",
               }}
             >
-              PRICE PER TOOTH
+              <span
+                style={{
+                  fontSize: "11px",
+                  fontWeight: "700",
+                  color: "#64748B",
+                  letterSpacing: "0.05em",
+                }}
+              >
+                {treatmentStatus === "braces"
+                  ? `TOTAL TREATMENT COST (${selectedTeeth.length} TEETH)`
+                  : "PRICE PER TOOTH"}
+              </span>
+              {treatmentStatus === "braces" && selectedTeeth.length > 0 && (
+                <span
+                  style={{
+                    fontSize: "11px",
+                    color: "#5B7A99",
+                    fontWeight: "600",
+                  }}
+                >
+                  ≈ ₹
+                  {Math.round(
+                    (Number(treatmentPrice) || 0) /
+                      Math.max(selectedTeeth.length, 1),
+                  )}{" "}
+                  / tooth
+                </span>
+              )}
             </div>
             <Input
               prefix="₹"
               value={treatmentPrice}
               onChange={(e) => setTreatmentPrice(e.target.value)}
+              placeholder={treatmentStatus === "braces" ? "42000" : "500"}
               style={{
                 height: "42px",
                 borderRadius: "10px",
@@ -905,7 +1013,9 @@ const DentalDrawer = ({
               }}
             >
               <button
-                onClick={() => setNumVisits((prev) => Math.max(1, prev - 1))}
+                onClick={() =>
+                  onVisitsChange?.(Math.max(1, (numVisits || 1) - 1))
+                }
                 style={{
                   width: "36px",
                   height: "36px",
@@ -915,8 +1025,8 @@ const DentalDrawer = ({
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  cursor: numVisits > 1 ? "pointer" : "default",
-                  color: numVisits > 1 ? "#003056" : "#CBD5E1",
+                  cursor: (numVisits || 1) > 1 ? "pointer" : "default",
+                  color: (numVisits || 1) > 1 ? "#003056" : "#CBD5E1",
                 }}
               >
                 <MinusOutlined style={{ fontSize: "12px" }} />
@@ -928,10 +1038,12 @@ const DentalDrawer = ({
                   color: "#003056",
                 }}
               >
-                {numVisits}
+                {numVisits || 1}
               </span>
               <button
-                onClick={() => setNumVisits((prev) => prev + 1)}
+                onClick={() =>
+                  onVisitsChange?.(Math.min(10, (numVisits || 1) + 1))
+                }
                 style={{
                   width: "36px",
                   height: "36px",
@@ -941,8 +1053,8 @@ const DentalDrawer = ({
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  cursor: "pointer",
-                  color: "#003056",
+                  cursor: (numVisits || 1) < 10 ? "pointer" : "default",
+                  color: (numVisits || 1) < 10 ? "#003056" : "#CBD5E1",
                 }}
               >
                 <PlusOutlined style={{ fontSize: "12px" }} />
@@ -956,17 +1068,59 @@ const DentalDrawer = ({
                 fontWeight: "700",
                 color: "#64748B",
                 letterSpacing: "0.05em",
-                marginBottom: "6px",
+                marginBottom: "10px",
               }}
             >
-              SITTINGS DATES
+              SITTINGS DATES ({numVisits || 1}{" "}
+              {(numVisits || 1) > 1 ? "VISITS" : "VISIT"})
             </div>
-            <DatePicker
-              value={sittingDate}
-              onChange={(d) => setSittingDate(d)}
-              format="DD MMM YYYY"
-              style={{ width: "100%", height: "42px", borderRadius: "10px" }}
-            />
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "10px",
+                marginBottom: "18px",
+              }}
+            >
+              {Array.from({ length: numVisits || 1 }).map((_, idx) => {
+                const currentDate =
+                  sittingDates && sittingDates[idx]
+                    ? sittingDates[idx]
+                    : dayjs().add(idx * 7, "day");
+                return (
+                  <div
+                    key={idx}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "10px",
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: "12px",
+                        fontWeight: "600",
+                        color: "#003056",
+                        minWidth: "60px",
+                        flexShrink: 0,
+                      }}
+                    >
+                      Visit {idx + 1}:
+                    </span>
+                    <DatePicker
+                      value={currentDate}
+                      onChange={(d) => onSittingDateChange?.(idx, d)}
+                      format="DD MMM YYYY"
+                      style={{
+                        flex: 1,
+                        height: "40px",
+                        borderRadius: "10px",
+                      }}
+                    />
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
       </div>
@@ -996,8 +1150,10 @@ const DentalDrawer = ({
           }}
         >
           {selectedTeeth.length > 1
-            ? `Apply Teeth (${selectedTeeth.map((id) => ALL_TEETH.find((t) => t.id === id)?.number || id).join(", ")})`
-            : `Apply Tooth ${primarySelectedToothNum}`}
+            ? `Apply Teeth (${selectedTeeth.length} Teeth)`
+            : selectedTeeth.length === 1
+              ? `Apply Tooth ${primarySelectedToothNum}`
+              : "Apply Teeth"}
         </Button>
       </div>
     </Drawer>

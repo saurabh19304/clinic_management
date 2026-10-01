@@ -67,11 +67,36 @@ const DentalChartContent = () => {
 
   // Procedure Form state
   const [procedureSearchText, setProcedureSearchText] = useState(
-    "Root Canal Theraphy",
+    "Root Canal Therapy",
   );
   const [procedureSurfaces, setProcedureSurfaces] = useState(["M", "L"]);
   const [numVisits, setNumVisits] = useState(1);
-  const [sittingDate, setSittingDate] = useState(dayjs());
+  const [sittingDates, setSittingDates] = useState([dayjs()]);
+
+  const handleVisitsChange = (newCount) => {
+    const count = Math.max(1, Math.min(10, newCount));
+    setNumVisits(count);
+    setSittingDates((prev) => {
+      const next = [...prev];
+      if (count > prev.length) {
+        for (let i = prev.length; i < count; i++) {
+          const lastDate = next[i - 1] || dayjs();
+          next.push(dayjs(lastDate).add(7, "day"));
+        }
+      } else {
+        return next.slice(0, count);
+      }
+      return next;
+    });
+  };
+
+  const handleSittingDateChange = (index, newDate) => {
+    setSittingDates((prev) => {
+      const next = [...prev];
+      next[index] = newDate || dayjs();
+      return next;
+    });
+  };
 
   const storageKey = patientId ? `dental_chart_full_state_${patientId}` : null;
 
@@ -335,15 +360,18 @@ const DentalChartContent = () => {
 
     const fdiList = getSelectedFdiList();
     const procName = procedureSearchText.trim() || "Root Canal Therapy";
-    const dateStr = sittingDate
-      ? sittingDate.format("YYYY-MM-DD")
-      : dayjs().format("YYYY-MM-DD");
+    const formattedDates = sittingDates
+      .slice(0, numVisits)
+      .map((d) => (d ? d.format("YYYY-MM-DD") : dayjs().format("YYYY-MM-DD")));
 
     const payload = {
       teeth: fdiList,
       procedure: procName,
       surfaces: procedureSurfaces,
-      dates: [dateStr],
+      dates:
+        formattedDates.length > 0
+          ? formattedDates
+          : [dayjs().format("YYYY-MM-DD")],
       notes: `Visits: ${numVisits}`,
     };
 
@@ -433,6 +461,14 @@ const DentalChartContent = () => {
         selectedTeeth[0]
       : null;
 
+  const handleSelectAllTeeth = () => {
+    setSelectedTeeth(ALL_TEETH.map((t) => t.id));
+    setDrawerOpen(true);
+  };
+
+  const isBracePreviewActive =
+    drawerOpen && activeTab === "treatment" && treatmentStatus === "braces";
+
   return (
     <div
       style={{
@@ -470,6 +506,7 @@ const DentalChartContent = () => {
         toothTypeFilter={toothTypeFilter}
         drawerOpen={drawerOpen}
         loadingChart={loadingChart}
+        isBracePreview={isBracePreviewActive}
       />
 
       {/* Treatment, Findings & Procedures Tables */}
@@ -501,6 +538,9 @@ const DentalChartContent = () => {
         treatmentPrice={treatmentPrice}
         setTreatmentPrice={setTreatmentPrice}
         onApplyTreatment={handleApplyTreatment}
+        onSelectUpperArch={handleSelectUpperArch}
+        onSelectLowerArch={handleSelectLowerArch}
+        onSelectAllTeeth={handleSelectAllTeeth}
         selectedFindingTag={selectedFindingTag}
         setSelectedFindingTag={setSelectedFindingTag}
         customFinding={customFinding}
@@ -513,9 +553,9 @@ const DentalChartContent = () => {
         procedureSurfaces={procedureSurfaces}
         setProcedureSurfaces={setProcedureSurfaces}
         numVisits={numVisits}
-        setNumVisits={setNumVisits}
-        sittingDate={sittingDate}
-        setSittingDate={setSittingDate}
+        onVisitsChange={handleVisitsChange}
+        sittingDates={sittingDates}
+        onSittingDateChange={handleSittingDateChange}
         onApplyProcedure={handleApplyProcedure}
       />
     </div>
