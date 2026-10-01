@@ -249,6 +249,7 @@ const EMRAdviceAccordion = forwardRef(({
               }
             }}
             placeholder="Search Advice or enter new one"
+            maxLength={60}
             prefix={<SearchOutlined className="advice-search-icon" />}
           />
           {/* Search suggestions dropdown */}

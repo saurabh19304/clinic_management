@@ -49,35 +49,28 @@ export const getAuthHeaders = () => {
 
 // /apiV1/dosage/ requires backend redeployment on apidemo (documented in report).
 // Defaulted to false unless explicitly enabled, eliminating 404s in the network tab.
-let isMedicinesDosageApiSupported = process.env.REACT_APP_ENABLE_DOSAGE_API === 'true';
+let isMedicinesDosageApiSupported = true;
 let lastMedicinesDosage404Time = 0;
 const MEDICINES_DOSAGE_RETRY_INTERVAL_MS = 60000;
-let isMedicinesDosageCheckInProgress = false; // prevents race: multiple rows before first 404 lands
 let hasLoggedMedicinesDosage404 = false;
 
 const fetchDosageRecommendations = async (params) => {
   const now = Date.now();
   const shouldAttempt = isMedicinesDosageApiSupported && (lastMedicinesDosage404Time === 0 || (now - lastMedicinesDosage404Time > MEDICINES_DOSAGE_RETRY_INTERVAL_MS));
   if (!shouldAttempt) return {};
-  // Race-condition guard: if another medicine row is already fetching, skip
-  if (isMedicinesDosageCheckInProgress) return {};
 
-  isMedicinesDosageCheckInProgress = true;
   try {
     const postPayload = {
       composition: params.composition || params.medicine,
+      patient_id: params.patient_id,
+      doctor_id: params.doctor_id,
+      branch_id: params.branch_id,
+      appointment_id: params.appointment_id,
+      selected_fields: params.selected_fields || {},
       medicine: params.medicine,
       age: params.age,
       weight: params.weight,
-      patient_id: params.patient_id,
     };
-
-    const queryParams = Object.entries(params).reduce((acc, [key, val]) => {
-      if (val !== undefined && val !== null && val !== "") {
-        acc[key] = val;
-      }
-      return acc;
-    }, {});
 
     const headers = {
       ...getAuthHeaders(),
@@ -90,18 +83,14 @@ const fetchDosageRecommendations = async (params) => {
       isMedicinesDosageApiSupported = true;
       return response.data;
     } catch (postErr) {
-      if (postErr?.response?.status === 404 || postErr?.response?.status === 405 || postErr?.response?.status === 500) {
-        // Endpoint not ready or unavailable — disable silently
+      if (postErr?.response?.status === 404) {
         isMedicinesDosageApiSupported = false;
         lastMedicinesDosage404Time = Date.now();
-        return {};
       }
       return {};
     }
   } catch (error) {
     return {};
-  } finally {
-    isMedicinesDosageCheckInProgress = false;
   }
 };
 
@@ -124,9 +113,12 @@ const DEFAULT_INSTRUCTION_OPTIONS = [
 ];
 
 const renderOptionLabel = (val, confidence, searchVal = '', isSelected = false) => {
-  const pct = (confidence !== undefined && confidence !== null)
-    ? Math.round(Number(confidence) > 1 ? Number(confidence) : Number(confidence) * 100)
-    : 0;
+  let pct = null;
+  if (confidence !== undefined && confidence !== null && !isNaN(confidence) && Number(confidence) > 0) {
+    const num = Number(confidence);
+    const normalized = num <= 1 ? num * 100 : num;
+    pct = normalized.toFixed(2);
+  }
   return (
     <div
       className={isSelected ? "is-selected-option" : ""}
@@ -150,7 +142,7 @@ const renderOptionLabel = (val, confidence, searchVal = '', isSelected = false) 
         )}
         <HighlightedText text={String(val || '')} highlight={searchVal} />
       </span>
-      {pct > 0 && (
+      {pct && (
         <Tag
           color="green"
           style={{
@@ -176,13 +168,14 @@ const renderOptionLabel = (val, confidence, searchVal = '', isSelected = false) 
 const toOptionList = (items = []) => items.map((item) => {
   if (typeof item === 'object' && item !== null) {
     const val = item.value || item.title || item.label;
+    const conf = item.confidence_percent ?? item.confidence ?? item.confidence_score ?? null;
     return {
       value: val,
-      label: renderOptionLabel(val, item.confidence ?? item.confidence_score),
-      confidence: item.confidence ?? item.confidence_score,
+      label: renderOptionLabel(val, conf),
+      confidence: conf,
     };
   }
-  return { value: item, label: renderOptionLabel(item, 0), confidence: 0 };
+  return { value: item, label: renderOptionLabel(item, null), confidence: null };
 });
 
 const mergeOptionLists = (apiValues = [], defaults = []) => {
@@ -229,7 +222,7 @@ const buildStrengthOptions = (rowRec) => {
 
 const buildInstructionOptions = (rowRec) =>
   mergeOptionLists(
-    rowRec?.mlData?.instructions_suggestions || [],
+    rowRec?.options?.available_instructions || rowRec?.mlData?.instructions_suggestions || [],
     DEFAULT_INSTRUCTION_OPTIONS
   );
 
@@ -242,9 +235,10 @@ const filterByLabel = (input, option) =>
 // `score` here is expected as a 0-1 confidence_score (raw ML confidence),
 // distinct from the per-request `match_score` (0-100, patient-adjusted).
 const ConfidenceBadge = ({ score, size = 'default' }) => {
-  if (score === undefined || score === null || Number.isNaN(Number(score))) return null;
-  const pct = Math.round(Number(score) * 100);
-  // Always green — all ML confidence scores represent valid dosage suggestions
+  if (score === undefined || score === null || Number.isNaN(Number(score)) || Number(score) <= 0) return null;
+  const num = Number(score);
+  const normalized = num <= 1 ? num * 100 : num;
+  const pctStr = `${normalized.toFixed(2)}%`;
   const color = 'green';
 
   return (
@@ -254,7 +248,7 @@ const ConfidenceBadge = ({ score, size = 'default' }) => {
         className={`medicines-confidence-badge ${size === 'small' ? 'medicines-confidence-badge--sm' : ''}`}
         style={{ marginLeft: 6, marginRight: 0 }}
       >
-        {pct}% confidence
+        {pctStr} confidence
       </Tag>
     </Tooltip>
   );
@@ -290,6 +284,7 @@ const EMRMedicinesAccordion = forwardRef(({
 
   const dispatch = useDispatch()
   const [confidenceByRow, setConfidenceByRow] = React.useState({});
+  const rowRequestIdsRef = React.useRef({});
 
   const handleScroll = (e) => {
     const { target } = e;
@@ -332,27 +327,63 @@ const EMRMedicinesAccordion = forwardRef(({
   const loadRecommendations = React.useCallback(async (index, medicineName, extraParams = {}) => {
     if (!medicineName || !medicineName.trim()) return;
 
+    const reqId = (rowRequestIdsRef.current[index] || 0) + 1;
+    rowRequestIdsRef.current[index] = reqId;
+
+    // Immediately clear previous suggestions and mark loading to prevent stale cross-medicine leaks
     setRecsByRow((prev) => ({
       ...prev,
-      [index]: { ...(prev[index] || {}), loading: true, error: null },
+      [index]: { loading: true, error: null, recommendations: [], mlData: null, options: null, medicine: medicineName },
     }));
 
     try {
+      const activePatientId = patientId || (typeof localStorage !== 'undefined' ? (localStorage.getItem('patientId') || localStorage.getItem('selectedPatientId')) : null);
+      const activeDoctorId = (typeof localStorage !== 'undefined' ? (localStorage.getItem('selectedDoctor') || localStorage.getItem('doctorId') || localStorage.getItem('doctor_id')) : null);
+      const activeBranchId = (typeof localStorage !== 'undefined' ? (localStorage.getItem('branchId') || localStorage.getItem('selectedBranch') || localStorage.getItem('branch_id')) : null);
+      const activeAppointmentId = (typeof localStorage !== 'undefined' ? (localStorage.getItem('appointmentId') || localStorage.getItem('selectedAppointment') || localStorage.getItem('appointment_id')) : null);
+
       const data = await fetchDosageRecommendations({
+        composition: medicineName.trim(),
         medicine: medicineName.trim(),
-        patient_id: patientId,
+        patient_id: activePatientId ? Number(activePatientId) || activePatientId : undefined,
+        doctor_id: activeDoctorId ? Number(activeDoctorId) || activeDoctorId : undefined,
+        branch_id: activeBranchId ? Number(activeBranchId) || activeBranchId : undefined,
+        appointment_id: activeAppointmentId ? Number(activeAppointmentId) || activeAppointmentId : undefined,
+        selected_fields: {},
         ...extraParams,
       });
 
+      // Ignore response if another request was initiated for this row
+      if (rowRequestIdsRef.current[index] !== reqId) return;
+
       dispatch(setMedcineInfo({
          medicineName,
-         patientId,
+         patientId: activePatientId,
       }));
 
       const mlData = data?.data || data;
+      const evidence = data?.dosage_evidence || mlData?.dosage_evidence || {};
+
       let recs = [];
       if (Array.isArray(data?.recommendations) && data.recommendations.length > 0) {
         recs = data.recommendations;
+      } else if (evidence?.frequency?.suggestions?.length > 0) {
+        recs = evidence.frequency.suggestions.map((freqSugg, idx) => ({
+          id: `evidence-freq-${idx}-${freqSugg.value}`,
+          rank: idx + 1,
+          medicine: medicineName,
+          dosage_form: evidence?.dosage_form?.suggestions?.[0]?.value || mlData.dosage_form || mlData.type,
+          dosage_form_confidence: evidence?.dosage_form?.suggestions?.[0]?.confidence_percent ?? null,
+          frequency: freqSugg.value,
+          frequency_confidence: freqSugg.confidence_percent,
+          confidence_percent: freqSugg.confidence_percent,
+          instructions: evidence?.instruction?.suggestions?.[0]?.value || mlData.instructions,
+          instructions_confidence: evidence?.instruction?.suggestions?.[0]?.confidence_percent ?? null,
+          duration: evidence?.duration?.suggestions?.[0]?.value || mlData.duration,
+          duration_confidence: evidence?.duration?.suggestions?.[0]?.confidence_percent ?? null,
+          confidence_score: freqSugg.confidence_percent != null ? freqSugg.confidence_percent / 100 : null,
+          match_score: freqSugg.confidence_percent ?? null,
+        }));
       } else if (mlData && (mlData.frequency || mlData.dosage_form || mlData.type || mlData.instructions)) {
         recs = [{
           id: mlData.id || `rec-${Date.now()}`,
@@ -377,38 +408,10 @@ const EMRMedicinesAccordion = forwardRef(({
           quantity_confidence: mlData.quantity_confidence ?? null,
           route_of_administration: mlData.route_of_administration || mlData.route,
           route_confidence: mlData.route_confidence ?? null,
-          confidence_score: mlData.frequency_confidence ?? mlData.confidence_score ?? mlData.confidence ?? 0.95,
+          confidence_score: mlData.frequency_confidence ?? mlData.confidence_score ?? mlData.confidence ?? null,
           match_score: mlData.match_score ?? null,
         }];
       }
-
-      // Adjust confidence scores based on doctor's specific prescription history for this medicine
-      try {
-        const docId = (typeof localStorage !== 'undefined' && (localStorage.getItem('selectedDoctor') || localStorage.getItem('doctorId'))) || '';
-        if (docId) {
-          const raw = localStorage.getItem(`welldone_doc_med_freq_${docId}`);
-          if (raw) {
-            const store = JSON.parse(raw);
-            const norm = String(medicineName).toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
-            const docMed = store[norm] || store[medicineName.toLowerCase()];
-            if (docMed) {
-              recs = recs.map(r => {
-                let conf = Number(r.confidence_score ?? 0.85);
-                const rDose = String(r.dose || r.strength || '').toLowerCase().trim();
-                const rFreq = String(r.frequency || '').toLowerCase().trim();
-                const doseCount = docMed.doses?.[rDose] || 0;
-                const freqCount = docMed.frequencies?.[rFreq] || 0;
-                if (doseCount > 0 || freqCount > 0) {
-                  conf = Math.min(0.98, conf + 0.10 + (doseCount * 0.02) + (freqCount * 0.02));
-                } else if (docMed.count > 3) {
-                  conf = Math.max(0.40, conf - 0.15);
-                }
-                return { ...r, confidence_score: conf };
-              }).sort((a, b) => (b.confidence_score || 0) - (a.confidence_score || 0));
-            }
-          }
-        }
-      } catch (_) {}
 
       setRecsByRow((prev) => ({
         ...prev,
@@ -418,15 +421,17 @@ const EMRMedicinesAccordion = forwardRef(({
           recommendations: recs,
           mlData: mlData,
           options: data?.options || {
-            available_strengths: mlData?.dose_suggestions || [],
-            available_dosage_forms: mlData?.dosage_form_suggestions || mlData?.type_suggestions || [],
-            available_frequencies: mlData?.frequency_suggestions || [],
-            available_routes: mlData?.route_suggestions || [],
+            available_strengths: evidence?.dose?.suggestions || mlData?.dose_suggestions || [],
+            available_dosage_forms: evidence?.dosage_form?.suggestions || mlData?.dosage_form_suggestions || mlData?.type_suggestions || [],
+            available_frequencies: evidence?.frequency?.suggestions || mlData?.frequency_suggestions || [],
+            available_routes: evidence?.route?.suggestions || mlData?.route_suggestions || [],
+            available_instructions: evidence?.instruction?.suggestions || mlData?.instructions_suggestions || [],
           },
           medicine: medicineName,
         },
       }));
     } catch (err) {
+      if (rowRequestIdsRef.current[index] !== reqId) return;
       setRecsByRow((prev) => ({
         ...prev,
         [index]: {
@@ -751,6 +756,7 @@ const EMRMedicinesAccordion = forwardRef(({
                         }
                       }}
                       value={medicine.name}
+                      maxLength={60}
                       onChange={(e) => onMedicineChange(index, 'name', e.target.value)}
                       onBlur={(e) => handleDrugNameCommitted(index, e.target.value)}
                       placeholder="Enter drug name"
@@ -768,6 +774,7 @@ const EMRMedicinesAccordion = forwardRef(({
                           <input
                             key={doseIdx}
                             type="text"
+                            maxLength={20}
                             className={`medicines-dose-circle medicines-dose-input ${isQuickOn ? 'active' : ''} ${isManualValue ? 'manual' : ''}`}
                             value={isQuickOn ? '✓' : (rawVal || '')}
                             placeholder=""
@@ -903,6 +910,7 @@ const EMRMedicinesAccordion = forwardRef(({
                       }}
                       className="medicines-quantity-input"
                       value={medicine.quantity}
+                      maxLength={60}
                       onChange={(e) => onMedicineChange(index, 'quantity', e.target.value)}
                       min={1}
                     />

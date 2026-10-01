@@ -16476,15 +16476,16 @@ function PrescriptionModel() {
               defaultOpen={false}
               defaultActiveFirstOption={true}
               onSearch={(value) => {
-                updateInvestigation(investigation.id, 'parameter', value);
-                if (value.length >= 1) {
-                  searchInvestigationTemplates(value);
+                const cleanVal = (value || '').slice(0, 60);
+                updateInvestigation(investigation.id, 'parameter', cleanVal);
+                if (cleanVal.length >= 1) {
+                  searchInvestigationTemplates(cleanVal);
                 } else {
                   setInvestigationOptions([]);
                 }
               }}
               onSelect={(_value, option) => handleInvestigationSelect(investigation.id, option)}
-              onChange={(value) => updateInvestigation(investigation.id, 'parameter', value)}
+              onChange={(value) => updateInvestigation(investigation.id, 'parameter', (value || '').slice(0, 60))}
               onKeyPress={(e) => { if (e.key === 'Enter') handleInvestigationEnterKey(investigation.id, investigation.parameter); }}
               onBlur={() => handleInvestigationEnterKey(investigation.id, investigation.parameter)}
               placeholder={shouldShowError(investigation.parameter) ? "Parameter (Required)" : "Search investigation..."}
@@ -16538,6 +16539,7 @@ function PrescriptionModel() {
               >
                 <Input
                   value={rangeStart}
+                  maxLength={15}
                   status={hasConflict ? "error" : undefined}
                   onChange={(e) => {
                     const clean = e.target.value.replace(/[^0-9.]/g, "");
@@ -16584,6 +16586,7 @@ function PrescriptionModel() {
                 <span style={{ color: hasConflict ? '#dc2626' : '#64748B', fontWeight: 600, fontSize: '14px', userSelect: 'none', padding: '0 2px' }}>-</span>
                 <Input
                   value={rangeEnd}
+                  maxLength={15}
                   status={hasConflict ? "error" : undefined}
                   onChange={(e) => {
                     const clean = e.target.value.replace(/[^0-9.]/g, "");
@@ -16638,6 +16641,7 @@ function PrescriptionModel() {
           >
             <Input
               value={investigation.unit}
+              maxLength={30}
               onChange={(e) => updateInvestigation(investigation.id, 'unit', e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') handleInvestigationEnterKey(investigation.id); }}
               placeholder={shouldShowError(investigation.unit) ? "Unit (Required)" : "e.g., mg/dL"}
@@ -16650,6 +16654,7 @@ function PrescriptionModel() {
           >
             <Input
               value={investigation.result}
+              maxLength={20}
               onChange={(e) => {
                 const cleanVal = e.target.value.replace(/[^0-9.-]/g, '');
                 updateInvestigation(investigation.id, 'result', cleanVal);
@@ -16670,6 +16675,7 @@ function PrescriptionModel() {
             <div key={col.id} className={`investigation-cell cell-past${investigation[`past_result_${col.id}`] ? ' is-filled' : ''}`}>
               <Input
                 value={investigation[`past_result_${col.id}`] || ''}
+                maxLength={20}
                 onChange={(e) => {
                   const cleanVal = e.target.value.replace(/[^0-9.-]/g, '');
                   updateInvestigation(investigation.id, `past_result_${col.id}`, cleanVal);

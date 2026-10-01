@@ -95,3 +95,26 @@
   display: inline !important;
 }
 
+/* Route dropdown popup: small, compact width as requested */
+.emr-route-dropdown-popup {
+  width: 180px !important;
+  min-width: 160px !important;
+  max-width: 220px !important;
+}
+
+.emr-route-dropdown-popup .ant-select-dropdown {
+  width: 180px !important;
+  min-width: 160px !important;
+  max-width: 220px !important;
+}
+
+.emr-route-dropdown-popup .ant-select-item {
+  max-width: 220px !important;
+}
+
+.emr-route-dropdown-popup .ant-select-item-option-content {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+

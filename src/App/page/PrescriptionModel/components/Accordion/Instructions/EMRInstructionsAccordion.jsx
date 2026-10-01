@@ -247,6 +247,7 @@ const EMRInstructionsAccordion = forwardRef(({
               }
             }}
             placeholder="Search Instruction or enter new one"
+            maxLength={60}
             prefix={<SearchOutlined className="instruction-search-icon" />}
           />
           {/* Search suggestions dropdown */}

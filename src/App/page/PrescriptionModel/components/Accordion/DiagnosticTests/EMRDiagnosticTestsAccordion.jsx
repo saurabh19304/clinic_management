@@ -428,6 +428,7 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
               }
             }}
             placeholder="Search for test"
+            maxLength={60}
             prefix={<SearchOutlined className="diagnostic-search-icon" />}
           />
           

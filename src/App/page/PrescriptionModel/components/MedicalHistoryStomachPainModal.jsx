@@ -7,7 +7,7 @@ import {
 } from "@ant-design/icons";
 import TextArea from "antd/es/input/TextArea";
 
-const NOTES_MAX = 500;
+const NOTES_MAX = 60;
 
 const DURATION_OPTIONS = [
   "3 Days",
@@ -167,6 +167,7 @@ const MedicalHistoryStomachPainModal = ({
           onChange={(e) => setNotes(e.target.value.slice(0, NOTES_MAX))}
           placeholder="Add any additional notes about this symptoms...."
           rows={5}
+          maxLength={NOTES_MAX}
           showCount={false}
         />
         <div className="mh-t2dm-modal__count">

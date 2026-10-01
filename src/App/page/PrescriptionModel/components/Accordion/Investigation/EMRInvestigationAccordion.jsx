@@ -362,6 +362,7 @@ const EMRInvestigationAccordion = forwardRef(({
               }
             }}
             placeholder="Search & add investigation to table..."
+            maxLength={60}
             prefix={<SearchOutlined className="investigation-search-icon" />}
             suffix={searchLoading ? <Spin size="small" style={{ color: "#0B57D0" }} /> : null}
           />

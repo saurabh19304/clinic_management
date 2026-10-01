@@ -19,7 +19,7 @@ export const T2DM_DURATION_OPTIONS = [
   "30+ Years",
 ];
 
-const NOTES_MAX = 500;
+const NOTES_MAX = 60;
 
 /**
  * Detail popup for T2DM (Type 2 Diabetes Mellitus) from Medical History quick-add row.
@@ -146,6 +146,7 @@ const MedicalHistoryT2DMModal = ({
           onChange={(e) => setNotes(e.target.value.slice(0, NOTES_MAX))}
           placeholder="Add any additional notes about this symptoms...."
           rows={4}
+          maxLength={NOTES_MAX}
           showCount={false}
         />
         <div className="mh-t2dm-modal__count">

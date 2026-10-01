@@ -4,7 +4,7 @@ import { CloseOutlined, DeleteOutlined } from "@ant-design/icons";
 import TextArea from "antd/es/input/TextArea";
 
 const { Option } = Select;
-const NOTES_MAX = 500;
+const NOTES_MAX = 60;
 
 /**
  * Detail popup for Drinking Water from Medical History quick-add row.
@@ -100,6 +100,7 @@ const MedicalHistoryDrinkingWaterModal = ({
         <Input
           placeholder="Years"
           value={since}
+          maxLength={60}
           onChange={(e) => setSince(e.target.value)}
         />
       </div>
@@ -137,6 +138,7 @@ const MedicalHistoryDrinkingWaterModal = ({
         <Input
           placeholder="Value"
           value={quantity}
+          maxLength={50}
           onChange={(e) => setQuantity(e.target.value)}
         />
       </div>
@@ -151,6 +153,7 @@ const MedicalHistoryDrinkingWaterModal = ({
           onChange={(e) => setNotes(e.target.value.slice(0, NOTES_MAX))}
           placeholder="Add any additional details about consumption patterns..."
           rows={4}
+          maxLength={NOTES_MAX}
           showCount={false}
         />
         <div className="mh-t2dm-modal__count">

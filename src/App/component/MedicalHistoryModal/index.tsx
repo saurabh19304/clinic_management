@@ -2066,6 +2066,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
                         className="gf-preview-short-input"
                         placeholder="Your answer"
                         value={currentAnswer || ""}
+                        maxLength={60}
                         onChange={(e) => handlePreviewAnswerChange(q.id, e.target.value, "short_answer")}
                         style={{
                           maxWidth: "100%",
@@ -2083,6 +2084,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
                         className="gf-preview-paragraph-input"
                         placeholder="Your detailed answer"
                         value={currentAnswer || ""}
+                        maxLength={60}
                         onChange={(e) => handlePreviewAnswerChange(q.id, e.target.value, "paragraph")}
                         autoSize={{ minRows: 2, maxRows: 5 }}
                         style={{ maxWidth: "100%", fontSize: 14 }}
@@ -2126,9 +2128,9 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
             value={questionText}
             onChange={handleQuestionChange}
             autoSize={{ minRows: 2, maxRows: 4 }}
-            maxLength={500}
+            maxLength={60}
           />
-          <div className="gf-char-counter">{questionText.length}/500</div>
+          <div className="gf-char-counter">{questionText.length}/60</div>
         </div>
 
         <div className="gf-answer-type-section">
@@ -2165,7 +2167,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
                       value={optVal}
                       placeholder={`Enter option ${index + 1}`}
                       onChange={(e) => handleOptionChange(index, e.target.value)}
-                      maxLength={100}
+                      maxLength={60}
                       disabled={answerType === "yes_no"}
                       readOnly={answerType === "yes_no"}
                     />
@@ -2498,6 +2500,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
               className="ant-input chip-search-input"
               placeholder="Type & Search Press enter to add"
               value={searchValue}
+              maxLength={60}
               onChange={(e) => {
                 const val = e.target.value;
                 setSearchValue(val);

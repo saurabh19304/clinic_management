@@ -289,6 +289,7 @@ const EMRMedicalHistoryAccordion = forwardRef(({
         }}
         onBlur={() => setTimeout(() => setShowSuggestions(false), 300)}
         placeholder="Enter Medical to save"
+        maxLength={60}
         prefix={<SearchOutlined style={{ color: "#0B57D0" }} />}
       />
       {showSuggestions && Boolean(searchValue?.trim()?.length >= 1) && (filteredSuggestions.length > 0 || isSearching) && (

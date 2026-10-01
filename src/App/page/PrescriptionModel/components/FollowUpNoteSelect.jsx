@@ -451,9 +451,10 @@ export default function FollowUpNoteSelect({
           }
         }}
         onChange={(val) => {
-          onChange?.(val);
+          const trimmedVal = typeof val === 'string' ? val.slice(0, 60) : val;
+          onChange?.(trimmedVal);
           // Dropdown only opens when a character has been entered
-          const hasText = Boolean(val && String(val).trim().length > 0);
+          const hasText = Boolean(trimmedVal && String(trimmedVal).trim().length > 0);
           setDropdownOpen(hasText);
         }}
         onSelect={(selectedVal, opt) => {
@@ -609,6 +610,7 @@ export default function FollowUpNoteSelect({
         <TextArea
           ref={textareaRef}
           value={value}
+          maxLength={60}
           placeholder="Follow up notes (type note directly, search suggestions, or add new)..."
           rows={3}
           size="large"

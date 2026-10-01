@@ -9,6 +9,7 @@ import {
   FileImageOutlined,
   FilePdfOutlined,
   FileTextOutlined,
+  FullscreenOutlined,
   HeartOutlined,
   HistoryOutlined,
   HolderOutlined,
@@ -34,6 +35,7 @@ import {
   Table,
   Popconfirm,
   Tooltip,
+  Skeleton,
 } from "antd";
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { useDynamicAbha } from "../../../hooks/useDynamicAbha";
@@ -741,10 +743,38 @@ const PAGE_STYLES = `
   .pd-layout-sidebar .pd-card--trends,
   .pd-layout-sidebar .pd-card--vaccination { grid-column: span 2; }
 
+  .pd-hero-row {
+    grid-column: 1 / -1 !important;
+    order: -2 !important;
+    display: flex;
+    gap: 16px;
+    align-items: stretch;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .pd-card--quick-hero {
+    flex: 0 0 calc(58% - 8px) !important;
+    width: calc(58% - 8px) !important;
+    min-width: 0 !important;
+    box-sizing: border-box;
+  }
+  .pd-card--ehr-hero {
+    flex: 1 1 calc(42% - 8px) !important;
+    width: calc(42% - 8px) !important;
+    min-width: 0 !important;
+    box-sizing: border-box;
+  }
   @media (max-width: 1100px) {
+    .pd-hero-row { flex-direction: column !important; }
+    .pd-card--quick-hero, .pd-card--ehr-hero { flex: 1 1 auto !important; width: 100% !important; }
     .pd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
     .pd-grid .pd-card { grid-column: auto !important; grid-row: auto !important; }
     .pd-grid .pd-card--trends { grid-column: 1 / -1 !important; }
+  }
+  @media (max-width: 800px) {
+    .pd-card--quick-hero { flex-direction: column !important; }
+    .pd-hero-buttons-col { flex: 1 1 auto !important; width: 100% !important; min-width: 0 !important; }
+    .pd-hero-record-col { border-left: none !important; padding-left: 0 !important; border-top: 1px solid #e2e8f0 !important; padding-top: 16px !important; }
   }
   @media (max-width: 720px) {
     .pd-grid { grid-template-columns: minmax(0, 1fr) !important; }
@@ -915,6 +945,8 @@ function PatientDetails({
   const [loadingLastCase, setLoadingLastCase] = useState(false);
   const [directUploadLoading, setDirectUploadLoading] = useState(false);
   const [deletingFileId, setDeletingFileId] = useState(null);
+  const [prescriptionCardHover, setPrescriptionCardHover] = useState(false);
+  const [heroRightTab, setHeroRightTab] = useState("ehr");
 
   // Real backend vaccination summary
   const [patientVaccinationSummary, setPatientVaccinationSummary] = useState(null);
@@ -1978,39 +2010,594 @@ function PatientDetails({
 
         {/* ============================= GRID ============================= */}
         <div className={`pd-grid pd-layout-${viewLayout}`}>
-          {/* ---------------- Quick Actions ---------------- */}
-          <CardShell
-            {...cardProps("quick")}
-            title="Quick Actions"
-            subtitle="Common Tasks for this visit"
-            icon={<ThunderboltOutlined />}
-            iconBg="#E8EFFF"
-            iconColor="#2F5BEA"
-          >
-            <div className="pd-stack">
-              {hasDraft ? (
-                <Button className="pd-btn pd-btn--draft" block onClick={handleCaseStudyAction}>
-                  Open Draft
-                </Button>
-              ) : (
-                <Button className="pd-btn pd-btn--primary" block icon={<PlusOutlined />} onClick={handleCaseStudyAction}>
-                  New Case Study
-                </Button>
-              )}
+          {/* ---------------- Hero Section: (Left: Buttons & Last Record ~58%) + (Right: EHR Documents / ABHA ~42%) ---------------- */}
+          <div className="pd-hero-row">
+            {/* LEFT HERO CARD: Quick Buttons + Check Last Record (Takes ~58% of total width) */}
+            <div
+              className="pd-card pd-card--quick-hero"
+              style={{
+                backgroundColor: "#fff",
+                borderRadius: "16px",
+                padding: "18px 20px",
+                boxShadow: "0 2px 10px rgba(15, 76, 158, 0.06)",
+                display: "flex",
+                flexDirection: "row",
+                alignItems: "stretch",
+                gap: "18px",
+              }}
+            >
+              {/* LEFT SUB-COLUMN: Buttons (Open Draft, Last Case follow up, Vaccination Chart) */}
+              <div
+                className="pd-hero-buttons-col"
+                style={{
+                  flex: "0 0 185px",
+                  minWidth: "165px",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "center",
+                  gap: "10px",
+                }}
+              >
+                {hasDraft ? (
+                  <Button
+                    className="pd-btn pd-btn--draft"
+                    style={{
+                      height: "44px",
+                      borderRadius: "8px",
+                      fontWeight: 600,
+                      fontSize: "14px",
+                      backgroundColor: "#10B981",
+                      borderColor: "#10B981",
+                      color: "#fff",
+                    }}
+                    block
+                    onClick={handleCaseStudyAction}
+                  >
+                    Open Draft
+                  </Button>
+                ) : (
+                  <Button
+                    className="pd-btn pd-btn--primary"
+                    style={{
+                      height: "44px",
+                      borderRadius: "8px",
+                      fontWeight: 600,
+                      fontSize: "14px",
+                      backgroundColor: "#0ea5e9",
+                      borderColor: "#0ea5e9",
+                      color: "#fff",
+                    }}
+                    block
+                    icon={<PlusOutlined />}
+                    onClick={handleCaseStudyAction}
+                  >
+                    New Case Study
+                  </Button>
+                )}
 
-              {historyList.length > 0 && (
+                {historyList.length > 0 && (
+                  <Button
+                    className="pd-btn pd-btn--outline"
+                    style={{
+                      height: "44px",
+                      borderRadius: "10px",
+                      fontWeight: 600,
+                      fontSize: "13.5px",
+                      color: "#0284c7",
+                      borderColor: "#0284c7",
+                      backgroundColor: "#fff",
+                    }}
+                    block
+                    icon={<ClockCircleOutlined />}
+                    onClick={handleRepeatLastCase}
+                    loading={loadingLastCase}
+                  >
+                    Last Case follow up
+                  </Button>
+                )}
+
                 <Button
                   className="pd-btn pd-btn--outline"
+                  style={{
+                    height: "44px",
+                    borderRadius: "10px",
+                    fontWeight: 600,
+                    fontSize: "13.5px",
+                    color: "#0284c7",
+                    borderColor: "#0284c7",
+                    backgroundColor: "#fff",
+                  }}
                   block
-                  icon={<ClockCircleOutlined />}
-                  onClick={handleRepeatLastCase}
-                  loading={loadingLastCase}
+                  onClick={() => {
+                    const targetPatientId = details?.patient || details?.id;
+                    if (targetPatientId) {
+                      navigate(`/patient-profile/details/vaccination?patientId=${targetPatientId}`);
+                    }
+                  }}
                 >
-                  Last Case Follow-up
+                  Vaccination Chart
                 </Button>
+              </div>
+
+              {/* RIGHT SUB-COLUMN: Check last record */}
+              <div
+                className="pd-hero-record-col"
+                style={{
+                  flex: "1 1 auto",
+                  minWidth: 0,
+                  display: "flex",
+                  flexDirection: "column",
+                  borderLeft: "1px solid #e2e8f0",
+                  paddingLeft: "18px",
+                }}
+              >
+                <div style={{ marginBottom: "10px", textAlign: "left" }}>
+                  <h6
+                    style={{
+                      margin: 0,
+                      color: "#0F172A",
+                      fontSize: "15px",
+                      fontWeight: 600,
+                      fontFamily: "Roboto",
+                      lineHeight: "1.2",
+                      letterSpacing: "-0.01em",
+                    }}
+                  >
+                    Check last record
+                  </h6>
+                  {historyList.length > 0 && (() => {
+                    const latestRx = historyList[0];
+                    const latestDateRaw =
+                      latestRx?.submitted_at ||
+                      latestRx?.created_at ||
+                      latestRx?.date ||
+                      latestRx?.created ||
+                      latestRx?.prescription?.created_at ||
+                      (submittedAt > 0 ? new Date(submittedAt).toISOString() : null);
+
+                    const hasValidDate = Boolean(latestDateRaw && dayjs(latestDateRaw).isValid());
+                    const hasTime = typeof latestDateRaw === 'string' && (latestDateRaw.includes(':') || latestDateRaw.includes('T'));
+
+                    return (
+                      <div
+                        style={{
+                          color: "#64748B",
+                          fontSize: "12px",
+                          fontWeight: 500,
+                          fontFamily: "Roboto",
+                          marginTop: "3px",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "6px",
+                        }}
+                      >
+                        <span>{hasValidDate ? dayjs(latestDateRaw).format("D/M/YYYY") : "--"}</span>
+                        {hasValidDate && hasTime && (
+                          <span style={{ color: "#2563EB", fontWeight: 600, fontSize: "11px" }}>
+                            • {dayjs(latestDateRaw).format("h:mm A")}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                {historyList.length > 0 ? (
+                  <div
+                    style={{
+                      width: "100%",
+                      flex: 1,
+                      borderRadius: "8px",
+                      border: "1px solid #bae6fd",
+                      overflow: "hidden",
+                      cursor: "pointer",
+                      position: "relative",
+                      display: "flex",
+                      flexDirection: "column",
+                      backgroundColor: "#fff",
+                      minHeight: "175px",
+                      boxShadow: prescriptionCardHover ? "0 4px 12px rgba(14, 165, 233, 0.15)" : "none",
+                      transition: "all 0.2s ease-in-out",
+                    }}
+                    onClick={() => setShowPrescriptionHistory(true)}
+                    onMouseEnter={() => setPrescriptionCardHover(true)}
+                    onMouseLeave={() => setPrescriptionCardHover(false)}
+                  >
+                    {/* Rx Header */}
+                    <div style={{ borderBottom: "2px solid #0ea5e9", padding: "8px 12px", backgroundColor: "#f8fafc" }}>
+                      <div style={{ fontWeight: 700, fontSize: "12.5px", color: "#1e3a8a" }}>
+                        Dr. {historyList[0]?.prescription?.doctor_name || historyList[0]?.doctor?.name || "Doctor"}
+                      </div>
+                      <div style={{ fontSize: "10px", color: "#64748b" }}>
+                        REG NO: {historyList[0]?.prescription?.doctor_reg_no || "N/A"}
+                      </div>
+                    </div>
+
+                    {/* Rx Content */}
+                    <div style={{ padding: "8px 12px", flex: 1, fontSize: "11px", display: "flex", flexDirection: "column", gap: "5px" }}>
+                      <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                        <tbody>
+                          <tr>
+                            <td style={{ color: "#64748b", width: "75px", padding: "2px 0" }}>Date & Time</td>
+                            <td style={{ color: "#0f172a", fontWeight: 500 }}>: {(() => {
+                              const latestRx = historyList[0];
+                              const latestDateRaw =
+                                latestRx?.submitted_at ||
+                                latestRx?.created_at ||
+                                latestRx?.date ||
+                                latestRx?.created ||
+                                latestRx?.prescription?.created_at ||
+                                (submittedAt > 0 ? new Date(submittedAt).toISOString() : null);
+                              if (!latestDateRaw || !dayjs(latestDateRaw).isValid()) return "--";
+                              const hasTime = typeof latestDateRaw === 'string' && (latestDateRaw.includes(':') || latestDateRaw.includes('T'));
+                              return hasTime ? dayjs(latestDateRaw).format("DD MMM YYYY, h:mm A") : dayjs(latestDateRaw).format("DD MMM YYYY");
+                            })()}</td>
+                          </tr>
+                          <tr>
+                            <td style={{ color: "#64748b", padding: "2px 0" }}>Diagnosis</td>
+                            <td style={{ color: "#0f172a", fontWeight: 600 }}>: {(() => {
+                              const latestRx = historyList[0];
+                              const rawDx =
+                                latestRx?.diagnosis_data ||
+                                latestRx?.prescription?.diagnosis_data ||
+                                latestRx?.prescription?.diagnosis ||
+                                latestRx?.diagnosis ||
+                                latestRx?.prescription_data?.diagnosis;
+                              if (!rawDx) return "General Consultation";
+                              if (typeof rawDx === "string") return rawDx.trim() || "General Consultation";
+                              if (Array.isArray(rawDx) && rawDx.length > 0) {
+                                const formatted = rawDx
+                                  .map(d => typeof d === "object" && d !== null ? (d.diagnosis || d.symptomes || d.name || d.label || d.value || d.diagnosis_name || "") : String(d || "").trim())
+                                  .filter(Boolean)
+                                  .join(", ");
+                                return formatted || "General Consultation";
+                              }
+                              return "General Consultation";
+                            })()}</td>
+                          </tr>
+                          {historyList[0]?.prescription?.prescription?.length > 0 && (
+                            <tr>
+                              <td style={{ color: "#64748b", padding: "2px 0", verticalAlign: "top" }}>Medicines</td>
+                              <td style={{ color: "#0f172a" }}>
+                                : {historyList[0].prescription.prescription.slice(0, 3).map((m, idx) => {
+                                  const comp = String(
+                                    m.composition_name ||
+                                    m.composition ||
+                                    m.generic_name ||
+                                    m.salt ||
+                                    m.drug_composition ||
+                                    m.data?.composition_name ||
+                                    m.data?.composition ||
+                                    m.additional?.composition_name ||
+                                    m.additional?.composition ||
+                                    ""
+                                  ).trim();
+                                  return (
+                                    <div key={idx} style={{ fontSize: "10px", marginBottom: "2px" }}>
+                                      <span style={{ fontWeight: 600 }}>• {m.drug_name || m.product_name || m.name}</span>
+                                      {comp && (
+                                        <div style={{ fontSize: "9.5px", color: "#475569", paddingLeft: "8px", fontWeight: 500 }}>
+                                          {comp}
+                                        </div>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                                {historyList[0].prescription.prescription.length > 3 && (
+                                  <div style={{ fontSize: "9px", color: "#0ea5e9", fontStyle: "italic", marginLeft: "6px" }}>
+                                    + {historyList[0].prescription.prescription.length - 3} more
+                                  </div>
+                                )}
+                              </td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+
+                      {historyList[0]?.prescription?.vital_sign && (() => {
+                        const vs = historyList[0].prescription.vital_sign;
+                        const hasClinical = Object.keys(vs).some(k => k !== 'blood_group' && vs[k] !== undefined && vs[k] !== null && String(vs[k]).trim() !== '');
+                        if (!hasClinical) return null;
+                        return (
+                          <div style={{ marginTop: "3px", borderTop: "1px dashed #e2e8f0", paddingTop: "5px" }}>
+                            <span style={{ fontWeight: "700", color: "#475569", fontSize: "10px" }}>VITALS: </span>
+                            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "2px", color: "#64748b" }}>
+                              {vs.weight && <span>Wt: {vs.weight}{vs.weight_unit || 'kg'}</span>}
+                              {((vs.high_bp && vs.low_bp) || vs.bp) && <span>BP: {vs.high_bp && vs.low_bp ? `${vs.high_bp}/${vs.low_bp}` : vs.bp}</span>}
+                              {vs.pulse && <span>Pulse: {vs.pulse} bpm</span>}
+                              {vs.temperature && <span>Temp: {vs.temperature}{vs.temperature_unit || '°F'}</span>}
+                              {vs.spo2 && <span>SpO2: {vs.spo2}%</span>}
+                            </div>
+                          </div>
+                        );
+                      })()}
+                    </div>
+
+                    {/* Hover overlay mask */}
+                    <div
+                      style={{
+                        position: "absolute",
+                        inset: 0,
+                        background: "rgba(15, 23, 42, 0.45)",
+                        color: "#fff",
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        opacity: prescriptionCardHover ? 1 : 0,
+                        transition: "opacity 0.2s ease-in-out",
+                        pointerEvents: "none",
+                      }}
+                    >
+                      <FullscreenOutlined style={{ fontSize: "18px", marginBottom: "4px" }} />
+                      <span style={{ fontSize: "12px", fontWeight: 500 }}>View In Full Size</span>
+                    </div>
+
+                    {loadingLastCase && (
+                      <div style={{ position: "absolute", inset: 0, backgroundColor: "rgba(255,255,255,0.7)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        <LoadingOutlined style={{ fontSize: 24, color: "#0ea5e9" }} />
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      flex: 1,
+                      backgroundColor: "#f8fafc",
+                      border: "1px dashed #cbd5e1",
+                      borderRadius: "8px",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      color: "#94a3b8",
+                      minHeight: "150px",
+                      fontSize: "13px",
+                    }}
+                  >
+                    No previous records
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* RIGHT HERO CARD: EHR Documents / ABHA Records Switcher (Takes ~42% of total width) */}
+            <div
+              className="pd-card pd-card--ehr-hero"
+              style={{
+                backgroundColor: "#fff",
+                borderRadius: "16px",
+                padding: "18px 20px",
+                boxShadow: "0 2px 10px rgba(15, 76, 158, 0.06)",
+                display: "flex",
+                flexDirection: "column",
+              }}
+            >
+              {/* Header with Title, Count & Switcher */}
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px", gap: "8px", flexWrap: "wrap" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <div
+                    style={{
+                      width: "32px",
+                      height: "32px",
+                      borderRadius: "8px",
+                      backgroundColor: heroRightTab === "ehr" ? "#E3F6EA" : "#EFF6FF",
+                      color: heroRightTab === "ehr" ? "#16A34A" : "#2563EB",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: "15px",
+                      flexShrink: 0,
+                    }}
+                  >
+                    {heroRightTab === "ehr" ? <FileTextOutlined /> : <AppstoreOutlined />}
+                  </div>
+                  <div>
+                    <h6 style={{ margin: 0, color: "#0F172A", fontSize: "14px", fontWeight: 600, lineHeight: 1.2 }}>
+                      {heroRightTab === "ehr" ? "EHR Documents" : "ABHA Health Records"}
+                    </h6>
+                    <p style={{ margin: "2px 0 0", color: "#64748B", fontSize: "10.5px" }}>
+                      {heroRightTab === "ehr" ? "Uploaded patient files & investigations" : "Consent-based ABDM records"}
+                    </p>
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                  {/* Segment toggle buttons */}
+                  <div style={{ display: "inline-flex", background: "#F1F5F9", borderRadius: "8px", padding: "2px" }}>
+                    <button
+                      type="button"
+                      onClick={() => setHeroRightTab("ehr")}
+                      style={{
+                        border: "none",
+                        background: heroRightTab === "ehr" ? "#fff" : "transparent",
+                        color: heroRightTab === "ehr" ? "#0F172A" : "#64748B",
+                        fontWeight: heroRightTab === "ehr" ? 600 : 500,
+                        fontSize: "11px",
+                        padding: "4px 10px",
+                        borderRadius: "6px",
+                        cursor: "pointer",
+                        boxShadow: heroRightTab === "ehr" ? "0 1px 3px rgba(0,0,0,0.08)" : "none",
+                        transition: "all 0.15s ease",
+                      }}
+                    >
+                      EHR ({allFiles.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setHeroRightTab("abha")}
+                      style={{
+                        border: "none",
+                        background: heroRightTab === "abha" ? "#fff" : "transparent",
+                        color: heroRightTab === "abha" ? "#0F172A" : "#64748B",
+                        fontWeight: heroRightTab === "abha" ? 600 : 500,
+                        fontSize: "11px",
+                        padding: "4px 10px",
+                        borderRadius: "6px",
+                        cursor: "pointer",
+                        boxShadow: heroRightTab === "abha" ? "0 1px 3px rgba(0,0,0,0.08)" : "none",
+                        transition: "all 0.15s ease",
+                      }}
+                    >
+                      ABHA
+                    </button>
+                  </div>
+
+                  {heroRightTab === "ehr" && (
+                    <Button
+                      size="small"
+                      type="primary"
+                      icon={<PlusOutlined />}
+                      style={{
+                        fontSize: "11px",
+                        height: "26px",
+                        borderRadius: "6px",
+                        backgroundColor: "#0ea5e9",
+                        borderColor: "#0ea5e9",
+                      }}
+                      onClick={() => setFileUploadModal(true)}
+                    >
+                      Add
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              {/* Body */}
+              {heroRightTab === "ehr" ? (
+                <div
+                  className="pd-ehr-body"
+                  style={{ flex: 1, display: "flex", flexDirection: "column" }}
+                  onDragOver={handleFileDragOver}
+                  onDragLeave={handleFileDragLeave}
+                  onDrop={handleFileDrop}
+                >
+                  {isCardDragActive && (
+                    <div className="pd-drop-overlay">
+                      <UploadOutlined />
+                      <span>Drop file here to upload</span>
+                    </div>
+                  )}
+
+                  <input
+                    type="file"
+                    id="ehr-card-file-input"
+                    style={{ display: "none" }}
+                    accept="application/pdf,image/*"
+                    onChange={handleFileInputChange}
+                    disabled={directUploadLoading}
+                  />
+
+                  {directUploadLoading && (
+                    <div className="pd-uploading">
+                      <LoadingOutlined spin /> Uploading document...
+                    </div>
+                  )}
+
+                  {allFiles.length > 0 ? (
+                    <div
+                      className="pd-file-list"
+                      style={{
+                        flex: 1,
+                        maxHeight: "185px",
+                        overflowY: "auto",
+                        paddingRight: "4px",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "8px",
+                      }}
+                    >
+                      {allFiles.slice(0, 6).map((each, index) => {
+                        const fileName = getFileName(each);
+                        const isPdf = fileName.toLowerCase().endsWith(".pdf");
+                        const docType = each.document_type;
+                        const canExport = docType === "prescription" || docType === "lab_report" || !docType;
+                        const rawFileId = each.id || each.file_id;
+                        const openFile = () => {
+                          const url = getFileUrl(each);
+                          if (url) window.open(url, "_blank");
+                        };
+
+                        return (
+                          <div key={index} className="pd-file-row" style={{ padding: "6px 10px" }}>
+                            <div className="pd-file-main" onClick={openFile}>
+                              <div className={`pd-file-icon ${isPdf ? "pd-file-icon--pdf" : "pd-file-icon--img"}`} style={{ width: "30px", height: "30px" }}>
+                                {isPdf ? <FilePdfOutlined /> : <FileImageOutlined />}
+                              </div>
+                              <div className="pd-file-text" style={{ minWidth: 0, flex: 1 }}>
+                                <div className="pd-file-name" style={{ maxWidth: "160px", fontSize: "11.5px" }}>{fileName}</div>
+                                <div className="pd-file-meta" style={{ fontSize: "9.5px" }}>
+                                  {each.date ? dayjs(each.date).format("DD/MM/YYYY") : dayjs().format("DD/MM/YYYY")} · {getDocTypeLabel(each, isPdf)}
+                                </div>
+                              </div>
+                            </div>
+                            <div className="pd-file-actions">
+                              {canExport ? (
+                                <Button
+                                  size="small"
+                                  className="pd-file-action"
+                                  loading={exportLoading && exportingFileId === rawFileId}
+                                  onClick={() => handleExportFile(each)}
+                                >
+                                  Export
+                                </Button>
+                              ) : (
+                                <Button size="small" className="pd-file-action pd-file-action--view" onClick={openFile}>
+                                  View
+                                </Button>
+                              )}
+                              {rawFileId && (
+                                <Popconfirm
+                                  title="Delete file?"
+                                  onConfirm={() => handleDeleteFile(rawFileId)}
+                                  okText="Yes"
+                                  cancelText="No"
+                                >
+                                  <button
+                                    type="button"
+                                    className="pd-file-del-btn"
+                                    title="Delete file"
+                                    disabled={deletingFileId === rawFileId}
+                                  >
+                                    <DeleteOutlined />
+                                  </button>
+                                </Popconfirm>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div
+                      className="pd-dropzone"
+                      style={{
+                        flex: 1,
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        minHeight: "150px",
+                        padding: "16px",
+                      }}
+                      onClick={() => !directUploadLoading && document.getElementById("ehr-card-file-input").click()}
+                    >
+                      <UploadOutlined style={{ fontSize: 24, color: "#94A3B8", marginBottom: "4px" }} />
+                      <span style={{ fontSize: "12px", color: "#334155", fontWeight: 600 }}>Drop files here or click to browse</span>
+                      <small style={{ color: "#94a3b8", fontSize: "10px" }}>Supports PDF, JPG, PNG, JPEG (Max 10MB)</small>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div style={{ flex: 1, maxHeight: "195px", overflowY: "auto", borderRadius: "8px" }}>
+                  <AbhaHealthRecordsPanel
+                    patientId={details?.patient}
+                    patientDetails={{ ...details, ...vitals }}
+                    abhaAddressOverride={dynamicAbha}
+                  />
+                </div>
               )}
             </div>
-          </CardShell>
+          </div>
 
           {/* ---------------- ABHA Health Records ---------------- */}
           <CardShell {...cardProps("abha")} flush>
@@ -2020,118 +2607,6 @@ function PatientDetails({
                 patientDetails={{ ...details, ...vitals }}
                 abhaAddressOverride={dynamicAbha}
               />
-            </div>
-          </CardShell>
-
-          {/* ---------------- EHR Documents ---------------- */}
-          <CardShell
-            {...cardProps("ehr")}
-            title="EHR Documents"
-            subtitle="Uploaded files for this patient"
-            icon={<FileTextOutlined />}
-            iconBg="#E3F6EA"
-            iconColor="#16A34A"
-          >
-            <div className="pd-ehr-body" onDragOver={handleFileDragOver} onDragLeave={handleFileDragLeave} onDrop={handleFileDrop}>
-              {isCardDragActive && (
-                <div className="pd-drop-overlay">
-                  <UploadOutlined />
-                  <span>Drop file here to upload</span>
-                </div>
-              )}
-
-              <input
-                type="file"
-                id="ehr-card-file-input"
-                style={{ display: "none" }}
-                accept="application/pdf,image/*"
-                onChange={handleFileInputChange}
-                disabled={directUploadLoading}
-              />
-
-              {directUploadLoading && (
-                <div className="pd-uploading">
-                  <LoadingOutlined spin /> Uploading document...
-                </div>
-              )}
-
-              <div className="pd-file-list">
-                {allFiles.slice(0, 4).map((each, index) => {
-                  const fileName = getFileName(each);
-                  const isPdf = fileName.toLowerCase().endsWith(".pdf");
-                  const docType = each.document_type;
-                  const canExport = docType === "prescription" || docType === "lab_report" || !docType;
-                  const rawFileId = each.id || each.file_id;
-                  const openFile = () => {
-                    const url = getFileUrl(each);
-                    if (url) window.open(url, "_blank");
-                  };
-
-                  return (
-                    <div key={index} className="pd-file-row">
-                      <div className="pd-file-main" onClick={openFile}>
-                        <div className={`pd-file-icon ${isPdf ? "pd-file-icon--pdf" : "pd-file-icon--img"}`}>
-                          {isPdf ? <FilePdfOutlined /> : <FileImageOutlined />}
-                        </div>
-                        <div className="pd-file-text">
-                          <div className="pd-file-name">{fileName}</div>
-                          <div className="pd-file-meta">
-                            {each.date ? dayjs(each.date).format("DD/MM/YYYY") : dayjs().format("DD/MM/YYYY")} · {getDocTypeLabel(each, isPdf)}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="pd-file-actions">
-                        {canExport ? (
-                          <Button
-                            size="small"
-                            className="pd-file-action"
-                            loading={exportLoading && exportingFileId === rawFileId}
-                            onClick={() => handleExportFile(each)}
-                          >
-                            Export
-                          </Button>
-                        ) : (
-                          <Button size="small" className="pd-file-action pd-file-action--view" onClick={openFile}>
-                            View
-                          </Button>
-                        )}
-                        {rawFileId && (
-                          <Popconfirm
-                            title="Delete file?"
-                            onConfirm={() => handleDeleteFile(rawFileId)}
-                            okText="Yes"
-                            cancelText="No"
-                          >
-                            <button
-                              type="button"
-                              className="pd-file-del-btn"
-                              title="Delete file"
-                              disabled={deletingFileId === rawFileId}
-                            >
-                              <DeleteOutlined />
-                            </button>
-                          </Popconfirm>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {allFiles.length === 0 && (
-                <div
-                  className="pd-dropzone"
-                  onClick={() => !directUploadLoading && document.getElementById("ehr-card-file-input").click()}
-                >
-                  <UploadOutlined style={{ fontSize: 20, color: "#94A3B8" }} />
-                  Drop files here or click to browse
-                  <small>Supports PDF, JPG, PNG, JPEG (Max 10MB)</small>
-                </div>
-              )}
-
-              <button type="button" className="pd-add-file" onClick={() => setFileUploadModal(true)}>
-                <PlusOutlined /> Add file
-              </button>
             </div>
           </CardShell>
 

@@ -350,6 +350,7 @@ const EMRFindingsAccordion = forwardRef(({
               }
             }}
             placeholder="Search Findings or enter new one"
+            maxLength={60}
             prefix={<SearchOutlined style={{ color: '#9ca3af' }} />}
           />
           {/* Synonyms loading indicator */}
