@@ -3242,6 +3242,20 @@ export const translateDosageText = (dosageStr, language = "en") => {
 
   let res = String(dosageStr).trim();
 
+  // Handle parenthesized combo frequency + instruction (e.g. "(Once a Week) If Fever" or "(Once a Week) Day Afternoon")
+  const parenComboMatch = res.match(/^\(([^)]+)\)\s*(.*)$/);
+  if (parenComboMatch) {
+    const innerFreq = parenComboMatch[1].trim();
+    const trailingText = parenComboMatch[2].trim();
+    const cleanInner = innerFreq.toLowerCase();
+    const transInner = freqDict?.[cleanInner] || translateDosageText(innerFreq, language) || innerFreq;
+    const transTrailing = trailingText ? (translateClinicalText(trailingText, language) || trailingText) : "";
+    if (transTrailing) {
+      return `(${transInner}) ${transTrailing}`;
+    }
+    return transInner;
+  }
+
   // If purely numeric/hyphen pattern like 1-1-1-1 or 1-5-6 or 1-0-1, preserve as is
   if (/^\d+(?:-\d+)+$/.test(res)) {
     return res;
@@ -3263,13 +3277,22 @@ export const translateDosageText = (dosageStr, language = "en") => {
     }
   }
 
-  // Embedded frequency replacement (e.g. "1 tab OD")
+  // Embedded frequency replacement (e.g. "1 tab OD", "Once a Week")
   if (freqDict) {
-    for (const [code, trans] of Object.entries(freqDict)) {
-      const reg = new RegExp(`\\b${code.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi");
+    const freqEntries = Object.entries(freqDict).sort((a, b) => b[0].length - a[0].length);
+    for (const [code, trans] of freqEntries) {
+      const reg = new RegExp(`\\b${code.replace(/[.*+?^${}()|[\\]\\]/g, "\\$&")}\\b`, "gi");
       if (reg.test(res)) {
         res = res.replace(reg, trans);
       }
+    }
+  }
+
+  // Clinical text fallback for any embedded instruction phrases (e.g. "If Fever", "Day Afternoon")
+  if (/[a-zA-Z]{3,}/.test(res)) {
+    const clinicalFallback = translateClinicalText(res, language);
+    if (clinicalFallback && clinicalFallback !== res) {
+      res = clinicalFallback;
     }
   }
 

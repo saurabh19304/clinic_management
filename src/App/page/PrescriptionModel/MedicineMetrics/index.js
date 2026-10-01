@@ -26,6 +26,7 @@ import {
   CheckCircleFilled,
   CheckOutlined,
 } from "@ant-design/icons";
+import { truncateComposition } from "../../../utils/stringFunctions";
 import HighlightedText from "../components/HighlightedText";
 import { addDosageFieldValue } from "../../../services/dosageFieldService";
 import { PlusOutlined } from "@ant-design/icons";
@@ -5120,7 +5121,7 @@ const renderDeletableOption = (
               {compositionName ? (
                 <Tooltip title={compositionName} placement="topLeft" mouseEnterDelay={0.25}>
                   <span className="med-drug-composition" title="">
-                    {compositionName}
+                    {truncateComposition(compositionName, 80)}
                   </span>
                 </Tooltip>
               ) : null}
@@ -5163,7 +5164,7 @@ const renderDeletableOption = (
               {compositionName ? (
                 <Tooltip title={compositionName} placement="topLeft" mouseEnterDelay={0.25}>
                   <span className="med-drug-composition" title="">
-                    {compositionName}
+                    {truncateComposition(compositionName, 80)}
                   </span>
                 </Tooltip>
               ) : null}

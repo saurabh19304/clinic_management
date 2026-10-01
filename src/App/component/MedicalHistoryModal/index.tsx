@@ -1371,16 +1371,34 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
 
   const handleDeleteSavedQuestion = async (id: any, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
+    const docId = doctorId || localStorage.getItem('selectedDoctor') || localStorage.getItem('doctorId') || localStorage.getItem('user_id') || '1';
+    const brId = branchId || localStorage.getItem('selectedBranch') || localStorage.getItem('branchId') || '1';
+
     try {
       const token = localStorage.getItem('authToken') || '';
       await axios.delete(`/apiV1/custom-questions/${id}/`, {
+        params: { doctor: docId, branch: brId },
         headers: {
           "Authorization": `Bearer ${token}`,
           "Content-Type": "application/json",
         },
       });
-    } catch (err) {
-      console.warn("Delete custom question API failed, removing locally:", err);
+    } catch (err: any) {
+      if (err?.response?.status === 404) {
+        try {
+          const token = localStorage.getItem('authToken') || '';
+          await axios.delete(`/apiV1/custom-questions/${id}/`, {
+            headers: {
+              "Authorization": `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+          });
+        } catch (_e) {
+          // Silently handle if question was already removed or endpoint not registered
+        }
+      } else {
+        console.warn("Delete custom question notice:", err?.message || err);
+      }
     }
 
     setSavedCustomQuestions((prev) => {

@@ -6,13 +6,16 @@
 export function formatUhidStandard(val) {
   if (!val) return '';
   const str = String(val).trim();
-  if (str.includes('-')) return str;
   const digits = str.replace(/\D/g, '');
+  // Keep 10-digit UHID uniform without dashes across the platform
   if (digits.length === 10) {
-    return `${digits.slice(0, 4)}-${digits.slice(4, 7)}-${digits.slice(7, 10)}`;
+    return digits;
   }
   if (digits.length === 14) {
     return `${digits.slice(0, 2)}-${digits.slice(2, 6)}-${digits.slice(6, 10)}-${digits.slice(10, 14)}`;
+  }
+  if (/^[\d-]+$/.test(str)) {
+    return str.replace(/-/g, '');
   }
   return str;
 }

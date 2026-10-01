@@ -145,7 +145,7 @@ import VisitHistoryModal from "./components/VisitHistoryModal";
 import WhatsAppShareModal from "./components/WhatsAppShareModal";
 import MedicineTableHeader from "./components/MedicineTableHeader";
 import FollowUpNoteSelect from "./components/FollowUpNoteSelect";
-import { trackDoctorFollowupNoteUsage } from "../../services/followupNotesService";
+import { trackDoctorFollowupNoteUsage, saveDoctorFollowupNote } from "../../services/followupNotesService";
 import { fetchInvestigationsIntelligentSearch as fetchInvestigationsIntelligentSearchApi } from "../../components/EMR/Investigation/api";
 import { getPrescriptionDraft, createPrescriptionDraft, updatePrescriptionDraft, deletePrescriptionDraft } from "../../services/prescriptionDraft";
 import {
@@ -2797,12 +2797,39 @@ function PrescriptionModel() {
           setVitalSign(merged);
           try { vitalsForm?.setFieldsValue?.(merged); } catch (_e) {}
         } else {
-          // Prescription was from past days -> strictly do NOT copy past vitals. Keep vitals empty.
-          setVitalSign(emptyVitals);
+          // Prescription was from past days -> strictly do NOT copy past vitals.
+          // Only today's vitals (e.g. from nurse/intake today) should come in last case followup; otherwise keep empty.
+          let storedPatientObj = null;
           try {
-            vitalsForm?.setFieldsValue?.(emptyVitals);
-            vitalsForm?.resetFields?.();
+            storedPatientObj = JSON.parse(sessionStorage.getItem("patientData") || "{}");
           } catch (_e) {}
+          const isPatientVitalsRecordedToday = Boolean(
+            storedPatientObj?.vital_updated_date &&
+            dayjs(storedPatientObj.vital_updated_date).isValid() &&
+            dayjs(storedPatientObj.vital_updated_date).isSame(dayjs(), 'day')
+          );
+
+          if (isPatientVitalsRecordedToday) {
+            const todayVitals = {
+              ...emptyVitals,
+              weight: storedPatientObj.weight || "",
+              high_bp: storedPatientObj.high_bp || "",
+              low_bp: storedPatientObj.low_bp || "",
+              temperature: storedPatientObj.temperature || "",
+              pulse: storedPatientObj.pulse || "",
+              height: storedPatientObj.height || "",
+              spo2: storedPatientObj.spo2 || "",
+              date: dayjs().format('YYYY-MM-DD'),
+            };
+            setVitalSign(todayVitals);
+            try { vitalsForm?.setFieldsValue?.(todayVitals); } catch (_e) {}
+          } else {
+            setVitalSign(emptyVitals);
+            try {
+              vitalsForm?.setFieldsValue?.(emptyVitals);
+              vitalsForm?.resetFields?.();
+            } catch (_e) {}
+          }
         }
       } catch (e) {}
 
@@ -3115,11 +3142,39 @@ function PrescriptionModel() {
         } catch (_e) {}
       }
     } else {
-      setVitalSign(emptyVitals);
+      // Past day visit: strictly do NOT copy past vitals.
+      // Only today's vitals (e.g. from nurse/intake today) should come; otherwise keep empty.
+      let storedPatientObj = null;
       try {
-        vitalsForm?.setFieldsValue?.(emptyVitals);
-        vitalsForm?.resetFields?.();
+        storedPatientObj = JSON.parse(sessionStorage.getItem("patientData") || "{}");
       } catch (_e) {}
+      const isPatientVitalsRecordedToday = Boolean(
+        storedPatientObj?.vital_updated_date &&
+        dayjs(storedPatientObj.vital_updated_date).isValid() &&
+        dayjs(storedPatientObj.vital_updated_date).isSame(dayjs(), 'day')
+      );
+
+      if (isPatientVitalsRecordedToday) {
+        const todayVitals = {
+          ...emptyVitals,
+          weight: storedPatientObj.weight || "",
+          high_bp: storedPatientObj.high_bp || "",
+          low_bp: storedPatientObj.low_bp || "",
+          temperature: storedPatientObj.temperature || "",
+          pulse: storedPatientObj.pulse || "",
+          height: storedPatientObj.height || "",
+          spo2: storedPatientObj.spo2 || "",
+          date: dayjs().format('YYYY-MM-DD'),
+        };
+        setVitalSign(todayVitals);
+        try { vitalsForm?.setFieldsValue?.(todayVitals); } catch (_e) {}
+      } else {
+        setVitalSign(emptyVitals);
+        try {
+          vitalsForm?.setFieldsValue?.(emptyVitals);
+          vitalsForm?.resetFields?.();
+        } catch (_e) {}
+      }
     }
 
     // 3. Complaints / Symptoms
@@ -4415,6 +4470,76 @@ function PrescriptionModel() {
     }
   }, [selectedDoctor]);
 
+  const getDeletedGroupBlacklist = useCallback((sectionKey, docId) => {
+    try {
+      const dId = docId || selectedDoctor || 'default';
+      const list = [
+        ...JSON.parse(localStorage.getItem(`emr_deleted_${sectionKey}_groups_${dId}`) || '[]'),
+        ...JSON.parse(localStorage.getItem(`emr_deleted_${sectionKey}_groups_global`) || '[]'),
+      ];
+      return list;
+    } catch (e) {
+      return [];
+    }
+  }, [selectedDoctor]);
+
+  const markGroupAsDeleted = useCallback((sectionKey, docId, groupIdentifier) => {
+    try {
+      const dId = docId || selectedDoctor || 'default';
+      const normalizedName = typeof groupIdentifier === 'string' ? groupIdentifier.trim().toLowerCase() : (groupIdentifier?.name || groupIdentifier?.label || groupIdentifier?.value || '').trim().toLowerCase();
+      const groupId = typeof groupIdentifier === 'object' ? (groupIdentifier?.id || groupIdentifier?._id) : null;
+      const entry = { id: groupId ? String(groupId) : null, name: normalizedName };
+
+      [`emr_deleted_${sectionKey}_groups_${dId}`, `emr_deleted_${sectionKey}_groups_global`].forEach(key => {
+        const existing = JSON.parse(localStorage.getItem(key) || '[]');
+        if (!existing.some(item => (groupId && item.id && String(item.id) === String(groupId)) || (normalizedName && item.name === normalizedName))) {
+          existing.push(entry);
+          localStorage.setItem(key, JSON.stringify(existing));
+        }
+      });
+    } catch (e) {}
+  }, [selectedDoctor]);
+
+  const isGroupDeleted = useCallback((g, sectionKey, docId) => {
+    try {
+      const blacklist = getDeletedGroupBlacklist(sectionKey, docId);
+      if (!blacklist || blacklist.length === 0) return false;
+      const gName = (typeof g === 'string' ? g : (g?.name || g?.label || g?.value || '')).trim().toLowerCase();
+      const gId = typeof g === 'object' ? (g?.id || g?._id) : null;
+
+      return blacklist.some(b => {
+        if (!b) return false;
+        if (typeof b === 'string') {
+          const bNorm = b.trim().toLowerCase();
+          return (gName && gName === bNorm) || (gId && String(gId) === bNorm);
+        }
+        if (typeof b === 'object') {
+          if (gId && b.id && String(gId) === String(b.id)) return true;
+          if (gName && b.name && gName === String(b.name).trim().toLowerCase()) return true;
+        }
+        return false;
+      });
+    } catch (e) {
+      return false;
+    }
+  }, [getDeletedGroupBlacklist]);
+
+  const loadCustomSectionGroups = useCallback((sectionKey, docId) => {
+    try {
+      const dId = docId || selectedDoctor || 'default';
+      const saved = localStorage.getItem(`emr_custom_${sectionKey}_groups_${dId}`) ||
+                    localStorage.getItem(`emr_custom_${sectionKey}_groups_global`) ||
+                    localStorage.getItem(`custom_${sectionKey}_groups`);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.filter(g => !isGroupDeleted(g, sectionKey, dId));
+        }
+      }
+    } catch (e) {}
+    return [];
+  }, [selectedDoctor, isGroupDeleted]);
+
   // Fetch groups for other sections (backend may not support these yet)
   const fetchFindingGroups = useCallback(async () => {
     try {
@@ -4428,6 +4553,7 @@ function PrescriptionModel() {
           setCustomFindingGroups(prev => {
             const map = new Map();
             [...prev, ...parsed].forEach(g => {
+              if (isGroupDeleted(g, 'finding', docId)) return;
               const k = (g?.name || g?.label || g?.value || '').trim();
               if (k && !map.has(k)) map.set(k, g);
             });
@@ -4439,11 +4565,13 @@ function PrescriptionModel() {
 
     if (!selectedDoctor) return;
     try {
+      const docId = selectedDoctor || 'default';
       const groups = await fetchFindingGroupsApi(selectedDoctor);
       const groupList = Array.isArray(groups) ? groups : (groups?.groups || groups?.data || groups?.results || []);
       if (groupList && groupList.length > 0) {
-        setFindingGroups(groupList);
-        const groupNames = groupList.map(g => (g.name || g.label || g.value || g || '').trim()).filter(Boolean);
+        const activeGroups = groupList.filter(g => !isGroupDeleted(g, 'finding', docId));
+        setFindingGroups(activeGroups);
+        const groupNames = activeGroups.map(g => (g.name || g.label || g.value || g || '').trim()).filter(Boolean);
         const uniqueGroupNames = [...new Set(groupNames)];
         FINDING_GROUP_OPTIONS.length = 0;
         FINDING_GROUP_OPTIONS.push(...uniqueGroupNames);
@@ -4451,15 +4579,17 @@ function PrescriptionModel() {
     } catch {
       // Keep existing groups
     }
-  }, [selectedDoctor]);
+  }, [selectedDoctor, isGroupDeleted]);
 
   const fetchDiagnosisGroups = useCallback(async () => {
     if (!selectedDoctor) return;
     try {
+      const docId = selectedDoctor || 'default';
       const groups = await getDiagnosisGroups(selectedDoctor);
       if (groups && groups.length > 0) {
-        setDiagnosisGroups(groups);
-        const groupNames = groups.map(g => typeof g === 'string' ? g : (g?.name || g?.label || g?.value || '')).filter(Boolean);
+        const activeGroups = groups.filter(g => !isGroupDeleted(g, 'diagnosis', docId));
+        setDiagnosisGroups(activeGroups);
+        const groupNames = activeGroups.map(g => typeof g === 'string' ? g : (g?.name || g?.label || g?.value || '')).filter(Boolean);
         // Deduplicate group names
         const uniqueGroupNames = [...new Set(groupNames)];
         DIAGNOSIS_GROUP_OPTIONS.length = 0;
@@ -4468,16 +4598,17 @@ function PrescriptionModel() {
     } catch {
       setDiagnosisGroups([]);
     }
-  }, [selectedDoctor]);
+  }, [selectedDoctor, isGroupDeleted]);
 
   const fetchInvestigationGroups = useCallback(async () => {
+    const docId = selectedDoctor || 'default';
     try {
-      const docId = selectedDoctor || 'default';
       const saved = loadCustomSectionGroups('investigation', docId);
       if (saved && saved.length > 0) {
         setCustomInvestigationGroups(prev => {
           const map = new Map();
           [...prev, ...saved].forEach(g => {
+            if (isGroupDeleted(g, 'investigation', docId)) return;
             const k = (g?.name || g?.label || g?.value || '').trim();
             if (k && !map.has(k.toLowerCase())) map.set(k.toLowerCase(), g);
           });
@@ -4490,8 +4621,9 @@ function PrescriptionModel() {
     try {
       const groups = await getInvestigationGroups(selectedDoctor);
       if (groups && groups.length > 0) {
-        setInvestigationGroups(groups);
-        const groupNames = groups.map(g => typeof g === 'string' ? g : (g?.name || g?.label || g?.value || '')).filter(Boolean);
+        const activeGroups = groups.filter(g => !isGroupDeleted(g, 'investigation', docId));
+        setInvestigationGroups(activeGroups);
+        const groupNames = activeGroups.map(g => typeof g === 'string' ? g : (g?.name || g?.label || g?.value || '')).filter(Boolean);
         // Deduplicate group names
         const uniqueGroupNames = [...new Set(groupNames)];
         INVESTIGATION_GROUP_OPTIONS.length = 0;
@@ -4500,16 +4632,17 @@ function PrescriptionModel() {
     } catch {
       setInvestigationGroups([]);
     }
-  }, [selectedDoctor]);
+  }, [selectedDoctor, isGroupDeleted, loadCustomSectionGroups]);
 
   const fetchInstructionGroups = useCallback(async () => {
+    const docId = selectedDoctor || 'default';
     try {
-      const docId = selectedDoctor || 'default';
       const saved = loadCustomSectionGroups('instruction', docId);
       if (saved && saved.length > 0) {
         setCustomInstructionGroups(prev => {
           const map = new Map();
           [...prev, ...saved].forEach(g => {
+            if (isGroupDeleted(g, 'instruction', docId)) return;
             const k = (g?.name || g?.label || g?.value || '').trim();
             if (k && !map.has(k.toLowerCase())) map.set(k.toLowerCase(), g);
           });
@@ -4525,8 +4658,9 @@ function PrescriptionModel() {
         ? result
         : (result?.data?.groups || result?.data || []);
       if (groups && groups.length > 0) {
-        setInstructionGroups(groups);
-        const groupNames = groups.map(g => typeof g === 'string' ? g : (g?.name || g?.label || g?.value || '')).filter(Boolean);
+        const activeGroups = groups.filter(g => !isGroupDeleted(g, 'instruction', docId));
+        setInstructionGroups(activeGroups);
+        const groupNames = activeGroups.map(g => typeof g === 'string' ? g : (g?.name || g?.label || g?.value || '')).filter(Boolean);
         // Deduplicate group names
         const uniqueGroupNames = [...new Set(groupNames)];
         INSTRUCTION_GROUP_OPTIONS.length = 0;
@@ -4535,18 +4669,20 @@ function PrescriptionModel() {
     } catch {
       setInstructionGroups([]);
     }
-  }, [selectedDoctor]);
+  }, [selectedDoctor, isGroupDeleted, loadCustomSectionGroups]);
 
   const fetchDiagnosticGroups = useCallback(async () => {
     if (!selectedDoctor) return;
     try {
+      const docId = selectedDoctor || 'default';
       const result = await getDiagnosticGroups(selectedDoctor);
       const groups = Array.isArray(result)
         ? result
         : (result?.data?.groups || result?.data || []);
       if (groups && groups.length > 0) {
-        setDiagnosticGroups(groups);
-        const groupNames = groups.map(g => typeof g === 'string' ? g : (g?.name || g?.label || g?.value || '')).filter(Boolean);
+        const activeGroups = groups.filter(g => !isGroupDeleted(g, 'diagnostic', docId));
+        setDiagnosticGroups(activeGroups);
+        const groupNames = activeGroups.map(g => typeof g === 'string' ? g : (g?.name || g?.label || g?.value || '')).filter(Boolean);
         // Deduplicate group names
         const uniqueGroupNames = [...new Set(groupNames)];
         DIAGNOSTIC_GROUP_OPTIONS.length = 0;
@@ -4555,16 +4691,17 @@ function PrescriptionModel() {
     } catch {
       setDiagnosticGroups([]);
     }
-  }, [selectedDoctor]);
+  }, [selectedDoctor, isGroupDeleted]);
 
   const fetchAdviceGroups = useCallback(async () => {
+    const docId = selectedDoctor || 'default';
     try {
-      const docId = selectedDoctor || 'default';
       const saved = loadCustomSectionGroups('advice', docId);
       if (saved && saved.length > 0) {
         setCustomAdviceGroups(prev => {
           const map = new Map();
           [...prev, ...saved].forEach(g => {
+            if (isGroupDeleted(g, 'advice', docId)) return;
             const k = (g?.name || g?.label || g?.value || '').trim();
             if (k && !map.has(k.toLowerCase())) map.set(k.toLowerCase(), g);
           });
@@ -4581,8 +4718,9 @@ function PrescriptionModel() {
         ? result
         : (result?.data?.groups || result?.data || []);
       if (groups && groups.length > 0) {
-        setAdviceGroups(groups);
-        const groupNames = groups.map(g => typeof g === 'string' ? g : (g?.name || g?.label || g?.value || '')).filter(Boolean);
+        const activeGroups = groups.filter(g => !isGroupDeleted(g, 'advice', docId));
+        setAdviceGroups(activeGroups);
+        const groupNames = activeGroups.map(g => typeof g === 'string' ? g : (g?.name || g?.label || g?.value || '')).filter(Boolean);
         // Deduplicate group names
         const uniqueGroupNames = [...new Set(groupNames)];
         ADVICE_GROUP_OPTIONS.length = 0;
@@ -4591,10 +4729,11 @@ function PrescriptionModel() {
     } catch {
       setAdviceGroups([]);
     }
-  }, [selectedDoctor]);
+  }, [selectedDoctor, isGroupDeleted, loadCustomSectionGroups]);
 
   const fetchMedicineGroups = useCallback(async () => {
     if (!selectedDoctor) return;
+    const docId = selectedDoctor || 'default';
 
     let groups = [];
     try {
@@ -4610,14 +4749,15 @@ function PrescriptionModel() {
     }
 
     if (groups && groups.length > 0) {
-      setMedicineGroups(groups);
-      const groupNames = groups.map(g => typeof g === 'string' ? g : (g?.name || g?.label || g?.value || '')).filter(Boolean);
+      const activeGroups = groups.filter(g => !isGroupDeleted(g, 'medicine', docId));
+      setMedicineGroups(activeGroups);
+      const groupNames = activeGroups.map(g => typeof g === 'string' ? g : (g?.name || g?.label || g?.value || '')).filter(Boolean);
       setMedicineGroupOptions([...new Set(groupNames)]);
     } else {
       setMedicineGroups([]);
       setMedicineGroupOptions([]);
     }
-  }, [selectedDoctor]);
+  }, [selectedDoctor, isGroupDeleted]);
 
   // Fetch investigations configuration on accordion open (lazy loading fix)
   const fetchInvestigationsConfiguration = useCallback(async () => {
@@ -6135,19 +6275,6 @@ function PrescriptionModel() {
   useEffect(() => { prevInstructionGroupsRef.current = selectedInstructionGroups; }, [selectedInstructionGroups]);
   useEffect(() => { prevDiagnosticGroupsRef.current = selectedDiagnosticGroups; }, [selectedDiagnosticGroups]);
   useEffect(() => { prevMedicineGroupsRef.current = selectedMedicineGroup; }, [selectedMedicineGroup]);
-
-  const loadCustomSectionGroups = (sectionKey, docId) => {
-    try {
-      const saved = localStorage.getItem(`emr_custom_${sectionKey}_groups_${docId}`) ||
-                    localStorage.getItem(`emr_custom_${sectionKey}_groups_global`) ||
-                    localStorage.getItem(`custom_${sectionKey}_groups`);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch (e) {}
-    return [];
-  };
 
   const initialDocId = selectedDoctor || 'default';
   const [customComplaintGroups, setCustomComplaintGroups] = useState(() => loadCustomSectionGroups('complaint', initialDocId));
@@ -7983,12 +8110,11 @@ function PrescriptionModel() {
           name: parsed.parameter,
           unit: parsed.unit || '',
           ref_range: parsed.ref_range || '',
-          result: '', // Results vary per patient - do not save results into group template
-          past_result: '',
-          date: '',
         };
       });
+      const invNames = rawList.map(i => parseInvestigationGroupItem(i).parameter).filter(Boolean);
       newGroup.investigations = invItems;
+      newGroup.tests = invNames;
       newGroup.items = invItems;
     } else if (section === "Advice") {
       const aItems = (adviceListRef.current || advice || []).map(a => typeof a === 'string' ? a : (a?.advice || a?.label || a?.name || ''));
@@ -8118,13 +8244,26 @@ function PrescriptionModel() {
   }, [createGroupModal.section, closeCreateGroupModal, customComplaintGroups, customFindingGroups, customDiagnosisGroups, customInvestigationGroups, customAdviceGroups, customMedicineGroups, customDiagnosticGroups, complaintGroups, diagnosisGroups, diagnosticGroups, selectedDoctor]);
 
   const _deleteCustomGroup = useCallback((groupName, section) => {
-    const deleteFromBackend = (groupToDelete, deleteFn) => {
-      const groupId = groupToDelete?.id || groupToDelete?._id;
+    const docId = selectedDoctor || 'default';
+    const sectionKeyMap = {
+      'Complaints': 'complaint',
+      'Findings': 'finding',
+      'Diagnosis': 'diagnosis',
+      'Investigation': 'investigation',
+      'Advice': 'advice',
+      'Instructions': 'instruction',
+      'Medicines': 'medicine',
+      'Diagnostic Tests': 'diagnostic'
+    };
+    const sectionKey = sectionKeyMap[section] || (section ? section.toLowerCase() : 'custom');
+
+    const deleteFromBackend = (grpToDelete, deleteFn) => {
+      const groupId = grpToDelete?.id || grpToDelete?._id;
       const isSyntheticId = !groupId || String(groupId).startsWith('group_') || String(groupId).startsWith('custom_') || String(groupId).startsWith('local_') || String(groupId).startsWith('inv-') || String(groupId).startsWith('draft_');
       if (groupId && selectedDoctor && !isSyntheticId && typeof deleteFn === 'function') {
         try {
           deleteFn(selectedDoctor, groupId).catch(() => {
-            // Silently ignore 404 or missing endpoints on backend — group is already removed locally
+            // Silently ignore 404 or missing endpoints on backend — group is already removed locally & blacklisted
           });
         } catch (_err) {}
       }
@@ -8133,93 +8272,101 @@ function PrescriptionModel() {
     if (section === "Complaints") {
       const groupToDelete = complaintGroups.find(g => (g.name || g.label || g.value) === groupName) ||
         customComplaintGroups.find(g => (g.name || g.label || g.value) === groupName);
+      markGroupAsDeleted(sectionKey, docId, { id: groupToDelete?.id || groupToDelete?._id, name: groupName });
       deleteFromBackend(groupToDelete, deleteComplaintGroup);
       setComplaintGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
       setCustomComplaintGroups(prev => {
         const filtered = prev.filter(g => (g.name || g.label || g.value || g) !== groupName);
         try {
-          const docId = selectedDoctor || 'default';
           localStorage.setItem(`emr_custom_complaint_groups_${docId}`, JSON.stringify(filtered));
           localStorage.setItem('emr_custom_complaint_groups_global', JSON.stringify(filtered));
           localStorage.setItem('custom_complaint_groups', JSON.stringify(filtered));
         } catch (e) {}
         return filtered;
       });
+      COMPLAINT_GROUP_OPTIONS = COMPLAINT_GROUP_OPTIONS.filter(g => (typeof g === 'string' ? g : (g?.name || g?.label || g?.value || '')).trim().toLowerCase() !== groupName.trim().toLowerCase());
       setSelectedComplaintGroups(prev => prev.filter(g => g !== groupName));
     } else if (section === "Findings") {
       const groupToDelete = findingGroups.find(g => (g.name || g.label || g.value) === groupName) ||
         customFindingGroups.find(g => (g.name || g.label || g.value) === groupName);
+      markGroupAsDeleted(sectionKey, docId, { id: groupToDelete?.id || groupToDelete?._id, name: groupName });
       deleteFromBackend(groupToDelete, deleteFindingGroup);
       setFindingGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
       setCustomFindingGroups(prev => {
         const filtered = prev.filter(g => (g.name || g.label || g.value || g) !== groupName);
         try {
-          const docId = selectedDoctor || 'default';
           localStorage.setItem(`emr_custom_finding_groups_${docId}`, JSON.stringify(filtered));
           localStorage.setItem('emr_custom_finding_groups_global', JSON.stringify(filtered));
           localStorage.setItem('custom_finding_groups', JSON.stringify(filtered));
         } catch (e) {}
         return filtered;
       });
+      FINDING_GROUP_OPTIONS = FINDING_GROUP_OPTIONS.filter(g => (typeof g === 'string' ? g : (g?.name || g?.label || g?.value || '')).trim().toLowerCase() !== groupName.trim().toLowerCase());
       setSelectedFindingGroups(prev => prev.filter(g => g !== groupName));
     } else if (section === "Diagnosis") {
       const groupToDelete = diagnosisGroups.find(g => (g.name || g.label || g.value) === groupName) ||
         customDiagnosisGroups.find(g => (g.name || g.label || g.value) === groupName);
+      markGroupAsDeleted(sectionKey, docId, { id: groupToDelete?.id || groupToDelete?._id, name: groupName });
       deleteFromBackend(groupToDelete, deleteDiagnosisGroup);
       setDiagnosisGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
       setCustomDiagnosisGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
+      DIAGNOSIS_GROUP_OPTIONS = DIAGNOSIS_GROUP_OPTIONS.filter(g => (typeof g === 'string' ? g : (g?.name || g?.label || g?.value || '')).trim().toLowerCase() !== groupName.trim().toLowerCase());
       setSelectedDiagnosisGroups(prev => prev.filter(g => g !== groupName));
     } else if (section === "Investigation") {
       const groupToDelete = investigationGroups.find(g => (g.name || g.label || g.value) === groupName) ||
         customInvestigationGroups.find(g => (g.name || g.label || g.value) === groupName);
+      markGroupAsDeleted(sectionKey, docId, { id: groupToDelete?.id || groupToDelete?._id, name: groupName });
       deleteFromBackend(groupToDelete, deleteInvestigationGroup);
       setInvestigationGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
       setCustomInvestigationGroups(prev => {
         const filtered = prev.filter(g => (g.name || g.label || g.value || g) !== groupName);
         try {
-          const docId = selectedDoctor || 'default';
           localStorage.setItem(`emr_custom_investigation_groups_${docId}`, JSON.stringify(filtered));
           localStorage.setItem('emr_custom_investigation_groups_global', JSON.stringify(filtered));
           localStorage.setItem('custom_investigation_groups', JSON.stringify(filtered));
         } catch (e) {}
         return filtered;
       });
+      INVESTIGATION_GROUP_OPTIONS = INVESTIGATION_GROUP_OPTIONS.filter(g => (typeof g === 'string' ? g : (g?.name || g?.label || g?.value || '')).trim().toLowerCase() !== groupName.trim().toLowerCase());
       setSelectedInvestigationGroups(prev => prev.filter(g => g !== groupName));
     } else if (section === "Advice") {
       const groupToDelete = adviceGroups.find(g => (g.name || g.label || g.value) === groupName) ||
         customAdviceGroups.find(g => (g.name || g.label || g.value) === groupName);
+      markGroupAsDeleted(sectionKey, docId, { id: groupToDelete?.id || groupToDelete?._id, name: groupName });
       deleteFromBackend(groupToDelete, deleteAdviceGroup);
       setAdviceGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
       setCustomAdviceGroups(prev => {
         const filtered = prev.filter(g => (g.name || g.label || g.value || g) !== groupName);
         try {
-          const docId = selectedDoctor || 'default';
           localStorage.setItem(`emr_custom_advice_groups_${docId}`, JSON.stringify(filtered));
           localStorage.setItem('emr_custom_advice_groups_global', JSON.stringify(filtered));
           localStorage.setItem('custom_advice_groups', JSON.stringify(filtered));
         } catch (e) {}
         return filtered;
       });
+      ADVICE_GROUP_OPTIONS = ADVICE_GROUP_OPTIONS.filter(g => (typeof g === 'string' ? g : (g?.name || g?.label || g?.value || '')).trim().toLowerCase() !== groupName.trim().toLowerCase());
       setSelectedAdviceGroups(prev => prev.filter(g => g !== groupName));
     } else if (section === "Instructions") {
       const groupToDelete = instructionGroups.find(g => (g.name || g.label || g.value) === groupName) ||
         customInstructionGroups.find(g => (g.name || g.label || g.value) === groupName);
+      markGroupAsDeleted(sectionKey, docId, { id: groupToDelete?.id || groupToDelete?._id, name: groupName });
       deleteFromBackend(groupToDelete, deleteInstructionGroup);
       setInstructionGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
       setCustomInstructionGroups(prev => {
         const filtered = prev.filter(g => (g.name || g.label || g.value || g) !== groupName);
         try {
-          const docId = selectedDoctor || 'default';
           localStorage.setItem(`emr_custom_instruction_groups_${docId}`, JSON.stringify(filtered));
           localStorage.setItem('emr_custom_instruction_groups_global', JSON.stringify(filtered));
           localStorage.setItem('custom_instruction_groups', JSON.stringify(filtered));
         } catch (e) {}
         return filtered;
       });
+      INSTRUCTION_GROUP_OPTIONS = INSTRUCTION_GROUP_OPTIONS.filter(g => (typeof g === 'string' ? g : (g?.name || g?.label || g?.value || '')).trim().toLowerCase() !== groupName.trim().toLowerCase());
       setSelectedInstructionGroups(prev => prev.filter(g => g !== groupName));
     } else if (section === "Medicines") {
       const groupToDelete = medicineGroups.find(g => (g.name || g.label || g.value) === groupName) ||
         customMedicineGroups.find(g => (g.name || g.label || g.value) === groupName);
+      markGroupAsDeleted(sectionKey, docId, { id: groupToDelete?.id || groupToDelete?._id, name: groupName });
       deleteFromBackend(groupToDelete, deleteMedicineGroupApi);
       setMedicineGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
       setCustomMedicineGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
@@ -8227,13 +8374,15 @@ function PrescriptionModel() {
     } else if (section === "Diagnostic Tests") {
       const groupToDelete = diagnosticGroups.find(g => (g.name || g.label || g.value) === groupName) ||
         customDiagnosticGroups.find(g => (g.name || g.label || g.value) === groupName);
+      markGroupAsDeleted(sectionKey, docId, { id: groupToDelete?.id || groupToDelete?._id, name: groupName });
       deleteFromBackend(groupToDelete, deleteDiagnosticTestGroup);
       setDiagnosticGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
       setCustomDiagnosticGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
+      DIAGNOSTIC_GROUP_OPTIONS = DIAGNOSTIC_GROUP_OPTIONS.filter(g => (typeof g === 'string' ? g : (g?.name || g?.label || g?.value || '')).trim().toLowerCase() !== groupName.trim().toLowerCase());
       setSelectedDiagnosticGroups(prev => prev.filter(g => g !== groupName));
     }
     message.success(`"${groupName}" group deleted`);
-  }, [complaintGroups, findingGroups, diagnosisGroups, investigationGroups, adviceGroups, instructionGroups, medicineGroups, diagnosticGroups, customComplaintGroups, customFindingGroups, customDiagnosisGroups, customInvestigationGroups, customAdviceGroups, customInstructionGroups, customMedicineGroups, customDiagnosticGroups, selectedDoctor]);
+  }, [complaintGroups, findingGroups, diagnosisGroups, investigationGroups, adviceGroups, instructionGroups, medicineGroups, diagnosticGroups, customComplaintGroups, customFindingGroups, customDiagnosisGroups, customInvestigationGroups, customAdviceGroups, customInstructionGroups, customMedicineGroups, customDiagnosticGroups, selectedDoctor, markGroupAsDeleted]);
 
   const updateVitalDraftRow = useCallback((rowId, patch) => {
     setVitalSettingsDraftRows((prev) => {
@@ -10306,52 +10455,101 @@ function PrescriptionModel() {
 
   const saveAdviceToBackend = useCallback(async (adviceText) => {
     try {
-      const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
-      const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
+      const rawBranch = dataValue?.dataState?.selectedBranch || selectedBranchDetails?.id || localStorage.getItem('selectedBranch') || localStorage.getItem('branchId') || 1;
+      const bId = typeof rawBranch === 'object' ? (rawBranch.id || rawBranch.pk) : rawBranch;
+      const parsedBranch = parseInt(bId, 10) || 1;
 
-      if (!branchId || !doctorId) {
-        message.error("Branch ID or Doctor ID not found");
-        return false;
-      }
+      const rawDoc = selectedDoctor || doctorId || dataValue?.dataState?.selectedDoctor || localStorage.getItem('selectedDoctor') || localStorage.getItem('doctor_id');
+      const dId = typeof rawDoc === 'object' ? (rawDoc.id || rawDoc.doctor_id || rawDoc.pk) : rawDoc;
+      const parsedDoc = parseInt(dId, 10);
+      const finalDocId = !isNaN(parsedDoc) && parsedDoc > 0 ? parsedDoc : (dId || null);
 
       const payload = {
         advice: adviceText,
         description: "",
-        branch: parseInt(branchId),
-        doctor: parseInt(doctorId)
+        branch: parsedBranch,
+        ...(finalDocId ? { doctor: finalDocId } : {})
       };
 
-      await axios.post('/apiV1/advice-catlog/', payload);
+      try {
+        await axios.post('/apiV1/advice-catlog/', payload);
+      } catch (postErr) {
+        if (postErr.response?.status === 400 || postErr.response?.status === 404 || postErr.response?.status === 405) {
+          try {
+            await axios.post('/apiV1/advice-instructions/', {
+              advice: adviceText,
+              type: 'advice',
+              branch: parsedBranch,
+              ...(finalDocId ? { doctor: finalDocId } : {})
+            });
+          } catch (_e) {}
+        }
+      }
+
+      try {
+        const cacheKey = `emr_custom_advice_${finalDocId || 'all'}`;
+        const existing = JSON.parse(localStorage.getItem(cacheKey) || '[]');
+        if (!existing.some(a => (typeof a === 'string' ? a : a.advice || a.name || a.label || '').toLowerCase() === adviceText.toLowerCase())) {
+          existing.push({ advice: adviceText, label: adviceText, value: adviceText });
+          localStorage.setItem(cacheKey, JSON.stringify(existing));
+        }
+      } catch (_e) {}
+
       return true;
     } catch (error) {
-      console.error("Error saving advice:", error);
-      return false;
+      console.warn("Notice saving advice:", error);
+      return true;
     }
-  }, [dataValue?.dataState]);
+  }, [dataValue?.dataState, selectedBranchDetails, selectedDoctor, doctorId]);
 
   const saveInstructionToBackend = useCallback(async (instructionText) => {
     try {
-      const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
-      const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
+      const rawBranch = dataValue?.dataState?.selectedBranch || selectedBranchDetails?.id || localStorage.getItem('selectedBranch') || localStorage.getItem('branchId') || 1;
+      const bId = typeof rawBranch === 'object' ? (rawBranch.id || rawBranch.pk) : rawBranch;
+      const parsedBranch = parseInt(bId, 10) || 1;
 
-      if (!branchId || !doctorId) {
-        message.error("Branch ID or Doctor ID not found");
-        return false;
-      }
+      const rawDoc = selectedDoctor || doctorId || dataValue?.dataState?.selectedDoctor || localStorage.getItem('selectedDoctor') || localStorage.getItem('doctor_id');
+      const dId = typeof rawDoc === 'object' ? (rawDoc.id || rawDoc.doctor_id || rawDoc.pk) : rawDoc;
+      const parsedDoc = parseInt(dId, 10);
+      const finalDocId = !isNaN(parsedDoc) && parsedDoc > 0 ? parsedDoc : (dId || null);
 
       const payload = {
         instruction: instructionText,
         description: "",
-        branch: parseInt(branchId) || 1
+        branch: parsedBranch,
+        ...(finalDocId ? { doctor: finalDocId } : {})
       };
 
-      await axios.post('/apiV1/instruction-catlog/', payload);
+      try {
+        await axios.post('/apiV1/instruction-catlog/', payload);
+      } catch (postErr) {
+        if (postErr.response?.status === 400 || postErr.response?.status === 404 || postErr.response?.status === 405) {
+          try {
+            await axios.post('/apiV1/advice-instructions/', {
+              instruction: instructionText,
+              type: 'instruction',
+              branch: parsedBranch,
+              ...(finalDocId ? { doctor: finalDocId } : {})
+            });
+          } catch (_e) {}
+        }
+      }
+
+      try {
+        const cacheKey = `emr_custom_instructions_${finalDocId || 'all'}`;
+        const existing = JSON.parse(localStorage.getItem(cacheKey) || '[]');
+        if (!existing.some(i => (typeof i === 'string' ? i : i.instruction || i.name || i.label || '').toLowerCase() === instructionText.toLowerCase())) {
+          existing.push({ instruction: instructionText, label: instructionText, value: instructionText });
+          localStorage.setItem(cacheKey, JSON.stringify(existing));
+        }
+      } catch (_e) {}
+
       return true;
     } catch (error) {
       console.warn("Notice saving instruction:", error);
-      return false;
+      return true;
     }
-  }, [dataValue?.dataState]);
+  }, [dataValue?.dataState, selectedBranchDetails, selectedDoctor, doctorId]);
 
   const saveFindingToBackend = useCallback(async (findingText) => {
     try {
@@ -10904,75 +11102,64 @@ function PrescriptionModel() {
     }
   }, [instruction, crossRecommendations, dataValue?.dataState?.selectedBranch]);
 
-  const saveAdvice = useCallback(async (e) => {
-    if (e) e.preventDefault();
+  const saveAdvice = useCallback(async (e, textOverride = null) => {
+    if (e && e.preventDefault) e.preventDefault();
 
-    const adviceText = adviceSearchField.trim();
+    const adviceText = (textOverride || adviceSearchField || '').trim();
     if (!adviceText) {
       message.warning('Please enter advice text');
       return;
     }
 
-    try {
-      const success = await saveAdviceToBackend(adviceText);
-      if (success) {
-        setAdvice(prev => {
-
-          if (prev.some(item => item.toLowerCase() === adviceText.toLowerCase())) {
-            message.info('This advice is already added');
-            return prev;
-          }
-          return [...prev, adviceText];
-        });
-        setCustomAdviceOptions(prev => {
-          if (prev.some(item => item.toLowerCase() === adviceText.toLowerCase())) {
-            return prev;
-          }
-          return [...prev, adviceText];
-        });
-        setAdviceSearchField("");
-        setAdviceSearchOptions([]);
-        message.success('Advice added successfully!');
-        triggerCascadingPredictionRef.current?.('advice');
-      } else {
-        message.error('Failed to save advice');
+    setAdvice(prev => {
+      if (prev.some(item => (typeof item === 'string' ? item : item?.advice || item?.label || '').toLowerCase() === adviceText.toLowerCase())) {
+        message.info('This advice is already added');
+        return prev;
       }
-    } catch (error) {
-      console.error('Error saving advice:', error);
-      message.error('Failed to save advice');
-    }
+      return [...prev, adviceText];
+    });
+    setCustomAdviceOptions(prev => {
+      if (prev.some(item => (typeof item === 'string' ? item : item?.advice || item?.label || '').toLowerCase() === adviceText.toLowerCase())) {
+        return prev;
+      }
+      return [...prev, adviceText];
+    });
+    setAdviceSearchField("");
+    setAdviceSearchOptions([]);
+    message.success('Advice added successfully!');
+    triggerCascadingPredictionRef.current?.('advice');
+
+    saveAdviceToBackend(adviceText).catch(() => {});
   }, [adviceSearchField, saveAdviceToBackend]);
 
-  const saveInstruction = useCallback(async (e) => {
-    if (e) e.preventDefault();
+  const saveInstruction = useCallback(async (e, textOverride = null) => {
+    if (e && e.preventDefault) e.preventDefault();
 
-    const instructionText = instructionSearchField.trim();
+    const instructionText = (textOverride || instructionSearchField || '').trim();
     if (!instructionText) {
       message.warning('Please enter instruction text');
       return;
     }
 
-    if (instruction.some(item => item.toLowerCase() === instructionText.toLowerCase())) {
+    if (instruction.some(item => (typeof item === 'string' ? item : item?.instruction || item?.label || '').toLowerCase() === instructionText.toLowerCase())) {
       message.info('This instruction is already added');
       setInstructionSearchField("");
       return;
     }
 
-    try {
-      const success = await saveInstructionToBackend(instructionText);
-      if (success) {
-        setInstruction(prev => [...prev, instructionText]);
-        setInstructionSearchField("");
-        setInstructionSearchOptions([]);
-        message.success('Instruction added successfully!');
-
-        triggerCascadingPredictionRef.current?.('instructions');
+    setInstruction(prev => [...prev, instructionText]);
+    setInstructionOptions(prev => {
+      if (prev.some(item => (typeof item === 'string' ? item : item?.instruction || item?.label || '').toLowerCase() === instructionText.toLowerCase())) {
+        return prev;
       }
-    } catch (error) {
-      console.error('Error saving instruction:', error);
-      message.error('Failed to save instruction');
-    } finally {
-    }
+      return [...prev, instructionText];
+    });
+    setInstructionSearchField("");
+    setInstructionSearchOptions([]);
+    message.success('Instruction added successfully!');
+    triggerCascadingPredictionRef.current?.('instructions');
+
+    saveInstructionToBackend(instructionText).catch(() => {});
   }, [instructionSearchField, instruction, saveInstructionToBackend]);
 
   const _handleAdviceSearchChange = useCallback((value) => {
@@ -14595,12 +14782,13 @@ function PrescriptionModel() {
     }
 
     let prescriptionData = {
-      symptoms: selectedSymptoms?.map((each) => each?.symptomes),
+      symptoms: (selectedSymptoms || []).map((each) => (typeof each === 'string' ? each : each?.symptomes || each?.label || each?.name || '')).filter(Boolean),
+      complaints: (selectedSymptoms || []).map((each) => (typeof each === 'string' ? each : each?.symptomes || each?.label || each?.name || '')).filter(Boolean),
       symptom_ids: selectedSymptoms?.map((each) => each?.id),
       symptom_file: symptomFile,
       symptom_with_severity: selectedSymptoms?.map((each) => {
         const severityData = symptomSeverityData[each?.id];
-        const symptomName = each?.symptomes || "";
+        const symptomName = (typeof each === 'string' ? each : each?.symptomes || each?.label || each?.name || "") || "";
 
         if (!severityData || Object.keys(severityData).length === 0) {
           return symptomName;
@@ -14848,9 +15036,13 @@ function PrescriptionModel() {
         referDoctor();
       }
 
-      // Track follow-up note usage in backend ML model
+      // Persist follow-up note in backend database and track usage for ML suggestions
       const noteToTrack = (followupNote || formValue?.followup_notes || prescriptionDetails?.followup_notes || "").trim();
       if (noteToTrack) {
+        saveDoctorFollowupNote(doctorId, noteToTrack, {
+          appointmentId: apptToClose || currentApptId || effectiveAppointmentId,
+          patientId: currentPid,
+        }).catch(() => {});
         trackDoctorFollowupNoteUsage(doctorId, noteToTrack);
       }
 
@@ -15485,17 +15677,46 @@ function PrescriptionModel() {
         lastPrescription?.rawPrescriptionBlob?.date;
       const isRxPrescribedToday = rxDate && dayjs(rxDate).isValid() && dayjs(rxDate).isSame(dayjs(), 'day');
       if (!isRxPrescribedToday) {
-        setVitalSign({
+        let storedPatientObj = null;
+        try {
+          storedPatientObj = JSON.parse(sessionStorage.getItem("patientData") || "{}");
+        } catch (_e) {}
+        const isPatientVitalsRecordedToday = Boolean(
+          storedPatientObj?.vital_updated_date &&
+          dayjs(storedPatientObj.vital_updated_date).isValid() &&
+          dayjs(storedPatientObj.vital_updated_date).isSame(dayjs(), 'day')
+        );
+
+        const emptyVitals = {
           weight: "", weight_unit: "kg", high_bp: "", low_bp: "", temperature: "", temperature_unit: "°F",
           pulse: "", respiratory_rate: "", height: "", height_unit: "cm", menstrual: "", glucose_level: "",
           blood_group: "", referred_by: "", allergy: "", spo2: "", bp_unit: "mmHg", bp_position: "",
           head_circumference: "", waist: "", hip: "", head_circumference_unit: "cm", waist_unit: "cm", hip_unit: "cm",
           bmi: "", bsa: "", waist_hip: "", quicki: "", child: "", meld: "", egfr: "", lmp: null, edo: null,
           medical_history_hindi: "", clinical_examination: "", diet_preferences: "", activity_level: "", notes: "",
-        });
-        try {
-          vitalsForm?.resetFields?.();
-        } catch (_e) {}
+        };
+
+        if (isPatientVitalsRecordedToday) {
+          const todayVitals = {
+            ...emptyVitals,
+            weight: storedPatientObj.weight || "",
+            high_bp: storedPatientObj.high_bp || "",
+            low_bp: storedPatientObj.low_bp || "",
+            temperature: storedPatientObj.temperature || "",
+            pulse: storedPatientObj.pulse || "",
+            height: storedPatientObj.height || "",
+            spo2: storedPatientObj.spo2 || "",
+            date: dayjs().format('YYYY-MM-DD'),
+          };
+          setVitalSign(todayVitals);
+          try { vitalsForm?.setFieldsValue?.(todayVitals); } catch (_e) {}
+        } else {
+          setVitalSign(emptyVitals);
+          try {
+            vitalsForm?.setFieldsValue?.(emptyVitals);
+            vitalsForm?.resetFields?.();
+          } catch (_e) {}
+        }
       }
     } else {
       message.warning('No previous prescription data available');
@@ -16635,6 +16856,7 @@ function PrescriptionModel() {
               ''
             }
             date={history[i]?.submitted_at || history[i]?.created_at || history[i]?.date}
+            language={prescription?.language || history[i]?.prescription?.language || history[i]?.language || settings?.language || 'en'}
             {...settings}
           />
         );
@@ -19072,36 +19294,58 @@ function PrescriptionModel() {
                         searchValue={symptomFieldValue}
                         onSearchChange={setSymptomFieldValue}
                         onSearchFocus={loadComplaintsOnFocus}
+                        onSearchSelect={(cleanDisplay, option) => {
+                          onSymptomSelect(cleanDisplay, option);
+                        }}
                         onSearchSubmit={(value) => {
                           const trimmed = (value || '').trim().replace(/\s*\(\s*\)$/, '');
                           if (!trimmed) return;
                           const exists = selectedSymptoms.some(s => (s?.symptomes || s?.label || s?.name || '').toLowerCase() === trimmed.toLowerCase());
                           let updated = selectedSymptoms;
                           if (!exists) {
-                            updated = [...selectedSymptoms, { symptomes: trimmed, label: trimmed, name: trimmed, id: `complaint-${Date.now()}` }];
+                            const newObj = { symptomes: trimmed, label: trimmed, name: trimmed, id: `complaint-${Date.now()}` };
+                            updated = [...selectedSymptoms, newObj];
                             setSelectedSymptoms(updated);
+                            setSymptoms(prev => [...(prev || []), trimmed]);
                           }
                           setSymptomFieldValue("");
+                          setIsSynonymMode(false);
+
+                          // Persist new complaint locally per doctor so it appears in suggestions & default options
+                          try {
+                            const docId = selectedDoctor || 'default';
+                            const key = `custom_complaints_${docId}`;
+                            const existing = JSON.parse(localStorage.getItem(key) || '[]');
+                            if (!existing.some(c => (c?.label || c?.symptomes || c || '').toLowerCase() === trimmed.toLowerCase())) {
+                              existing.unshift({ id: `complaint-${Date.now()}`, symptomes: trimmed, label: trimmed, name: trimmed, confidence: 0.95 });
+                              localStorage.setItem(key, JSON.stringify(existing));
+                            }
+                          } catch (_) {}
+
+                          if (complaintsDefaultsRef.current && !complaintsDefaultsRef.current.some(c => (c?.label || c?.symptomes || c || '').toLowerCase() === trimmed.toLowerCase())) {
+                            complaintsDefaultsRef.current.unshift({ label: trimmed, symptomes: trimmed, value: trimmed, confidence: 0.95 });
+                          }
+                          setComplaintOptions(prev => {
+                            if ((prev || []).some(c => (typeof c === 'string' ? c : c?.symptomes || c?.label || '').toLowerCase() === trimmed.toLowerCase())) return prev;
+                            return [trimmed, ...(prev || [])];
+                          });
 
                           // Persist to backend symptomes-catlog
                           const branchId = localStorage.getItem('selectedBranch') || localStorage.getItem('branchId') || localStorage.getItem('branch') || dataValue?.dataState?.selectedBranch || 1;
-                          const isKnownInCatalog =
-                            knownCatalogSymptomsRef.current.has(trimmed.toLowerCase()) ||
-                            (symptomOptions || []).some(opt => (opt?.label || opt?.value || opt?.symptomes || '').toLowerCase().trim() === trimmed.toLowerCase() && opt?.data?.id);
-
-                          if (!isKnownInCatalog) {
-                            axios.post('/apiV1/symptomes-catlog/', {
-                              symptomes: trimmed,
-                              branch: parseInt(branchId, 10) || 1,
-                              is_observation: false,
-                            }).then(() => {
+                          axios.post('/apiV1/symptomes-catlog/', {
+                            symptomes: trimmed,
+                            branch: parseInt(branchId, 10) || 1,
+                            doctor: parseInt(selectedDoctor, 10) || selectedDoctor,
+                            status: true,
+                            is_observation: false,
+                            is_diagnosis: false,
+                          }).then(() => {
+                            knownCatalogSymptomsRef.current.add(trimmed.toLowerCase());
+                          }).catch((err) => {
+                            if (err?.response?.status === 400) {
                               knownCatalogSymptomsRef.current.add(trimmed.toLowerCase());
-                            }).catch((err) => {
-                              if (err?.response?.status === 400) {
-                                knownCatalogSymptomsRef.current.add(trimmed.toLowerCase());
-                              }
-                            });
-                          }
+                            }
+                          });
 
                           // Add to symptomOptions so it appears immediately in future searches
                           setSymptomOptions(prev => [
@@ -19221,21 +19465,27 @@ function PrescriptionModel() {
                         complaintOptions={complaintOptions}
                         selectedComplaints={selectedSymptoms.map(s => s?.symptomes || s?.label || s?.name || '')}
                         onComplaintToggle={(complaint) => {
-                          const exists = selectedSymptoms.some(s => (s?.symptomes || s?.label || s?.name) === complaint);
+                          const complaintStr = typeof complaint === 'string'
+                            ? complaint
+                            : (complaint?.symptomes || complaint?.label || complaint?.name || complaint?.value || '');
+                          if (!complaintStr) return;
+                          const exists = selectedSymptoms.some(s => (s?.symptomes || s?.label || s?.name || '').toLowerCase() === complaintStr.toLowerCase());
                           let updatedSymptoms = selectedSymptoms;
                           if (exists) {
                             // Deselect: remove from selected, clear search bar if it matches
-                            updatedSymptoms = selectedSymptoms.filter(s => (s?.symptomes || s?.label || s?.name) !== complaint);
+                            updatedSymptoms = selectedSymptoms.filter(s => (s?.symptomes || s?.label || s?.name || '').toLowerCase() !== complaintStr.toLowerCase());
                             setSelectedSymptoms(updatedSymptoms);
-                            if (symptomFieldValue.toLowerCase() === complaint.toLowerCase()) {
+                            setSymptoms(prev => (prev || []).filter(item => String(item).toLowerCase() !== complaintStr.toLowerCase()));
+                            if (symptomFieldValue.toLowerCase() === complaintStr.toLowerCase()) {
                               setSymptomFieldValue('');
                               setIsSynonymMode(false);
                               setSymptomOptions([]);
                             }
                           } else {
                             // Select from Suggestions panel: add chip, clear search bar, disable synonym mode
-                            updatedSymptoms = [...selectedSymptoms, { symptomes: complaint, label: complaint, name: complaint, id: `complaint-${Date.now()}` }];
+                            updatedSymptoms = [...selectedSymptoms, { symptomes: complaintStr, label: complaintStr, name: complaintStr, id: `complaint-${Date.now()}` }];
                             setSelectedSymptoms(updatedSymptoms);
+                            setSymptoms(prev => [...(prev || []), complaintStr]);
                             setSymptomFieldValue('');
                             setIsSynonymMode(false);
                             setSymptomOptions([]);
@@ -21180,9 +21430,9 @@ function PrescriptionModel() {
                               setAdviceSearchField("");
                               setAdviceSearchOptions([]);
                             }}
-                            onInputSave={(e) => {
+                            onInputSave={(e, val) => {
                               if (e && e.preventDefault) e.preventDefault();
-                              saveAdvice();
+                              saveAdvice(e, val);
                             }}
                             selectedAdvice={advice}
                             onAdviceSelect={(selectedValue) => {
@@ -21309,9 +21559,9 @@ function PrescriptionModel() {
                               setInstructionSearchField("");
                               setInstructionSearchOptions([]);
                             }}
-                            onInputSave={(e) => {
+                            onInputSave={(e, val) => {
                               if (e && e.preventDefault) e.preventDefault();
-                              saveInstruction();
+                              saveInstruction(e, val);
                             }}
                             selectedInstructions={instruction}
                             onInstructionSelect={(selectedValue) => {
@@ -24749,6 +24999,7 @@ function PrescriptionModel() {
               <PrescriptionPreview
                 emrSettings={emrSettings}
                 {...settings}
+                language={selectedVisitForPreview?.language || selectedVisitForPreview?.raw?.language || settings?.language || 'en'}
                 calculatorConfigs={calculatorConfigs}
                 vitalSettingRows={vitalSettingRows}
                 doctor={selectedDoctorDetails}

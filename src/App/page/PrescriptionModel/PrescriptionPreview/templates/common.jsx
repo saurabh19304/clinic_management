@@ -1,11 +1,20 @@
 import React from "react";
 import { QRCodeSVG } from "qrcode.react";
+import { translateDosageText, translateClinicalText } from "../../../../utils/rxDynamicTranslations";
 
-export const formatDosageWithParentheses = (dosagePart) => {
+export const formatDosageWithParentheses = (dosagePart, language = "en") => {
   if (!dosagePart || dosagePart === "—" || dosagePart === "-") return "";
   let str = String(dosagePart).trim();
+  if (language && language !== "en") {
+    str = translateDosageText(str, language) || translateClinicalText(str, language) || str;
+  }
   // Ensure large em-dash across dashes in dosage frequency, e.g. 1-1-2 -> 1 — 1 — 2
   str = str.replace(/(\d+)\s*[-–—]\s*(?=\d+)/g, "$1 \u2014 ");
+
+  if (str.startsWith("(") && str.includes(")")) {
+    return `${str} `;
+  }
+
   let open = (str.match(/\(/g) || []).length;
   let close = (str.match(/\)/g) || []).length;
   while (open > close) { str += ')'; close++; }

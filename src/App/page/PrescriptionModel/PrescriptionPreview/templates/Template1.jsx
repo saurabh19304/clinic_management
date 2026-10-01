@@ -1,5 +1,6 @@
 import React from "react";
 import { RxHeader, RxFooter, RxWatermark, RxBarcode, RxBottomSection, renderMedicalHistory } from "./common";
+import { translateDosageText, translateClinicalText } from "../../../../utils/rxDynamicTranslations";
 
 export const Template1 = ({
   isPrint,
@@ -383,7 +384,7 @@ export const Template1 = ({
                               lineHeight: 1.3,
                             }}
                           >
-                            {med.composition}
+                            {med.composition.length > 80 ? med.composition.slice(0, 80) + '.....' : med.composition}
                           </div>
                         )}
                       </td>
@@ -398,7 +399,7 @@ export const Template1 = ({
                           color: "#000000",
                         }}
                       >
-                        {med.dosagePart && med.dosagePart !== "—" ? med.dosagePart : ""}
+                        {med.dosagePart && med.dosagePart !== "—" ? (language && language !== "en" ? (translateDosageText(med.dosagePart, language) || translateClinicalText(med.dosagePart, language) || med.dosagePart) : med.dosagePart) : ""}
                       </td>
 
                       {/* Instructions */}
@@ -411,7 +412,7 @@ export const Template1 = ({
                         }}
                       >
                         {med.instruction && med.instruction !== "—" && (
-                          <div style={{ fontWeight: 600 }}>{med.instruction}</div>
+                          <div style={{ fontWeight: 600 }}>{language && language !== "en" ? (translateClinicalText(med.instruction, language) || med.instruction) : med.instruction}</div>
                         )}
                         {med.notes && (
                           <div style={{ color: "#1E293B", fontSize: fs(10), fontWeight: 500, marginTop: "2px" }}>
@@ -454,11 +455,14 @@ export const Template1 = ({
                             ↳ {step.doseLabel || `Dose ${sIdx + 2}`}
                           </td>
                           <td style={{ padding: "4px 8px", textAlign: "center", fontWeight: 600, color: "#1E293B" }}>
-                            {step.dosagePart && step.dosagePart !== "—" ? step.dosagePart : (step.dosage || step.frequency || "")}
+                            {(() => {
+                              const raw = step.dosagePart && step.dosagePart !== "—" ? step.dosagePart : (step.dosage || step.frequency || "");
+                              return language && language !== "en" ? (translateDosageText(raw, language) || translateClinicalText(raw, language) || raw) : raw;
+                            })()}
                           </td>
                           <td style={{ padding: "4px 8px", color: "#1E293B", lineHeight: 1.3 }}>
                             {step.instruction && step.instruction !== "—" && (
-                              <div style={{ fontWeight: 600 }}>{step.instruction}</div>
+                              <div style={{ fontWeight: 600 }}>{language && language !== "en" ? (translateClinicalText(step.instruction, language) || step.instruction) : step.instruction}</div>
                             )}
                             {step.notes && (
                               <div style={{ color: "#1E293B", fontSize: fs(10), fontWeight: 500 }}>

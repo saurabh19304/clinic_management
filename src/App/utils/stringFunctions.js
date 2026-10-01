@@ -2,13 +2,28 @@ const normalize = (str) => str.trim().replace(/\s+/g, ' ').toLowerCase();
 
 const formatUhidForDisplay = (val) => {
   if (!val) return val;
-  const strVal = String(val);
-  if (strVal.includes("-")) return strVal;
+  const strVal = String(val).trim();
   const digits = strVal.replace(/\D/g, "");
+  // Keep 10-digit UHID uniform without dashes across the platform
   if (digits.length === 10) {
-    return `${digits.slice(0, 4)}-${digits.slice(4, 7)}-${digits.slice(7, 10)}`;
+    return digits;
+  }
+  if (digits.length === 14) {
+    return `${digits.slice(0, 2)}-${digits.slice(2, 6)}-${digits.slice(6, 10)}-${digits.slice(10, 14)}`;
+  }
+  if (/^[\d-]+$/.test(strVal)) {
+    return strVal.replace(/-/g, "");
   }
   return strVal;
+};
+
+const truncateComposition = (name, maxLength = 80) => {
+  if (!name || typeof name !== 'string') return name || '';
+  const trimmed = name.trim();
+  if (trimmed.length > maxLength) {
+    return trimmed.slice(0, maxLength) + '.....';
+  }
+  return trimmed;
 };
 
 export const levenshteinDistance = (a, b) => {
@@ -146,4 +161,4 @@ export const formatCleanDuration = (med) => {
   return '-';
 };
 
-export { normalize, formatUhidForDisplay };
+export { normalize, formatUhidForDisplay, truncateComposition };

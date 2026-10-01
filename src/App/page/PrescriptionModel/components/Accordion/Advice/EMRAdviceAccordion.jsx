@@ -77,12 +77,13 @@ const EMRAdviceAccordion = forwardRef(({
     setIsAdding(true);
     try {
       addEmrTrainingData('advice', value).catch(() => {});
-      if (onSearchSelect) {
+      if (onInputSave) {
+        onInputSave(null, value);
+      } else if (onSearchSelect) {
         onSearchSelect(value, { value, label: value });
       }
       onInputChange?.('');
       setShowSuggestions(false);
-      message.success("Added successfully.");
     } catch (err) {
       message.error(err.error || 'Couldn\'t save, please try again.');
     } finally {
@@ -239,7 +240,7 @@ const EMRAdviceAccordion = forwardRef(({
                   onInputChange?.('');
                   setShowSuggestions(false);
                 } else if (onInputSave) {
-                  onInputSave(e);
+                  onInputSave(e, inputValue);
                   onInputChange?.('');
                   setShowSuggestions(false);
                 }

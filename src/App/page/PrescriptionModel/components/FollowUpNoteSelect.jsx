@@ -66,6 +66,36 @@ export default function FollowUpNoteSelect({
     };
   }, [doctorId]);
 
+  // Live search debounced fetch to get suggestions ranked by backend confidence score
+  useEffect(() => {
+    let isMounted = true;
+    const query = typeof value === 'string' ? value.trim() : '';
+    if (!query) return;
+
+    const timer = setTimeout(() => {
+      fetchDoctorFollowupNotes(doctorId, query)
+        .then((data) => {
+          if (!isMounted) return;
+          if (Array.isArray(data) && data.length > 0) {
+            setNotes((prev) => {
+              const prevMap = new Map(prev.map((item) => [String(item.id || item.note).trim().toLowerCase(), item]));
+              data.forEach((item) => {
+                prevMap.set(String(item.id || item.note).trim().toLowerCase(), item);
+              });
+              return Array.from(prevMap.values());
+            });
+          }
+        })
+        .catch((err) => {
+          console.warn("[FollowUpNoteSelect] Error searching notes:", err);
+        });
+    }, 250);
+
+    return () => {
+      isMounted = false;
+      clearTimeout(timer);
+    };
+  }, [doctorId, value]);
 
   // Merge server notes with any ML / EMR cross-recommendations
   const mergedChoices = useMemo(() => {

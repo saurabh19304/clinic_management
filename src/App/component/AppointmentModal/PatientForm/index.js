@@ -1433,7 +1433,7 @@ export default function PatientForm({
                   <div style={{ color: '#64748b', fontSize: '11px', paddingLeft: '38px' }}>
                     • Mobile number search requires exactly 10 digits.
                     <br />
-                    • UHID format with dashes is 1234-567-890.
+                    • UHID is a 10-digit number (e.g. 0212036136).
                   </div>
                 </div>
                 {unifiedSearch && /^\d+$/.test(unifiedSearch.replace(/[- ]/g, '')) && (

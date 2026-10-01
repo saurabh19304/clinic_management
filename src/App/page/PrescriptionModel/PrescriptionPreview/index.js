@@ -43,11 +43,19 @@ import { Template3 } from "./templates/Template3";
 import { Template4 } from "./templates/Template4";
 import { renderMedicalHistory } from "./templates/common";
 
-export const formatDosageWithParentheses = (dosagePart) => {
+export const formatDosageWithParentheses = (dosagePart, language = "en") => {
   if (!dosagePart || dosagePart === "—" || dosagePart === "-") return "";
   let str = String(dosagePart).trim();
+  if (language && language !== "en") {
+    str = translateDosageText(str, language) || translateClinicalText(str, language) || str;
+  }
   // Ensure large em-dash across dashes in dosage frequency, e.g. 1-1-2 -> 1 — 1 — 2
   str = str.replace(/(\d+)\s*[-–—]\s*(?=\d+)/g, "$1 \u2014 ");
+
+  if (str.startsWith("(") && str.includes(")")) {
+    return `${str} `;
+  }
+
   let open = (str.match(/\(/g) || []).length;
   let close = (str.match(/\)/g) || []).length;
   while (open > close) { str += ')'; close++; }
@@ -1609,16 +1617,17 @@ function PrescriptionPreview({
   const formatAbhaForDisplay = (val) => {
     if (!val) return val;
     const str = String(val).trim();
-    if (str.includes("-")) return str;
-
     const digits = str.replace(/\D/g, "");
+    // If purely 10 digits (Standardized UHID), keep uniform without dashes across the platform
+    if (digits.length === 10) {
+      return digits;
+    }
     // If purely 14 digits (ABHA), format as 2-4-4-4
     if (digits.length === 14) {
       return `${digits.slice(0, 2)}-${digits.slice(2, 6)}-${digits.slice(6, 10)}-${digits.slice(10, 14)}`;
     }
-    // If purely 10 digits (Standardized UHID), format as 4-3-3 (e.g. 0212030196 -> 0212-030-196)
-    if (digits.length === 10) {
-      return `${digits.slice(0, 4)}-${digits.slice(4, 7)}-${digits.slice(7, 10)}`;
+    if (/^[\d-]+$/.test(str)) {
+      return str.replace(/-/g, "");
     }
     return str;
   };
@@ -2669,12 +2678,13 @@ function PrescriptionPreview({
       med.product_name ||
       ""
     ).toUpperCase();
-    const composition = String(
+    const rawComp = String(
       med.composition_name ||
       med.composition ||
       med.data?.composition_name ||
       ""
     ).trim();
+    const composition = rawComp.length > 80 ? rawComp.slice(0, 80) + '.....' : rawComp;
 
     const resolvedRawFreq = resolveDosageFrequency(
       med.frequency ||
@@ -2717,10 +2727,14 @@ function PrescriptionPreview({
     const timing = rawTiming ? translateClinicalText(rawTiming, language) : "";
 
     let instruction = "";
-    if (schedulePart) {
-      instruction = translateClinicalText(schedulePart, language);
+    const scheduleTrans = schedulePart ? (translateClinicalText(schedulePart, language) || schedulePart) : "";
+    const medInst = getMedicineInstruction(med, language) || timing || "";
+    const medInstTrans = medInst && medInst !== "—" ? (translateClinicalText(medInst, language) || medInst) : "";
+
+    if (scheduleTrans && medInstTrans && scheduleTrans.toLowerCase() !== medInstTrans.toLowerCase()) {
+      instruction = `${scheduleTrans} ${medInstTrans}`;
     } else {
-      instruction = getMedicineInstruction(med, language) || timing;
+      instruction = scheduleTrans || medInstTrans;
     }
     if (instruction && language && language !== "en") {
       instruction = translateClinicalText(instruction, language);
@@ -2792,10 +2806,14 @@ function PrescriptionPreview({
         const stepTiming = rawStepTiming ? translateClinicalText(rawStepTiming, language) : "";
 
         let stepInstruction = "";
-        if (stepSchedulePart) {
-          stepInstruction = translateClinicalText(stepSchedulePart, language);
+        const stepScheduleTrans = stepSchedulePart ? (translateClinicalText(stepSchedulePart, language) || stepSchedulePart) : "";
+        const stepInst = getMedicineInstruction(step, language) || stepTiming || "";
+        const stepInstTrans = stepInst && stepInst !== "—" ? (translateClinicalText(stepInst, language) || stepInst) : "";
+
+        if (stepScheduleTrans && stepInstTrans && stepScheduleTrans.toLowerCase() !== stepInstTrans.toLowerCase()) {
+          stepInstruction = `${stepScheduleTrans} ${stepInstTrans}`;
         } else {
-          stepInstruction = getMedicineInstruction(step, language);
+          stepInstruction = stepScheduleTrans || stepInstTrans;
         }
         if (stepInstruction && language && language !== "en") {
           stepInstruction = translateClinicalText(stepInstruction, language);

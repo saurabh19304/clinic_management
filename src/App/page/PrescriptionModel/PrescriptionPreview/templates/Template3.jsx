@@ -1,5 +1,6 @@
 import React from "react";
 import { RxHeader, RxFooter, RxWatermark, RxBarcode, RxBottomSection, formatDosageWithParentheses, renderMedicalHistory, isTimingDuplicate } from "./common";
+import { translateClinicalText } from "../../../../utils/rxDynamicTranslations";
 
 export const Template3 = ({
   isPrint,
@@ -381,7 +382,7 @@ export const Template3 = ({
                               lineHeight: 1.3,
                             }}
                           >
-                            {med.composition}
+                            {med.composition.length > 80 ? med.composition.slice(0, 80) + '.....' : med.composition}
                           </div>
                         )}
                       </td>
@@ -389,8 +390,8 @@ export const Template3 = ({
                       {/* Dosage / Instructions */}
                       <td style={{ padding: "8px 8px" }}>
                         <div style={{ fontSize: fs(11.5), fontWeight: 600, color: "#000000", lineHeight: 1.3 }}>
-                          {formatDosageWithParentheses(med.dosagePart)}
-                          {med.instruction && med.instruction !== "—" ? med.instruction : ""}
+                          {formatDosageWithParentheses(med.dosagePart, language)}
+                          {med.instruction && med.instruction !== "—" ? (language && language !== "en" ? (translateClinicalText(med.instruction, language) || med.instruction) : med.instruction) : ""}
                         </div>
                         {med.notes && (
                           <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
@@ -437,8 +438,8 @@ export const Template3 = ({
                           </td>
                           <td style={{ padding: "6px 8px" }}>
                             <div style={{ fontSize: fs(11), fontWeight: 600, color: "#1E293B" }}>
-                              {formatDosageWithParentheses(step.dosagePart)}
-                              {step.instruction && step.instruction !== "—" ? step.instruction : ""}
+                              {formatDosageWithParentheses(step.dosagePart, language)}
+                              {step.instruction && step.instruction !== "—" ? (language && language !== "en" ? (translateClinicalText(step.instruction, language) || step.instruction) : step.instruction) : ""}
                             </div>
                             {step.notes && (
                               <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>

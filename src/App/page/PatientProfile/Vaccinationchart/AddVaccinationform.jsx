@@ -36,6 +36,130 @@ import {
   patchPatientVaccine,
 } from "../../../services/vaccinationService";
 
+// Helper to build grouped AutoComplete options (Recommended vaccines on top + Master catalog)
+const buildVaccineOptions = (vaccinesList, recsList, query = "") => {
+  const q = (query || "").toLowerCase().trim();
+  const groups = [];
+
+  // 1. AI Recommended Vaccines group
+  const matchedRecs = q
+    ? (recsList || []).filter(
+        (r) =>
+          (r.vaccine?.name || "").toLowerCase().includes(q) ||
+          (r.dose?.name || "").toLowerCase().includes(q) ||
+          (r.brand?.name || "").toLowerCase().includes(q)
+      )
+    : (recsList || []);
+
+  if (matchedRecs.length > 0) {
+    groups.push({
+      label: (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            padding: "4px 0",
+            borderBottom: "1px solid #E2E8F0",
+          }}
+        >
+          <ThunderboltFilled style={{ color: "#059669", fontSize: 13 }} />
+          <span style={{ fontSize: 12, fontWeight: 700, color: "#065F46" }}>
+            AI Recommended for this Patient
+          </span>
+        </div>
+      ),
+      options: matchedRecs.map((rec) => ({
+        value: rec.vaccine?.name,
+        label: (
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              padding: "4px 2px",
+            }}
+          >
+            <div>
+              <span style={{ fontWeight: 600, color: "#0F172A", fontSize: 13 }}>
+                {rec.vaccine?.name}
+              </span>
+              <span style={{ fontSize: 11, color: "#64748B", marginLeft: 8 }}>
+                ({rec.dose?.name || "Dose 1"})
+              </span>
+              {rec.brand?.name && (
+                <span style={{ fontSize: 11, color: "#059669", marginLeft: 6, fontWeight: 500 }}>
+                  • {rec.brand.name}
+                </span>
+              )}
+            </div>
+            <Tag
+              color={rec.timing?.category === "overdue" ? "error" : "warning"}
+              style={{ fontSize: 10, padding: "0 6px", borderRadius: 4, margin: 0, fontWeight: 600 }}
+            >
+              {rec.timing?.category === "overdue" ? "Overdue" : "Due"}
+            </Tag>
+          </div>
+        ),
+        vaccineId: rec.vaccine?.id,
+        recommendation: rec,
+      })),
+    });
+  }
+
+  // 2. Standard Catalog group (always ensures comprehensive choices)
+  const baseList = Array.isArray(vaccinesList) && vaccinesList.length > 0 ? vaccinesList : STANDARD_VACCINE_CATALOG;
+  const mergedMap = new Map();
+  STANDARD_VACCINE_CATALOG.forEach((v) => mergedMap.set(v.name.toLowerCase().trim(), v));
+  baseList.forEach((v) => {
+    if (v && v.name) {
+      const key = v.name.toLowerCase().trim();
+      mergedMap.set(key, { ...(mergedMap.get(key) || {}), ...v });
+    }
+  });
+  const combinedList = Array.from(mergedMap.values());
+
+  const matchedVaccines = q
+    ? combinedList.filter(
+        (v) =>
+          (v.name || "").toLowerCase().includes(q) ||
+          (v.short_name || "").toLowerCase().includes(q) ||
+          (v.category || "").toLowerCase().includes(q)
+      )
+    : combinedList;
+
+  if (matchedVaccines.length > 0) {
+    groups.push({
+      label: (
+        <div style={{ padding: "4px 0", borderBottom: "1px solid #E2E8F0" }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: "#64748B" }}>
+            Available Vaccines ({matchedVaccines.length})
+          </span>
+        </div>
+      ),
+      options: matchedVaccines.map((v) => ({
+        value: v.name,
+        label: (
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "4px 2px" }}>
+            <span style={{ color: "#1E293B", fontSize: 13, fontWeight: 500 }}>
+              {v.name}
+              {v.short_name && v.short_name !== v.name ? ` (${v.short_name})` : ""}
+            </span>
+            {v.category && (
+              <span style={{ fontSize: 10, color: "#64748B", background: "#F1F5F9", padding: "1px 6px", borderRadius: 4 }}>
+                {v.category}
+              </span>
+            )}
+          </div>
+        ),
+        vaccineId: v.id,
+      })),
+    });
+  }
+
+  return groups;
+};
+
 export default function AddVaccinationform({
   open,
   setOpen,
@@ -65,129 +189,6 @@ export default function AddVaccinationform({
   const [_searchingVaccine, setSearchingVaccine] = useState(false);
   const debounceTimerRef = useRef(null);
 
-  // Helper to build grouped AutoComplete options (Recommended vaccines on top + Master catalog)
-  const buildVaccineOptions = (vaccinesList, recsList, query = "") => {
-    const q = (query || "").toLowerCase().trim();
-    const groups = [];
-
-    // 1. AI Recommended Vaccines group
-    const matchedRecs = q
-      ? (recsList || []).filter(
-          (r) =>
-            (r.vaccine?.name || "").toLowerCase().includes(q) ||
-            (r.dose?.name || "").toLowerCase().includes(q) ||
-            (r.brand?.name || "").toLowerCase().includes(q)
-        )
-      : (recsList || []);
-
-    if (matchedRecs.length > 0) {
-      groups.push({
-        label: (
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "4px 0",
-              borderBottom: "1px solid #E2E8F0",
-            }}
-          >
-            <ThunderboltFilled style={{ color: "#059669", fontSize: 13 }} />
-            <span style={{ fontSize: 12, fontWeight: 700, color: "#065F46" }}>
-              AI Recommended for this Patient
-            </span>
-          </div>
-        ),
-        options: matchedRecs.map((rec) => ({
-          value: rec.vaccine?.name,
-          label: (
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                padding: "4px 2px",
-              }}
-            >
-              <div>
-                <span style={{ fontWeight: 600, color: "#0F172A", fontSize: 13 }}>
-                  {rec.vaccine?.name}
-                </span>
-                <span style={{ fontSize: 11, color: "#64748B", marginLeft: 8 }}>
-                  ({rec.dose?.name || "Dose 1"})
-                </span>
-                {rec.brand?.name && (
-                  <span style={{ fontSize: 11, color: "#059669", marginLeft: 6, fontWeight: 500 }}>
-                    • {rec.brand.name}
-                  </span>
-                )}
-              </div>
-              <Tag
-                color={rec.timing?.category === "overdue" ? "error" : "warning"}
-                style={{ fontSize: 10, padding: "0 6px", borderRadius: 4, margin: 0, fontWeight: 600 }}
-              >
-                {rec.timing?.category === "overdue" ? "Overdue" : "Due"}
-              </Tag>
-            </div>
-          ),
-          vaccineId: rec.vaccine?.id,
-          recommendation: rec,
-        })),
-      });
-    }
-
-    // 2. Standard Catalog group (always ensures comprehensive choices)
-    const baseList = Array.isArray(vaccinesList) && vaccinesList.length > 0 ? vaccinesList : STANDARD_VACCINE_CATALOG;
-    const mergedMap = new Map();
-    STANDARD_VACCINE_CATALOG.forEach((v) => mergedMap.set(v.name.toLowerCase().trim(), v));
-    baseList.forEach((v) => {
-      if (v && v.name) {
-        const key = v.name.toLowerCase().trim();
-        mergedMap.set(key, { ...(mergedMap.get(key) || {}), ...v });
-      }
-    });
-    const combinedList = Array.from(mergedMap.values());
-
-    const matchedVaccines = q
-      ? combinedList.filter(
-          (v) =>
-            (v.name || "").toLowerCase().includes(q) ||
-            (v.short_name || "").toLowerCase().includes(q) ||
-            (v.category || "").toLowerCase().includes(q)
-        )
-      : combinedList;
-
-    if (matchedVaccines.length > 0) {
-      groups.push({
-        label: (
-          <div style={{ padding: "4px 0", borderBottom: "1px solid #E2E8F0" }}>
-            <span style={{ fontSize: 12, fontWeight: 700, color: "#64748B" }}>
-              Available Vaccines ({matchedVaccines.length})
-            </span>
-          </div>
-        ),
-        options: matchedVaccines.map((v) => ({
-          value: v.name,
-          label: (
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "4px 2px" }}>
-              <span style={{ color: "#1E293B", fontSize: 13, fontWeight: 500 }}>
-                {v.name}
-                {v.short_name && v.short_name !== v.name ? ` (${v.short_name})` : ""}
-              </span>
-              {v.category && (
-                <span style={{ fontSize: 10, color: "#64748B", background: "#F1F5F9", padding: "1px 6px", borderRadius: 4 }}>
-                  {v.category}
-                </span>
-              )}
-            </div>
-          ),
-          vaccineId: v.id,
-        })),
-      });
-    }
-
-    return groups;
-  };
 
   // Load recommendations and initial master data when opened
   useEffect(() => {
