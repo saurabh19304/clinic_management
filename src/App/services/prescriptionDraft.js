@@ -77,6 +77,10 @@ export function buildDraftQueryParams(doctor, patient, appointment) {
   return params;
 }
 
+const inFlightDraftGet = new Map();
+let lastDraft500Timestamp = 0;
+const DRAFT_500_COOLDOWN_MS = 2000;
+
 /**
  * Sanitizes payload for backend API ensuring clean types and matching query parameters.
  */
@@ -106,17 +110,30 @@ export function sanitizeDraftPayload(payload, doctorOverride, patientOverride, a
     delete sanitized.appointment_id;
   }
 
+  // Ensure relationship ID arrays only contain clean positive integers for DRF PrimaryKeyRelatedField
+  if (Array.isArray(sanitized.symptoms)) {
+    sanitized.symptoms = sanitized.symptoms.filter(id => id != null && typeof id === 'number' && Number.isInteger(id) && id > 0);
+  }
+  if (Array.isArray(sanitized.diagnosis)) {
+    sanitized.diagnosis = sanitized.diagnosis.filter(id => id != null && typeof id === 'number' && Number.isInteger(id) && id > 0);
+  }
+  if (Array.isArray(sanitized.medicine)) {
+    sanitized.medicine = sanitized.medicine.filter(id => id != null && typeof id === 'number' && Number.isInteger(id) && id > 0);
+  }
+  if (Array.isArray(sanitized.lab_test)) {
+    sanitized.lab_test = sanitized.lab_test.filter(id => id != null && typeof id === 'number' && Number.isInteger(id) && id > 0);
+  }
+
+  // Ensure both root-level fields and draft_data/data JSON wrapper exist so any DRF backend serializer succeeds
+  sanitized.draft_data = { ...payload };
+  sanitized.data = { ...payload };
+
   return sanitized;
 }
-
-const inFlightDraftGet = new Map();
-let lastDraft500Timestamp = 0;
-const DRAFT_500_COOLDOWN_MS = 30000;
 
 /**
  * GET /apiV1/prescription-draft/?doctor={doctor_id}&patient={patient_id}&appointment={appointment_id}
  * Returns a single draft object or null if not found.
- * Never calls detail endpoint /apiV1/prescription-draft/<id>/.
  */
 export async function getPrescriptionDraft(doctor, patient, appointment) {
   const params = buildDraftQueryParams(doctor, patient, appointment);
@@ -125,7 +142,7 @@ export async function getPrescriptionDraft(doctor, patient, appointment) {
     return null;
   }
 
-  // Prevent multiple redundant calls while 500 server error is active
+  // Prevent multiple redundant calls while 500 server error is active (short 2s cooldown)
   if (Date.now() - lastDraft500Timestamp < DRAFT_500_COOLDOWN_MS) {
     return null;
   }
@@ -137,7 +154,19 @@ export async function getPrescriptionDraft(doctor, patient, appointment) {
 
   const promise = (async () => {
     try {
-      const { data } = await axios.get(DRAFT_BASE, { params });
+      let res = await axios.get(DRAFT_BASE, { params });
+      let data = res.data;
+
+      // Fallback: If querying with appointment returned nothing, query by doctor & patient
+      if ((!data || (Array.isArray(data) && data.length === 0) || (data.results && data.results.length === 0)) && params.appointment) {
+        try {
+          const fallbackRes = await axios.get(DRAFT_BASE, { params: { doctor: params.doctor, patient: params.patient } });
+          if (fallbackRes.data && ((Array.isArray(fallbackRes.data) && fallbackRes.data.length > 0) || (fallbackRes.data.results && fallbackRes.data.results.length > 0) || fallbackRes.data.id)) {
+            data = fallbackRes.data;
+          }
+        } catch (_) {}
+      }
+
       if (!data) return null;
 
       const selectBestDraft = (list) => {
@@ -149,8 +178,8 @@ export async function getPrescriptionDraft(doctor, patient, appointment) {
           if (match) return match;
         }
         return [...list].sort((a, b) => {
-          const timeA = new Date(a.updated_at || a.created_at || 0).getTime();
-          const timeB = new Date(b.updated_at || b.created_at || 0).getTime();
+          const timeA = new Date(a.updated_at || a.created_at || a.timestamp || a.savedAt || 0).getTime();
+          const timeB = new Date(b.updated_at || b.created_at || b.timestamp || b.savedAt || 0).getTime();
           return timeB - timeA;
         })[0] || list[0];
       };
@@ -165,25 +194,34 @@ export async function getPrescriptionDraft(doctor, patient, appointment) {
         data.patient !== undefined ||
         data.medicine_details !== undefined ||
         data.medicine_json !== undefined ||
+        data.draft_data !== undefined ||
         data.id !== undefined
       ) {
         result = data;
+      }
+
+      // Unpack nested draft_data or data if backend serialized raw draft in a JSONField
+      if (result && typeof result === 'object') {
+        const nested = result.draft_data || result.data;
+        if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
+          result = { ...nested, ...result, ...nested };
+        }
+        result.savedAt = result.savedAt || result.timestamp || new Date(result.updated_at || result.created_at || Date.now()).getTime();
       }
 
       return result;
     } catch (err) {
       if (axios.isAxiosError(err)) {
         if (err.response?.status === 404) {
-          // 404 simply means no draft currently exists
           return null;
         }
         if (err.response?.status === 403) {
-          console.warn(`[Draft] 403 Forbidden on GET draft: doctor ID ${params.doctor} does not match authenticated doctor.`);
+          console.warn(`[Draft] 403 Forbidden on GET draft for doctor ${params.doctor}`);
           return null;
         }
         if (err.response?.status >= 500) {
           lastDraft500Timestamp = Date.now();
-          console.warn(`[Draft] ${err.response.status} Server Error on GET draft; suppressing draft network polling for 30s.`);
+          console.warn(`[Draft] ${err.response.status} Server Error on GET draft; cooldown active`);
           return null;
         }
       }
@@ -198,12 +236,7 @@ export async function getPrescriptionDraft(doctor, patient, appointment) {
 }
 
 /**
- * Upserts a draft using PUT /apiV1/prescription-draft/?doctor={doctor_id}&patient={patient_id}&appointment={appointment_id}
- * Behaves as upsert on backend:
- * - Draft doesn't exist yet -> creates it, returns 201
- * - Draft already exists -> updates it, returns 200
- * Falls back to POST /apiV1/prescription-draft/ if PUT receives 405 Method Not Allowed.
- * NEVER calls /apiV1/prescription-draft/<id>/ as detail endpoint does not exist.
+ * Upserts a draft using PUT / POST / PATCH /apiV1/prescription-draft/
  */
 export async function savePrescriptionDraftApi(payload, doctorArg, patientArg, appointmentArg, preferredMethod = 'PUT') {
   const doctor = doctorArg ?? payload?.doctor;
@@ -219,49 +252,60 @@ export async function savePrescriptionDraftApi(payload, doctorArg, patientArg, a
     throw new Error(errorMsg);
   }
 
-  // Helper for single request attempt with automatic method fallback
-  const executeUpsert = async (queryParams, reqPayload, method = preferredMethod) => {
-    const isPutFirst = method === 'PUT';
-    const firstMethod = isPutFirst ? 'put' : 'post';
-    const fallbackMethod = isPutFirst ? 'post' : 'put';
-
+  // Helper for single request attempt with comprehensive method fallback
+  const executeUpsert = async (queryParams, reqPayload) => {
+    // Attempt 1: PUT with query params and body
     try {
-      const response = await axios[firstMethod](DRAFT_BASE, reqPayload, { params: queryParams });
+      const response = await axios.put(DRAFT_BASE, reqPayload, { params: queryParams });
       return response.data || { ok: true, id: response.data?.id };
-    } catch (firstErr) {
-      // If PUT receives 404 (draft doesn't exist yet / route not mapped for PUT on collection) or 405 Method Not Allowed,
-      // or if POST receives 405/400 (already exists), seamlessly fallback to the alternate upsert method
-      if (
-        axios.isAxiosError(firstErr) &&
-        (firstErr.response?.status === 404 || firstErr.response?.status === 405 || (isPutFirst ? false : firstErr.response?.status === 400))
-      ) {
-        console.warn(`[Draft] ${firstMethod.toUpperCase()} ${DRAFT_BASE} returned ${firstErr.response?.status}. Retrying with ${fallbackMethod.toUpperCase()} upsert...`);
-        const fallbackRes = await axios[fallbackMethod](DRAFT_BASE, reqPayload, { params: queryParams });
-        return fallbackRes.data || { ok: true, id: fallbackRes.data?.id };
-      }
-      throw firstErr;
+    } catch (putErr) {
+      console.warn(`[Draft] PUT ${DRAFT_BASE} failed (${putErr.response?.status || putErr.message}). Trying POST...`);
     }
+
+    // Attempt 2: POST with query params and body
+    try {
+      const response = await axios.post(DRAFT_BASE, reqPayload, { params: queryParams });
+      return response.data || { ok: true, id: response.data?.id };
+    } catch (postErr) {
+      console.warn(`[Draft] POST ${DRAFT_BASE} failed (${postErr.response?.status || postErr.message}). Trying PATCH...`);
+    }
+
+    // Attempt 3: PATCH with query params and body
+    try {
+      const response = await axios.patch(DRAFT_BASE, reqPayload, { params: queryParams });
+      return response.data || { ok: true, id: response.data?.id };
+    } catch (patchErr) {
+      console.warn(`[Draft] PATCH ${DRAFT_BASE} failed (${patchErr.response?.status || patchErr.message}).`);
+    }
+
+    // Attempt 4: If an ID exists, try detail endpoint PUT/PATCH /apiV1/prescription-draft/<id>/
+    const targetId = reqPayload.id || payload?.id;
+    if (targetId) {
+      try {
+        const response = await axios.put(`${DRAFT_BASE}${targetId}/`, reqPayload);
+        return response.data || { ok: true, id: response.data?.id };
+      } catch (_) {
+        try {
+          const patchRes = await axios.patch(`${DRAFT_BASE}${targetId}/`, reqPayload);
+          return patchRes.data || { ok: true, id: patchRes.data?.id };
+        } catch (_) {}
+      }
+    }
+
+    throw new Error('All draft upsert methods (PUT, POST, PATCH) failed on backend');
   };
 
   try {
     return await executeUpsert(params, sanitized);
   } catch (err) {
     if (axios.isAxiosError(err)) {
-      // Check for 403 doctor ownership check applied by backend security fix
       if (err.response?.status === 403) {
         const authDocId = getAuthDoctorId();
         if (authDocId && authDocId !== params.doctor) {
           console.warn(`[Draft] 403 Forbidden with doctor ${params.doctor}. Retrying upsert with authenticated doctor ${authDocId}...`);
           const retryParams = { ...params, doctor: authDocId };
           const retryPayload = { ...sanitized, doctor: authDocId };
-          try {
-            return await executeUpsert(retryParams, retryPayload);
-          } catch (retryErr) {
-            console.error('[Draft] Retry with auth doctor failed:', retryErr?.response?.data || retryErr.message);
-            throw retryErr;
-          }
-        } else {
-          console.error(`[Draft] 403 Forbidden: Passed doctor ID ${params.doctor} does not match the authenticated session doctor.`);
+          return await executeUpsert(retryParams, retryPayload);
         }
       }
     }
@@ -271,12 +315,9 @@ export async function savePrescriptionDraftApi(payload, doctorArg, patientArg, a
 
 /**
  * Creates or upserts a prescription draft.
- * Aligned with backend: uses PUT /apiV1/prescription-draft/?doctor=&patient=&appointment=
- * which handles both new draft creation (201) and updating existing drafts (200) without
- * triggering unique_together (doctor, patient) constraint errors on POST.
  */
 export async function createPrescriptionDraft(payload) {
-  return await savePrescriptionDraftApi(payload, undefined, undefined, undefined, 'PUT');
+  return await savePrescriptionDraftApi(payload, undefined, undefined, undefined, 'POST');
 }
 
 /**

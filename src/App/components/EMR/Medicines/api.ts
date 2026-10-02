@@ -388,6 +388,7 @@ function formatAndDeduplicateMeds(items: any[]): any[] {
         dosage_form: form || item?.dosage_form || item?.drug_form,
         composition_name: composition || item?.composition_name,
         confidence: item.confidence ?? item.confidence_score ?? item.relevance_score ?? null,
+        patient_doctor_medicine_usage_percentage: item.patient_doctor_medicine_usage_percentage ?? item.usage_percentage ?? 0,
       });
     }
   });
@@ -418,18 +419,6 @@ export const searchMedicinesIntelligent = async (
   // Require at least 2 characters before calling backend APIs (prevents empty/single-letter requests)
   if (!searchQuery || searchQuery.length < 2) return [];
 
-  const cacheKey = searchQuery.toLowerCase();
-  const cached = searchCache.get(cacheKey);
-  if (cached && Date.now() - cached.timestamp < SEARCH_CACHE_TTL_MS) {
-    if (contextOpts?.onPartialResults) {
-      contextOpts.onPartialResults(cached.results);
-    }
-    return cached.results;
-  }
-
-  const currentSearchKey = cacheKey;
-  activeSearchQuery = currentSearchKey;
-
   // Extract clean doctor ID whether passed as string, number, or object
   let cleanDocId = '';
   if (doctorId) {
@@ -449,9 +438,33 @@ export const searchMedicinesIntelligent = async (
     cleanDocId = '195'; // Fallback to current/default doctor on staging
   }
 
+  const patientId = contextOpts?.patient_id;
+  const appointmentId = contextOpts?.appointment_id;
+  const cacheKey = `${cleanDocId}_${patientId || ''}_${searchQuery.toLowerCase()}`;
+  const cached = searchCache.get(cacheKey);
+  if (cached && Date.now() - cached.timestamp < SEARCH_CACHE_TTL_MS) {
+    if (contextOpts?.onPartialResults) {
+      contextOpts.onPartialResults(cached.results);
+    }
+    return cached.results;
+  }
+
+  const currentSearchKey = cacheKey;
+  activeSearchQuery = currentSearchKey;
+
   // Fetch from master medicine catalog, doctor catalog, and branch catalog in parallel
-  const catalogParams = { search: searchQuery };
-  const doctorParams = { search: searchQuery, q: searchQuery, limit: 100 };
+  const catalogParams: any = {
+    search: searchQuery,
+    ...(patientId ? { patient_id: patientId } : {}),
+    ...(appointmentId ? { appointment_id: appointmentId } : {}),
+  };
+  const doctorParams: any = {
+    search: searchQuery,
+    q: searchQuery,
+    limit: 100,
+    ...(patientId ? { patient_id: patientId } : {}),
+    ...(appointmentId ? { appointment_id: appointmentId } : {}),
+  };
   const requests: Promise<any>[] = [];
   requests.push(
     api.get(`/medicine-catlog/`, {

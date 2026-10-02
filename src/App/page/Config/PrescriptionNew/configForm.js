@@ -77,6 +77,7 @@ function ConfigForm({ settings, handleChangeSettings }) {
     useFooterHeight = false,
     watermarkIntensity = 50,
     useCustomWatermark = true,
+    showHeaderDetails = true,
   } = settings || {};
 
   const languageOptions = languages.map(({ value, label }) => (
@@ -488,6 +489,25 @@ function ConfigForm({ settings, handleChangeSettings }) {
             handleDeleteImage={() => handleChangeSettings("headerImage", null)}
           />
         </Form.Item>
+
+        <div style={{ marginBottom: '24px', padding: '14px 16px', background: '#F8FAFC', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ marginRight: '16px' }}>
+              <div style={{ fontFamily: "Roboto", fontWeight: 600, fontSize: 15, color: "#1E293B" }}>
+                Doctor & Clinic Header Text
+              </div>
+              <div style={{ fontSize: 12, color: "#64748B", marginTop: 2, lineHeight: "16px" }}>
+                Toggle OFF to hide doctor name, qualifications, clinic name & contact details (e.g. when using pre-printed letterheads or custom header images).
+              </div>
+            </div>
+            <Switch
+              checked={showHeaderDetails !== false}
+              onChange={(v) => handleChangeSettings("showHeaderDetails", v)}
+              checkedChildren="ON"
+              unCheckedChildren="OFF"
+            />
+          </div>
+        </div>
 
         <div style={{ marginBottom: '24px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>

@@ -183,6 +183,12 @@ export const buildNormalizedSettingsObj = (data, fallback = {}) => {
       data?.use_custom_watermark !== undefined && data?.use_custom_watermark !== null
         ? Boolean(data.use_custom_watermark)
         : Boolean(base?.useCustomWatermark ?? true),
+    showHeaderDetails:
+      data?.show_header_details !== undefined && data?.show_header_details !== null
+        ? Boolean(data.show_header_details)
+        : data?.showHeaderDetails !== undefined && data?.showHeaderDetails !== null
+        ? Boolean(data.showHeaderDetails)
+        : (base?.showHeaderDetails !== undefined ? Boolean(base.showHeaderDetails) : true),
   };
 };
 

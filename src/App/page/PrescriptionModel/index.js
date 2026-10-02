@@ -91,7 +91,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import moment from "moment";
 import { validateSection as validateSectionModule, validateAllSections } from "./validateSection";
 import TextArea from "antd/es/input/TextArea";
-import MedicineMetrics from "./MedicineMetrics";
+import MedicineMetrics, { dosageByMedicineStore } from "./MedicineMetrics";
 import HighlightedText from "./components/HighlightedText";
 import MyDesktop from "../../component/UtilComponents/MyDesktop";
 import getRandomColor from "../../component/UtilComponents/getRandomColor";
@@ -148,7 +148,7 @@ import MedicineTableHeader from "./components/MedicineTableHeader";
 import FollowUpNoteSelect from "./components/FollowUpNoteSelect";
 import { trackDoctorFollowupNoteUsage, saveDoctorFollowupNote } from "../../services/followupNotesService";
 import { fetchInvestigationsIntelligentSearch as fetchInvestigationsIntelligentSearchApi } from "../../components/EMR/Investigation/api";
-import { getPrescriptionDraft, createPrescriptionDraft, updatePrescriptionDraft, deletePrescriptionDraft } from "../../services/prescriptionDraft";
+import { getPrescriptionDraft, createPrescriptionDraft, updatePrescriptionDraft, deletePrescriptionDraft, getAuthDoctorId, resolveNumericId } from "../../services/prescriptionDraft";
 import {
   getMostUsedComplaints,
   getComplaintsByCategory,
@@ -1663,7 +1663,9 @@ function PrescriptionModel() {
   const doctorId =
     (typeof selectedDoctor === "object" ? selectedDoctor?.id : selectedDoctor) ||
     selectedDoctorDetails?.id ||
-    localStorage.getItem("selectedDoctor");
+    localStorage.getItem("selectedDoctor") ||
+    localStorage.getItem("doctor_id") ||
+    getAuthDoctorId();
 
   const settings = useMemo(() => {
     return loadRxSettingsLocally(doctorId, contextSettings && Object.keys(contextSettings).length > 0 ? contextSettings : null);
@@ -1695,6 +1697,11 @@ function PrescriptionModel() {
   const [paymentModal, setPaymentModal] = useState(false);
   const [noData, setNoData] = useState(false);
   const [patient, setPatient] = useState(() => safeJsonParse(sessionStorage.getItem("patientData")) || null);
+
+  useEffect(() => {
+    // Clear medicine dosage recommendation store when patient or doctor changes to avoid cross-pollination
+    dosageByMedicineStore.clear();
+  }, [patient?.id, doctorId]);
   const [investigations, setInvestigations] = useState([]);
 
   const fetchPatientInvestigations = useCallback(async () => {
@@ -7107,8 +7114,8 @@ function PrescriptionModel() {
   }, [selectedMedicalHistoryMostUsed]);
 
   const storedPatientData = safeJsonParse(sessionStorage.getItem('patientData'));
-  const patientId = patient?.id || storedPatientData?.id;
-  const appointmentIdForDraft = patient?.appointment_id || patient?.appointment || storedPatientData?.appointment_id || storedPatientData?.appointment || location?.state?.appointmentDetails?.id || null;
+  const patientId = resolveNumericId(patient?.patient || patient?.patient_id || patient?.id || storedPatientData?.patient || storedPatientData?.patient_id || storedPatientData?.id);
+  const appointmentIdForDraft = resolveNumericId(patient?.appointment_id || patient?.appointment || storedPatientData?.appointment_id || storedPatientData?.appointment || location?.state?.appointmentDetails?.id);
   const draftStorageKey = doctorId && patientId
     ? `prescription-draft-${doctorId}-${patientId}-${appointmentIdForDraft || 'no-appointment'}`
     : null;
@@ -9657,17 +9664,38 @@ function PrescriptionModel() {
       baselineLoaded = true;
     } else if (source === 'auto') {
       let localDraft = null;
-      // 1. Try loading from localStorage first (most recent, fastest)
-      if (draftStorageKey) {
+      // 1. Try loading from localStorage first across all key tiers (most recent, fastest)
+      let raw = draftStorageKey ? localStorage.getItem(draftStorageKey) : null;
+      if (!raw && doctorId && patientId && appointmentIdForDraft) {
+        raw = localStorage.getItem(`prescription-draft-${doctorId}-${patientId}-${appointmentIdForDraft}`);
+      }
+      if (!raw && doctorId && patientId) {
+        raw = localStorage.getItem(`prescription-draft-${doctorId}-${patientId}-no-appointment`);
+      }
+      if (!raw && patientId) {
+        raw = localStorage.getItem(`prescription-draft-patient-${patientId}`);
+      }
+      if (!raw && patientId) {
         try {
-          const raw = localStorage.getItem(draftStorageKey);
-          if (raw) {
-            localDraft = JSON.parse(raw);
-            console.info('[Draft] load -> local draft found (localStorage)', localDraft);
-            hydrateFromDraft(localDraft);
-            draftLoadedRef.current = true;
-            baselineLoaded = true;
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith('prescription-draft-') && (k.includes(`-${patientId}-`) || k.endsWith(`-${patientId}`))) {
+              const item = localStorage.getItem(k);
+              if (item) {
+                raw = item;
+                break;
+              }
+            }
           }
+        } catch (_) {}
+      }
+      if (raw) {
+        try {
+          localDraft = JSON.parse(raw);
+          console.info('[Draft] load -> local draft found (localStorage)', localDraft);
+          hydrateFromDraft(localDraft);
+          draftLoadedRef.current = true;
+          baselineLoaded = true;
         } catch (e) {
           console.warn('[Draft] failed to parse local draft:', e);
         }
@@ -9735,6 +9763,19 @@ function PrescriptionModel() {
           }
 
           hydrateFromDraft(mergedDraft);
+          if (draftStorageKey) {
+            try {
+              const draftStr = JSON.stringify(mergedDraft);
+              if (draftStorageKey) localStorage.setItem(draftStorageKey, draftStr);
+              if (appointmentIdForDraft) {
+                localStorage.setItem(`prescription-draft-${doctorId}-${patientId}-${appointmentIdForDraft}`, draftStr);
+              }
+              localStorage.setItem(`prescription-draft-${doctorId}-${patientId}-no-appointment`, draftStr);
+              if (patientId) {
+                localStorage.setItem(`prescription-draft-patient-${patientId}`, draftStr);
+              }
+            } catch (_) {}
+          }
           setHasRemoteDraft(true);
           draftLoadedRef.current = true;
           baselineLoaded = true;
@@ -10327,29 +10368,35 @@ function PrescriptionModel() {
       } catch (e) { }
     }
 
+    // Always persist to localStorage unconditionally on every save call so local state is ALWAYS fresh
+    try {
+      let payloadToSave;
+      try { payloadToSave = JSON.parse(currentPayloadStr); } catch (_e) { payloadToSave = null; }
+      if (payloadToSave) {
+        payloadToSave.savedAt = Date.now();
+        payloadToSave.timestamp = Date.now();
+        payloadToSave.updatedAt = Date.now();
+        const stampedStr = JSON.stringify(payloadToSave);
+        if (draftStorageKey) localStorage.setItem(draftStorageKey, stampedStr);
+        if (doctorId && patientId) {
+          if (appointmentIdForDraft) {
+            localStorage.setItem(`prescription-draft-${doctorId}-${patientId}-${appointmentIdForDraft}`, stampedStr);
+          }
+          localStorage.setItem(`prescription-draft-${doctorId}-${patientId}-no-appointment`, stampedStr);
+        }
+        if (patientId) {
+          localStorage.setItem(`prescription-draft-patient-${patientId}`, stampedStr);
+        }
+      } else if (draftStorageKey) {
+        localStorage.setItem(draftStorageKey, currentPayloadStr);
+      }
+    } catch (e) {
+      console.warn('[Draft] local draft save error:', e);
+    }
+
     if (!options?.force && isSame) {
       console.info('[Draft] No changes detected compared to last saved state, skipping API call');
       return { ok: true, skipped: true };
-    }
-
-    if (draftStorageKey) {
-      try {
-        // Stamp savedAt so PatientDetails.js hasDraft check detects the draft after explicit save
-        let payloadToSave;
-        try { payloadToSave = JSON.parse(currentPayloadStr); } catch (_e) { payloadToSave = null; }
-        if (payloadToSave) {
-          payloadToSave.savedAt = Date.now();
-          payloadToSave.timestamp = Date.now();
-          payloadToSave.updatedAt = Date.now();
-          localStorage.setItem(draftStorageKey, JSON.stringify(payloadToSave));
-          if (appointmentIdForDraft) {
-            localStorage.setItem(`prescription-draft-${doctorId}-${patientId}-${appointmentIdForDraft}`, JSON.stringify(payloadToSave));
-            localStorage.setItem(`prescription-draft-${doctorId}-${patientId}-no-appointment`, JSON.stringify(payloadToSave));
-          }
-        } else {
-          localStorage.setItem(draftStorageKey, currentPayloadStr);
-        }
-      } catch (e) { }
     }
 
     if (!navigator.onLine) {
@@ -10409,15 +10456,15 @@ function PrescriptionModel() {
       }
 
       if (!options?.silent) {
-        message.success('Draft saved');
+        message.success('Draft saved successfully to server');
       }
-      // console.info('[Draft] save -> success', responseData);
       lastSavedPayloadRef.current = currentPayloadStr;
       return { ok: true };
     } catch (e) {
+      console.warn('[Draft] Backend draft save error (fallback to local draft):', e);
       if (draftStorageKey && localStorage.getItem(draftStorageKey)) {
         if (!options?.silent) {
-          message.success('Draft saved');
+          message.warning('Draft saved locally (server sync issue)');
         }
         lastSavedPayloadRef.current = currentPayloadStr;
         return { ok: true, localOnly: true };
@@ -10425,7 +10472,6 @@ function PrescriptionModel() {
       if (!options?.silent) {
         message.error('Failed to save draft');
       }
-      console.warn('[Draft] save error (fallback to local draft):', e);
       return { ok: false, error: e };
     }
   }, [buildDraftPayload, draftStorageKey, hasRemoteDraft, summaryText, persistAllEmrSectionStates]);
@@ -11580,9 +11626,10 @@ function PrescriptionModel() {
           (fallbackNoApptKey && localStorage.getItem(fallbackNoApptKey))
         );
 
-        if (!hasLocalDraft) {
+        if (!hasLocalDraft && !draftLoadedRef.current && location?.state?.isNewCase !== false) {
           // Also defer slightly so the async backend draft check (in `load()`) can run first
           setTimeout(async () => {
+            if (draftLoadedRef.current || location?.state?.isNewCase === false) return;
             let hasRemote = false;
             try {
               if (doctorIdForCheck && patientIdForCheck) {
@@ -11591,7 +11638,7 @@ function PrescriptionModel() {
                 hasRemote = !!(Array.isArray(remoteDraft) ? remoteDraft.length : remoteDraft);
               }
             } catch (_) { }
-            if (!hasRemote) {
+            if (!hasRemote && !draftLoadedRef.current && location?.state?.isNewCase !== false) {
               handleSelectTemplate(storedPatient.template, false);
             }
           }, 800);
@@ -12339,22 +12386,28 @@ function PrescriptionModel() {
                 </span>
               )}
             </span>
-            <Tag
-              color="green"
-              style={{
-                margin: 0,
-                fontSize: '11px',
-                padding: '0 4px',
-                fontWeight: 500,
-                color: '#237804',
-                background: '#F6FFED',
-                border: '1px solid #B7EB8F',
-                flexShrink: 0,
-                marginLeft: 8,
-              }}
-            >
-              {scoreVal}% confidence
-            </Tag>
+            {(() => {
+              const usagePercentage = r.patient_doctor_medicine_usage_percentage != null
+                ? r.patient_doctor_medicine_usage_percentage
+                : (r.usage_percentage != null ? r.usage_percentage : 0);
+              return (
+                <span
+                  style={{
+                    margin: 0,
+                    fontSize: '11px',
+                    padding: '1px 6px',
+                    fontWeight: 600,
+                    color: '#0369A1',
+                    background: '#E0F2FE',
+                    borderRadius: '4px',
+                    flexShrink: 0,
+                    marginLeft: 8,
+                  }}
+                >
+                  {usagePercentage}%
+                </span>
+              );
+            })()}
           </div>
         );
         const optObj = { value: pName, label: labelNode, data: { product_name: pName, confidence: finalConf }, confidence: finalConf };
@@ -12584,19 +12637,28 @@ function PrescriptionModel() {
                   </span>
                 )}
               </span>
-              <Tag
-                color={confTagColor}
-                style={{
-                  margin: 0,
-                  fontSize: '11px',
-                  padding: '0 4px',
-                  fontWeight: 500,
-                  flexShrink: 0,
-                  marginLeft: 8,
-                }}
-              >
-                {scoreVal}% confidence
-              </Tag>
+              {(() => {
+                const usagePercentage = each.patient_doctor_medicine_usage_percentage != null
+                  ? each.patient_doctor_medicine_usage_percentage
+                  : (each.usage_percentage != null ? each.usage_percentage : 0);
+                return (
+                  <span
+                    style={{
+                      margin: 0,
+                      fontSize: '11px',
+                      padding: '1px 6px',
+                      fontWeight: 600,
+                      color: '#0369A1',
+                      background: '#E0F2FE',
+                      borderRadius: '4px',
+                      flexShrink: 0,
+                      marginLeft: 8,
+                    }}
+                  >
+                    {usagePercentage}%
+                  </span>
+                );
+              })()}
             </div>
           );
 
@@ -18469,26 +18531,24 @@ function PrescriptionModel() {
 
   const handleBackClick = useCallback(async () => {
     try {
-      // 1. Immediately ensure local storage has the latest draft with timestamp
-      if (draftStorageKey && buildDraftPayloadRef?.current) {
-        try {
-          const currentPayload = buildDraftPayloadRef.current();
-          if (currentPayload) {
-            const stamped = {
-              ...currentPayload,
-              savedAt: Date.now(),
-              timestamp: Date.now(),
-              updatedAt: Date.now()
-            };
-            localStorage.setItem(draftStorageKey, JSON.stringify(stamped));
-            if (appointmentIdForDraft && doctorId && patientId) {
-              localStorage.setItem(`prescription-draft-${doctorId}-${patientId}-${appointmentIdForDraft}`, JSON.stringify(stamped));
-              localStorage.setItem(`prescription-draft-${doctorId}-${patientId}-no-appointment`, JSON.stringify(stamped));
-            }
+      // 1. Immediately ensure local storage has the latest draft with timestamp across all keys
+      const currentPayload = typeof buildDraftPayloadRef?.current === 'function' ? buildDraftPayloadRef.current() : null;
+      if (currentPayload && patientId) {
+        const stamped = {
+          ...currentPayload,
+          savedAt: Date.now(),
+          timestamp: Date.now(),
+          updatedAt: Date.now()
+        };
+        const stampedStr = JSON.stringify(stamped);
+        if (draftStorageKey) localStorage.setItem(draftStorageKey, stampedStr);
+        if (doctorId) {
+          if (appointmentIdForDraft) {
+            localStorage.setItem(`prescription-draft-${doctorId}-${patientId}-${appointmentIdForDraft}`, stampedStr);
           }
-        } catch (_localErr) {
-          console.warn('Error saving local draft on back:', _localErr);
+          localStorage.setItem(`prescription-draft-${doctorId}-${patientId}-no-appointment`, stampedStr);
         }
+        localStorage.setItem(`prescription-draft-patient-${patientId}`, stampedStr);
       }
 
       // 2. Perform backend draft save

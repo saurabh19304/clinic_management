@@ -873,6 +873,7 @@ function PrescriptionPreview({
   translatedRx = null,
   translated_prescription = null,
   settings = null,
+  showHeaderDetails = true,
   clinicNote: propClinicNote = "",
   footer_note: propFooterNote = "",
   barcodeDataUrl: propBarcodeDataUrl = "",
@@ -880,6 +881,14 @@ function PrescriptionPreview({
 }) {
   const isNonEn = Boolean(language && language !== "en");
   const docId = doctor?._id || doctor?.id || "default";
+
+  const effShowHeaderDetails = (showHeaderDetails !== undefined && showHeaderDetails !== null)
+    ? Boolean(showHeaderDetails)
+    : (settings?.showHeaderDetails !== undefined && settings?.showHeaderDetails !== null)
+    ? Boolean(settings?.showHeaderDetails)
+    : (settings?.show_header_details !== undefined && settings?.show_header_details !== null)
+    ? Boolean(settings?.show_header_details)
+    : true;
 
   const effectiveEmrSettings = propEmrSettings || settings?.emrSettings || (() => {
     try {
@@ -2980,6 +2989,7 @@ function PrescriptionPreview({
     clinicNote,
     language,
     getRxHeader,
+    showHeaderDetails: effShowHeaderDetails,
   };
 
   const renderActiveTemplate = () => {

@@ -17,6 +17,7 @@ export const Template2 = ({
   headerImage,
   useHeaderHeight,
   resolvedHeaderH,
+  showHeaderDetails = true,
   hasUploadedFooter,
   footerImage,
   useFooterHeight,
@@ -99,6 +100,7 @@ export const Template2 = ({
         leftMargin={leftMargin}
         rightMargin={rightMargin}
         topMargin={topMargin}
+        showHeaderDetails={showHeaderDetails}
       />
 
       <div

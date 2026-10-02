@@ -78,7 +78,7 @@ export const hasPrescriptionDraft = (patient) => {
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && key.startsWith("prescription-draft-")) {
-        if (pId && key.includes(`-${pId}-`)) {
+        if (pId && (key.includes(`-${pId}-`) || key.endsWith(`-${pId}`))) {
           const val = localStorage.getItem(key);
           if (val && val !== "{}" && val !== "null") return true;
         }

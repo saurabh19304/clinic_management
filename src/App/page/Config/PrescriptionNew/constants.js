@@ -22,6 +22,7 @@ export const initialSetting = {
   useFooterHeight: false, // New field
   watermarkIntensity: 50, // New field
   useCustomWatermark: true, // New field
+  showHeaderDetails: true, // Toggle doctor name, clinic name & contact details in header
 };
 
 export const pageSizeMarginPresets = {

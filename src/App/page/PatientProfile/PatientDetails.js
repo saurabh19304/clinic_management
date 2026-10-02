@@ -65,7 +65,7 @@ import SidebarIcon from "./adjust_view_icons/sidebar.svg";
 import calculateAge from "../../utils/calculateAge";
 import { useNavigate } from "react-router-dom";
 import { getPatientCached } from "../../services/patientCache";
-import { getPrescriptionDraft, resolveNumericId } from "../../services/prescriptionDraft";
+import { getPrescriptionDraft, resolveNumericId, getAuthDoctorId } from "../../services/prescriptionDraft";
 import { getPatientVaccinationRecords } from "../../services/vaccinationService";
 
 /* -------------------------------------------------------------------------- */
@@ -1002,22 +1002,44 @@ function PatientDetails({
   const storedData = dataValue?.dataState;
   const { settings } = storedData;
 
-  const doctorId = resolveNumericId(storedData?.selectedDoctor) || resolveNumericId(localStorage.getItem("selectedDoctor")) || resolveNumericId(localStorage.getItem("doctor_id"));
-  const patientId = details?.patient || details?.id;
+  const doctorId =
+    resolveNumericId(storedData?.selectedDoctor) ||
+    resolveNumericId(localStorage.getItem("selectedDoctor")) ||
+    resolveNumericId(localStorage.getItem("doctor_id")) ||
+    resolveNumericId(details?.doctor) ||
+    resolveNumericId(details?.doctor_id) ||
+    getAuthDoctorId();
+  const patientId = resolveNumericId(details?.patient || details?.patient_id || details?.id);
   const appointmentId = resolveNumericId(details?.id || details?.appointment_id || details?.appointment);
 
-  // Draft resolution with content & timestamp validation
-  const draftStorageKey = doctorId && patientId ? `prescription-draft-${doctorId}-${patientId}-${appointmentId || "no-appointment"}` : null;
-  const localDraftRaw = draftStorageKey
-    ? (localStorage.getItem(draftStorageKey) || (appointmentId ? localStorage.getItem(`prescription-draft-${doctorId}-${patientId}-no-appointment`) : null))
-    : null;
+  // Multi-tier local draft resolution for instant offline-first rendering
+  let localDraftRaw = null;
+  if (patientId) {
+    if (doctorId && appointmentId) {
+      localDraftRaw = localStorage.getItem(`prescription-draft-${doctorId}-${patientId}-${appointmentId}`);
+    }
+    if (!localDraftRaw && doctorId) {
+      localDraftRaw = localStorage.getItem(`prescription-draft-${doctorId}-${patientId}-no-appointment`);
+    }
+    if (!localDraftRaw) {
+      localDraftRaw = localStorage.getItem(`prescription-draft-patient-${patientId}`);
+    }
+    if (!localDraftRaw) {
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith("prescription-draft-") && (k.includes(`-${patientId}-`) || k.endsWith(`-${patientId}`))) {
+            const raw = localStorage.getItem(k);
+            if (raw) {
+              localDraftRaw = raw;
+              break;
+            }
+          }
+        }
+      } catch (_) {}
+    }
+  }
   const hasLocalDraft = Boolean(localDraftRaw);
-
-  const isPrescriptionGenerated = Boolean(details?.is_prescription_generated);
-  const submittedAt = Math.max(
-    Number(localStorage.getItem(`prescription_submitted_${patientId}`) || 0),
-    Number(localStorage.getItem(`prescription_submitted_${patientId}_${appointmentId}`) || 0)
-  );
 
   let draftSavedAt = 0;
   let hasDraftContent = false;
@@ -1028,9 +1050,23 @@ function PatientDetails({
       hasDraftContent = Boolean(
         (Array.isArray(parsed?.prescription) && parsed.prescription.length > 0) ||
         (Array.isArray(parsed?.medicines) && parsed.medicines.length > 0) ||
+        (Array.isArray(parsed?.medicine_details) && parsed.medicine_details.length > 0) ||
         (Array.isArray(parsed?.symptoms) && parsed.symptoms.length > 0) ||
+        (Array.isArray(parsed?.symptoms_json) && parsed.symptoms_json.length > 0) ||
+        (Array.isArray(parsed?.complaints) && parsed.complaints.length > 0) ||
+        (Array.isArray(parsed?.selected_complaints) && parsed.selected_complaints.length > 0) ||
         (Array.isArray(parsed?.diagnosis) && parsed.diagnosis.length > 0) ||
-        (parsed?.summary && String(parsed.summary).trim() !== "")
+        (Array.isArray(parsed?.diagnoses) && parsed.diagnoses.length > 0) ||
+        (Array.isArray(parsed?.selected_diagnoses) && parsed.selected_diagnoses.length > 0) ||
+        (Array.isArray(parsed?.investigations) && parsed.investigations.length > 0) ||
+        (Array.isArray(parsed?.investigation_json) && parsed.investigation_json.length > 0) ||
+        (Array.isArray(parsed?.medical_history) && parsed.medical_history.length > 0) ||
+        (parsed?.vital_sign && Object.values(parsed.vital_sign).some(v => v !== "" && v !== null && v !== undefined)) ||
+        (parsed?.summary && String(parsed.summary).trim() !== "") ||
+        (parsed?.medical_note && String(parsed.medical_note).trim() !== "") ||
+        (parsed?.advice && String(parsed.advice).trim() !== "") ||
+        (parsed?.instruction && String(parsed.instruction).trim() !== "") ||
+        (parsed?.savedAt || parsed?.timestamp || parsed?.updatedAt)
       );
     } catch (e) {
       /* ignore */
@@ -1040,11 +1076,20 @@ function PatientDetails({
   const [remoteDraftExists, setRemoteDraftExists] = useState(false);
   useEffect(() => {
     let isCancelled = false;
-    if (!hasLocalDraft && doctorId && patientId && !isPrescriptionGenerated && !submittedAt) {
+    if (doctorId && patientId) {
       getPrescriptionDraft(doctorId, patientId, appointmentId)
         .then((draft) => {
           if (!isCancelled && draft) {
             setRemoteDraftExists(true);
+            // Re-hydrate localStorage so subsequent visits or navigation find the draft even after cache wipe
+            try {
+              const draftStr = JSON.stringify(draft);
+              if (appointmentId) {
+                localStorage.setItem(`prescription-draft-${doctorId}-${patientId}-${appointmentId}`, draftStr);
+              }
+              localStorage.setItem(`prescription-draft-${doctorId}-${patientId}-no-appointment`, draftStr);
+              localStorage.setItem(`prescription-draft-patient-${patientId}`, draftStr);
+            } catch (_) {}
           }
         })
         .catch(() => {});
@@ -1052,12 +1097,13 @@ function PatientDetails({
     return () => {
       isCancelled = true;
     };
-  }, [hasLocalDraft, doctorId, patientId, appointmentId, isPrescriptionGenerated, submittedAt]);
+  }, [doctorId, patientId, appointmentId]);
 
   const hasDraft = Boolean(
-    (hasLocalDraft && hasDraftContent && (!submittedAt || draftSavedAt > submittedAt)) ||
-    (!isPrescriptionGenerated && !submittedAt && hasLocalDraft && hasDraftContent) ||
-    (!isPrescriptionGenerated && !submittedAt && !hasLocalDraft && (details?.has_prescription_draft || details?.has_draft || remoteDraftExists))
+    (hasLocalDraft && hasDraftContent) ||
+    remoteDraftExists ||
+    Boolean(details?.has_prescription_draft) ||
+    Boolean(details?.has_draft)
   );
 
   const historyList = prescriptionHistory || [];
@@ -2231,7 +2277,8 @@ function PatientDetails({
                       latestRx?.date ||
                       latestRx?.created ||
                       latestRx?.prescription?.created_at ||
-                      (submittedAt > 0 ? new Date(submittedAt).toISOString() : null);
+                      latestRx?.prescription?.submitted_at ||
+                      (latestRx?.submittedAt > 0 ? new Date(latestRx.submittedAt).toISOString() : null);
 
                     const hasValidDate = Boolean(latestDateRaw && dayjs(latestDateRaw).isValid());
                     const hasTime = typeof latestDateRaw === 'string' && (latestDateRaw.includes(':') || latestDateRaw.includes('T'));
@@ -2305,7 +2352,8 @@ function PatientDetails({
                                 latestRx?.date ||
                                 latestRx?.created ||
                                 latestRx?.prescription?.created_at ||
-                                (submittedAt > 0 ? new Date(submittedAt).toISOString() : null);
+                                latestRx?.prescription?.submitted_at ||
+                                (latestRx?.submittedAt > 0 ? new Date(latestRx.submittedAt).toISOString() : null);
                               if (!latestDateRaw || !dayjs(latestDateRaw).isValid()) return "--";
                               const hasTime = typeof latestDateRaw === 'string' && (latestDateRaw.includes(':') || latestDateRaw.includes('T'));
                               return hasTime ? dayjs(latestDateRaw).format("DD MMM YYYY, h:mm A") : dayjs(latestDateRaw).format("DD MMM YYYY");

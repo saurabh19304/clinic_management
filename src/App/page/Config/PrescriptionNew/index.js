@@ -158,6 +158,7 @@ function Prescription() {
       useFooterHeight,
       watermarkIntensity,
       useCustomWatermark,
+      showHeaderDetails,
     } = settings;
 
     const normalizedFmt = normalizeRxFormat(format) || "template1";
@@ -185,6 +186,7 @@ function Prescription() {
       fd.append("communication_language", communicationLanguage || "en");
       fd.append("show_background", showBackground ? "true" : "false");
       fd.append("prescription_type", prescription_type || "digital");
+      fd.append("show_header_details", showHeaderDetails !== false ? "true" : "false");
 
       if (includeExtendedFields) {
         fd.append("header_height", Number(headerHeight) || 0);
@@ -890,6 +892,8 @@ function Prescription() {
                     footerHeight={settings?.footerHeight}
                     useFooterHeight={settings?.useFooterHeight}
                     watermarkIntensity={settings?.watermarkIntensity}
+                    showHeaderDetails={settings?.showHeaderDetails}
+                    settings={settings}
                   />
                 </div>
               </div>

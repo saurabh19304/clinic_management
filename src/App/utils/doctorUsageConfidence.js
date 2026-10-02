@@ -299,6 +299,8 @@ export const getDoctorOptionUsageCount = (doctorId, category, val, drugName = nu
     if (drugCatStore && drugCatStore[normVal] !== undefined) {
       return Number(drugCatStore[normVal] || 0);
     }
+    // Strict medicine-specific rule: do not inherit habits from other medicines
+    return 0;
   }
 
   const catStore = store[catKey] || {};
@@ -370,15 +372,20 @@ export const calculateDoctorConfidenceScore = (doctorId, category, val, fallback
     return Math.min(99, 96 + Math.floor((count - 10) / 3));
   }
 
-  // Count is 0 (Never manually used by this doctor)
-  // If backend/ML provided a confidence score, preserve and return it directly
+  // Count is 0 (Never manually used by this doctor for this specific drug)
+  // If backend/ML provided a confidence score for this drug, preserve and return it directly
   if (fallbackBaseScore != null && Number(fallbackBaseScore) > 0) {
     const raw = Number(fallbackBaseScore);
     const pct = Math.round(raw > 1 ? raw : raw * 100);
     return Math.max(1, Math.min(99, pct));
   }
 
-  // Check if it's a common recognized clinical standard
+  // Strict medicine-specific rule: if evaluating a specific drug and neither doctor habit nor ML score exists, do not assign generic baseline confidence
+  if (drugName) {
+    return 0;
+  }
+
+  // Check if it's a common recognized clinical standard (used only when no specific drug is provided)
   const isCommon = isCommonStandardOption(catKey, normVal);
   return isCommon ? 38 : 25;
 };
@@ -390,13 +397,13 @@ export const getMostUsedDoctorOption = (doctorId, category, drugName = null) => 
   if (!doctorId) return null;
   const catKey = normalizeStoreCategoryKey(category);
   const store = getDoctorFieldUsageStore(doctorId);
-  let catStore = store[catKey] || {};
+  let catStore = {};
 
   if (drugName) {
     const drugKey = String(drugName).trim().toLowerCase();
-    if (store.drugUsage?.[drugKey]?.[catKey] && Object.keys(store.drugUsage[drugKey][catKey]).length > 0) {
-      catStore = store.drugUsage[drugKey][catKey];
-    }
+    catStore = store.drugUsage?.[drugKey]?.[catKey] || {};
+  } else {
+    catStore = store[catKey] || {};
   }
 
   let bestKey = null;

@@ -143,35 +143,13 @@ export const RxHeader = ({
   leftMargin,
   rightMargin,
   topMargin,
+  showHeaderDetails = true,
 }) => {
-  if (hasUploadedHeader && headerImage) {
-    return (
-      <div
-        style={{
-          position: "relative",
-          zIndex: 1,
-          width: "100%",
-          paddingLeft: `${leftMargin ?? 1.0}cm`,
-          paddingRight: `${rightMargin ?? 1.0}cm`,
-          paddingTop: `${topMargin ?? 0}cm`,
-          boxSizing: "border-box",
-        }}
-      >
-        <img
-          src={headerImage}
-          alt="Header"
-          style={{
-            width: "100%",
-            height:
-              useHeaderHeight && resolvedHeaderH > 0
-                ? `${resolvedHeaderH}cm`
-                : "86px",
-            objectFit: "fill",
-            display: "block",
-          }}
-        />
-      </div>
-    );
+  const hasImage = Boolean(hasUploadedHeader && headerImage);
+  const showTextHeader = showHeaderDetails !== false;
+
+  if (!hasImage && !showTextHeader) {
+    return null;
   }
 
   const theme = HEADER_THEMES[templateVariant] || HEADER_THEMES.template1;
@@ -212,16 +190,48 @@ export const RxHeader = ({
     : "";
 
   return (
-    <div
-      style={{
-        background: theme.background,
-        borderBottom: theme.bottomBorder !== "none" ? theme.bottomBorder : "none",
-        padding: theme.padding,
-        position: "relative",
-        zIndex: 1,
-        color: theme.doctorNameColor,
-      }}
-    >
+    <>
+      {hasImage && (
+        <div
+          className="rx-header-image-container"
+          style={{
+            position: "relative",
+            zIndex: 1,
+            width: "100%",
+            paddingLeft: `${leftMargin ?? 1.0}cm`,
+            paddingRight: `${rightMargin ?? 1.0}cm`,
+            paddingTop: `${topMargin ?? 0}cm`,
+            boxSizing: "border-box",
+          }}
+        >
+          <img
+            src={headerImage}
+            alt="Header"
+            style={{
+              width: "100%",
+              height:
+                useHeaderHeight && resolvedHeaderH > 0
+                  ? `${resolvedHeaderH}cm`
+                  : "86px",
+              objectFit: "fill",
+              display: "block",
+            }}
+          />
+        </div>
+      )}
+
+      {showTextHeader && (
+        <div
+          className="rx-header-text-banner"
+          style={{
+            background: theme.background,
+            borderBottom: theme.bottomBorder !== "none" ? theme.bottomBorder : "none",
+            padding: theme.padding,
+            position: "relative",
+            zIndex: 1,
+            color: theme.doctorNameColor,
+          }}
+        >
       {theme.showSideStrips && (
         <>
           <div
@@ -368,6 +378,8 @@ export const RxHeader = ({
         )}
       </div>
     </div>
+      )}
+    </>
   );
 };
 
