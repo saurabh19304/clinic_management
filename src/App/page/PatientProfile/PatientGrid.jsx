@@ -58,6 +58,40 @@ const DynamicAbhaTableBadge = ({ patientId, initialAbha }) => {
   );
 };
 
+export const isPatientUnderReview = (patient) => {
+  if (typeof localStorage === "undefined" || !patient) return false;
+  const pId = patient?.patient || patient?.id || patient?.patient_id;
+  const apptId = patient?.id || patient?.appointment_id || patient?.appointment;
+  try {
+    const stored = JSON.parse(localStorage.getItem("welldone_review_patient_ids") || "[]");
+    if (pId && stored.includes(String(pId))) return true;
+    if (apptId && stored.includes(String(apptId))) return true;
+  } catch (_e) {}
+  return Boolean(patient?.is_review || patient?.review || patient?.status === "Review");
+};
+
+export const hasPrescriptionDraft = (patient) => {
+  if (typeof localStorage === "undefined" || !patient) return false;
+  const pId = patient?.patient || patient?.id || patient?.patient_id;
+  const apptId = patient?.id || patient?.appointment_id || patient?.appointment;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith("prescription-draft-")) {
+        if (pId && key.includes(`-${pId}-`)) {
+          const val = localStorage.getItem(key);
+          if (val && val !== "{}" && val !== "null") return true;
+        }
+        if (apptId && key.endsWith(`-${apptId}`)) {
+          const val = localStorage.getItem(key);
+          if (val && val !== "{}" && val !== "null") return true;
+        }
+      }
+    }
+  } catch (_e) {}
+  return Boolean(patient?.has_draft || patient?.is_draft || patient?.prescription_draft);
+};
+
 const PatientCard = ({ patient, onClick, index, searchQuery = "" }) => {
   // Extract data with fallbacks
   const initials = [
@@ -174,6 +208,36 @@ const PatientCard = ({ patient, onClick, index, searchQuery = "" }) => {
                 {patient._category === "Delay" ? "Dealy" : patient._category}
               </span>
             )}
+            {isPatientUnderReview(patient) && (
+              <span style={{
+                padding: "2px 8px",
+                borderRadius: "100px",
+                fontSize: "10px",
+                fontWeight: 700,
+                letterSpacing: "0.4px",
+                textTransform: "uppercase",
+                backgroundColor: "#FEF3C7",
+                color: "#B45309",
+                border: "1px solid #FCD34D"
+              }}>
+                REVIEW
+              </span>
+            )}
+            {hasPrescriptionDraft(patient) && (
+              <span style={{
+                padding: "2px 8px",
+                borderRadius: "100px",
+                fontSize: "10px",
+                fontWeight: 700,
+                letterSpacing: "0.4px",
+                textTransform: "uppercase",
+                backgroundColor: "#EFF6FF",
+                color: "#1D4ED8",
+                border: "1px solid #93C5FD"
+              }}>
+                DRAFT SAVED
+              </span>
+            )}
           </div>
           {timeDisplay && (
             <div style={{ fontSize: "11px", color: "#6B7280", fontWeight: 600 }}>
@@ -237,7 +301,7 @@ const PatientGrid = () => {
 
   const { selectedDoctor, selectedDoctorDetails, appointmentCounter } = storedData;
 
-  const [selectedDate] = useState(now());
+  const [selectedDate, setSelectedDate] = useState(now());
   const [selectedTab, setSelectedTab] = useState(() => {
     return location?.state?.selectedTab || "All";
   });
@@ -279,6 +343,8 @@ const PatientGrid = () => {
           ...(res.data?.accepted || [])?.filter((e) => !isGenerated(e)),
           ...(res.data?.equeue || [])?.filter((e) => !isGenerated(e)),
         ].map(p => ({ ...p, _category: 'Queue' }));
+        // Sort review patients to the top of Queue tab
+        in_queue.sort((a, b) => (isPatientUnderReview(b) ? 1 : 0) - (isPatientUnderReview(a) ? 1 : 0));
         setInQueue([...in_queue]);
 
         const recentList = [
@@ -298,6 +364,14 @@ const PatientGrid = () => {
   };
 
   useEffect(() => {
+    const handleReviewUpdated = () => {
+      setInQueue((prev) => [...prev].sort((a, b) => (isPatientUnderReview(b) ? 1 : 0) - (isPatientUnderReview(a) ? 1 : 0)));
+    };
+    window.addEventListener("review_patients_updated", handleReviewUpdated);
+    return () => window.removeEventListener("review_patients_updated", handleReviewUpdated);
+  }, []);
+
+  useEffect(() => {
     if (selectedDate) {
       fetchQueue({
         date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
@@ -307,6 +381,10 @@ const PatientGrid = () => {
     }
   }, [selectedDate, appointmentCounter, selectedDoctor]);
 
+  const reviewPatientsCount = useMemo(() => {
+    return [...inQueue, ...recent, ...delay].filter(isPatientUnderReview).length;
+  }, [inQueue, recent, delay]);
+
   const getFilteredPatientList = useMemo(() => {
     let currentList = [];
     if (selectedTab === "All") {
@@ -314,6 +392,8 @@ const PatientGrid = () => {
       currentList = [...inQueue, ...recent, ...delay];
     } else if (selectedTab === "Queue") {
       currentList = inQueue;
+    } else if (selectedTab === "Review") {
+      currentList = [...inQueue, ...recent, ...delay].filter(isPatientUnderReview);
     } else if (selectedTab === "Recent") {
       currentList = recent;
     } else {
@@ -520,24 +600,60 @@ const PatientGrid = () => {
         const bg = isRecent ? '#DCFCE7' : isDelay ? '#FFEDD5' : '#E0F2FE';
         const color = isRecent ? '#15803D' : isDelay ? '#C2410C' : '#0369A1';
         const border = isRecent ? '#86EFAC' : isDelay ? '#FDBA74' : '#7DD3FC';
+        const isReview = isPatientUnderReview(record);
+        const hasDraft = hasPrescriptionDraft(record);
         return (
-          <span style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            padding: '3px 10px',
-            borderRadius: '100px',
-            fontSize: '11px',
-            fontWeight: 700,
-            backgroundColor: bg,
-            color: color,
-            border: `1px solid ${border}`,
-            textTransform: 'uppercase'
-          }}>
-            {isDelay ? 'Dealy' : cat}
-          </span>
+          <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
+            <span style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              padding: '3px 10px',
+              borderRadius: '100px',
+              fontSize: '11px',
+              fontWeight: 700,
+              backgroundColor: bg,
+              color: color,
+              border: `1px solid ${border}`,
+              textTransform: 'uppercase'
+            }}>
+              {isDelay ? 'Dealy' : cat}
+            </span>
+            {isReview && (
+              <span style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                padding: '2px 8px',
+                borderRadius: '100px',
+                fontSize: '10px',
+                fontWeight: 700,
+                backgroundColor: '#FEF3C7',
+                color: '#B45309',
+                border: '1px solid #FCD34D',
+                textTransform: 'uppercase'
+              }}>
+                REVIEW
+              </span>
+            )}
+            {hasDraft && (
+              <span style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                padding: '2px 8px',
+                borderRadius: '100px',
+                fontSize: '10px',
+                fontWeight: 700,
+                backgroundColor: '#EFF6FF',
+                color: '#1D4ED8',
+                border: '1px solid #BFDBFE',
+                textTransform: 'uppercase'
+              }}>
+                DRAFT SAVED
+              </span>
+            )}
+          </div>
         );
       },
-      width: '10%'
+      width: '14%'
     },
     {
       title: 'Token NO',
@@ -720,12 +836,23 @@ const PatientGrid = () => {
           gap: "16px"
         }}
       >
-        <div style={{ minWidth: "200px" }}>
+        <div style={{ minWidth: "240px" }}>
           <div style={{ fontSize: "16px", fontWeight: 600, color: "#111827", marginBottom: "4px" }}>
             Dr. {doctorName}
           </div>
-          <div style={{ fontSize: "12px", color: "#6B7280" }}>
-            {selectedDate.format("DD MMMM YYYY")} ({selectedTab === "All" ? "All Patients" : selectedTab === "Delay" ? "Dealy" : selectedTab})
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", fontSize: "12px", color: "#6B7280" }}>
+            <span>{selectedDate.format("DD MMMM YYYY")}</span>
+            <DatePicker
+              value={selectedDate}
+              onChange={(date) => {
+                if (date) setSelectedDate(date);
+              }}
+              allowClear={false}
+              size="small"
+              style={{ width: "125px" }}
+              format="DD/MM/YYYY"
+            />
+            <span>({selectedTab === "All" ? "All Patients" : selectedTab === "Delay" ? "Dealy" : selectedTab})</span>
           </div>
         </div>
 
@@ -734,7 +861,7 @@ const PatientGrid = () => {
           flex: 1,
           display: "flex",
           justifyContent: "center",
-          minWidth: "300px"
+          minWidth: "320px"
         }}>
           <div style={{
             display: "inline-flex",
@@ -756,6 +883,14 @@ const PatientGrid = () => {
               count={inQueue?.length} 
               isActive={selectedTab === "Queue"} 
               activeColor="#006CC7" 
+              inactiveColor="#9CA3AF"
+            />
+            <SegmentItem 
+              label="Review" 
+              value="Review" 
+              count={reviewPatientsCount} 
+              isActive={selectedTab === "Review"} 
+              activeColor="#D97706" 
               inactiveColor="#9CA3AF"
             />
             <SegmentItem

@@ -284,24 +284,32 @@ const seedDoctorUsageFromHistory = (doctorId) => {
 };
 
 /**
- * Get how many times a doctor has manually selected/prescribed this option
+ * Get how many times a doctor has manually selected/prescribed this option (supports per-drug)
  */
-export const getDoctorOptionUsageCount = (doctorId, category, val) => {
+export const getDoctorOptionUsageCount = (doctorId, category, val, drugName = null) => {
   if (!doctorId || val === null || val === undefined) return 0;
   const catKey = normalizeStoreCategoryKey(category);
   const normVal = normalizeOptionKey(catKey, val);
   if (!normVal) return 0;
 
   const store = getDoctorFieldUsageStore(doctorId);
+  if (drugName) {
+    const drugKey = String(drugName).trim().toLowerCase();
+    const drugCatStore = store.drugUsage?.[drugKey]?.[catKey];
+    if (drugCatStore && drugCatStore[normVal] !== undefined) {
+      return Number(drugCatStore[normVal] || 0);
+    }
+  }
+
   const catStore = store[catKey] || {};
   return Number(catStore[normVal] || 0);
 };
 
 /**
- * Record a manual choice made by the doctor.
+ * Record a manual choice made by the doctor (tracks per drug if provided).
  * CRITICAL: This must ONLY be called on manual selection, never on autofill!
  */
-export const recordDoctorOptionUsage = (doctorId, category, val) => {
+export const recordDoctorOptionUsage = (doctorId, category, val, drugName = null) => {
   if (!doctorId || val === null || val === undefined || typeof localStorage === "undefined") return;
   const catKey = normalizeStoreCategoryKey(category);
   const normVal = normalizeOptionKey(catKey, val);
@@ -311,8 +319,16 @@ export const recordDoctorOptionUsage = (doctorId, category, val) => {
     const key = `welldone_doc_field_usage_${doctorId}`;
     const store = getDoctorFieldUsageStore(doctorId);
     if (!store[catKey]) store[catKey] = {};
-
     store[catKey][normVal] = (store[catKey][normVal] || 0) + 1;
+
+    if (drugName) {
+      const drugKey = String(drugName).trim().toLowerCase();
+      if (!store.drugUsage) store.drugUsage = {};
+      if (!store.drugUsage[drugKey]) store.drugUsage[drugKey] = {};
+      if (!store.drugUsage[drugKey][catKey]) store.drugUsage[drugKey][catKey] = {};
+      store.drugUsage[drugKey][catKey][normVal] = (store.drugUsage[drugKey][catKey][normVal] || 0) + 1;
+    }
+
     memoryStoreCache.set(doctorId, store);
     try {
       localStorage.setItem(key, JSON.stringify(store));
@@ -326,7 +342,7 @@ export const recordDoctorOptionUsage = (doctorId, category, val) => {
 };
 
 /**
- * Calculate dynamic confidence score (0 - 99%) strictly based on doctor usage.
+ * Calculate dynamic confidence score (0 - 99%) strictly based on doctor usage (drug-specific).
  * - 0 doctor uses: low baseline (25 - 38%), NEVER 100%.
  * - 1 doctor use: 65%
  * - 2 doctor uses: 75%
@@ -336,13 +352,13 @@ export const recordDoctorOptionUsage = (doctorId, category, val) => {
  * - 6-9 doctor uses: 93 - 96%
  * - 10+ doctor uses: 97 - 99%
  */
-export const calculateDoctorConfidenceScore = (doctorId, category, val, fallbackBaseScore = null) => {
+export const calculateDoctorConfidenceScore = (doctorId, category, val, fallbackBaseScore = null, drugName = null) => {
   if (val === null || val === undefined) return 0;
   const catKey = normalizeStoreCategoryKey(category);
   const normVal = normalizeOptionKey(catKey, val);
   if (!normVal) return 0;
 
-  const count = getDoctorOptionUsageCount(doctorId, catKey, normVal);
+  const count = getDoctorOptionUsageCount(doctorId, catKey, normVal, drugName);
 
   if (count > 0) {
     if (count === 1) return 65;
@@ -368,13 +384,20 @@ export const calculateDoctorConfidenceScore = (doctorId, category, val, fallback
 };
 
 /**
- * Get the doctor's most used option for a category
+ * Get the doctor's most used option for a category (drug-specific if provided)
  */
-export const getMostUsedDoctorOption = (doctorId, category) => {
+export const getMostUsedDoctorOption = (doctorId, category, drugName = null) => {
   if (!doctorId) return null;
   const catKey = normalizeStoreCategoryKey(category);
   const store = getDoctorFieldUsageStore(doctorId);
-  const catStore = store[catKey] || {};
+  let catStore = store[catKey] || {};
+
+  if (drugName) {
+    const drugKey = String(drugName).trim().toLowerCase();
+    if (store.drugUsage?.[drugKey]?.[catKey] && Object.keys(store.drugUsage[drugKey][catKey]).length > 0) {
+      catStore = store.drugUsage[drugKey][catKey];
+    }
+  }
 
   let bestKey = null;
   let maxCount = 0;
@@ -390,7 +413,7 @@ export const getMostUsedDoctorOption = (doctorId, category) => {
     return {
       key: bestKey,
       count: maxCount,
-      score: calculateDoctorConfidenceScore(doctorId, catKey, bestKey),
+      score: calculateDoctorConfidenceScore(doctorId, catKey, bestKey, null, drugName),
     };
   }
 

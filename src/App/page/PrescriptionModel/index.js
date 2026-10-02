@@ -1283,6 +1283,12 @@ function sanitizeMedicineRowForSubmit(med) {
       sanitizedStep.duration_type = sDurType;
       sanitizedStep.dosage = sDosage;
       sanitizedStep.new_dosage = sDosage;
+      sanitizedStep.unit = sanitizedStep.unit || sanitizedMed.unit || "";
+      sanitizedStep.quantity = sanitizedStep.quantity || "";
+      sanitizedStep.date_range = sanitizedStep.date_range || "";
+      sanitizedStep.route = sanitizedStep.route || sanitizedStep.route_of_administration || sanitizedMed.route || sanitizedMed.route_of_administration || "";
+      sanitizedStep.route_of_administration = sanitizedStep.route_of_administration || sanitizedStep.route || sanitizedMed.route_of_administration || sanitizedMed.route || "";
+      sanitizedStep.internal_notes = sanitizedStep.internal_notes || "";
 
       if (!sanitizedStep.frequency_obj || !sanitizedStep.frequency_obj.title) {
         sanitizedStep.frequency_obj = {
@@ -2143,6 +2149,12 @@ function PrescriptionModel() {
           durationType: sType,
           duration_type: sType,
           duration: sVal || step.duration || '',
+          unit: step.unit || med.unit || '',
+          quantity: step.quantity || '',
+          date_range: step.date_range || '',
+          route: step.route || step.route_of_administration || med.route || med.route_of_administration || '',
+          route_of_administration: step.route_of_administration || step.route || med.route_of_administration || med.route || '',
+          internal_notes: step.internal_notes || '',
         };
       }) : [];
 
@@ -2696,7 +2708,14 @@ function PrescriptionModel() {
         route_of_administration: med?.route_of_administration ?? '',
         route_obj: med?.route_obj ?? '',
         isTapering: Boolean(med?.isTapering ?? med?.is_tapering ?? (med?.taperingSteps?.length || med?.taper_schedule?.length || med?.taperSteps?.length || med?.steps?.length)),
-        taperingSteps: med?.taperingSteps ?? med?.taper_schedule ?? med?.taperSteps ?? med?.steps ?? [],
+        taperingSteps: (med?.taperingSteps ?? med?.taper_schedule ?? med?.taperSteps ?? med?.steps ?? []).map(step => ({
+          ...step,
+          unit: step.unit || med?.unit || '',
+          quantity: step.quantity || '',
+          date_range: step.date_range || '',
+          route_of_administration: step.route_of_administration || step.route || med?.route_of_administration || med?.route || '',
+          internal_notes: step.internal_notes || '',
+        })),
         quantity: med?.quantity ?? null,
         unit: med?.unit ?? '',
         date_range: med?.date_range ?? '',
@@ -20278,7 +20297,7 @@ function PrescriptionModel() {
                                             )}
 
                                             {activePreviewCols.map(col => {
-                                              const isStepLevel = ["dosage_frequency", "instructions", "duration_type", "duration"].includes(col.id);
+                                              const isStepLevel = ["dosage_frequency", "instructions", "duration_type", "duration", "unit", "quantity", "date_range", "route", "internal_notes", "dose_unit_mapping"].includes(col.id);
 
                                               if (!isStepLevel) {
                                                 if (col.id === 'drug' && stepIndex > 0) {
@@ -20373,7 +20392,13 @@ function PrescriptionModel() {
                                               } else {
                                                 let content = '-';
                                                 if (col.id === "dosage_frequency") content = resolveDosageFrequency(step.frequency || step.dosage_frequency, step) || '-';
-                                                else if (col.id === "instructions") content = step.Intake || '-';
+                                                else if (col.id === "instructions") content = step.Intake || step.instructions || '-';
+                                                else if (col.id === "unit") content = step.unit || (stepIndex === 0 ? med.unit : '') || '-';
+                                                else if (col.id === "quantity") content = step.quantity || (stepIndex === 0 ? med.quantity : '') || '-';
+                                                else if (col.id === "date_range") content = step.date_range || (stepIndex === 0 ? med.date_range : '') || '-';
+                                                else if (col.id === "route") content = step.route_of_administration || step.route || (stepIndex === 0 ? (med.route_of_administration || med.route) : '') || '-';
+                                                else if (col.id === "internal_notes") content = step.internal_notes || (stepIndex === 0 ? med.internal_notes : '') || '-';
+                                                else if (col.id === "dose_unit_mapping") content = step.dose_unit_mapping || (stepIndex === 0 ? med.dose_unit_mapping : '') || '-';
                                                 else if (col.id === "duration_type") {
                                                   const rawUnit = step.duration || '';
                                                   let displayUnit = '-';

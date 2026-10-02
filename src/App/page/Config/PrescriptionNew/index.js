@@ -211,18 +211,28 @@ function Prescription() {
 
       if (isFile(analogImage)) {
         fd.append("analog_image", analogImage, analogImage?.name);
+      } else if (!analogImage) {
+        fd.append("analog_image", "");
       }
       if (isFile(headerImage)) {
         fd.append("header_image", headerImage, headerImage?.name);
+      } else if (!headerImage) {
+        fd.append("header_image", "");
       }
       if (isFile(footerImage)) {
         fd.append("footer_image", footerImage, footerImage?.name);
+      } else if (!footerImage) {
+        fd.append("footer_image", "");
       }
       if (isFile(backgroundGraphics)) {
         fd.append("background_graphics", backgroundGraphics, backgroundGraphics?.name);
+      } else if (!backgroundGraphics) {
+        fd.append("background_graphics", "");
       }
       if (isFile(signature)) {
         fd.append("signature", signature, signature?.name);
+      } else if (!signature) {
+        fd.append("signature", "");
       }
 
       return fd;

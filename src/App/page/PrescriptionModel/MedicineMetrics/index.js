@@ -2451,6 +2451,16 @@ const renderDeletableOption = (
   };
 
   const handleAddTaperStep = (medicineIndex) => {
+    // Reset all search input states so newly added taper doses start completely clean
+    setDosageFreqSearchInput("");
+    setTypeSearchInput("");
+    setQuantitySearchInput("");
+    setDurationTypeSearchInput("");
+    setDurationSearchInput("");
+    setInstructionSearchInput("");
+    setRouteText("");
+    setAddNewInput("");
+
     const updatedPrescription = [...prescription];
     const med = updatedPrescription[medicineIndex];
     const steps = med.taperingSteps;
@@ -2638,22 +2648,22 @@ const renderDeletableOption = (
     };
 
     const typeConf = (rec.dosage_form || rec.type)
-      ? calculateDoctorConfidenceScore(doctorId, 'type', rec.dosage_form || rec.type, rec.dosage_form_confidence ?? rec.type_confidence)
+      ? calculateDoctorConfidenceScore(doctorId, 'type', rec.dosage_form || rec.type, rec.dosage_form_confidence ?? rec.type_confidence, medicine?.drug_name)
       : null;
     const freqConf = rec.frequency
-      ? calculateDoctorConfidenceScore(doctorId, 'frequency', rec.frequency, rec.frequency_confidence)
+      ? calculateDoctorConfidenceScore(doctorId, 'frequency', rec.frequency, rec.frequency_confidence, medicine?.drug_name)
       : null;
     const instConf = rec.instructions
-      ? calculateDoctorConfidenceScore(doctorId, 'instruction', rec.instructions, rec.instructions_confidence)
+      ? calculateDoctorConfidenceScore(doctorId, 'instruction', rec.instructions, rec.instructions_confidence, medicine?.drug_name)
       : null;
     const durConf = rec.duration
-      ? calculateDoctorConfidenceScore(doctorId, 'duration', rec.duration, rec.duration_confidence)
+      ? calculateDoctorConfidenceScore(doctorId, 'duration', rec.duration, rec.duration_confidence, medicine?.drug_name)
       : null;
     const durTypeConf = rec.duration_type
-      ? calculateDoctorConfidenceScore(doctorId, 'durationType', rec.duration_type, rec.duration_type_confidence)
+      ? calculateDoctorConfidenceScore(doctorId, 'durationType', rec.duration_type, rec.duration_type_confidence, medicine?.drug_name)
       : null;
     const qtyConf = rec.quantity
-      ? calculateDoctorConfidenceScore(doctorId, 'quantity', rec.quantity, rec.quantity_confidence)
+      ? calculateDoctorConfidenceScore(doctorId, 'quantity', rec.quantity, rec.quantity_confidence, medicine?.drug_name)
       : null;
     const doseConf = formatPct(rec.dose_confidence);
 
@@ -2816,9 +2826,9 @@ const renderDeletableOption = (
         fallback = BASELINE_CONFIDENCE.type?.[target];
       }
 
-      return calculateDoctorConfidenceScore(doctorId, 'type', target, fallback);
+      return calculateDoctorConfidenceScore(doctorId, 'type', target, fallback, medicine?.drug_name);
     },
-    [doctorId, globalStoreVersion],
+    [doctorId, globalStoreVersion, medicine?.drug_name],
   );
 
   // Helper function to calculate score for Dosage (frequency) dropdown
@@ -2863,9 +2873,9 @@ const renderDeletableOption = (
         fallback = BASELINE_CONFIDENCE.frequency?.[target];
       }
 
-      return calculateDoctorConfidenceScore(doctorId, 'frequency', target, fallback);
+      return calculateDoctorConfidenceScore(doctorId, 'frequency', target, fallback, medicine?.drug_name);
     },
-    [doctorId, globalStoreVersion],
+    [doctorId, globalStoreVersion, medicine?.drug_name],
   );
 
   // Helper function to calculate score for Instruction dropdown
@@ -2898,9 +2908,9 @@ const renderDeletableOption = (
         fallback = BASELINE_CONFIDENCE.instruction?.[target];
       }
 
-      return calculateDoctorConfidenceScore(doctorId, 'instruction', target, fallback);
+      return calculateDoctorConfidenceScore(doctorId, 'instruction', target, fallback, medicine?.drug_name);
     },
-    [doctorId, globalStoreVersion],
+    [doctorId, globalStoreVersion, medicine?.drug_name],
   );
 
   // Helper function to calculate score for Duration Type dropdown
@@ -2930,9 +2940,9 @@ const renderDeletableOption = (
         fallback = BASELINE_CONFIDENCE.durationType?.[target];
       }
 
-      return calculateDoctorConfidenceScore(doctorId, 'durationType', target, fallback);
+      return calculateDoctorConfidenceScore(doctorId, 'durationType', target, fallback, medicine?.drug_name);
     },
-    [doctorId, globalStoreVersion],
+    [doctorId, globalStoreVersion, medicine?.drug_name],
   );
 
   // Helper function to calculate score for Duration Number dropdown
@@ -2962,9 +2972,9 @@ const renderDeletableOption = (
         fallback = BASELINE_CONFIDENCE.duration?.[target];
       }
 
-      return calculateDoctorConfidenceScore(doctorId, 'duration', target, fallback);
+      return calculateDoctorConfidenceScore(doctorId, 'duration', target, fallback, medicine?.drug_name);
     },
-    [doctorId, globalStoreVersion],
+    [doctorId, globalStoreVersion, medicine?.drug_name],
   );
 
   // Helper function to calculate score for Quantity dropdown
@@ -2994,9 +3004,9 @@ const renderDeletableOption = (
         fallback = BASELINE_CONFIDENCE.quantity?.[target];
       }
 
-      return calculateDoctorConfidenceScore(doctorId, 'quantity', target, fallback);
+      return calculateDoctorConfidenceScore(doctorId, 'quantity', target, fallback, medicine?.drug_name);
     },
-    [doctorId, globalStoreVersion],
+    [doctorId, globalStoreVersion, medicine?.drug_name],
   );
 
   // Helper function to calculate score for Route dropdown
@@ -3026,9 +3036,9 @@ const renderDeletableOption = (
         fallback = BASELINE_CONFIDENCE.route?.[target];
       }
 
-      return calculateDoctorConfidenceScore(doctorId, 'route', target, fallback);
+      return calculateDoctorConfidenceScore(doctorId, 'route', target, fallback, medicine?.drug_name);
     },
-    [doctorId, globalStoreVersion],
+    [doctorId, globalStoreVersion, medicine?.drug_name],
   );
 
   // Helper function to calculate score for Internal Notes dropdown
@@ -3058,9 +3068,9 @@ const renderDeletableOption = (
         fallback = BASELINE_CONFIDENCE.internalNotes?.[target];
       }
 
-      return calculateDoctorConfidenceScore(doctorId, 'internalNotes', target, fallback);
+      return calculateDoctorConfidenceScore(doctorId, 'internalNotes', target, fallback, medicine?.drug_name);
     },
-    [doctorId, globalStoreVersion],
+    [doctorId, globalStoreVersion, medicine?.drug_name],
   );
 
   const effectiveDosageChoices = useMemo(() => {
@@ -4067,6 +4077,7 @@ const renderDeletableOption = (
               return optVal.includes(normInput) || rawOpt.includes(rawInput);
             }}
             onChange={(value) => {
+              setDosageFreqSearchInput("");
               if (!value) {
                 handlePropertyChange(index, "frequency", "", null, stepIndex);
                 setDropdownOpen("dosage", stepIndex, false);
@@ -4086,12 +4097,16 @@ const renderDeletableOption = (
                 selectedObject,
                 stepIndex,
               );
-              recordDoctorOptionUsage(doctorId, "frequency", cleanValue);
+              recordDoctorOptionUsage(doctorId, "frequency", cleanValue, medicine?.drug_name);
               setDropdownOpen("dosage", stepIndex, false);
             }}
             open={isDropdownOpen("dosage", stepIndex)}
-            onOpenChange={(open) => setDropdownOpen("dosage", stepIndex, open)}
+            onOpenChange={(open) => {
+              setDropdownOpen("dosage", stepIndex, open);
+              if (!open) setDosageFreqSearchInput("");
+            }}
             onClear={() => {
+              setDosageFreqSearchInput("");
               handlePropertyChange(index, "frequency", "", null, stepIndex);
               setDropdownOpen("dosage", stepIndex, false);
             }}
@@ -4199,6 +4214,7 @@ const renderDeletableOption = (
             }}
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
             onChange={(value) => {
+              setInstructionSearchInput("");
               if (!value) {
                 handlePropertyChange(index, "Intake", "", null, stepIndex);
                 setDropdownOpen("instruction", stepIndex, false);
@@ -4216,14 +4232,16 @@ const renderDeletableOption = (
                 selectedObject,
                 stepIndex,
               );
-              recordDoctorOptionUsage(doctorId, "instruction", value);
+              recordDoctorOptionUsage(doctorId, "instruction", value, medicine?.drug_name);
               setDropdownOpen("instruction", stepIndex, false);
             }}
             open={isDropdownOpen("instruction", stepIndex)}
-            onOpenChange={(open) =>
-              setDropdownOpen("instruction", stepIndex, open)
-            }
+            onOpenChange={(open) => {
+              setDropdownOpen("instruction", stepIndex, open);
+              if (!open) setInstructionSearchInput("");
+            }}
             onClear={() => {
+              setInstructionSearchInput("");
               handlePropertyChange(index, "Intake", "", null, stepIndex);
               setDropdownOpen("instruction", stepIndex, false);
             }}
@@ -4339,6 +4357,7 @@ const renderDeletableOption = (
             onSearch={(value) => setDurationTypeSearchInput(value)}
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
             onChange={(value) => {
+              setDurationTypeSearchInput("");
               if (!value) {
                 handlePropertyChange(
                   index,
@@ -4357,7 +4376,7 @@ const renderDeletableOption = (
                 null,
                 stepIndex,
               );
-              recordDoctorOptionUsage(doctorId, "durationType", value);
+              recordDoctorOptionUsage(doctorId, "durationType", value, medicine?.drug_name);
               setDropdownOpen("durationType", stepIndex, false);
               setTimeout(() => {
                 const rowEl = document.querySelector(`[data-row="${index}"]`);
@@ -4372,10 +4391,12 @@ const renderDeletableOption = (
               }, 50);
             }}
             open={isDropdownOpen("durationType", stepIndex)}
-            onOpenChange={(open) =>
-              setDropdownOpen("durationType", stepIndex, open)
-            }
+            onOpenChange={(open) => {
+              setDropdownOpen("durationType", stepIndex, open);
+              if (!open) setDurationTypeSearchInput("");
+            }}
             onClear={() => {
+              setDurationTypeSearchInput("");
               handlePropertyChange(index, "durationType", "", null, stepIndex);
               handlePropertyChange(index, "duration", "", null, stepIndex);
               setDropdownOpen("durationType", stepIndex, false);
@@ -4476,6 +4497,7 @@ const renderDeletableOption = (
             }}
             onSearch={(value) => setDurationSearchInput(value)}
             onChange={(value) => {
+              setDurationSearchInput("");
               handlePropertyChange(
                 index,
                 "durationNumber",
@@ -4484,15 +4506,17 @@ const renderDeletableOption = (
                 stepIndex,
               );
               if (value) {
-                recordDoctorOptionUsage(doctorId, "duration", value);
+                recordDoctorOptionUsage(doctorId, "duration", value, medicine?.drug_name);
               }
               setDropdownOpen("duration", stepIndex, false);
             }}
             open={isDropdownOpen("duration", stepIndex)}
-            onOpenChange={(open) =>
-              setDropdownOpen("duration", stepIndex, open)
-            }
+            onOpenChange={(open) => {
+              setDropdownOpen("duration", stepIndex, open);
+              if (!open) setDurationSearchInput("");
+            }}
             onClear={() => {
+              setDurationSearchInput("");
               handlePropertyChange(index, "durationNumber", "", null, stepIndex);
               setDropdownOpen("duration", stepIndex, false);
             }}
@@ -4573,9 +4597,10 @@ const renderDeletableOption = (
               allowClear={true}
               defaultActiveFirstOption={true}
               open={isDropdownOpen("quantity", stepIndex)}
-              onOpenChange={(open) =>
-                setDropdownOpen("quantity", stepIndex, open)
-              }
+              onOpenChange={(open) => {
+                setDropdownOpen("quantity", stepIndex, open);
+                if (!open) setQuantitySearchInput("");
+              }}
               onPopupScroll={(e) => handleDropdownPopupScroll("quantity", e)}
               notFoundContent={renderNotFoundContent("quantity", quantitySearchInput, quantityChoices, setQuantityChoices, "quantity", stepIndex)}
               dropdownRender={(menu) => (
@@ -4607,13 +4632,15 @@ const renderDeletableOption = (
                   : undefined
               }
               onChange={(value) => {
+                setQuantitySearchInput("");
                 handlePropertyChange(index, "quantity", value ?? "", null, stepIndex);
                 if (value !== undefined && value !== null && value !== "") {
-                  recordDoctorOptionUsage(doctorId, "quantity", value);
+                  recordDoctorOptionUsage(doctorId, "quantity", value, medicine?.drug_name);
                 }
                 setDropdownOpen("quantity", stepIndex, false);
               }}
               onClear={() => {
+                setQuantitySearchInput("");
                 handlePropertyChange(index, "quantity", "", null, stepIndex);
                 setDropdownOpen("quantity", stepIndex, false);
               }}

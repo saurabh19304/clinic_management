@@ -9181,6 +9181,7 @@ import {
   ClockCircleFilled,
   CloseCircleFilled,
   UndoOutlined,
+  QrcodeOutlined,
 } from "@ant-design/icons";
 
 import axios from "axios";
@@ -11913,7 +11914,11 @@ export default function Billing() {
               title="Online Amount"
               value={totals.onlineAmount}
               highlighted
-              icon={<span className="stat-icon online-amount-icon">UPI</span>}
+              icon={
+                <span className="stat-icon online-amount-icon" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: "18px" }}>
+                  <QrcodeOutlined />
+                </span>
+              }
               subtitle="UPI + Card"
             />
 

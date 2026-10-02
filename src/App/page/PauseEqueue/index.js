@@ -1373,6 +1373,21 @@ function PauseEqueue() {
                 message: "Please pay to proceed!",
               });
             }
+            const markPatientForReview = (apptData) => {
+              try {
+                const patientId = apptData?.patient || apptData?.patient_id;
+                const apptId = apptData?.id;
+                const stored = JSON.parse(localStorage.getItem("welldone_review_patient_ids") || "[]");
+                const list = new Set(stored.map(String));
+                if (patientId) list.add(String(patientId));
+                if (apptId) list.add(String(apptId));
+                localStorage.setItem("welldone_review_patient_ids", JSON.stringify(Array.from(list)));
+                if (typeof window !== "undefined") {
+                  window.dispatchEvent(new Event("review_patients_updated"));
+                }
+              } catch (_e) {}
+            };
+            markPatientForReview(data);
             movePatient(data?.id, {
               date: data?.appointment_date,
               is_accepted: true,

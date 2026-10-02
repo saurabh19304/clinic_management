@@ -20,6 +20,7 @@ import {
   ThunderboltOutlined,
   UploadOutlined,
   YoutubeFilled,
+  ExperimentOutlined,
 } from "@ant-design/icons";
 import {
   Popover,
@@ -50,7 +51,7 @@ import { now, format, isSame } from "../../utils/timeProvider";
 import TemplateDrawer from "../../component/TemplateDrawer";
 import AnatomyDrawer from "../../component/AnatomyDrawer";
 import VitalModal from "../../component/VitalModal";
-import QuickPayModal from "./QuickPayModal";
+import PaymentModal from "../../component/PaymentModal";
 import FileUploadModal from "./FileUploadModal";
 import EditPatientModal from "../../component/EditPatientModal";
 import { useData } from "../../../context/data-context";
@@ -82,28 +83,26 @@ const DEFAULT_CARD_ORDER = [
   "abha",
   "ehr",
   "trends",
+  "investigations",
   "vaccination",
   "growth",
   "visits",
   "dental",
 ];
 
-const TREND_TABS = {
-  vitals: {
-    label: "Vitals (BP & Pulse)",
-    yMax: 180,
-    series: [
-      { name: "Systolic", color: "#3B82F6", vital: "high_bp" },
-      { name: "Diastolic", color: "#06B6D4", vital: "low_bp" },
-      { name: "Pulse", color: "#FB7185", vital: "pulse", dash: "ShortDash" },
-      { name: "Weight (kg)", color: "#16A34A", vital: "weight" },
-      { name: "Temp (°F)", color: "#F59E0B", vital: "temperature" },
-      { name: "SPO2 (%)", color: "#8B5CF6", vital: "spo2" },
-      { name: "RR", color: "#EC4899", vital: "respiratory_rate", dash: "ShortDash" },
-    ],
-  },
+const VITALS_SERIES = [
+  { name: "Systolic", color: "#3B82F6", vital: "high_bp" },
+  { name: "Diastolic", color: "#06B6D4", vital: "low_bp" },
+  { name: "Pulse", color: "#FB7185", vital: "pulse", dash: "ShortDash" },
+  { name: "Weight (kg)", color: "#16A34A", vital: "weight" },
+  { name: "Temp (°F)", color: "#F59E0B", vital: "temperature" },
+  { name: "SPO2 (%)", color: "#8B5CF6", vital: "spo2" },
+  { name: "RR", color: "#EC4899", vital: "respiratory_rate", dash: "ShortDash" },
+];
+
+const INVESTIGATION_TABS = {
   cbc: {
-    label: "Investigations (CBC)",
+    label: "CBC",
     yMax: 140,
     series: [
       { name: "Hemoglobin (g/dl)", color: "#8B5CF6", lab: /hemoglobin|hb/i },
@@ -116,9 +115,18 @@ const TREND_TABS = {
     series: [
       { name: "Fasting (Lab)", color: "#10B981", lab: /fasting|fbs/i },
       { name: "Postprandial (Lab)", color: "#059669", lab: /postprandial|pp/i, dash: "ShortDash" },
-      { name: "Sugar (Vitals)", color: "#3B82F6", vital: "glucose_level" },
     ],
   },
+};
+
+const TREND_TABS = {
+  vitals: {
+    label: "Vitals (BP & Pulse)",
+    yMax: 180,
+    series: VITALS_SERIES,
+  },
+  cbc: INVESTIGATION_TABS.cbc,
+  sugar: INVESTIGATION_TABS.sugar,
 };
 
 // Vitals that are plotted but hidden until the legend chip is clicked
@@ -156,8 +164,20 @@ const isValidOrder = (o) =>
 const readSavedOrder = () => {
   try {
     const saved = JSON.parse(localStorage.getItem(CARD_ORDER_KEY));
-    if (isValidOrder(saved)) {
-      return [...saved.filter((id) => id !== "dental"), "dental"];
+    if (Array.isArray(saved)) {
+      let order = [...saved];
+      if (!order.includes("investigations")) {
+        const trendsIdx = order.indexOf("trends");
+        if (trendsIdx > -1) {
+          order.splice(trendsIdx + 1, 0, "investigations");
+        } else {
+          order.push("investigations");
+        }
+      }
+      if (!order.includes("dental")) {
+        order.push("dental");
+      }
+      return order;
     }
   } catch (e) {
     /* ignore */
@@ -731,16 +751,19 @@ const PAGE_STYLES = `
   .pd-grid { display: grid; gap: 16px; grid-auto-flow: dense; align-items: stretch; }
   .pd-layout-tiled { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pd-layout-tiled .pd-card--trends { grid-column: span 2; }
+  .pd-layout-tiled .pd-card--investigations { grid-column: span 2; }
   .pd-layout-tiled .pd-card--vaccination { grid-row: span 2; }
 
   .pd-layout-auto { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
 
   .pd-layout-spotlight { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pd-layout-spotlight .pd-card--trends { grid-column: 1 / -1; order: -1 !important; }
+  .pd-layout-spotlight .pd-card--investigations { grid-column: 1 / -1; }
 
   .pd-layout-sidebar { grid-template-columns: 300px repeat(2, minmax(0, 1fr)); }
   .pd-layout-sidebar .pd-card--quick { grid-column: 1; grid-row: 1 / span 4; order: -1 !important; }
   .pd-layout-sidebar .pd-card--trends,
+  .pd-layout-sidebar .pd-card--investigations,
   .pd-layout-sidebar .pd-card--vaccination { grid-column: span 2; }
 
   .pd-hero-row {
@@ -931,6 +954,8 @@ function PatientDetails({
   const [abhaPopoverVisible, setAbhaPopoverVisible] = useState(false);
   const [activeTrendTab, setActiveTrendTab] = useState("vitals");
   const [hiddenSeries, setHiddenSeries] = useState(DEFAULT_HIDDEN_SERIES);
+  const [activeInvestigationTab, setActiveInvestigationTab] = useState("cbc");
+  const [hiddenInvestigationSeries, setHiddenInvestigationSeries] = useState({});
   const [paymentModal, setPaymentModal] = useState(false);
   const [editPatientModal, setEditPatientModal] = useState(false);
   const [skipOption, setSkipOption] = useState({ skip: false, skipCallback: null });
@@ -1673,8 +1698,50 @@ function PatientDetails({
 
   const chartKey = `${viewLayout}-${cardOrder.join("-")}`;
 
-  const trendChart = useMemo(() => {
-    const tab = TREND_TABS[activeTrendTab];
+  const vitalsChart = useMemo(() => {
+    const rows = (prescriptionHistory || [])
+      .filter((record) => VITALS_SERIES.some((s) => getTrendValue(record, s) !== null))
+      .slice(0, 10)
+      .reverse();
+    if (rows.length === 0) return null;
+
+    return {
+      chart: { type: "spline", height: 220, backgroundColor: "transparent", plotBackgroundColor: "#F5F9FF", style: { fontFamily: "inherit" } },
+      title: { text: "" },
+      credits: { enabled: false },
+      legend: { enabled: false },
+      xAxis: {
+        categories: rows.map((record) => dayjs(record.created_at || record.date).format("DD MMM")),
+        gridLineWidth: 1,
+        gridLineColor: "#E6EEF9",
+        lineColor: "#E2E8F0",
+        tickColor: "#E2E8F0",
+        labels: { style: { color: "#64748B", fontSize: "10px" } },
+      },
+      yAxis: {
+        title: { text: "" },
+        min: 0,
+        max: 180,
+        tickInterval: 20,
+        gridLineColor: "#E6EEF9",
+        labels: { style: { color: "#94A3B8", fontSize: "10px" } },
+      },
+      tooltip: { shared: true, crosshairs: true },
+      plotOptions: { spline: { marker: { radius: 4, symbol: "circle" }, connectNulls: true } },
+      series: VITALS_SERIES.map((s) => ({
+        name: s.name,
+        data: rows.map((r) => getTrendValue(r, s)),
+        color: s.color,
+        lineWidth: 2,
+        dashStyle: s.dash || "Solid",
+        visible: !hiddenSeries[s.name],
+        marker: { fillColor: s.color, lineWidth: 2, lineColor: "#fff" },
+      })),
+    };
+  }, [prescriptionHistory, hiddenSeries]);
+
+  const investigationChart = useMemo(() => {
+    const tab = INVESTIGATION_TABS[activeInvestigationTab] || INVESTIGATION_TABS.cbc;
     const rows = (prescriptionHistory || [])
       .filter((record) => tab.series.some((s) => getTrendValue(record, s) !== null))
       .slice(0, 10)
@@ -1710,11 +1777,11 @@ function PatientDetails({
         color: s.color,
         lineWidth: 2,
         dashStyle: s.dash || "Solid",
-        visible: !hiddenSeries[s.name],
+        visible: !hiddenInvestigationSeries[s.name],
         marker: { fillColor: s.color, lineWidth: 2, lineColor: "#fff" },
       })),
     };
-  }, [prescriptionHistory, activeTrendTab, hiddenSeries]);
+  }, [prescriptionHistory, activeInvestigationTab, hiddenInvestigationSeries]);
 
   const growthChart = useMemo(() => {
     const rows = (prescriptionHistory || [])
@@ -1879,7 +1946,9 @@ function PatientDetails({
               aria-label="Back to patients"
               onClick={() => {
                 sessionStorage.removeItem("appointmentDetails");
-                window.location.href = "/patient-profile/patients";
+                navigate("/patient-profile/patients", {
+                  state: { selectedTab: sessionStorage.getItem("selectedTab") || "All" },
+                });
               }}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#003893" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -1916,7 +1985,16 @@ function PatientDetails({
             <div className="pd-chips">
               {details?.is_paid ? (
                 <div className="pd-chip pd-chip--paid" onClick={() => setPaymentModal(true)}>
-                  <span>Paid</span>
+                  <span>
+                    Paid
+                    {(() => {
+                      const amt = details?.paid_amount ?? details?.amount ?? details?.fees ?? details?.fee ?? details?.total_amount;
+                      if (amt !== undefined && amt !== null && amt !== "") {
+                        return ` ₹${amt}`;
+                      }
+                      return "";
+                    })()}
+                  </span>
                   <ChipArrow color="#065F46" />
                 </div>
               ) : (
@@ -2610,10 +2688,10 @@ function PatientDetails({
             </div>
           </CardShell>
 
-          {/* ---------------- Patient Health Trends ---------------- */}
+          {/* ---------------- Vitals Trends ---------------- */}
           <CardShell
             {...cardProps("trends")}
-            title="Patient Health Trends"
+            title="Vitals Trends"
             icon={<HeartOutlined />}
             iconBg="#E4F0FF"
             iconColor="#0F6BC7"
@@ -2629,20 +2707,8 @@ function PatientDetails({
             }
           >
             <div className="pd-trend-toolbar">
-              <div className="pd-tabs">
-                {Object.entries(TREND_TABS).map(([key, tab]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    className={`pd-tab ${activeTrendTab === key ? "is-active" : ""}`}
-                    onClick={() => setActiveTrendTab(key)}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-              <div className="pd-legend">
-                {TREND_TABS[activeTrendTab].series.map((s) => (
+              <div className="pd-legend" style={{ marginLeft: 0 }}>
+                {VITALS_SERIES.map((s) => (
                   <button
                     key={s.name}
                     type="button"
@@ -2657,10 +2723,55 @@ function PatientDetails({
             </div>
 
             <div className="pd-chart">
-              {trendChart ? (
-                <HighchartsReact key={chartKey} highcharts={Highcharts} options={trendChart} />
+              {vitalsChart ? (
+                <HighchartsReact key={`vitals-${chartKey}`} highcharts={Highcharts} options={vitalsChart} />
               ) : (
-                <div className="pd-empty">No data available to trend</div>
+                <div className="pd-empty">No vitals data available to trend</div>
+              )}
+            </div>
+          </CardShell>
+
+          {/* ---------------- Investigation Trends ---------------- */}
+          <CardShell
+            {...cardProps("investigations")}
+            title="Investigation Trends"
+            icon={<ExperimentOutlined />}
+            iconBg="#F3E8FF"
+            iconColor="#7E22CE"
+          >
+            <div className="pd-trend-toolbar">
+              <div className="pd-tabs">
+                {Object.entries(INVESTIGATION_TABS).map(([key, tab]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`pd-tab ${activeInvestigationTab === key ? "is-active" : ""}`}
+                    onClick={() => setActiveInvestigationTab(key)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+              <div className="pd-legend">
+                {(INVESTIGATION_TABS[activeInvestigationTab] || INVESTIGATION_TABS.cbc).series.map((s) => (
+                  <button
+                    key={s.name}
+                    type="button"
+                    className={`pd-legend-chip ${hiddenInvestigationSeries[s.name] ? "is-off" : ""}`}
+                    onClick={() => setHiddenInvestigationSeries((prev) => ({ ...prev, [s.name]: !prev[s.name] }))}
+                  >
+                    <i style={{ background: s.color }} />
+                    {s.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="pd-chart">
+              {investigationChart ? (
+                <HighchartsReact key={`investigation-${chartKey}`} highcharts={Highcharts} options={investigationChart} />
+              ) : (
+                <div className="pd-empty">No investigation trends available</div>
               )}
             </div>
           </CardShell>
@@ -2953,7 +3064,7 @@ function PatientDetails({
       <AnatomyDrawer showAnatomyDrawer={showAnatomyDrawer} setShowAnatomyDrawer={setShowAnatomyDrawer} />
 
       {paymentModal && (
-        <QuickPayModal
+        <PaymentModal
           open={paymentModal}
           onClose={() => {
             setPaymentModal(false);
@@ -2962,11 +3073,17 @@ function PatientDetails({
               skipCallback: null,
             });
           }}
-          appointment={details}
-          patientName={fullName.trim()}
-          upiId={settings?.upi_id || ""}
-          clinicName={settings?.clinic_name || ""}
-          successCallBack={fetchQueue}
+          appointment={{
+            ...details,
+            patient__first_name: details?.patient__first_name || details?.first_name || vitals?.first_name,
+            patient__last_name: details?.patient__last_name || details?.last_name || vitals?.last_name,
+            patient__contact: details?.patient__contact || details?.contact || vitals?.contact,
+            is_clinic_booking: details?.is_clinic_booking ?? true,
+          }}
+          showAppointmentType={true}
+          successCallBack={() => {
+            if (typeof fetchQueue === "function") fetchQueue();
+          }}
           skip={skipOption.skip}
           skipCallback={skipOption.skipCallback}
         />

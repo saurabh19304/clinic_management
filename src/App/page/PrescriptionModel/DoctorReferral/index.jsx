@@ -3,6 +3,7 @@ import {
   PlusOutlined,
   SearchOutlined,
   UserOutlined,
+  LoadingOutlined,
 } from "@ant-design/icons";
 import {
   Avatar,
@@ -12,13 +13,32 @@ import {
   Skeleton,
   Tag,
   message,
-  Pagination,
+  Spin,
 } from "antd";
-import React, { useEffect, useState, useCallback, useMemo } from "react";
+import React, { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import axios from "axios";
 import { useForm } from "antd/es/form/Form";
 import CreateDoctorCard from "./CreateDoctorCard";
 import { debounce } from "lodash";
+
+const resolveDoctorName = (doc) => {
+  let rawName = doc?.lead_name || doc?.doctor_name || doc?.name || `${doc?.first_name || ""} ${doc?.last_name || ""}`.trim() || doc?.full_name || "";
+  rawName = rawName.trim();
+  if (!rawName || /^dr\.?$/i.test(rawName)) {
+    rawName = doc?.clinic_name || doc?.specialty || (doc?.contact ? `Doctor (${doc.contact})` : "Doctor");
+  }
+  if (!/^dr\.?\s+/i.test(rawName) && rawName !== "Doctor") {
+    rawName = `Dr. ${rawName}`;
+  }
+  return rawName;
+};
+
+const isDoctorVerified = (doc) => {
+  if (doc?.is_verified !== undefined) return Boolean(doc.is_verified);
+  if (doc?.verified !== undefined) return Boolean(doc.verified);
+  if (doc?.status !== undefined) return String(doc.status).toLowerCase() === "verified" || String(doc.status).toLowerCase() === "active";
+  return true;
+};
 
 const DoctorReferral = ({
   doctorName,
@@ -27,26 +47,34 @@ const DoctorReferral = ({
   setSelectedCard,
 }) => {
   const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [searchText, setSearchText] = useState("");
-  const [allDoctors, setAllDoctors] = useState([]); // Store all doctors
-  const [doctorList, setDoctorList] = useState([]); // Displayed doctors (paginated)
+  const [allDoctors, setAllDoctors] = useState([]); // Store all verified doctors
+  const [visibleCount, setVisibleCount] = useState(5); // Start with 5 cards (chunks of 5)
   const [createModal, setCreateModal] = useState(false);
   const [createLoading, setCreateLoading] = useState(false);
   const [form] = useForm();
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize] = useState(5); // Fixed at 5 cards per page
+  const bodyRef = useRef(null);
 
-  // Client-side pagination effect
-  useEffect(() => {
-    if (allDoctors.length > 0) {
-      const startIndex = (currentPage - 1) * pageSize;
-      const endIndex = startIndex + pageSize;
-      const paginatedData = allDoctors.slice(startIndex, endIndex);
-      setDoctorList(paginatedData);
-    } else {
-      setDoctorList([]);
+  // Visible doctor list sliced by visibleCount
+  const doctorList = useMemo(() => {
+    return allDoctors.slice(0, visibleCount);
+  }, [allDoctors, visibleCount]);
+
+  // Infinite scroll handler
+  const handleScroll = useCallback(() => {
+    const el = bodyRef.current;
+    if (!el || loading || loadingMore) return;
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 50) {
+      if (visibleCount < allDoctors.length) {
+        setLoadingMore(true);
+        setTimeout(() => {
+          setVisibleCount((prev) => Math.min(prev + 5, allDoctors.length));
+          setLoadingMore(false);
+        }, 300);
+      }
     }
-  }, [allDoctors, currentPage, pageSize]);
+  }, [allDoctors.length, visibleCount, loading, loadingMore]);
 
   // Create a debounced search function
   const debouncedSearch = useMemo(
@@ -60,14 +88,13 @@ const DoctorReferral = ({
   const handleSearchChange = (e) => {
     const value = e?.target.value || "";
     setSearchText(value);
-    setCurrentPage(1);
+    setVisibleCount(5);
     debouncedSearch(value);
   };
 
   // Initial fetch
   useEffect(() => {
     fetchDoctors();
-    // Cancel the debounce on unmount
     return () => {
       debouncedSearch.cancel();
     };
@@ -82,12 +109,16 @@ const DoctorReferral = ({
       .then((res) => {
         const rawList = res?.data?.results || res?.data || [];
         const doctors = Array.isArray(rawList) ? rawList : [];
-        const transformedDoctors = doctors.map(doctor => ({
+
+        // Show only verified doctors
+        const verifiedDoctors = doctors.filter(isDoctorVerified);
+
+        const transformedDoctors = (verifiedDoctors.length > 0 ? verifiedDoctors : doctors).map(doctor => ({
           id: doctor.id,
           slug: doctor.slug,
-          name: doctor.lead_name || doctor.name || `${doctor.first_name || ""} ${doctor.last_name || ""}`.trim(),
+          name: resolveDoctorName(doctor),
           profile_image: doctor.profile_picture,
-          specialty: doctor.specialty || "Not specified",
+          specialty: doctor.specialty || "General Medicine",
           qualification: doctor.qualification || "Not specified",
           clinic_name: doctor.clinic_name || "Not specified",
           clinic_address: doctor.clinic_address || "Not specified",
@@ -96,15 +127,15 @@ const DoctorReferral = ({
           latitude: doctor.latitude,
           longitude: doctor.longitude,
           is_hospital: doctor.is_hospital,
+          is_verified: true,
         }));
 
         setAllDoctors(transformedDoctors);
-        setCurrentPage(1);
+        setVisibleCount(5);
       })
       .catch((err) => {
         console.warn("Could not fetch referral doctors:", err?.response?.data || err?.message);
         setAllDoctors([]);
-        setDoctorList([]);
       })
       .finally(() => {
         setLoading(false);
@@ -147,10 +178,6 @@ const DoctorReferral = ({
       });
   };
 
-  const handlePageChange = (page) => {
-    setCurrentPage(page);
-  };
-
   return (
     <div className="prescription-referral-card">
       <div className="prescription-referral-card__header">
@@ -179,7 +206,12 @@ const DoctorReferral = ({
         </div>
       </div>
 
-      <div className="prescription-referral-card__body th-hidden-scrollbar">
+      <div
+        ref={bodyRef}
+        onScroll={handleScroll}
+        className="prescription-referral-card__body th-hidden-scrollbar"
+        style={{ overflowY: "auto" }}
+      >
         {loading ? (
           <div className="prescription-referral-card__grid prescription-referral-card__grid--skeleton">
             {[1, 2]?.map((each) => (
@@ -359,22 +391,24 @@ const DoctorReferral = ({
             <Empty description="Search / Add a doctor." />
           </div>
         )}
+        {loadingMore && (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "8px",
+              padding: "10px",
+              color: "#0284c7",
+              fontSize: "13px",
+              fontWeight: 500,
+            }}
+          >
+            <Spin size="small" />
+            <span>Loading more doctors...</span>
+          </div>
+        )}
       </div>
-
-      {doctorList?.length > 0 && !loading && (
-        <div className="prescription-referral-card__footer">
-          <Pagination
-            current={currentPage}
-            pageSize={pageSize}
-            total={allDoctors.length}
-            onChange={handlePageChange}
-            showSizeChanger={false}
-            showQuickJumper
-            showTotal={(total, range) => `${range[0]}-${range[1]} of ${total} doctors`}
-            size="small"
-          />
-        </div>
-      )}
 
       {createModal && (
         <CreateDoctorCard

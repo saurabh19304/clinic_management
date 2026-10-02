@@ -168,43 +168,43 @@ const routes = [
     path: "/patient-profile",
     exact: true,
     Component: lazy(() => import("./page/PatientProfile/WelcomeScreen")),
-    roles: [1, 4, 7, 8],
+    roles: [1, 4, 6, 7, 8],
   },
   {
     path: "/patient-profile/patients",
     exact: true,
     Component: lazy(() => import("./page/PatientProfile/PatientGrid")),
-    roles: [1, 4, 7, 8],
+    roles: [1, 4, 6, 7, 8],
   },
   {
     path: "/patient-profile/details",
     exact: true,
     Component: lazy(() => import("./page/PatientProfile")),
-    roles: [1, 4, 7, 8],
+    roles: [1, 4, 6, 7, 8],
   },
    {
     path: "/patient-profile/details/vaccination",
     exact: true,
     Component: lazy(() => import("./page/PatientProfile/Vaccinationchart")),
-    roles: [1, 4, 7, 8],
+    roles: [1, 4, 6, 7, 8],
   },
   {
     path: "/patient-profile/details/growth-chart",
     exact: true,
     Component: lazy(() => import("./page/PatientProfile/GrowthChart")),
-    roles: [1, 4, 7, 8],
+    roles: [1, 4, 6, 7, 8],
   },
   {
     path:"/patient-profile/createvaccines",
     exact:true,
     Component: lazy(() => import("./page/PatientProfile/CreateVaccines")),
-    roles: [1, 4, 7, 8],
+    roles: [1, 4, 6, 7, 8],
   },
   {
     path: "/prescription",
     exact: true,
     Component: lazy(() => import("./page/PrescriptionModel")),
-    roles: [1, 4, 7, 8],
+    roles: [1, 4, 6, 7, 8],
   },
   {
     path: "/opd-register",
@@ -696,11 +696,24 @@ function App() {
                     exact={exact}
                     element={
                       <Suspense fallback={<GlobalLoading loading={true} />}>
-                        {roles?.includes(Number(currUserData?.roles?.id)) ? (
-                          <Component />
-                        ) : (
-                          <NotFound />
-                        )}
+                        {(() => {
+                          const userRole = Number(
+                            currUserData?.roles?.id ??
+                            currUserData?.role ??
+                            (() => {
+                              try {
+                                const u = JSON.parse(localStorage.getItem("user") || "{}");
+                                return u?.roles?.id ?? u?.role;
+                              } catch (e) {
+                                return null;
+                              }
+                            })()
+                          );
+                          if (!roles || roles.length === 0 || (userRole && roles.includes(userRole))) {
+                            return <Component />;
+                          }
+                          return <NotFound />;
+                        })()}
                       </Suspense>
                     }
                   />

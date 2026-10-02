@@ -393,6 +393,13 @@ export const Template3 = ({
                           {formatDosageWithParentheses(med.dosagePart, language)}
                           {med.instruction && med.instruction !== "—" && med.instruction.trim() !== "" ? (language && language !== "en" ? (translateClinicalText(med.instruction, language) || med.instruction) : med.instruction) : ""}
                         </div>
+                        {(med.quantity || med.unit || med.date_range) && (
+                          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '2px', fontSize: fs(10), color: '#334155', fontWeight: 500 }}>
+                            {med.quantity && <span>Qty: {med.quantity}</span>}
+                            {med.unit && <span>Strength: {med.unit}</span>}
+                            {med.date_range && <span>({med.date_range})</span>}
+                          </div>
+                        )}
                         {med.notes && med.notes !== "—" && med.notes.trim() !== "" && (
                           <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
                             {NOTE_LABELS[language] || "Note"}: {med.notes}
@@ -441,6 +448,13 @@ export const Template3 = ({
                               {formatDosageWithParentheses(step.dosagePart, language)}
                               {step.instruction && step.instruction !== "—" && step.instruction.trim() !== "" ? (language && language !== "en" ? (translateClinicalText(step.instruction, language) || step.instruction) : step.instruction) : ""}
                             </div>
+                            {(step.quantity || step.unit || step.date_range) && (
+                              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '2px', fontSize: fs(9.5), color: '#475569', fontWeight: 500 }}>
+                                {step.quantity && <span>Qty: {step.quantity}</span>}
+                                {(step.unit || med.unit) && <span>Strength: {step.unit || med.unit}</span>}
+                                {step.date_range && <span>({step.date_range})</span>}
+                              </div>
+                            )}
                             {step.notes && step.notes !== "—" && step.notes.trim() !== "" && (
                               <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
                                 Note: {step.notes}

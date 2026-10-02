@@ -2764,6 +2764,9 @@ function PrescriptionPreview({
       notes,
       route,
       duration: (duration && duration !== "—") ? duration : "",
+      unit: med.unit || "",
+      quantity: med.quantity || "",
+      date_range: med.date_range || "",
       isTapering: Boolean(
         med.isTapering ||
           med.is_tapering ||
@@ -2846,6 +2849,9 @@ function PrescriptionPreview({
           notes: stepNotes,
           route: stepRoute,
           duration: (stepDuration && stepDuration !== "—") ? stepDuration : "",
+          unit: step.unit || med.unit || "",
+          quantity: step.quantity || "",
+          date_range: step.date_range || "",
         };
       }),
     };
