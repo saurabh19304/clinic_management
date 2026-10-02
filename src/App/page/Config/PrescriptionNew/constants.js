@@ -23,6 +23,7 @@ export const initialSetting = {
   watermarkIntensity: 50, // New field
   useCustomWatermark: true, // New field
   showHeaderDetails: true, // Toggle doctor name, clinic name & contact details in header
+  showFooterDetails: true, // Toggle clinic address, phone & contact details in footer
 };
 
 export const pageSizeMarginPresets = {

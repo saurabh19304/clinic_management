@@ -78,6 +78,7 @@ function ConfigForm({ settings, handleChangeSettings }) {
     watermarkIntensity = 50,
     useCustomWatermark = true,
     showHeaderDetails = true,
+    showFooterDetails = true,
   } = settings || {};
 
   const languageOptions = languages.map(({ value, label }) => (
@@ -450,24 +451,8 @@ function ConfigForm({ settings, handleChangeSettings }) {
         <Divider />
 
         <div style={{ marginBottom: '24px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
             <span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Header Height (in cm)</span>
-            <Switch
-              checked={useHeaderHeight}
-              onChange={(v) => handleChangeSettings("useHeaderHeight", v)}
-              checkedChildren="ON"
-              unCheckedChildren="OFF"
-            />
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', opacity: useHeaderHeight ? 1 : 0.5, pointerEvents: useHeaderHeight ? 'all' : 'none' }}>
-            <Slider
-              style={{ flex: 1 }}
-              min={0}
-              max={4}
-              step={0.1}
-              value={headerHeight}
-              onChange={(e) => handleChangeSettings("headerHeight", e)}
-            />
             <div style={{
               padding: '6px 12px',
               background: '#F1F5F9',
@@ -480,54 +465,58 @@ function ConfigForm({ settings, handleChangeSettings }) {
               {headerHeight}cm
             </div>
           </div>
-        </div>
-
-        <Form.Item label={<span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Header Image</span>}>
-          <UploadImage
-            value={headerImage}
-            onChange={(e) => handleChangeSettings("headerImage", e?.target?.files?.[0] ?? null)}
-            handleDeleteImage={() => handleChangeSettings("headerImage", null)}
-          />
-        </Form.Item>
-
-        <div style={{ marginBottom: '24px', padding: '14px 16px', background: '#F8FAFC', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ marginRight: '16px' }}>
-              <div style={{ fontFamily: "Roboto", fontWeight: 600, fontSize: 15, color: "#1E293B" }}>
-                Doctor & Clinic Header Text
-              </div>
-              <div style={{ fontSize: 12, color: "#64748B", marginTop: 2, lineHeight: "16px" }}>
-                Toggle OFF to hide doctor name, qualifications, clinic name & contact details (e.g. when using pre-printed letterheads or custom header images).
-              </div>
-            </div>
-            <Switch
-              checked={showHeaderDetails !== false}
-              onChange={(v) => handleChangeSettings("showHeaderDetails", v)}
-              checkedChildren="ON"
-              unCheckedChildren="OFF"
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <Slider
+              style={{ flex: 1 }}
+              min={0}
+              max={4}
+              step={0.1}
+              value={headerHeight}
+              onChange={(e) => handleChangeSettings("headerHeight", e)}
             />
           </div>
         </div>
 
         <div style={{ marginBottom: '24px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-            <span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Footer Height (in cm)</span>
+            <span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Header Image</span>
             <Switch
-              checked={useFooterHeight}
-              onChange={(v) => handleChangeSettings("useFooterHeight", v)}
+              checked={showHeaderDetails !== false}
+              onChange={(v) => {
+                handleChangeSettings("showHeaderDetails", v);
+                handleChangeSettings("useHeaderHeight", v);
+              }}
               checkedChildren="ON"
               unCheckedChildren="OFF"
             />
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', opacity: useFooterHeight ? 1 : 0.5, pointerEvents: useFooterHeight ? 'all' : 'none' }}>
-            <Slider
-              style={{ flex: 1 }}
-              min={0}
-              max={4}
-              step={0.1}
-              value={footerHeight}
-              onChange={(e) => handleChangeSettings("footerHeight", e)}
+          {showHeaderDetails !== false ? (
+            <UploadImage
+              value={headerImage}
+              onChange={(e) => handleChangeSettings("headerImage", e?.target?.files?.[0] ?? null)}
+              handleDeleteImage={() => handleChangeSettings("headerImage", null)}
             />
+          ) : (
+            <div
+              style={{
+                padding: '14px 16px',
+                background: '#F8FAFC',
+                borderRadius: '10px',
+                border: '1px dashed #CBD5E1',
+                textAlign: 'center',
+                color: '#94A3B8',
+                fontSize: '13px',
+                fontFamily: 'Roboto',
+              }}
+            >
+              Header is toggled OFF (doctor details and header image are hidden). Turn ON to enable header details and upload header image.
+            </div>
+          )}
+        </div>
+
+        <div style={{ marginBottom: '24px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+            <span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Footer Height (in cm)</span>
             <div style={{
               padding: '6px 12px',
               background: '#F1F5F9',
@@ -540,15 +529,54 @@ function ConfigForm({ settings, handleChangeSettings }) {
               {footerHeight}cm
             </div>
           </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <Slider
+              style={{ flex: 1 }}
+              min={0}
+              max={4}
+              step={0.1}
+              value={footerHeight}
+              onChange={(e) => handleChangeSettings("footerHeight", e)}
+            />
+          </div>
         </div>
 
-        <Form.Item label={<span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Footer Image</span>}>
-          <UploadImage
-            value={footerImage}
-            onChange={(e) => handleChangeSettings("footerImage", e?.target?.files?.[0] ?? null)}
-            handleDeleteImage={() => handleChangeSettings("footerImage", null)}
-          />
-        </Form.Item>
+        <div style={{ marginBottom: '24px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+            <span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Footer Image</span>
+            <Switch
+              checked={showFooterDetails !== false}
+              onChange={(v) => {
+                handleChangeSettings("showFooterDetails", v);
+                handleChangeSettings("useFooterHeight", v);
+              }}
+              checkedChildren="ON"
+              unCheckedChildren="OFF"
+            />
+          </div>
+          {showFooterDetails !== false ? (
+            <UploadImage
+              value={footerImage}
+              onChange={(e) => handleChangeSettings("footerImage", e?.target?.files?.[0] ?? null)}
+              handleDeleteImage={() => handleChangeSettings("footerImage", null)}
+            />
+          ) : (
+            <div
+              style={{
+                padding: '14px 16px',
+                background: '#F8FAFC',
+                borderRadius: '10px',
+                border: '1px dashed #CBD5E1',
+                textAlign: 'center',
+                color: '#94A3B8',
+                fontSize: '13px',
+                fontFamily: 'Roboto',
+              }}
+            >
+              Footer is toggled OFF (footer text and footer image are hidden). Turn ON to enable footer details and upload footer image.
+            </div>
+          )}
+        </div>
 
         <Form.Item label={<span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Watermark</span>}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>

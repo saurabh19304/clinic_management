@@ -22,6 +22,7 @@ export const Template3 = ({
   footerImage,
   useFooterHeight,
   resolvedFooterH,
+  showFooterDetails = true,
   doctorDisplayName,
   doctorDisplayNameUpper,
   doctor,
@@ -539,6 +540,7 @@ export const Template3 = ({
         leftMargin={leftMargin}
         rightMargin={rightMargin}
         bottomMargin={bottomMargin}
+        showFooterDetails={showFooterDetails}
       />
     </div>
   );

@@ -189,6 +189,12 @@ export const buildNormalizedSettingsObj = (data, fallback = {}) => {
         : data?.showHeaderDetails !== undefined && data?.showHeaderDetails !== null
         ? Boolean(data.showHeaderDetails)
         : (base?.showHeaderDetails !== undefined ? Boolean(base.showHeaderDetails) : true),
+    showFooterDetails:
+      data?.show_footer_details !== undefined && data?.show_footer_details !== null
+        ? Boolean(data.show_footer_details)
+        : data?.showFooterDetails !== undefined && data?.showFooterDetails !== null
+        ? Boolean(data.showFooterDetails)
+        : (base?.showFooterDetails !== undefined ? Boolean(base.showFooterDetails) : true),
   };
 };
 

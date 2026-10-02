@@ -145,12 +145,12 @@ export const RxHeader = ({
   topMargin,
   showHeaderDetails = true,
 }) => {
-  const hasImage = Boolean(hasUploadedHeader && headerImage);
-  const showTextHeader = showHeaderDetails !== false;
-
-  if (!hasImage && !showTextHeader) {
+  if (showHeaderDetails === false) {
     return null;
   }
+
+  const hasImage = Boolean(hasUploadedHeader && headerImage);
+  const showTextHeader = true;
 
   const theme = HEADER_THEMES[templateVariant] || HEADER_THEMES.template1;
 
@@ -745,7 +745,12 @@ export const RxFooter = ({
   leftMargin,
   rightMargin,
   bottomMargin,
+  showFooterDetails = true,
 }) => {
+  if (showFooterDetails === false) {
+    return null;
+  }
+
   if (hasUploadedFooter && footerImage) {
     return (
       <div
