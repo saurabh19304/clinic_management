@@ -1113,7 +1113,7 @@ const VisitHistoryModal = ({
               </div>
               {compStr && (
                 <div style={{ fontSize: "10.5px", fontWeight: 600, color: "#334155", lineHeight: 1.3, marginTop: "1px" }}>
-                  {compStr}
+                  {compStr.length > 70 ? compStr.slice(0, 70) + '....' : compStr}
                 </div>
               )}
             </div>

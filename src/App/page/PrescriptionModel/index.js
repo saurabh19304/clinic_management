@@ -81,6 +81,7 @@ import { cleanMedicalHistoryLabel } from "../../utils/cleanMedicalHistory";
 import { formatMedicalHistoryItemLabel } from "../../components/EMR/MedicalHistory/medicalHistoryFormatters";
 import { useData } from "../../../context/data-context";
 import PrescriptionPreview from "./PrescriptionPreview/index";
+import { loadRxSettingsLocally } from "../../utils/rxSettingsStorage";
 
 import AccordionTriangleArrow from "../../assest/images/dashboard/accordion_triangle_arrow.svg";
 import ABHALogo from "../../assest/abhalogos/abha_logo.svg";
@@ -1659,20 +1660,7 @@ function PrescriptionModel() {
     localStorage.getItem("selectedDoctor");
 
   const settings = useMemo(() => {
-    if (contextSettings && Object.keys(contextSettings).length > 0 && contextSettings.id) {
-      return contextSettings;
-    }
-    if (doctorId) {
-      try {
-        const cached = localStorage.getItem(`rx_settings_${doctorId}`);
-        if (cached) return JSON.parse(cached);
-      } catch (e) {}
-    }
-    try {
-      const fallback = localStorage.getItem("rx_settings_default");
-      if (fallback) return JSON.parse(fallback);
-    } catch (e) {}
-    return contextSettings || {};
+    return loadRxSettingsLocally(doctorId, contextSettings && Object.keys(contextSettings).length > 0 ? contextSettings : null);
   }, [contextSettings, doctorId]);
   const [addInstructionChipLabel, setAddInstructionChipLabel] = useState(null);
   const [showAddInstructionModal, setShowAddInstructionModal] = useState(false);
@@ -3260,15 +3248,27 @@ function PrescriptionModel() {
     const rawInv = pBlob.investigations || v.investigations || visitData.investigations || rawObj.investigations || [];
     const invList = Array.isArray(rawInv) ? rawInv : [];
     if (invList.length > 0) {
-      const mappedInv = invList.map(inv => ({
-        id: inv.id || generateId(),
-        parameter: inv.parameter || inv.name || inv.label || '',
-        result: inv.result || '',
-        unit: inv.unit || '',
-        ref_range: inv.ref_range || inv.reference_range || '',
-        isNewParameter: false,
-        backendId: inv.backendId || null,
-      })).filter(inv => inv.parameter);
+      const mappedInv = invList.map(inv => {
+        const param = inv.parameter || inv.name || inv.label || '';
+        let u = inv.unit || inv.units || '';
+        let rr = inv.ref_range || inv.reference_range || '';
+        if ((!u || !rr) && param) {
+          const def = getDoctorInvestigationDefaultFromStorage(param, currentDocId);
+          if (def) {
+            if (!u && def.unit) u = def.unit;
+            if (!rr && (def.ref_range || def.refRange)) rr = def.ref_range || def.refRange;
+          }
+        }
+        return {
+          id: inv.id || generateId(),
+          parameter: param,
+          result: '',
+          unit: u,
+          ref_range: rr,
+          isNewParameter: false,
+          backendId: inv.backendId || null,
+        };
+      }).filter(inv => inv.parameter);
       if (mappedInv.length > 0) {
         setInvestigations(mappedInv);
       }
@@ -20220,7 +20220,7 @@ function PrescriptionModel() {
                                     {activePreviewCols.map((col, colIndex) => {
                                       const isLast = colIndex === activePreviewCols.length - 1;
                                       return (
-                                        <div key={col.id} className="med-preview-header" style={{ justifyContent: col.id === 'drug' || col.id === 'type' ? 'flex-start' : 'center', borderRight: isLast ? 'none' : '1px solid #BFDBFE', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                        <div key={col.id} className="med-preview-header" style={{ justifyContent: col.id === 'drug' || col.id === 'type' ? 'flex-start' : 'center', borderRight: isLast ? 'none' : '1px solid #BFDBFE', whiteSpace: 'normal', wordBreak: 'break-word', lineHeight: 1.2, textAlign: 'center', padding: '6px 4px' }}>
                                           {col.label}
                                         </div>
                                       );
@@ -20281,6 +20281,31 @@ function PrescriptionModel() {
                                               const isStepLevel = ["dosage_frequency", "instructions", "duration_type", "duration"].includes(col.id);
 
                                               if (!isStepLevel) {
+                                                if (col.id === 'drug' && stepIndex > 0) {
+                                                  const colIndex = colIndexMap[col.id];
+                                                  const isLastCol = colIndex === activePreviewCols.length + 1;
+                                                  return (
+                                                    <div
+                                                      key={`${col.id}-${stepIndex}`}
+                                                      style={{
+                                                        gridColumn: colIndex,
+                                                        justifyContent: 'flex-start',
+                                                        borderBottom: bottomBorder,
+                                                        borderRight: isLastCol ? 'none' : rightBorder,
+                                                        textAlign: 'left',
+                                                        paddingLeft: '12px',
+                                                        whiteSpace: 'nowrap',
+                                                        overflow: 'hidden',
+                                                        textOverflow: 'ellipsis'
+                                                      }}
+                                                    >
+                                                      <span style={{ color: '#0284C7', fontWeight: 600, fontSize: '12px' }}>
+                                                        ↳ Dose {stepIndex + 1}
+                                                      </span>
+                                                    </div>
+                                                  );
+                                                }
+
                                                 if (stepIndex !== 0) return null;
 
                                                 let content = '-';
@@ -20323,19 +20348,23 @@ function PrescriptionModel() {
                                                    );
                                                  }
 
+                                                const isDrugMultiStep = col.id === 'drug' && steps.length > 1;
+                                                const spanRows = isDrugMultiStep ? 1 : steps.length;
+                                                const cellBottomBorder = isDrugMultiStep ? '1px solid #BFDBFE' : (isLastMed ? 'none' : '1px solid #BFDBFE');
+
                                                 return (
                                                   <div
                                                     key={col.id}
                                                     style={{
-                                                      gridRow: `span ${steps.length}`,
+                                                      gridRow: `span ${spanRows}`,
                                                       gridColumn: colIndex,
                                                       justifyContent: col.id === 'drug' || col.id === 'type' ? 'flex-start' : 'center',
-                                                      borderBottom: isLastMed ? 'none' : '1px solid #BFDBFE',
+                                                      borderBottom: cellBottomBorder,
                                                       borderRight: isLastCol ? 'none' : rightBorder,
                                                       textAlign: col.id === 'drug' || col.id === 'type' ? 'left' : 'center',
-                                                      whiteSpace: 'nowrap',
-                                                      overflow: 'hidden',
-                                                      textOverflow: 'ellipsis'
+                                                      whiteSpace: 'normal',
+                                                      wordBreak: 'break-word',
+                                                      overflow: 'hidden'
                                                     }}
                                                   >
                                                     {renderCellContent}
@@ -21046,7 +21075,24 @@ function PrescriptionModel() {
                                 }
                                 const rawInvs = r.investigations || r.investigation || r.investigation_data || pBlob.investigations || pBlob.investigation || pBlob.investigation_data || pBlob.prescription?.investigations || pBlob.prescription?.investigation || [];
                                 const invList = (Array.isArray(rawInvs) ? rawInvs : [rawInvs])
-                                  .map(inv => parseInvestigationGroupItem(inv))
+                                  .map(inv => {
+                                    const parsed = parseInvestigationGroupItem(inv);
+                                    if (!parsed || !parsed.parameter) return null;
+                                    let unit = parsed.unit;
+                                    let ref_range = parsed.ref_range;
+                                    if (!unit || !ref_range) {
+                                      const def = getDoctorInvestigationDefaultFromStorage(parsed.parameter, r.doctor || currentDocId);
+                                      if (def) {
+                                        if (!unit && def.unit) unit = def.unit;
+                                        if (!ref_range && (def.ref_range || def.refRange)) ref_range = def.ref_range || def.refRange;
+                                      }
+                                    }
+                                    return {
+                                      ...parsed,
+                                      unit: unit || '',
+                                      ref_range: ref_range || '',
+                                    };
+                                  })
                                   .filter(inv => inv && inv.parameter);
 
                                 if (invList.length > 0) {
@@ -22450,7 +22496,7 @@ function PrescriptionModel() {
                                                         </div>
                                                         {compStr && (
                                                           <div style={{ fontSize: '12px', fontWeight: 500, color: '#475569', lineHeight: '16px', marginTop: '1px' }}>
-                                                            {compStr}
+                                                            {compStr.length > 70 ? compStr.slice(0, 70) + '....' : compStr}
                                                           </div>
                                                         )}
                                                         {(med.quantity || med.unit) && (
@@ -23413,14 +23459,26 @@ function PrescriptionModel() {
                               return p && !existingParams.has(p.toLowerCase());
                             });
                             if (!toAdd.length) { message.info('All investigations already added'); return; }
-                            setInvestigations(prev => [...prev, ...toAdd.map(inv => ({
-                              id: generateId(),
-                              parameter: typeof inv === 'string' ? inv : inv.parameter || '',
-                              result: '',
-                              unit: typeof inv === 'object' ? (inv.unit || '') : '',
-                              ref_range: typeof inv === 'object' ? (inv.ref_range || '') : '',
-                              isNewParameter: false,
-                            }))]);
+                            setInvestigations(prev => [...prev, ...toAdd.map(inv => {
+                              const paramName = typeof inv === 'string' ? inv : inv.parameter || '';
+                              let u = typeof inv === 'object' ? (inv.unit || '') : '';
+                              let rr = typeof inv === 'object' ? (inv.ref_range || '') : '';
+                              if (!u || !rr) {
+                                const def = getDoctorInvestigationDefaultFromStorage(paramName, currentDocId);
+                                if (def) {
+                                  if (!u && def.unit) u = def.unit;
+                                  if (!rr && (def.ref_range || def.refRange)) rr = def.ref_range || def.refRange;
+                                }
+                              }
+                              return {
+                                id: generateId(),
+                                parameter: paramName,
+                                result: '',
+                                unit: u,
+                                ref_range: rr,
+                                isNewParameter: false,
+                              };
+                            })]);
                             message.success(`Copied ${toAdd.length} investigation(s)`);
                           }}
                         >Copy All</Button>
@@ -23444,11 +23502,20 @@ function PrescriptionModel() {
                             {invList.map((inv, i) => {
                               const param = typeof inv === 'string' ? inv : (inv?.parameter || inv?.name || '-');
                               const alreadyAdded = investigations.some(ex => ex?.parameter?.toLowerCase() === param.toLowerCase());
+                              let itemUnit = typeof inv === 'object' ? (inv.unit || '') : '';
+                              let itemRefRange = typeof inv === 'object' ? (inv.ref_range || '') : '';
+                              if (!itemUnit || !itemRefRange) {
+                                const def = getDoctorInvestigationDefaultFromStorage(param, currentDocId);
+                                if (def) {
+                                  if (!itemUnit && def.unit) itemUnit = def.unit;
+                                  if (!itemRefRange && (def.ref_range || def.refRange)) itemRefRange = def.ref_range || def.refRange;
+                                }
+                              }
                               return (
                                 <tr key={i} style={{ borderBottom: '1px solid #F1F5F9', background: alreadyAdded ? '#F0FDF4' : 'transparent' }}>
                                   <td style={{ padding: '8px 10px', fontWeight: 600, color: '#111827' }}>{param}</td>
-                                  <td style={{ padding: '8px 10px', color: '#64748B' }}>{typeof inv === 'object' ? (inv.ref_range || '-') : '-'}</td>
-                                  <td style={{ padding: '8px 10px', color: '#64748B' }}>{typeof inv === 'object' ? (inv.unit || '-') : '-'}</td>
+                                  <td style={{ padding: '8px 10px', color: '#64748B' }}>{itemRefRange || '-'}</td>
+                                  <td style={{ padding: '8px 10px', color: '#64748B' }}>{itemUnit || '-'}</td>
                                   <td style={{ padding: '8px 10px', color: '#3B82F6' }}>{typeof inv === 'object' ? (inv.result || '-') : '-'}</td>
                                   {pastCols.map((col, ci) => {
                                     const prArr = typeof inv === 'object' ? (inv.past_results || []) : [];
@@ -23465,8 +23532,8 @@ function PrescriptionModel() {
                                             id: generateId(),
                                             parameter: param,
                                             result: '',
-                                            unit: typeof inv === 'object' ? (inv.unit || '') : '',
-                                            ref_range: typeof inv === 'object' ? (inv.ref_range || '') : '',
+                                            unit: itemUnit || '',
+                                            ref_range: itemRefRange || '',
                                             isNewParameter: false,
                                           }]);
                                           message.success(`Added: ${param}`);

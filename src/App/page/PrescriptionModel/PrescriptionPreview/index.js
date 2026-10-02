@@ -46,9 +46,16 @@ import { renderMedicalHistory } from "./templates/common";
 export const formatDosageWithParentheses = (dosagePart, language = "en") => {
   if (!dosagePart || dosagePart === "—" || dosagePart === "-") return "";
   let str = String(dosagePart).trim();
-  if (language && language !== "en") {
+
+  // If not already translated (no regional non-Latin chars), translate
+  const hasNonLatin = /[\u0900-\u0D7F\u0980-\u09FF\u0A00-\u0A7F\u0A80-\u0AFF\u0B00-\u0B7F\u0B80-\u0BFF\u0C00-\u0C7F\u0C80-\u0CFF\u0D00-\u0D7F\u0600-\u06FF]/.test(str);
+  if (language && language !== "en" && !hasNonLatin) {
     str = translateDosageText(str, language) || translateClinicalText(str, language) || str;
   }
+
+  // Remove duplicate adjacent parenthetical patterns like "(सोते समय) (सोते समय)"
+  str = str.replace(/\(([^)]+)\)\s*\(\1\)/g, "($1)");
+
   // Ensure large em-dash across dashes in dosage frequency, e.g. 1-1-2 -> 1 — 1 — 2
   str = str.replace(/(\d+)\s*[-–—]\s*(?=\d+)/g, "$1 \u2014 ");
 

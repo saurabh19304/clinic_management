@@ -877,8 +877,18 @@ const RAW_CLINICAL_PHRASE_TRANSLATIONS = {
     "take medicine on empty stomach": "खाली पेट दवा लें",
     "take medicines at bedtime": "सोते समय दवाइयां लें",
     "take medicine at bedtime": "सोते समय दवा लें",
-    "take medicines as directed": "निर्देशानुसार दवाइयां लें",
-    "take medicine as directed": "निर्देशानुसार दवा लें",
+    "take with plenty of water": "भरपूर पानी के साथ दवाइयां लें",
+    "take with warm water": "गुनगुने पानी के साथ दवाइयां लें",
+    "take with lukewarm water": "गुनगुने पानी के साथ दवाइयां लें",
+    "take with water": "पानी के साथ दवाइयां लें",
+    "take with milk": "दूध के साथ दवाइयां लें",
+    "take with food": "भोजन के साथ दवाइयां लें",
+    "with plenty of water": "भरपूर पानी के साथ",
+    "with warm water": "गुनगुने पानी के साथ",
+    "with lukewarm water": "गुनगुने पानी के साथ",
+    "with plenty of fluids": "भरपूर तरल पदार्थ के साथ",
+    "take with plenty of fluids": "भरपूर तरल पदार्थ के साथ दवाइयां लें",
+    "monitor blood pressure": "रक्तचाप (बीपी) की नियमित निगरानी करें",
     "take medicines": "दवाइयां लें",
     "take medicine": "दवा लें",
 
@@ -2130,6 +2140,10 @@ export const translateClinicalText = (input, language = "en") => {
     const transRest = translateClinicalText(rest, language);
     const suffix = TAKE_MEDICINE_SUFFIXES[language] || TAKE_MEDICINE_SUFFIXES.hi;
     if (suffix) {
+      // If transRest already contains suffix or regional non-latin text ending, avoid redundant append
+      if (transRest.includes(suffix)) {
+        return transRest;
+      }
       return `${transRest} ${suffix}`;
     }
   }
@@ -3261,6 +3275,13 @@ export const translateDosageText = (dosageStr, language = "en") => {
     return res;
   }
 
+  // If text already has Indic/regional characters, it is already translated. Return immediately to prevent double-translation.
+  if (/[\u0900-\u0D7F\u0980-\u09FF\u0A00-\u0A7F\u0A80-\u0AFF\u0B00-\u0B7F\u0B80-\u0BFF\u0C00-\u0C7F\u0C80-\u0CFF\u0D00-\u0D7F\u0600-\u06FF]/.test(res)) {
+    // Clean up any double adjacent parentheticals e.g. (HS (सोते समय) (सोते समय)) -> (HS (सोते समय))
+    res = res.replace(/\(([^)]+)\)\s*\(\1\)/g, "($1)");
+    return res;
+  }
+
   // Exact standalone frequency match (also test with parentheses stripped)
   const cleanLower = res.toLowerCase().trim();
   const strippedLower = cleanLower.replace(/^\((.*)\)$/, '$1').trim();
@@ -3296,6 +3317,8 @@ export const translateDosageText = (dosageStr, language = "en") => {
     }
   }
 
+  // Final cleanup of duplicate parentheticals
+  res = res.replace(/\(([^)]+)\)\s*\(\1\)/g, "($1)");
   return res;
 };
 

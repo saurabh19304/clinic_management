@@ -333,7 +333,7 @@ function Prescription() {
 
     if (success) {
       message.success("Settings updated successfully!");
-      fetchMasterSetting({ doctor: activeDoctorId });
+      fetchMasterSetting({ doctor: activeDoctorId }, settingsObjToSave);
     }
 
     setSubmitLoading(false);
@@ -342,7 +342,7 @@ function Prescription() {
     }
   };
 
-  const fetchMasterSetting = (params = {}) => {
+  const fetchMasterSetting = (params = {}, fallbackSettings = null) => {
     setLoading(true);
     const doctorParam = cleanDoctorId(params?.doctor || activeDoctorId);
     const queryParams = doctorParam ? { ...params, doctor: doctorParam } : { ...params };
@@ -352,7 +352,7 @@ function Prescription() {
       .then((res) => {
         const data = extractMasterSettingsData(res?.data);
         if (data) {
-          const cached = getCachedSettings();
+          const cached = fallbackSettings || getCachedSettings();
           const settingsObj = buildNormalizedSettingsObj(data, cached);
 
           if (settingsObj?.communicationLanguage && settingsObj?.communicationLanguage !== "en") {

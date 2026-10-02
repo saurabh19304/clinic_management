@@ -91,8 +91,21 @@ export const searchMedicalHistory = async (
   doctorId: string,
   params: IntelligentSearchRequest
 ): Promise<IntelligentSearchResponse> => {
-  const docId = String(doctorId || localStorage.getItem('selectedDoctor') || localStorage.getItem('doctorId') || '1');
+  // Resolve doctor ID — prefer explicitly passed value, then localStorage fallbacks
+  // Important: guard against patient IDs leaking in (patient IDs are short numeric strings like "195")
+  const resolvedFromStorage =
+    localStorage.getItem('selectedDoctor') ||
+    localStorage.getItem('doctorId') ||
+    '';
+  const rawDocId = String(doctorId || resolvedFromStorage || '');
+  // If we ended up with a short pure-numeric ID (≤6 digits), it's likely a patient ID — bail early
+  const isLikelyPatientId = /^\d{1,6}$/.test(rawDocId.trim());
+  const docId = isLikelyPatientId ? resolvedFromStorage : rawDocId;
   const query = (params.query || '').trim();
+
+  if (!docId) {
+    return { success: true, results: [] } as any;
+  }
 
   // 1. First try the backend medical history search endpoint: POST /apiV1/medical-history/search/
   try {
@@ -111,7 +124,7 @@ export const searchMedicalHistory = async (
     }
   } catch (_err) {}
 
-  // 2. Try ML API if available
+  // 2. Try ML intelligent-search API if available (backend may not have this route yet — 404 is handled silently)
   const payload = {
     doctor_id: docId,
     patient_id: params.patient_id,
@@ -122,13 +135,15 @@ export const searchMedicalHistory = async (
 
   try {
     const response = await api.post<IntelligentSearchResponse>(
-      `/medical-history/${docId}/intelligent-search`,
+      `/medical-history/${docId}/intelligent-search/`,
       payload
     );
     if (response?.data?.results?.length) {
       return response.data;
     }
-  } catch (_e) {}
+  } catch (_e) {
+    // 404 = route not yet deployed on backend — safe to ignore
+  }
 
   return { success: true, results: [] } as any;
 };

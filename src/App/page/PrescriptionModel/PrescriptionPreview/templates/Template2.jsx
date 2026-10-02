@@ -1,6 +1,6 @@
 import React from "react";
 import { RxHeader, RxFooter, RxWatermark, RxBottomSection, formatDosageWithParentheses, renderMedicalHistory, isTimingDuplicate } from "./common";
-import { translateClinicalText } from "../../../../utils/rxDynamicTranslations";
+import { translateClinicalText, NOTE_LABELS } from "../../../../utils/rxDynamicTranslations";
 
 export const Template2 = ({
   isPrint,
@@ -391,7 +391,7 @@ export const Template2 = ({
                     </div>
                     {med.notes && med.notes !== "—" && med.notes.trim() !== "" && (
                       <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
-                        Note: {med.notes}
+                        {NOTE_LABELS[language] || "Note"}: {med.notes}
                       </div>
                     )}
                     {med.route && med.route !== "—" && med.route.trim() !== "" && (

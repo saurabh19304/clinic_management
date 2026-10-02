@@ -126,12 +126,12 @@ export const buildNormalizedSettingsObj = (data, fallback = {}) => {
       data?.show_background !== undefined && data?.show_background !== null
         ? Boolean(data.show_background)
         : Boolean(base?.showBackground),
-    headerImage: data?.header_image || base?.headerImage || null,
-    footerImage: data?.footer_image || base?.footerImage || null,
-    backgroundGraphics: data?.background_graphics || base?.backgroundGraphics || null,
+    headerImage: data?.header_image || data?.headerImage || base?.headerImage || null,
+    footerImage: data?.footer_image || data?.footerImage || base?.footerImage || null,
+    backgroundGraphics: data?.background_graphics || data?.backgroundGraphics || base?.backgroundGraphics || null,
     signature: data?.signature || base?.signature || null,
     prescription_type: data?.prescription_type || base?.prescription_type || "digital",
-    analogImage: data?.analog_image || base?.analogImage || null,
+    analogImage: data?.analog_image || data?.analogImage || base?.analogImage || null,
     analogDetails: data?.analog_details ?? base?.analogDetails ?? {
       height: 2000,
       width: 1414,
