@@ -496,7 +496,7 @@ export const Template4 = ({
                               lineHeight: 1.3,
                             }}
                           >
-                            {med.composition.length > 80 ? med.composition.slice(0, 80) + '.....' : med.composition}
+                            {med.composition.length > 70 ? med.composition.slice(0, 70) + '....' : med.composition}
                           </div>
                         )}
                       </td>
@@ -505,14 +505,14 @@ export const Template4 = ({
                       <td style={{ padding: "8px 8px" }}>
                         <div style={{ fontSize: fs(11.5), fontWeight: 600, color: "#000000", lineHeight: 1.3 }}>
                           {formatDosageWithParentheses(med.dosagePart, language)}
-                          {med.instruction && med.instruction !== "—" ? (language && language !== "en" ? (translateClinicalText(med.instruction, language) || med.instruction) : med.instruction) : ""}
+                          {med.instruction && med.instruction !== "—" && med.instruction.trim() !== "" ? (language && language !== "en" ? (translateClinicalText(med.instruction, language) || med.instruction) : med.instruction) : ""}
                         </div>
-                        {med.notes && (
+                        {med.notes && med.notes !== "—" && med.notes.trim() !== "" && (
                           <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
                             Note: {med.notes}
                           </div>
                         )}
-                        {med.route && (
+                        {med.route && med.route !== "—" && med.route.trim() !== "" && (
                           <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
                             Route: {med.route}
                           </div>
@@ -553,14 +553,14 @@ export const Template4 = ({
                           <td style={{ padding: "6px 8px" }}>
                             <div style={{ fontSize: fs(11), fontWeight: 600, color: "#1E293B" }}>
                               {formatDosageWithParentheses(step.dosagePart, language)}
-                              {step.instruction && step.instruction !== "—" ? (language && language !== "en" ? (translateClinicalText(step.instruction, language) || step.instruction) : step.instruction) : ""}
+                              {step.instruction && step.instruction !== "—" && step.instruction.trim() !== "" ? (language && language !== "en" ? (translateClinicalText(step.instruction, language) || step.instruction) : step.instruction) : ""}
                             </div>
-                            {step.notes && (
+                            {step.notes && step.notes !== "—" && step.notes.trim() !== "" && (
                               <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
                                 Note: {step.notes}
                               </div>
                             )}
-                            {step.route && (
+                            {step.route && step.route !== "—" && step.route.trim() !== "" && (
                               <div style={{ fontSize: fs(10), fontWeight: 500, color: "#1E293B", marginTop: "2px" }}>
                                 Route: {step.route}
                               </div>

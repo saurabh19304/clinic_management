@@ -384,7 +384,7 @@ export const Template1 = ({
                               lineHeight: 1.3,
                             }}
                           >
-                            {med.composition.length > 80 ? med.composition.slice(0, 80) + '.....' : med.composition}
+                            {med.composition.length > 70 ? med.composition.slice(0, 70) + '....' : med.composition}
                           </div>
                         )}
                       </td>
@@ -411,15 +411,15 @@ export const Template1 = ({
                           lineHeight: 1.3,
                         }}
                       >
-                        {med.instruction && med.instruction !== "—" && (
+                        {med.instruction && med.instruction !== "—" && med.instruction.trim() !== "" && (
                           <div style={{ fontWeight: 600 }}>{language && language !== "en" ? (translateClinicalText(med.instruction, language) || med.instruction) : med.instruction}</div>
                         )}
-                        {med.notes && (
+                        {med.notes && med.notes !== "—" && med.notes.trim() !== "" && (
                           <div style={{ color: "#1E293B", fontSize: fs(10), fontWeight: 500, marginTop: "2px" }}>
                             Note: {med.notes}
                           </div>
                         )}
-                        {med.route && (
+                        {med.route && med.route !== "—" && med.route.trim() !== "" && (
                           <div style={{ color: "#1E293B", fontSize: fs(10), fontWeight: 500, marginTop: "2px" }}>
                             Route: {med.route}
                           </div>
@@ -461,15 +461,15 @@ export const Template1 = ({
                             })()}
                           </td>
                           <td style={{ padding: "4px 8px", color: "#1E293B", lineHeight: 1.3 }}>
-                            {step.instruction && step.instruction !== "—" && (
+                            {step.instruction && step.instruction !== "—" && step.instruction.trim() !== "" && (
                               <div style={{ fontWeight: 600 }}>{language && language !== "en" ? (translateClinicalText(step.instruction, language) || step.instruction) : step.instruction}</div>
                             )}
-                            {step.notes && (
+                            {step.notes && step.notes !== "—" && step.notes.trim() !== "" && (
                               <div style={{ color: "#1E293B", fontSize: fs(10), fontWeight: 500 }}>
                                 Note: {step.notes}
                               </div>
                             )}
-                            {step.route && (
+                            {step.route && step.route !== "—" && step.route.trim() !== "" && (
                               <div style={{ color: "#1E293B", fontSize: fs(10), fontWeight: 500 }}>
                                 Route: {step.route}
                               </div>

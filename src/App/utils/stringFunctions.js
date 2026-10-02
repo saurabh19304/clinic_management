@@ -17,11 +17,11 @@ const formatUhidForDisplay = (val) => {
   return strVal;
 };
 
-const truncateComposition = (name, maxLength = 80) => {
+const truncateComposition = (name, maxLength = 70) => {
   if (!name || typeof name !== 'string') return name || '';
   const trimmed = name.trim();
   if (trimmed.length > maxLength) {
-    return trimmed.slice(0, maxLength) + '.....';
+    return trimmed.slice(0, maxLength) + '....';
   }
   return trimmed;
 };

@@ -922,8 +922,9 @@ const EMRMedicinesAccordion = forwardRef(({
                     <AutoComplete
                       className="medicines-route-select"
                       value={medicine.route_of_administration}
-                      onChange={(val) => onMedicineChange(index, 'route_of_administration', val)}
-                      onSelect={(val) => onMedicineChange(index, 'route_of_administration', val)}
+                      maxLength={10}
+                      onChange={(val) => onMedicineChange(index, 'route_of_administration', typeof val === 'string' ? val.slice(0, 10) : val)}
+                      onSelect={(val) => onMedicineChange(index, 'route_of_administration', typeof val === 'string' ? val.slice(0, 10) : val)}
                       options={buildRouteOptions(rowRec)}
                       filterOption={filterByLabel}
                       placeholder="Route"

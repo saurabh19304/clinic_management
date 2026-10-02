@@ -751,9 +751,11 @@ export const renderInstructionColumnContent = (med, language = "en") => {
   const note = getMedicineNotes(med, language);
   const route = getMedicineRoute(med, language);
 
-  const hasInstruction = instruction && instruction !== "—";
+  const hasInstruction = instruction && instruction !== "—" && instruction.trim() !== "";
+  const hasNote = note && note !== "—" && note.trim() !== "";
+  const hasRoute = route && route !== "—" && route.trim() !== "";
 
-  if (!hasInstruction && !note && !route) {
+  if (!hasInstruction && !hasNote && !hasRoute) {
     return <span style={{ color: "#9CA3AF" }}>—</span>;
   }
 
@@ -770,7 +772,7 @@ export const renderInstructionColumnContent = (med, language = "en") => {
       )}
 
       {/* 2. Internal Notes / Notes (below instruction) */}
-      {note && (
+      {hasNote && (
         <div
           style={{
             fontSize: "0.9em",
@@ -789,7 +791,7 @@ export const renderInstructionColumnContent = (med, language = "en") => {
       )}
 
       {/* 3. Route of administration (below note, normal color and cleanly aligned) */}
-      {route && (
+      {hasRoute && (
         <div
           style={{
             fontSize: "0.9em",
@@ -2684,7 +2686,7 @@ function PrescriptionPreview({
       med.data?.composition_name ||
       ""
     ).trim();
-    const composition = rawComp.length > 80 ? rawComp.slice(0, 80) + '.....' : rawComp;
+    const composition = rawComp.length > 70 ? rawComp.slice(0, 70) + '....' : rawComp;
 
     const resolvedRawFreq = resolveDosageFrequency(
       med.frequency ||

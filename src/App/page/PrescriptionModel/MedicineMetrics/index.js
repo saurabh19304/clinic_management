@@ -1083,6 +1083,14 @@ function MedicineMetrics({
         valueToStore = valueToStore.replace(/[-—]/g, "–");
       }
 
+      if ((property === "route" || property === "route_of_administration") && typeof valueToStore === "string") {
+        valueToStore = valueToStore.slice(0, 10);
+      }
+
+      if (property === "internal_notes" && typeof valueToStore === "string") {
+        valueToStore = valueToStore.slice(0, 50);
+      }
+
       setPrescription((prevPrescription) => {
         return prevPrescription.map((med, idx) => {
           if (idx !== index) return med;
@@ -1863,6 +1871,16 @@ const renderDeletableOption = (
       return;
     }
 
+    if ((field === "route" || propertyName === "route_of_administration") && value.length > 10) {
+      message.error("Route cannot exceed 10 characters");
+      return;
+    }
+
+    if (field === "internal_notes" && value.length > 50) {
+      message.error("Internal notes cannot exceed 50 characters");
+      return;
+    }
+
     if (field === "durationType") {
       if (/^\d+$/.test(value) || /^\d/.test(value)) {
         message.error("Numbers are not valid duration types. Please select Days, Weeks, or Months.");
@@ -2187,6 +2205,11 @@ const renderDeletableOption = (
                 ? "Type new note"
                 : "Type new " + fieldLabel
             }
+            maxLength={
+              field === "route" ? 10 :
+              field === "internal_notes" ? 50 :
+              60
+            }
             value={addNewInput}
             status={isDurationTypeNumber ? "error" : ""}
             style={{ flex: 1 }}
@@ -2217,6 +2240,12 @@ const renderDeletableOption = (
               let val = e.target.value;
               if (field === "frequency" && val) {
                 val = val.replace(/[-—]/g, "–").replace(/–{2,}/g, "–");
+              }
+              if (field === "route" && val && val.length > 10) {
+                val = val.slice(0, 10);
+              }
+              if (field === "internal_notes" && val && val.length > 50) {
+                val = val.slice(0, 50);
               }
               setAddNewInput(val);
             }}
@@ -4686,7 +4715,7 @@ const renderDeletableOption = (
               onOpenChange={(open) =>
                 setDropdownOpen("route", stepIndex, open)
               }
-              onSearch={(val) => setRouteText(val)}
+              onSearch={(val) => setRouteText(typeof val === 'string' ? val.slice(0, 10) : val)}
               onPopupScroll={(e) => handleDropdownPopupScroll("route", e)}
               notFoundContent={renderNotFoundContent("route", routeText, routeChoices, setRouteChoices, "route_of_administration", stepIndex)}
               dropdownRender={(menu) => (
@@ -4799,9 +4828,10 @@ const renderDeletableOption = (
                 setDropdownOpen("internal_notes", stepIndex, open)
               }
               onSearch={(val) => {
-                setInternalNotesSearchInput(val);
-                if (doctorId && val && val.trim().length >= 1) {
-                  searchMedicineNotes(doctorId, val ? val.trim() : "", 50).then((res) => {
+                const limitedVal = typeof val === 'string' ? val.slice(0, 50) : val;
+                setInternalNotesSearchInput(limitedVal);
+                if (doctorId && limitedVal && limitedVal.trim().length >= 1) {
+                  searchMedicineNotes(doctorId, limitedVal ? limitedVal.trim() : "", 50).then((res) => {
                     if (Array.isArray(res) && res.length > 0) {
                       setInternalNotesChoices((prev) => {
                         const mergedMap = new Map();
@@ -5121,7 +5151,7 @@ const renderDeletableOption = (
               {compositionName ? (
                 <Tooltip title={compositionName} placement="topLeft" mouseEnterDelay={0.25}>
                   <span className="med-drug-composition" title="">
-                    {truncateComposition(compositionName, 80)}
+                    {truncateComposition(compositionName, 70)}
                   </span>
                 </Tooltip>
               ) : null}
@@ -5164,7 +5194,7 @@ const renderDeletableOption = (
               {compositionName ? (
                 <Tooltip title={compositionName} placement="topLeft" mouseEnterDelay={0.25}>
                   <span className="med-drug-composition" title="">
-                    {truncateComposition(compositionName, 80)}
+                    {truncateComposition(compositionName, 70)}
                   </span>
                 </Tooltip>
               ) : null}

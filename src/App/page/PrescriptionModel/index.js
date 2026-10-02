@@ -18450,14 +18450,37 @@ function PrescriptionModel() {
 
   const handleBackClick = useCallback(async () => {
     try {
+      // 1. Immediately ensure local storage has the latest draft with timestamp
+      if (draftStorageKey && buildDraftPayloadRef?.current) {
+        try {
+          const currentPayload = buildDraftPayloadRef.current();
+          if (currentPayload) {
+            const stamped = {
+              ...currentPayload,
+              savedAt: Date.now(),
+              timestamp: Date.now(),
+              updatedAt: Date.now()
+            };
+            localStorage.setItem(draftStorageKey, JSON.stringify(stamped));
+            if (appointmentIdForDraft && doctorId && patientId) {
+              localStorage.setItem(`prescription-draft-${doctorId}-${patientId}-${appointmentIdForDraft}`, JSON.stringify(stamped));
+              localStorage.setItem(`prescription-draft-${doctorId}-${patientId}-no-appointment`, JSON.stringify(stamped));
+            }
+          }
+        } catch (_localErr) {
+          console.warn('Error saving local draft on back:', _localErr);
+        }
+      }
+
+      // 2. Perform backend draft save
       if (typeof saveDraftRef.current === 'function') {
-        await saveDraftRef.current({ force: true });
+        await saveDraftRef.current({ force: true, silent: true });
       }
     } catch (e) {
       console.warn('Error saving draft on back:', e);
     }
     handleExitWithoutSaving();
-  }, [handleExitWithoutSaving]);
+  }, [handleExitWithoutSaving, draftStorageKey, appointmentIdForDraft, doctorId, patientId]);
 
   // Removed duplicate diagnostic search useEffect — handleDiagnosticSearchChange already debounces
 
