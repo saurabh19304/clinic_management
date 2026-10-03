@@ -1851,4 +1851,164 @@
 .chip-search-input::placeholder {
   color: #9ca3af;
 }
+
+/* ==========================================================================
+   Responsive & Tablet Mode Styles for Medical History Modal
+   ========================================================================== */
+
+.add-question-modal {
+  max-width: 96vw !important;
+}
+
+.add-question-modal .ant-modal-content {
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+/* Tablet Screens (landscape & portrait, max 992px) */
+@media (max-width: 992px) {
+  .add-question-modal {
+    max-width: 96vw !important;
+    margin: 10px auto !important;
+  }
+
+  .mh-layout {
+    min-height: 380px;
+  }
+
+  .mh-sidebar {
+    width: 170px !important;
+  }
+
+  .mh-sidebar-item {
+    padding: 10px 12px !important;
+    font-size: 12.5px !important;
+  }
+
+  .mh-panel {
+    padding: 16px 18px !important;
+  }
+
+  .mh-chip-container {
+    gap: 8px !important;
+  }
+
+  .mh-chip {
+    padding: 7px 10px !important;
+    font-size: 12.5px !important;
+    min-height: 36px !important;
+  }
+}
+
+/* Tablet Portrait & Mobile Screens (max 768px) */
+@media (max-width: 768px) {
+  .add-question-modal {
+    max-width: 98vw !important;
+    width: 98vw !important;
+    margin: 8px auto !important;
+    top: 8px !important;
+  }
+
+  .add-question-modal .ant-modal-content {
+    max-height: 92vh !important;
+  }
+
+  .mh-modal-header {
+    padding: 12px 14px !important;
+  }
+
+  .mh-modal-title {
+    font-size: 15px !important;
+  }
+
+  .mh-layout {
+    flex-direction: column !important;
+    min-height: unset !important;
+  }
+
+  .mh-sidebar {
+    width: 100% !important;
+    display: flex !important;
+    flex-direction: row !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    border-right: none !important;
+    border-bottom: 1px solid #e5e7eb !important;
+    padding: 6px 8px !important;
+    white-space: nowrap !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: thin !important;
+    background: #f8fafc !important;
+  }
+
+  .mh-sidebar::-webkit-scrollbar {
+    height: 3px;
+  }
+
+  .mh-sidebar::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 2px;
+  }
+
+  .mh-sidebar-item {
+    border-left: none !important;
+    border-bottom: 3px solid transparent !important;
+    padding: 8px 14px !important;
+    font-size: 13px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    flex-shrink: 0 !important;
+  }
+
+  .mh-sidebar-item.mh-active {
+    border-left: none !important;
+    border-bottom: 3px solid #01549A !important;
+    background: #eff6ff !important;
+  }
+
+  .mh-panel {
+    padding: 14px 14px !important;
+    max-height: calc(88vh - 130px) !important;
+    overflow-y: auto !important;
+    flex: 1 !important;
+  }
+
+  .mh-chip {
+    padding: 6px 10px !important;
+    font-size: 12px !important;
+    min-height: 34px !important;
+    gap: 6px !important;
+  }
+
+  .mh-chip-container {
+    gap: 8px !important;
+  }
+
+  .mh-selected-chip-list .mh-chip {
+    padding: 5px 10px !important;
+    font-size: 12px !important;
+  }
+
+  .chip-section-title {
+    font-size: 13px !important;
+    margin-bottom: 8px !important;
+  }
+
+  .chip-search-input {
+    font-size: 13px !important;
+    padding: 7px 10px !important;
+  }
+
+  .mh-modal-footer {
+    padding: 10px 14px !important;
+  }
+
+  .mh-submit-btn {
+    height: 36px !important;
+    width: 90px !important;
+    font-size: 13px !important;
+  }
+}
 

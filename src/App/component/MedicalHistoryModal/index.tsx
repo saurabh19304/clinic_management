@@ -64,17 +64,32 @@ const FALLBACK_CATEGORIES = [
     type: "chip_selection",
     title: "Add Illnesses",
     options: [
-      "Diabetes Mellitus",
-      "Hypertension",
-      "Asthma",
-      "COPD",
-      "CAD",
-      "CHF",
-      "Atrial Fibrillation",
-      "Stroke",
       "Chronic Kidney Disease",
       "Liver Cirrhosis",
+      "CAD",
+      "Stroke",
+      "Diabetes Mellitus",
+      "Hypertension",
+      "Atrial Fibrillation",
+      "COPD",
+      "Asthma",
+      "CHF",
       "Hypothyroidism",
+      "Hyperthyroidism",
+      "Dyslipidemia",
+      "Fatty Liver Disease",
+      "GERD",
+      "Osteoarthritis",
+      "Rheumatoid Arthritis",
+      "Depression",
+      "Anemia",
+      "Gout",
+      "Migraine",
+      "PCOS",
+      "Chronic Pancreatitis",
+      "Epilepsy",
+      "Peptic Ulcer Disease",
+      "Allergic Rhinitis",
     ],
   },
   {
@@ -94,6 +109,17 @@ const FALLBACK_CATEGORIES = [
       "Hip Replacement",
       "Tonsillectomy",
       "Cataract Surgery",
+      "Thyroidectomy",
+      "Laparoscopy",
+      "Mastectomy",
+      "Spinal Fusion",
+      "Angioplasty",
+      "Stent Placement",
+      "Bariatric Surgery",
+      "Prostatectomy",
+      "Bowel Resection",
+      "Carpal Tunnel Release",
+      "Pacemaker Implantation",
     ],
   },
   {
@@ -105,7 +131,7 @@ const FALLBACK_CATEGORIES = [
       "Hypertension",
       "Hypothyroidism",
       "Hyperthyroidism",
-      "Diabetes",
+      "Diabetes Mellitus",
       "Heart Disease",
       "Stroke",
       "Cancer",
@@ -116,6 +142,12 @@ const FALLBACK_CATEGORIES = [
       "Kidney Disease",
       "High Cholesterol",
       "Arthritis",
+      "Colorectal Cancer",
+      "Breast Cancer",
+      "Alzheimer's Disease",
+      "Autoimmune Disease",
+      "Osteoporosis",
+      "Sudden Cardiac Death",
     ],
   },
   {
@@ -134,6 +166,14 @@ const FALLBACK_CATEGORIES = [
       "Previous DVT",
       "Immobility",
       "Hormone Therapy",
+      "Advanced Age",
+      "Alcohol Abuse",
+      "Chronic Kidney Risk",
+      "Family History of Premature CAD",
+      "Metabolic Syndrome",
+      "High Sodium Intake",
+      "Sedentary Work",
+      "Sleep Apnea",
     ],
   },
   {
@@ -151,6 +191,12 @@ const FALLBACK_CATEGORIES = [
       "Physical Inactivity",
       "Drug Abuse",
       "Occupational Hazards",
+      "High Sodium Intake",
+      "Tobacco Chewing",
+      "Caffeine Overconsumption",
+      "Irregular Meal Timing",
+      "Shift Work",
+      "Frequent Travel",
     ],
   },
   {
@@ -170,6 +216,16 @@ const FALLBACK_CATEGORIES = [
       "Dust Mites",
       "Animal Dander",
       "Food Allergy",
+      "Peanuts",
+      "Shellfish",
+      "Contrast Dye",
+      "Sulfa Drugs",
+      "Cephalosporins",
+      "Egg Allergy",
+      "Milk / Lactose",
+      "Soy",
+      "Wheat / Gluten",
+      "Insect Stings",
     ],
   },
   {
@@ -189,6 +245,15 @@ const FALLBACK_CATEGORIES = [
       "CT Scan",
       "MRI",
       "Ultrasound",
+      "Echocardiogram",
+      "ECG / EKG",
+      "Holter Monitoring",
+      "Bone Marrow Aspiration",
+      "Chemotherapy Session",
+      "Radiation Session",
+      "Blood Transfusion",
+      "Upper GI Endoscopy",
+      "Coronary Angiogram",
     ],
   },
   {
@@ -203,6 +268,12 @@ const FALLBACK_CATEGORIES = [
       "ICU Admission",
       "Chemotherapy",
       "Radiation Therapy",
+      "Organ Transplant",
+      "Pacemaker Implant",
+      "Central Line Insertion",
+      "Intubation History",
+      "Seizure Episode",
+      "Major Burn",
     ],
   },
 ];
@@ -404,12 +475,20 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     const merged = FALLBACK_CATEGORIES.map((fallbackCat: any) => {
       const backendCat = backendMap.get(fallbackCat.key);
       if (backendCat) {
+        const backendOpts = (backendCat.options && backendCat.options.length > 0) ? backendCat.options : [];
+        const fallbackOpts = fallbackCat.options || [];
+        const mergedMap = new Map();
+        [...backendOpts, ...fallbackOpts].forEach((o: any) => {
+          const raw = typeof o === "string" ? o : o?.label || o?.name || "";
+          const lbl = cleanMedicalHistoryLabel(raw);
+          if (lbl && !mergedMap.has(lbl.toLowerCase())) {
+            mergedMap.set(lbl.toLowerCase(), o);
+          }
+        });
         return {
           ...fallbackCat,
           ...backendCat,
-          options: (backendCat.options && backendCat.options.length > 0)
-            ? backendCat.options
-            : (fallbackCat.options || []),
+          options: Array.from(mergedMap.values()),
         };
       }
       return fallbackCat;
@@ -2244,7 +2323,9 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     const answers = config?.answers || ["Yes", "No", "Don't know"];
     const surgicalOptions = [
       "Appendectomy", "Cholecystectomy", "Cesarean Section", "Hernia Repair",
-      "Hysterectomy", "CABG", "Knee Replacement", "Hip Replacement", "Tonsillectomy", "Cataract Surgery"
+      "Hysterectomy", "CABG", "Knee Replacement", "Hip Replacement", "Tonsillectomy", "Cataract Surgery",
+      "Thyroidectomy", "Laparoscopy", "Mastectomy", "Spinal Fusion", "Angioplasty", "Stent Placement",
+      "Bariatric Surgery", "Prostatectomy", "Bowel Resection", "Carpal Tunnel Release", "Pacemaker Implantation"
     ];
     const categoryOptions = categoryOptionsCacheRef.current["surgicalHistory"]?.length > 0
       ? categoryOptionsCacheRef.current["surgicalHistory"]
@@ -2277,7 +2358,9 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     const answers = config?.answers || ["Yes", "No", "Don't know"];
     const procedureOptions = [
       "Endoscopy", "Colonoscopy", "Biopsy", "Angiography", "Dialysis",
-      "Bronchoscopy", "Lumbar Puncture", "CT Scan", "MRI", "Ultrasound"
+      "Bronchoscopy", "Lumbar Puncture", "CT Scan", "MRI", "Ultrasound",
+      "Echocardiogram", "ECG / EKG", "Holter Monitoring", "Bone Marrow Aspiration", "Chemotherapy Session",
+      "Radiation Session", "Blood Transfusion", "Upper GI Endoscopy", "Coronary Angiogram"
     ];
     const categoryOptions = categoryOptionsCacheRef.current["procedure"]?.length > 0
       ? categoryOptionsCacheRef.current["procedure"]
@@ -2401,11 +2484,29 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     const sortedOptions = Array.from(deduplicatedOptionsMap.values());
     sortedOptions.sort((a: any, b: any) => (b.confidence ?? 0) - (a.confidence ?? 0));
 
-    // Cap at top 10 suggestions max
-    const filtered = sortedOptions.slice(0, 10);
+    // Visible selected items for this tab
+    const visibleSelectedItems = selectedCategory === "medicalProblems"
+      ? selectedItems.filter((item: string) => !isSurgicalOrProcedureItem(item))
+      : selectedItems;
+
+    // Fast lookup set of all currently selected items in this tab (normalized lowercase)
+    const selectedNormalizedSet = new Set(
+      visibleSelectedItems
+        .map((item: string) => cleanMedicalHistoryLabel(item || "").toLowerCase().trim())
+        .filter(Boolean)
+    );
+
+    // CRITICAL: Filter out already selected items so the suggested tags get removed,
+    // and new unselected suggestions bubble up based on confidence score!
+    const availableOptions = sortedOptions.filter(
+      (opt: any) => !selectedNormalizedSet.has((opt.label || "").toLowerCase().trim())
+    );
+
+    // Cap at top 10 suggestions max among UNSELECTED items, sorted by highest confidence!
+    const filtered = availableOptions.slice(0, 10);
 
     const queryTrimmed = searchValue.trim();
-    const hasExactMatch = filtered.some(
+    const hasExactMatch = availableOptions.some(
       (opt: any) => opt.label.toLowerCase() === queryTrimmed.toLowerCase()
     ) || selectedItems.some((s) => s.toLowerCase() === queryTrimmed.toLowerCase());
 
@@ -2447,10 +2548,6 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       setShowDropdown(false);
       setHighlightedIndex(-1);
     };
-
-    const visibleSelectedItems = selectedCategory === "medicalProblems"
-      ? selectedItems.filter((item: string) => !isSurgicalOrProcedureItem(item))
-      : selectedItems;
 
     return (
       <div className="chip-selection-content">
@@ -2729,15 +2826,15 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     <Modal
       open={open}
       onCancel={onClose}
-      width={720}
+      width="min(95vw, 760px)"
       footer={null}
       closable={false}
       centered
       className="add-question-modal"
       maskClosable={false}
       styles={{
-        content: { borderRadius: 12, overflow: "hidden", padding: 0 },
-        body: { padding: 0 },
+        content: { borderRadius: 12, overflow: "hidden", padding: 0, maxHeight: "90vh", display: "flex", flexDirection: "column" },
+        body: { padding: 0, flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" },
       }}
     >
       <div className="mh-modal-header">

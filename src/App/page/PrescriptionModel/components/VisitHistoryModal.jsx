@@ -568,6 +568,7 @@ const VisitHistoryModal = ({
   onUseAsTemplate,
   onSaveAsTemplate,
   onCopyAll,
+  onPrint,
   onLastCaseFollowUp,
 }) => {
   const [loading, setLoading] = useState(false);
@@ -1628,7 +1629,14 @@ const VisitHistoryModal = ({
                 type="text"
                 icon={<PrinterOutlined className="action-icon" />}
                 className="icon-btn"
-                onClick={() => handleCopy("Prescription Report", data)}
+                title="Print Prescription"
+                onClick={() => {
+                  if (onPrint) {
+                    onPrint(data || visitDetails || visitData);
+                  } else {
+                    handleCopy("Prescription Report", data);
+                  }
+                }}
               />
               <Button
                 type="text"

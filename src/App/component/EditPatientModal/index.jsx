@@ -2633,7 +2633,9 @@ import {
   UserOutlined,
   PrinterOutlined,
   CheckOutlined,
+  CheckCircleOutlined,
   StopOutlined,
+  ExclamationCircleOutlined,
   CalendarOutlined,
   PhoneOutlined,
   MailOutlined,
@@ -3262,16 +3264,16 @@ const EditPatientModal = ({
                 </div>
               </div>
 
-             <div
-  className={
-    abhaVerified
-      ? 'edit-patient-verified'
-      : 'edit-patient-not-verified'
-  }
->
-  {abhaVerified ? <CheckOutlined /> : <StopOutlined />}
-  {abhaVerified ? 'ABHA Verified' : 'Not Verified'}
-</div>
+              <div
+                className={
+                  abhaVerified
+                    ? 'edit-patient-verified'
+                    : 'edit-patient-not-verified'
+                }
+              >
+                {abhaVerified ? <CheckCircleOutlined /> : <ExclamationCircleOutlined />}
+                {abhaVerified ? 'ABHA Verified' : 'Not Verified'}
+              </div>
             </div>
 
             <div className="edit-patient-body">
@@ -3761,28 +3763,45 @@ const EditPatientModal = ({
         .edit-patient-verified {
           margin-left: auto;
           height: 30px;
-          padding: 0 12px;
+          padding: 0 14px;
           border-radius: 15px;
-          background: #e3f6ee;
-          color: #14966a;
+          background: #e6f9f0;
+          border: 1px solid #b7ebd5;
+          color: #0f8b60;
           display: inline-flex;
           align-items: center;
           gap: 6px;
-          font-size: 14px;
+          font-size: 13px;
           font-weight: 500;
           white-space: nowrap;
+          box-shadow: 0 1px 2px rgba(15, 139, 96, 0.08);
         }
 
         .edit-patient-verified .anticon {
           font-size: 14px;
+          color: #0f8b60;
         }
 
         .edit-patient-not-verified {
-          font-size: 14px;
+          margin-left: auto;
+          height: 30px;
+          padding: 0 14px;
+          border-radius: 15px;
+          background: #fff7ed;
+          border: 1px solid #fed7aa;
+          color: #c2410c;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 13px;
+          font-weight: 500;
+          white-space: nowrap;
+          box-shadow: 0 1px 2px rgba(194, 65, 12, 0.06);
         }
 
         .edit-patient-not-verified .anticon {
           font-size: 14px;
+          color: #ea580c;
         }
 
         .edit-patient-body {

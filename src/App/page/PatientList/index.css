@@ -425,21 +425,24 @@
 
 .edit-patient-not-verified {
   margin-left: auto;
-  height: 25px;
-  padding: 0 10px;
+  height: 30px;
+  padding: 0 14px;
   border-radius: 15px;
-  background: #fff1dc;
-  color: #d88a16;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #c2410c;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 9px;
+  gap: 6px;
+  font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(194, 65, 12, 0.06);
 }
 
 .edit-patient-not-verified .anticon {
-  font-size: 10px;
+  font-size: 14px;
+  color: #ea580c;
 }
 
 
@@ -1399,21 +1402,24 @@
 
 .edit-patient-not-verified {
   margin-left: auto;
-  height: 25px;
-  padding: 0 10px;
+  height: 30px;
+  padding: 0 14px;
   border-radius: 15px;
-  background: #fff1dc;
-  color: #d88a16;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #c2410c;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 12px;
+  gap: 6px;
+  font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(194, 65, 12, 0.06);
 }
 
 .edit-patient-not-verified .anticon {
-  font-size: 13px;
+  font-size: 14px;
+  color: #ea580c;
 }
 
 

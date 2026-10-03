@@ -22,12 +22,7 @@ import { useData } from "../context/data-context";
 import ChangePasswordModal from "./component/Dashboard/ResetPassword";
 import GlobalLoading from "./utils/GlobalLoading";
 import NotFound from "./page/404";
-import Home from "./page/ABHA/Home";
-import Aadhar from "./page/ABHA/Aadhar";
-import Profile from "./page/ABHA/Profile";
-import Login from "./page/ABHA/Login";
 import ScanRedirect from "./page/ManageDevices/ScanRedirect";
-import DoctorProfile from "./page/Profile";
 import { DoctorPublicProfile, ClinicPublicProfile, PatientPublicProfile } from "./page/PublicProfile";
 import "./page/PublicProfile/PublicProfile.css";
 
@@ -42,6 +37,8 @@ import {
   saveRxSettingsLocally,
   loadRxSettingsLocally,
 } from "./utils/rxSettingsStorage";
+
+const DoctorProfile = lazy(() => import("./page/Profile"));
 
 axios.defaults.baseURL = BASE_URL;
 const routes = [
@@ -604,7 +601,21 @@ function App() {
       localStorage.getItem("selectedDoctor")
     );
     if (docId) {
-      fetchMasterSetting({ doctor: docId });
+      // Immediate local hydration
+      const cached = loadRxSettingsLocally(docId);
+      if (cached && !dataValue?.dataState?.settings) {
+        dataValue.dispatch({
+          type: "SET_STATE",
+          payload: {
+            key: "settings",
+            value: cached,
+          },
+        });
+      }
+      const lastFetched = Number(sessionStorage.getItem(`master_settings_ts_${docId}`) || 0);
+      if (!cached || Date.now() - lastFetched > 10 * 60 * 1000) {
+        fetchMasterSetting({ doctor: docId });
+      }
     }
   }, [dataValue?.dataState?.selectedDoctor, dataValue?.dataState?.selectedDoctorDetails]);
 
@@ -613,6 +624,9 @@ function App() {
     axios
       .get("/apiV1/master-settings/", { params: docId ? { ...params, doctor: docId } : { ...params } })
       .then((res) => {
+        try {
+          sessionStorage.setItem(`master_settings_ts_${docId}`, Date.now().toString());
+        } catch (_) {}
         const data = extractMasterSettingsData(res?.data);
         if (data) {
           const cached = loadRxSettingsLocally(docId);

@@ -281,7 +281,10 @@ const NotificationBell = () => {
 
   useEffect(() => {
     if (pollRef.current) clearInterval(pollRef.current);
-    load();
+    // Defer non-critical notification load slightly to prioritize main page APIs on Slow 4G
+    const initialTimer = setTimeout(() => {
+      load();
+    }, 1200);
     pollRef.current = setInterval(load, 60000);
 
     const handleVisibilityChange = () => {
@@ -311,6 +314,7 @@ const NotificationBell = () => {
     document.addEventListener('touchstart', prime, { once: true });
     
     return () => {
+      clearTimeout(initialTimer);
       if (pollRef.current) clearInterval(pollRef.current);
       if (abortCtrlRef.current) {
         try { abortCtrlRef.current.abort(); } catch (_) {}

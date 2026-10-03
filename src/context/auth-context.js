@@ -67,7 +67,8 @@ const AuthProvider = ({ children }) => {
   const [currUser, setCurrUser] = useState(localCurrentUser);
   const [changePassword, setChangePassword] = useState(false);
   const [loginLoading, setLoginLoading] = useState(false);
-  const [authInitialized, setAuthInitialized] = useState(false);
+  // Stale-while-revalidate: If we have a cached user and token, allow instant render without blocking on Slow 4G
+  const [authInitialized, setAuthInitialized] = useState(Boolean(localAuthToken && localCurrentUser));
 
   const getCurrentUser = useCallback(async (authToken, options = {}) => {
     const { silent = false } = options;

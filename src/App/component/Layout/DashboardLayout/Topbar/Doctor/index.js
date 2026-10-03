@@ -6,20 +6,46 @@ import axios from "axios";
 function Doctor({ width }) {
   const dataValue = useData();
   const storedData = dataValue?.dataState;
-  const [docList, setDocList] = useState([]);
+  const branchId = storedData?.selectedBranch || JSON.parse(localStorage.getItem("selectedBranch") || "null");
+  const cacheKey = `cached_doctors_${branchId}`;
+
+  const [docList, setDocList] = useState(() => {
+    try {
+      const cached = sessionStorage.getItem(cacheKey);
+      return cached ? JSON.parse(cached) : [];
+    } catch (_) {
+      return [];
+    }
+  });
   const [docLoading, setDocLoading] = useState(false);
   const [selectedDoc, setSelectedDoc] = useState(storedData?.selctedDoctor);
+
   useEffect(() => {
+    const currentBranchId = JSON.parse(localStorage.getItem("selectedBranch") || "null");
     fetchDocList({
-      branch_id: JSON.parse(localStorage.getItem("selectedBranch")),
+      branch_id: currentBranchId,
     });
   }, [storedData?.selectedBranch]);
-  const fetchDocList = (params = {}) => {
-    setDocLoading(true);
+
+  const fetchDocList = (params = {}, force = false) => {
+    const bId = params.branch_id || branchId;
+    const bCacheKey = `cached_doctors_${bId}`;
+    const cachedTs = Number(sessionStorage.getItem(`${bCacheKey}_ts`) || 0);
+    const hasCache = docList.length > 0;
+
+    if (!force && hasCache && Date.now() - cachedTs < 5 * 60 * 1000) {
+      return;
+    }
+
+    if (!hasCache) setDocLoading(true);
     axios
       .get(`apiV1/doctors-in-branch/`, { params: { ...params } })
       .then((res) => {
         setDocList(res?.data);
+        try {
+          sessionStorage.setItem(bCacheKey, JSON.stringify(res?.data));
+          sessionStorage.setItem(`${bCacheKey}_ts`, Date.now().toString());
+        } catch (_) {}
         if (storedData?.selectedDoctor) {
           setSelectedDoc(storedData?.selectedDoctor);
         } else {

@@ -23175,6 +23175,22 @@ function PrescriptionModel() {
             onUseAsTemplate={handleUseAsTemplate}
             onSaveAsTemplate={handleSaveVisitAsTemplate}
             onCopyAll={handleCopyVisitAll}
+            onPrint={(visit) => {
+              const fullVisit = {
+                ...selectedVisit,
+                ...(visit || {}),
+                vitals: visit?.vitals || selectedVisit?.vitals,
+                complaints: visit?.complaints || selectedVisit?.complaints,
+                medicines: visit?.medicines || selectedVisit?.medicines,
+                findings: visit?.findings || selectedVisit?.findings,
+                observations: visit?.observations || selectedVisit?.observations,
+                diagnosis: visit?.diagnosis || selectedVisit?.diagnosis,
+                investigations: visit?.investigations || selectedVisit?.investigations,
+                advice: visit?.advice || selectedVisit?.advice,
+                instructions: visit?.instructions || selectedVisit?.instructions,
+              };
+              handlePrintVisit(fullVisit);
+            }}
             onLastCaseFollowUp={(visit) => {
               handleUseAsTemplate(visit);
               setActiveSection('follow-up');
@@ -25247,6 +25263,7 @@ function PrescriptionModel() {
         width={1000}
         centered
         closable={false}
+        zIndex={1050}
         className="prescription-preview-modal"
         styles={{ body: { padding: 0 } }}
       >
