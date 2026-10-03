@@ -77,17 +77,26 @@ const fetchDosageRecommendations = async (params) => {
       "Content-Type": "application/json",
     };
 
-    // Single attempt: POST /apiV1/dosage/ (backend confirmed endpoint)
     try {
-      const response = await axios.post("/apiV1/dosage/", postPayload, { headers });
+      const response = await axios.post("/apiV1/medicines/predict-usage/", postPayload, { headers });
       isMedicinesDosageApiSupported = true;
       return response.data;
     } catch (postErr) {
-      if (postErr?.response?.status === 404) {
-        isMedicinesDosageApiSupported = false;
-        lastMedicinesDosage404Time = Date.now();
+      try {
+        const response2 = await axios.post(
+          "/apiV1/predict-drug-usage/",
+          { drug_name: params.medicine, age: params.age, weight: params.weight },
+          { headers }
+        );
+        isMedicinesDosageApiSupported = true;
+        return response2.data;
+      } catch (err2) {
+        if (err2?.response?.status === 404) {
+          isMedicinesDosageApiSupported = false;
+          lastMedicinesDosage404Time = Date.now();
+        }
+        return {};
       }
-      return {};
     }
   } catch (error) {
     return {};
@@ -365,9 +374,51 @@ const EMRMedicinesAccordion = forwardRef(({
       const suggestions = data?.suggestions || mlData?.suggestions || {};
       const evidence = data?.dosage_evidence || mlData?.dosage_evidence || {};
 
+      const predictions = data?.predictions || mlData?.predictions || null;
+      const predictedUsage = data?.predicted_usage || mlData?.predicted_usage || null;
+
       let recs = [];
       if (Array.isArray(data?.recommendations) && data.recommendations.length > 0) {
         recs = data.recommendations;
+      } else if (predictions && (predictions.frequency || predictions.type || predictions.intake)) {
+        const predFreq = predictions.frequency?.code || predictions.frequency?.title || predictions.frequency;
+        const predType = predictions.type?.code || predictions.type?.label || predictions.type;
+        const predIntake = predictions.intake?.title || predictions.intake;
+        const predRoute = predictions.route?.title || predictions.route;
+        const predDur = predictions.duration?.value ?? predictions.duration;
+        const predDurType = predictions.duration?.type || predictions.duration?.unit;
+        const predConf = predictions.frequency?.confidence ?? data?.confidence ?? 0.95;
+
+        recs = [{
+          id: `pred-${Date.now()}`,
+          medicine: data?.drug_name || medicineName,
+          dosage_form: predType,
+          dosage_form_confidence: predictions.type?.confidence ?? null,
+          frequency: predFreq,
+          frequency_confidence: predictions.frequency?.confidence ?? null,
+          confidence_percent: predictions.frequency?.confidence ? predictions.frequency.confidence * 100 : null,
+          instructions: predIntake,
+          instructions_confidence: predictions.intake?.confidence ?? null,
+          duration: predDur,
+          duration_confidence: predictions.duration?.confidence ?? null,
+          duration_type: predDurType,
+          route_of_administration: predRoute,
+          route_confidence: predictions.route?.confidence ?? null,
+          confidence_score: predConf,
+          match_score: data?.confidence ?? null,
+        }];
+      } else if (predictedUsage && (predictedUsage.frequency || predictedUsage.type || predictedUsage.intake)) {
+        recs = [{
+          id: `pred-usage-${Date.now()}`,
+          medicine: data?.drug_name || medicineName,
+          dosage_form: predictedUsage.type,
+          frequency: predictedUsage.frequency?.title || predictedUsage.frequency,
+          instructions: predictedUsage.intake?.title || predictedUsage.intake,
+          duration: predictedUsage.duration_number,
+          duration_type: predictedUsage.duration_unit,
+          route_of_administration: predictedUsage.route?.title || predictedUsage.route,
+          confidence_score: 0.95,
+        }];
       } else if (Array.isArray(suggestions?.frequency) && suggestions.frequency.length > 0) {
         recs = suggestions.frequency.map((freqSugg, idx) => ({
           id: `sugg-freq-${idx}-${freqSugg.value}`,
@@ -439,11 +490,11 @@ const EMRMedicinesAccordion = forwardRef(({
           recommendations: recs,
           mlData: mlData,
           options: data?.options || {
-            available_strengths: suggestions?.strength || evidence?.dose?.suggestions || mlData?.dose_suggestions || [],
-            available_dosage_forms: suggestions?.type || suggestions?.dosage_form || evidence?.dosage_form?.suggestions || mlData?.dosage_form_suggestions || mlData?.type_suggestions || [],
-            available_frequencies: suggestions?.frequency || evidence?.frequency?.suggestions || mlData?.frequency_suggestions || [],
-            available_routes: suggestions?.route || evidence?.route?.suggestions || mlData?.route_suggestions || [],
-            available_instructions: suggestions?.instruction || suggestions?.instructions || evidence?.instruction?.suggestions || mlData?.instructions_suggestions || [],
+            available_strengths: suggestions?.strength || evidence?.dose?.suggestions || mlData?.dose_suggestions || (predictions?.unit ? [predictions.unit.title || predictions.unit] : []),
+            available_dosage_forms: suggestions?.type || suggestions?.dosage_form || evidence?.dosage_form?.suggestions || mlData?.dosage_form_suggestions || mlData?.type_suggestions || (predictions?.type ? [predictions.type.code || predictions.type.label || predictions.type] : predictedUsage?.type ? [predictedUsage.type] : []),
+            available_frequencies: suggestions?.frequency || evidence?.frequency?.suggestions || mlData?.frequency_suggestions || (predictions?.frequency ? [predictions.frequency.code || predictions.frequency.title || predictions.frequency] : predictedUsage?.frequency ? [predictedUsage.frequency.title || predictedUsage.frequency] : []),
+            available_routes: suggestions?.route || evidence?.route?.suggestions || mlData?.route_suggestions || (predictions?.route ? [predictions.route.title || predictions.route] : predictedUsage?.route ? [predictedUsage.route.title || predictedUsage.route] : []),
+            available_instructions: suggestions?.instruction || suggestions?.instructions || evidence?.instruction?.suggestions || mlData?.instructions_suggestions || (predictions?.intake ? [predictions.intake.title || predictions.intake] : predictedUsage?.intake ? [predictedUsage.intake.title || predictedUsage.intake] : []),
           },
           medicine: medicineName,
         },

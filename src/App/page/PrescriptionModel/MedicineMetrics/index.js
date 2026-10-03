@@ -1307,6 +1307,7 @@ function MedicineMetrics({
         const postPayload = {
           composition: compositionIdentifier,
           medicine: drugIdentifier,
+          drug_name: drugIdentifier,
           patient_id: medicine.patient_id || patientData?.id || patientData?.patient_id,
           doctor_id: currentDoctorId ? Number(currentDoctorId) : undefined,
           branch_id: currentBranchId ? Number(currentBranchId) : undefined,
@@ -1327,39 +1328,112 @@ function MedicineMetrics({
         let response;
         try {
           response = await axios.post(
-            `/apiV1/dosage/`,
+            `/apiV1/medicines/predict-usage/`,
             postPayload,
             { headers: { ...authHeader, "Content-Type": "application/json" }, signal: controller.signal },
           );
-        } catch (_postErr) {
-          clearTimeout(timeoutId);
-          setRecommendationsLoading(false);
-          return;
+        } catch (_primaryErr) {
+          try {
+            response = await axios.post(
+              `/apiV1/predict-drug-usage/`,
+              {
+                drug_name: drugIdentifier,
+                age: patientAge ? Number(patientAge) : undefined,
+                weight: patientWeight ? Number(patientWeight) : undefined,
+              },
+              { headers: { ...authHeader, "Content-Type": "application/json" }, signal: controller.signal },
+            );
+          } catch (_fallbackErr) {
+            clearTimeout(timeoutId);
+            setRecommendationsLoading(false);
+            return;
+          }
         }
 
         clearTimeout(timeoutId);
         const data = response?.data;
 
-        if (data && (data.success || data.data || data.recommendations || data.suggestions || data.dosage_evidence || data.frequency_suggestions)) {
+        if (data && (data.success || data.data || data.recommendations || data.suggestions || data.dosage_evidence || data.frequency_suggestions || data.predictions || data.predicted_usage)) {
           const mlData = data.data || data;
           const suggestions = data.suggestions || mlData.suggestions || {};
           const evidence = data.dosage_evidence || mlData.dosage_evidence || {};
+          const predictions = data.predictions || mlData.predictions || null;
+          const predictedUsage = data.predicted_usage || mlData.predicted_usage || null;
+
+          const toList = (raw) => {
+            if (!raw) return [];
+            if (Array.isArray(raw)) return raw;
+            if (typeof raw === "object") {
+              const val = raw.code || raw.title || raw.label || raw.value || raw.name;
+              return val ? [{ title: String(val), value: String(val), ...raw }] : [];
+            }
+            return [{ title: String(raw), value: String(raw) }];
+          };
+
+          const predTypeOptions = predictions?.type
+            ? toList(predictions.type.code || predictions.type.label || predictions.type).map((o) => ({
+                ...o,
+                confidence: predictions.type.confidence,
+                confidence_percent: predictions.type.confidence ? predictions.type.confidence * 100 : null,
+              }))
+            : predictedUsage?.type ? toList(predictedUsage.type) : [];
+
+          const predFreqOptions = predictions?.frequency
+            ? toList(predictions.frequency.code || predictions.frequency.title || predictions.frequency).map((o) => ({
+                ...o,
+                code: predictions.frequency.code,
+                description: predictions.frequency.title,
+                confidence: predictions.frequency.confidence,
+                confidence_percent: predictions.frequency.confidence ? predictions.frequency.confidence * 100 : null,
+              }))
+            : predictedUsage?.frequency ? toList(predictedUsage.frequency?.title || predictedUsage.frequency) : [];
+
+          const predInstructionOptions = predictions?.intake
+            ? toList(predictions.intake.title || predictions.intake).map((o) => ({
+                ...o,
+                confidence: predictions.intake.confidence,
+                confidence_percent: predictions.intake.confidence ? predictions.intake.confidence * 100 : null,
+              }))
+            : predictedUsage?.intake ? toList(predictedUsage.intake?.title || predictedUsage.intake) : [];
+
+          const predRouteOptions = predictions?.route
+            ? toList(predictions.route.title || predictions.route).map((o) => ({
+                ...o,
+                confidence: predictions.route.confidence,
+                confidence_percent: predictions.route.confidence ? predictions.route.confidence * 100 : null,
+              }))
+            : predictedUsage?.route ? toList(predictedUsage.route?.title || predictedUsage.route) : [];
+
+          const predDurationOptions = predictions?.duration
+            ? toList(predictions.duration.value ?? predictions.duration).map((o) => ({
+                ...o,
+                unit: predictions.duration.type || predictions.duration.unit,
+                confidence: predictions.duration.confidence,
+                confidence_percent: predictions.duration.confidence ? predictions.duration.confidence * 100 : null,
+              }))
+            : predictedUsage?.duration_number
+            ? toList(predictedUsage.duration_number).map((o) => ({ ...o, unit: predictedUsage.duration_unit }))
+            : [];
+
+          const predUnitOptions = predictions?.unit
+            ? toList(predictions.unit.title || predictions.unit).map((o) => ({ ...o, confidence: predictions.unit.confidence }))
+            : [];
 
           const newMlMap = {
-            type: suggestions.type || suggestions.dosage_form || evidence?.dosage_form?.suggestions || mlData.dosage_form_suggestions || mlData.type_suggestions || [],
-            frequency: suggestions.frequency || evidence?.frequency?.suggestions || mlData.frequency_suggestions || [],
-            instruction: suggestions.instruction || suggestions.instructions || evidence?.instruction?.suggestions || mlData.instructions_suggestions || mlData.instruction_suggestions || [],
+            type: suggestions.type || suggestions.dosage_form || evidence?.dosage_form?.suggestions || mlData.dosage_form_suggestions || mlData.type_suggestions || (predTypeOptions.length ? predTypeOptions : []),
+            frequency: suggestions.frequency || evidence?.frequency?.suggestions || mlData.frequency_suggestions || (predFreqOptions.length ? predFreqOptions : []),
+            instruction: suggestions.instruction || suggestions.instructions || evidence?.instruction?.suggestions || mlData.instructions_suggestions || mlData.instruction_suggestions || (predInstructionOptions.length ? predInstructionOptions : []),
             durationType: suggestions.durationType || suggestions.duration_type || evidence?.duration_type?.suggestions || mlData.duration_type_suggestions || [],
-            duration: suggestions.duration || evidence?.duration?.suggestions || mlData.duration_suggestions || [],
+            duration: suggestions.duration || evidence?.duration?.suggestions || mlData.duration_suggestions || (predDurationOptions.length ? predDurationOptions : []),
             daysRange: suggestions.daysRange || suggestions.days_range || evidence?.days_range?.suggestions || mlData.days_range_suggestions || [],
             dose: suggestions.dose || evidence?.dose?.suggestions || mlData.dose_suggestions || [],
-            doseUnit: suggestions.doseUnit || suggestions.dose_unit || evidence?.dose_unit?.suggestions || mlData.dose_unit_suggestions || [],
+            doseUnit: suggestions.doseUnit || suggestions.dose_unit || evidence?.dose_unit?.suggestions || mlData.dose_unit_suggestions || (predUnitOptions.length ? predUnitOptions : []),
             quantity: suggestions.quantity || evidence?.quantity?.suggestions || mlData.quantity_suggestions || [],
-            route: suggestions.route || evidence?.route?.suggestions || mlData.route_suggestions || mlData.route_of_administration_suggestions || [],
+            route: suggestions.route || evidence?.route?.suggestions || mlData.route_suggestions || mlData.route_of_administration_suggestions || (predRouteOptions.length ? predRouteOptions : []),
             timing: suggestions.timing || evidence?.timing?.suggestions || mlData.timing_suggestions || [],
             maxDailyDose: suggestions.maxDailyDose || suggestions.max_daily_dose || evidence?.max_daily_dose?.suggestions || mlData.max_daily_dose_suggestions || [],
             refillAllowed: suggestions.refillAllowed || suggestions.refill_allowed || mlData.refill_allowed_suggestions || [],
-            strength: suggestions.strength || evidence?.strength?.suggestions || mlData.strength_suggestions || [],
+            strength: suggestions.strength || evidence?.strength?.suggestions || mlData.strength_suggestions || (predUnitOptions.length ? predUnitOptions : []),
             strengthUnit: suggestions.strengthUnit || suggestions.strength_unit || mlData.strength_unit_suggestions || [],
             internalNotes: suggestions.internalNotes || suggestions.internal_notes || evidence?.internal_notes?.suggestions || mlData.internal_notes_suggestions || [],
           };
@@ -1375,6 +1449,54 @@ function MedicineMetrics({
           let recs = [];
           if (Array.isArray(data.recommendations) && data.recommendations.length > 0) {
             recs = data.recommendations;
+          } else if (predictions && (predictions.frequency || predictions.type || predictions.intake)) {
+            const predFreq = predictions.frequency?.code || predictions.frequency?.title || predictions.frequency;
+            const predType = predictions.type?.code || predictions.type?.label || predictions.type;
+            const predIntake = predictions.intake?.title || predictions.intake;
+            const predRoute = predictions.route?.title || predictions.route;
+            const predDur = predictions.duration?.value ?? predictions.duration;
+            const predDurType = predictions.duration?.type || predictions.duration?.unit;
+            const predConf = predictions.frequency?.confidence ?? data.confidence ?? 0.95;
+
+            recs = [{
+              id: `rec-pred-${Date.now()}`,
+              medicine: data.drug_name || drugIdentifier,
+              dosage_form: predType,
+              dosage_form_confidence: predictions.type?.confidence ?? null,
+              dosage_form_suggestions: newMlMap.type,
+              frequency: predFreq,
+              frequency_confidence: predictions.frequency?.confidence ?? null,
+              frequency_suggestions: newMlMap.frequency,
+              instructions: predIntake,
+              instructions_confidence: predictions.intake?.confidence ?? null,
+              instructions_suggestions: newMlMap.instruction,
+              duration: predDur,
+              duration_confidence: predictions.duration?.confidence ?? null,
+              duration_suggestions: newMlMap.duration,
+              duration_type: predDurType,
+              route_of_administration: predRoute,
+              route_confidence: predictions.route?.confidence ?? null,
+              route_suggestions: newMlMap.route,
+              dose_unit: predictions.unit?.title || predictions.unit,
+              confidence_score: predConf,
+              match_score: data.confidence ?? null,
+            }];
+          } else if (predictedUsage && (predictedUsage.frequency || predictedUsage.type || predictedUsage.intake)) {
+            recs = [{
+              id: `rec-pred-usage-${Date.now()}`,
+              medicine: data.drug_name || drugIdentifier,
+              dosage_form: predictedUsage.type,
+              dosage_form_suggestions: newMlMap.type,
+              frequency: predictedUsage.frequency?.title || predictedUsage.frequency,
+              frequency_suggestions: newMlMap.frequency,
+              instructions: predictedUsage.intake?.title || predictedUsage.intake,
+              instructions_suggestions: newMlMap.instruction,
+              duration: predictedUsage.duration_number,
+              duration_type: predictedUsage.duration_unit,
+              route_of_administration: predictedUsage.route?.title || predictedUsage.route,
+              route_suggestions: newMlMap.route,
+              confidence_score: 0.95,
+            }];
           } else if (mlData && (mlData.frequency || mlData.dosage_form || mlData.type || mlData.instructions)) {
             recs = [{
               id: mlData.id || `rec-${Date.now()}`,

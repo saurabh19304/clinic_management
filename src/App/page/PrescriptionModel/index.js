@@ -1078,6 +1078,16 @@ const extractMedicineComposition = (med) => {
   if (drugName) {
     const cached = getCachedDrugComposition(drugName);
     if (cached) return cached;
+
+    // Check common generic synonyms if no explicit composition exists
+    const cleanD = String(drugName).trim().toLowerCase();
+    const isPcm = /^(paracetamol|pcm|acetaminophen)(\s*(\d+(\.\d+)?\s*(mg|g|ml)?)|\s+tab|\s+tablet|\s+syp|\s+syrup)?/i.test(cleanD);
+    if (isPcm) {
+      const strengthMatch = cleanD.match(/(\d+(\.\d+)?\s*(mg|g|ml)?)/i);
+      const comp = strengthMatch ? `Paracetamol (${strengthMatch[1].trim()})` : "Paracetamol";
+      saveDrugCompositionToCache(drugName, comp);
+      return comp;
+    }
   }
 
   return '';
@@ -8733,9 +8743,11 @@ function PrescriptionModel() {
 
   const buildDraftPayload = useCallback(() => {
     try {
-      const rawMedicineIds = Array.isArray(prescriptionIds) && prescriptionIds.length
-        ? prescriptionIds.filter(Boolean)
-        : (Array.isArray(prescription) ? prescription.map(m => m?.id).filter(Boolean) : []);
+      const rawMedicineIds = (!Array.isArray(prescription) || prescription.length === 0)
+        ? []
+        : (Array.isArray(prescriptionIds) && prescriptionIds.length
+          ? prescriptionIds.filter(Boolean)
+          : prescription.map(m => m?.id).filter(Boolean));
 
       const medicineIdsFromState = rawMedicineIds
         .filter(id => id != null && (typeof id === 'number' ? Number.isInteger(id) : /^\d+$/.test(String(id).trim())))
@@ -9802,16 +9814,27 @@ function PrescriptionModel() {
     handledInitialLoadRef.current = true;
 
     const isNewCaseFromStorage = typeof window !== 'undefined' && sessionStorage.getItem("isNewCase") === "true";
-    const source = location?.state?.source || (typeof window !== 'undefined' && sessionStorage.getItem("lastCaseData") ? 'last-case' : 'auto');
-    const isNewCase = Boolean((location?.state?.isNewCase || isNewCaseFromStorage) && source !== 'last-case');
+    const isNewCase = Boolean(location?.state?.isNewCase || isNewCaseFromStorage);
+    const source = isNewCase ? 'new-case' : (location?.state?.source || (typeof window !== 'undefined' && sessionStorage.getItem("lastCaseData") ? 'last-case' : 'auto'));
 
     if (source === 'last-case') {
       clearLocalDraft();
       load('last-case');
     } else if (isNewCase) {
-      clearLocalDraft();
+      clearLocalDraft(true);
+      try {
+        if (patientId) {
+          localStorage.removeItem(`prescription-draft-patient-${patientId}`);
+          for (let i = localStorage.length - 1; i >= 0; i--) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith("prescription-draft-") && (k.includes(`-${patientId}-`) || k.endsWith(`-${patientId}`))) {
+              localStorage.removeItem(k);
+            }
+          }
+        }
+      } catch (_) {}
       isPrescriptionSubmittedRef.current = false;
-      draftLoadedRef.current = false;
+      draftLoadedRef.current = true;
       setHasRemoteDraft(false);
       setRemoteDraftId(null);
       remoteDraftIdRef.current = null;
@@ -9832,14 +9855,50 @@ function PrescriptionModel() {
       setFollowupNote("");
       setMedicinalNote({ note: "", show: false });
       setSummaryText("");
+      const lastVisitData = location?.state?.lastVisit || safeJsonParse(sessionStorage.getItem("lastCaseData")) || null;
+      const lastRxDate = lastVisitData?.date || lastVisitData?.created_at || lastVisitData?.submitted_at || lastVisitData?.prescription?.date || lastVisitData?.prescription?.created_at;
+      const isLastRxToday = Boolean(lastRxDate && dayjs(lastRxDate).isValid() && dayjs(lastRxDate).isSame(dayjs(), "day"));
       const storedPatientObj = safeJsonParse(sessionStorage.getItem("patientData")) || location?.state?.patient;
-      const keepTodayVitals = Boolean(
+      const isPatientVitalToday = Boolean(
         storedPatientObj?.vital_updated_date &&
         dayjs(storedPatientObj.vital_updated_date).isValid() &&
         dayjs(storedPatientObj.vital_updated_date).isSame(dayjs(), "day")
       );
+      const keepTodayVitals = Boolean(isLastRxToday || isPatientVitalToday);
 
-      if (keepTodayVitals && storedPatientObj && (storedPatientObj.weight || storedPatientObj.height || storedPatientObj.temperature || storedPatientObj.pulse || storedPatientObj.high_bp)) {
+      const lastVitalsObj = (isLastRxToday && lastVisitData?.vital_sign && Object.keys(lastVisitData.vital_sign).some(k => lastVisitData.vital_sign[k]))
+        ? lastVisitData.vital_sign
+        : (isLastRxToday && lastVisitData?.vitals && Object.keys(lastVisitData.vitals).some(k => lastVisitData.vitals[k]))
+          ? lastVisitData.vitals
+          : (isLastRxToday && lastVisitData?.prescription?.vital_sign)
+            ? lastVisitData.prescription.vital_sign
+            : (storedPatientObj || {});
+
+      // Prefill last medical history automatically
+      const rawMedicalHistory =
+        lastVisitData?.medical_history ||
+        lastVisitData?.medical_history_json ||
+        lastVisitData?.prescription?.medical_history ||
+        lastVisitData?.prescription?.medical_history_json ||
+        storedPatientObj?.medical_history ||
+        "";
+
+      if (rawMedicalHistory) {
+        const parsedItems = parseMedicalHistoryItems(rawMedicalHistory);
+        if (parsedItems.length > 0) {
+          const mappedHistory = parsedItems.map((name, idx) => ({
+            id: `past_${idx}_${Date.now()}`,
+            label: name,
+            name: name,
+            category_id: null,
+          }));
+          setSelectedMedicalHistoryMostUsed(mappedHistory);
+          setSavedMedicalHistoryMostUsed(mappedHistory);
+          medicalHistoryPrefilledRef.current = true;
+        }
+      }
+
+      if (keepTodayVitals && lastVitalsObj && (lastVitalsObj.weight || lastVitalsObj.height || lastVitalsObj.temperature || lastVitalsObj.pulse || lastVitalsObj.high_bp)) {
         const checkVitalFieldVisible = typeof isVitalFieldVisible === 'function'
           ? isVitalFieldVisible
           : (rows, id) => {
@@ -9852,40 +9911,40 @@ function PrescriptionModel() {
           : () => true;
 
         setVitalSign({
-          weight: storedPatientObj.weight || "",
-          weight_unit: storedPatientObj.weight_unit || "kg",
-          high_bp: storedPatientObj.high_bp || "",
-          low_bp: storedPatientObj.low_bp || "",
-          temperature: storedPatientObj.temperature || "",
-          temperature_unit: storedPatientObj.temperature_unit || "°F",
-          pulse: storedPatientObj.pulse || "",
-          respiratory_rate: storedPatientObj.respiratory_rate || "",
-          height: storedPatientObj.height || "",
-          height_unit: storedPatientObj.height_unit || "cm",
-          menstrual: storedPatientObj.menstrual || "",
-          glucose_level: storedPatientObj.glucose_level || "",
-          blood_group: storedPatientObj.blood_group || "",
-          referred_by: storedPatientObj.referred_by || "",
-          medical_history: storedPatientObj.medical_history || "",
-          allergy: storedPatientObj.allergy || "",
-          spo2: storedPatientObj.spo2 || "",
-          bp_unit: storedPatientObj.bp_unit || "mmHg",
-          bp_position: storedPatientObj.bp_position || "",
-          head_circumference: checkVitalFieldVisible(vitalSettingRows, 'head_circumference') ? (storedPatientObj.head_circumference || "") : "",
-          waist: checkVitalFieldVisible(vitalSettingRows, 'waist') ? (storedPatientObj.waist || "") : "",
-          hip: checkVitalFieldVisible(vitalSettingRows, 'hip') ? (storedPatientObj.hip || "") : "",
-          head_circumference_unit: storedPatientObj.head_circumference_unit || "cm",
-          waist_unit: storedPatientObj.waist_unit || "cm",
-          hip_unit: storedPatientObj.hip_unit || "cm",
-          bmi: checkVitalCalcEnabled(calculatorConfigs, 'bmi') ? (storedPatientObj.bmi || "") : "",
-          bsa: checkVitalCalcEnabled(calculatorConfigs, 'bsa') ? (storedPatientObj.bsa || "") : "",
-          waist_hip: (checkVitalCalcEnabled(calculatorConfigs, 'waist_hip') && checkVitalFieldVisible(vitalSettingRows, 'waist') && checkVitalFieldVisible(vitalSettingRows, 'hip')) ? (storedPatientObj.waist_hip || "") : "",
-          quicki: checkVitalCalcEnabled(calculatorConfigs, 'quicki') ? (storedPatientObj.quicki || "") : "",
-          child: checkVitalCalcEnabled(calculatorConfigs, 'child') ? (storedPatientObj.child || "") : "",
-          meld: checkVitalCalcEnabled(calculatorConfigs, 'meld') ? (storedPatientObj.meld || "") : "",
-          egfr: checkVitalCalcEnabled(calculatorConfigs, 'egfr') ? (storedPatientObj.egfr || "") : "",
-          lmp: storedPatientObj.lmp || null,
-          edo: storedPatientObj.edo || null,
+          weight: lastVitalsObj.weight || "",
+          weight_unit: lastVitalsObj.weight_unit || "kg",
+          high_bp: lastVitalsObj.high_bp || "",
+          low_bp: lastVitalsObj.low_bp || "",
+          temperature: lastVitalsObj.temperature || "",
+          temperature_unit: lastVitalsObj.temperature_unit || "°F",
+          pulse: lastVitalsObj.pulse || "",
+          respiratory_rate: lastVitalsObj.respiratory_rate || "",
+          height: lastVitalsObj.height || "",
+          height_unit: lastVitalsObj.height_unit || "cm",
+          menstrual: lastVitalsObj.menstrual || "",
+          glucose_level: lastVitalsObj.glucose_level || "",
+          blood_group: lastVitalsObj.blood_group || storedPatientObj?.blood_group || "",
+          referred_by: lastVitalsObj.referred_by || storedPatientObj?.referred_by || "",
+          medical_history: rawMedicalHistory || "",
+          allergy: lastVitalsObj.allergy || storedPatientObj?.allergy || "",
+          spo2: lastVitalsObj.spo2 || "",
+          bp_unit: lastVitalsObj.bp_unit || "mmHg",
+          bp_position: lastVitalsObj.bp_position || "",
+          head_circumference: checkVitalFieldVisible(vitalSettingRows, 'head_circumference') ? (lastVitalsObj.head_circumference || "") : "",
+          waist: checkVitalFieldVisible(vitalSettingRows, 'waist') ? (lastVitalsObj.waist || "") : "",
+          hip: checkVitalFieldVisible(vitalSettingRows, 'hip') ? (lastVitalsObj.hip || "") : "",
+          head_circumference_unit: lastVitalsObj.head_circumference_unit || "cm",
+          waist_unit: lastVitalsObj.waist_unit || "cm",
+          hip_unit: lastVitalsObj.hip_unit || "cm",
+          bmi: checkVitalCalcEnabled(calculatorConfigs, 'bmi') ? (lastVitalsObj.bmi || "") : "",
+          bsa: checkVitalCalcEnabled(calculatorConfigs, 'bsa') ? (lastVitalsObj.bsa || "") : "",
+          waist_hip: (checkVitalCalcEnabled(calculatorConfigs, 'waist_hip') && checkVitalFieldVisible(vitalSettingRows, 'waist') && checkVitalFieldVisible(vitalSettingRows, 'hip')) ? (lastVitalsObj.waist_hip || "") : "",
+          quicki: checkVitalCalcEnabled(calculatorConfigs, 'quicki') ? (lastVitalsObj.quicki || "") : "",
+          child: checkVitalCalcEnabled(calculatorConfigs, 'child') ? (lastVitalsObj.child || "") : "",
+          meld: checkVitalCalcEnabled(calculatorConfigs, 'meld') ? (lastVitalsObj.meld || "") : "",
+          egfr: checkVitalCalcEnabled(calculatorConfigs, 'egfr') ? (lastVitalsObj.egfr || "") : "",
+          lmp: lastVitalsObj.lmp || null,
+          edo: lastVitalsObj.edo || null,
           medical_history_hindi: "",
           clinical_examination: "",
           diet_preferences: "",
@@ -9906,10 +9965,10 @@ function PrescriptionModel() {
           height_unit: "",
           menstrual: "",
           glucose_level: "",
-          blood_group: "",
-          referred_by: "",
-          medical_history: "",
-          allergy: "",
+          blood_group: storedPatientObj?.blood_group || "",
+          referred_by: storedPatientObj?.referred_by || "",
+          medical_history: rawMedicalHistory || "",
+          allergy: storedPatientObj?.allergy || "",
           spo2: "",
           bp_unit: "",
           bp_position: "",
@@ -9938,6 +9997,7 @@ function PrescriptionModel() {
 
       if (typeof window !== 'undefined') {
         sessionStorage.removeItem("isNewCase");
+        sessionStorage.removeItem("lastCaseData");
       }
 
       if (location?.state?.isNewCase) {
@@ -12388,9 +12448,11 @@ function PrescriptionModel() {
               )}
             </span>
             {(() => {
-              const usagePercentage = r.patient_doctor_medicine_usage_percentage != null
+              const usagePercentage = (r.patient_doctor_medicine_usage_percentage != null && r.patient_doctor_medicine_usage_percentage > 0)
                 ? r.patient_doctor_medicine_usage_percentage
-                : (r.usage_percentage != null ? r.usage_percentage : 0);
+                : (r.usage_percentage != null && r.usage_percentage > 0)
+                  ? r.usage_percentage
+                  : (finalConf != null ? Math.round(Number(finalConf) > 1 ? Number(finalConf) : Number(finalConf) * 100) : 75);
               return (
                 <span
                   style={{
@@ -12398,8 +12460,9 @@ function PrescriptionModel() {
                     fontSize: '11px',
                     padding: '1px 6px',
                     fontWeight: 600,
-                    color: '#0369A1',
-                    background: '#E0F2FE',
+                    color: '#237804',
+                    background: '#F6FFED',
+                    border: '1px solid #B7EB8F',
                     borderRadius: '4px',
                     flexShrink: 0,
                     marginLeft: 8,
@@ -12639,9 +12702,11 @@ function PrescriptionModel() {
                 )}
               </span>
               {(() => {
-                const usagePercentage = each.patient_doctor_medicine_usage_percentage != null
+                const usagePercentage = (each.patient_doctor_medicine_usage_percentage != null && each.patient_doctor_medicine_usage_percentage > 0)
                   ? each.patient_doctor_medicine_usage_percentage
-                  : (each.usage_percentage != null ? each.usage_percentage : 0);
+                  : (each.usage_percentage != null && each.usage_percentage > 0)
+                    ? each.usage_percentage
+                    : scoreVal;
                 return (
                   <span
                     style={{
@@ -12649,8 +12714,9 @@ function PrescriptionModel() {
                       fontSize: '11px',
                       padding: '1px 6px',
                       fontWeight: 600,
-                      color: '#0369A1',
-                      background: '#E0F2FE',
+                      color: '#237804',
+                      background: '#F6FFED',
+                      border: '1px solid #B7EB8F',
                       borderRadius: '4px',
                       flexShrink: 0,
                       marginLeft: 8,
@@ -12827,6 +12893,8 @@ function PrescriptionModel() {
     }
 
     const selectedComp = String(
+      extractMedicineComposition(selectedDrug?.data) ||
+      extractMedicineComposition(selectedDrug) ||
       selectedDrug?.data?.composition_name ||
       selectedDrug?.data?.composition ||
       selectedDrug?.data?.generic_name ||
@@ -12835,8 +12903,13 @@ function PrescriptionModel() {
       selectedDrug?.composition_name ||
       selectedDrug?.composition ||
       selectedDrug?.generic_name ||
+      getCachedDrugComposition(cleanDrugName) ||
       ""
     ).trim();
+
+    if (selectedComp && cleanDrugName) {
+      saveDrugCompositionToCache(cleanDrugName, selectedComp);
+    }
 
     const newDrug = {
       id: selId,
@@ -13084,6 +13157,19 @@ function PrescriptionModel() {
       }, 50);
     }
   }, [setPrescription, setPrescriptionIds, draftStorageKey, saveDraft]);
+
+  const handleClearAllMedicines = useCallback((e) => {
+    if (e && e.stopPropagation) e.stopPropagation();
+    setPrescription([]);
+    setPrescriptionIds([]);
+    setMedicinalNote({ note: "", show: false });
+    message.success({ content: 'Medicines cleared', key: 'med-clear-all' });
+    if (typeof saveDraft === 'function') {
+      setTimeout(() => {
+        saveDraft({ force: true, silent: true });
+      }, 50);
+    }
+  }, [setPrescription, setPrescriptionIds, setMedicinalNote, saveDraft]);
 
   useEffect(() => {
     if (isMedicineOpen && !loadedOnceRef.current['medicine-catalog']) {
@@ -15163,6 +15249,17 @@ function PrescriptionModel() {
             deletePrescriptionDraft(currentDocId, currentPid, currentApptId).catch(() => {});
           } catch (_) {}
         }
+        try {
+          for (let i = localStorage.length - 1; i >= 0; i--) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith("prescription-draft-") && (k.includes(`-${currentPid}-`) || k.endsWith(`-${currentPid}`))) {
+              localStorage.removeItem(k);
+            }
+          }
+        } catch (_) {}
+        try {
+          invalidatePatientCache(currentPid);
+        } catch (_) {}
         sessionStorage.setItem("selectedTab", "All");
         sessionStorage.setItem("isNewCase", "true");
       }
@@ -20218,10 +20315,7 @@ function PrescriptionModel() {
                                   <Button
                                     icon={<i className="fas fa-eraser" />}
                                     style={{ borderRadius: '8px', fontSize: '14px', fontWeight: 500, color: '#0f172a', borderColor: '#bfdbfe', height: 32, display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '0 12px', boxShadow: 'none' }}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setPrescription([]);
-                                    }}
+                                    onClick={handleClearAllMedicines}
                                   >
                                     Clear all
                                   </Button>
@@ -20242,10 +20336,7 @@ function PrescriptionModel() {
                                   <Button
                                     icon={<i className="fas fa-eraser" />}
                                     style={{ borderRadius: '8px', fontSize: '14px', fontWeight: 500, color: '#0f172a', borderColor: '#bfdbfe', height: 32, display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '0 12px', boxShadow: 'none' }}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setPrescription([]);
-                                    }}
+                                    onClick={handleClearAllMedicines}
                                   >
                                     Clear all
                                   </Button>
@@ -20417,7 +20508,7 @@ function PrescriptionModel() {
                                                     </span>
                                                   );
                                                  } else if (col.id === "drug" && med.drug_name) {
-                                                   const compName = med.composition || med.composition_name || med?.data?.composition_name || "";
+                                                   const compName = extractMedicineComposition(med) || med.composition || med.composition_name || med?.data?.composition_name || "";
                                                    renderCellContent = (
                                                      <div style={{ display: "flex", flexDirection: "column", minWidth: 0, overflow: "hidden", textAlign: "left", width: "100%", justifyContent: "center" }}>
                                                        <Tooltip title={med.drug_name} placement="topLeft">

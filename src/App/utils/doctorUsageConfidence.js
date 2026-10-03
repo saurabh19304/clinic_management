@@ -360,7 +360,13 @@ export const calculateDoctorConfidenceScore = (doctorId, category, val, fallback
   const normVal = normalizeOptionKey(catKey, val);
   if (!normVal) return 0;
 
-  const count = getDoctorOptionUsageCount(doctorId, catKey, normVal, drugName);
+  // 1. Drug-specific doctor usage
+  let count = getDoctorOptionUsageCount(doctorId, catKey, normVal, drugName);
+
+  // 2. If 0 drug-specific usage, check doctor's general usage for this category across all drugs
+  if (count === 0 && drugName) {
+    count = getDoctorOptionUsageCount(doctorId, catKey, normVal, null);
+  }
 
   if (count > 0) {
     if (count === 1) return 70;
@@ -372,20 +378,14 @@ export const calculateDoctorConfidenceScore = (doctorId, category, val, fallback
     return Math.min(99, 96 + Math.floor((count - 10) / 3));
   }
 
-  // Count is 0 (Never manually used by this doctor for this specific drug)
-  // If backend/ML provided a confidence score for this drug, preserve and return it directly
+  // 3. If backend/ML provided a confidence score for this drug, preserve and return it directly
   if (fallbackBaseScore != null && Number(fallbackBaseScore) > 0) {
     const raw = Number(fallbackBaseScore);
     const pct = Math.round(raw > 1 ? raw : raw * 100);
     return Math.max(1, Math.min(99, pct));
   }
 
-  // Strict medicine-specific rule: if evaluating a specific drug and neither doctor habit nor ML score exists, do not assign generic baseline confidence
-  if (drugName) {
-    return 0;
-  }
-
-  // Check if it's a common recognized clinical standard (used only when no specific drug is provided)
+  // 4. Clinical baseline: recognized common options receive 38%, other options receive 25-30%
   const isCommon = isCommonStandardOption(catKey, normVal);
   return isCommon ? 38 : 25;
 };

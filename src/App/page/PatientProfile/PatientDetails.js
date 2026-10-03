@@ -1041,33 +1041,45 @@ function PatientDetails({
   }
   const hasLocalDraft = Boolean(localDraftRaw);
 
+  const submittedTs = Number(
+    (typeof localStorage !== 'undefined' && (
+      localStorage.getItem(`prescription_submitted_${patientId}`) ||
+      (appointmentId && localStorage.getItem(`prescription_submitted_${patientId}_${appointmentId}`))
+    )) || 0
+  );
+
   let draftSavedAt = 0;
   let hasDraftContent = false;
   if (localDraftRaw) {
     try {
       const parsed = JSON.parse(localDraftRaw);
       draftSavedAt = parsed?.savedAt || parsed?.timestamp || parsed?.updatedAt || 0;
-      hasDraftContent = Boolean(
-        (Array.isArray(parsed?.prescription) && parsed.prescription.length > 0) ||
-        (Array.isArray(parsed?.medicines) && parsed.medicines.length > 0) ||
-        (Array.isArray(parsed?.medicine_details) && parsed.medicine_details.length > 0) ||
-        (Array.isArray(parsed?.symptoms) && parsed.symptoms.length > 0) ||
-        (Array.isArray(parsed?.symptoms_json) && parsed.symptoms_json.length > 0) ||
-        (Array.isArray(parsed?.complaints) && parsed.complaints.length > 0) ||
-        (Array.isArray(parsed?.selected_complaints) && parsed.selected_complaints.length > 0) ||
-        (Array.isArray(parsed?.diagnosis) && parsed.diagnosis.length > 0) ||
-        (Array.isArray(parsed?.diagnoses) && parsed.diagnoses.length > 0) ||
-        (Array.isArray(parsed?.selected_diagnoses) && parsed.selected_diagnoses.length > 0) ||
-        (Array.isArray(parsed?.investigations) && parsed.investigations.length > 0) ||
-        (Array.isArray(parsed?.investigation_json) && parsed.investigation_json.length > 0) ||
-        (Array.isArray(parsed?.medical_history) && parsed.medical_history.length > 0) ||
-        (parsed?.vital_sign && Object.values(parsed.vital_sign).some(v => v !== "" && v !== null && v !== undefined)) ||
-        (parsed?.summary && String(parsed.summary).trim() !== "") ||
-        (parsed?.medical_note && String(parsed.medical_note).trim() !== "") ||
-        (parsed?.advice && String(parsed.advice).trim() !== "") ||
-        (parsed?.instruction && String(parsed.instruction).trim() !== "") ||
-        (parsed?.savedAt || parsed?.timestamp || parsed?.updatedAt)
-      );
+      // If draft was saved before or at submission timestamp, it's already submitted
+      if (submittedTs && draftSavedAt && Number(draftSavedAt) <= submittedTs) {
+        hasDraftContent = false;
+      } else {
+        hasDraftContent = Boolean(
+          (Array.isArray(parsed?.prescription) && parsed.prescription.length > 0) ||
+          (Array.isArray(parsed?.medicines) && parsed.medicines.length > 0) ||
+          (Array.isArray(parsed?.medicine_details) && parsed.medicine_details.length > 0) ||
+          (Array.isArray(parsed?.symptoms) && parsed.symptoms.length > 0) ||
+          (Array.isArray(parsed?.symptoms_json) && parsed.symptoms_json.length > 0) ||
+          (Array.isArray(parsed?.complaints) && parsed.complaints.length > 0) ||
+          (Array.isArray(parsed?.selected_complaints) && parsed.selected_complaints.length > 0) ||
+          (Array.isArray(parsed?.diagnosis) && parsed.diagnosis.length > 0) ||
+          (Array.isArray(parsed?.diagnoses) && parsed.diagnoses.length > 0) ||
+          (Array.isArray(parsed?.selected_diagnoses) && parsed.selected_diagnoses.length > 0) ||
+          (Array.isArray(parsed?.investigations) && parsed.investigations.length > 0) ||
+          (Array.isArray(parsed?.investigation_json) && parsed.investigation_json.length > 0) ||
+          (Array.isArray(parsed?.medical_history) && parsed.medical_history.length > 0) ||
+          (parsed?.vital_sign && Object.values(parsed.vital_sign).some(v => v !== "" && v !== null && v !== undefined)) ||
+          (parsed?.summary && String(parsed.summary).trim() !== "") ||
+          (parsed?.medical_note && String(parsed.medical_note).trim() !== "") ||
+          (parsed?.advice && String(parsed.advice).trim() !== "") ||
+          (parsed?.instruction && String(parsed.instruction).trim() !== "") ||
+          (parsed?.savedAt || parsed?.timestamp || parsed?.updatedAt)
+        );
+      }
     } catch (e) {
       /* ignore */
     }
@@ -1080,6 +1092,11 @@ function PatientDetails({
       getPrescriptionDraft(doctorId, patientId, appointmentId)
         .then((draft) => {
           if (!isCancelled && draft) {
+            const draftTs = draft?.updated_at ? new Date(draft.updated_at).getTime() : (draft?.savedAt || draft?.timestamp || 0);
+            if (submittedTs && draftTs && draftTs <= submittedTs) {
+              setRemoteDraftExists(false);
+              return;
+            }
             setRemoteDraftExists(true);
             // Re-hydrate localStorage so subsequent visits or navigation find the draft even after cache wipe
             try {
@@ -1097,9 +1114,10 @@ function PatientDetails({
     return () => {
       isCancelled = true;
     };
-  }, [doctorId, patientId, appointmentId]);
+  }, [doctorId, patientId, appointmentId, submittedTs]);
 
-  const hasDraft = Boolean(
+  const isPostSubmitClean = Boolean(submittedTs && (!draftSavedAt || Number(draftSavedAt) <= submittedTs));
+  const hasDraft = !isPostSubmitClean && Boolean(
     (hasLocalDraft && hasDraftContent) ||
     remoteDraftExists ||
     Boolean(details?.has_prescription_draft) ||
@@ -1395,7 +1413,7 @@ function PatientDetails({
               analogDetails: settings?.analogDetails,
             });
           } else {
-            handleNewCase(undefined, { isNewCase: true });
+            handleNewCase(undefined, { isNewCase: true, lastVisit: prescriptionHistory?.[0] || null });
           }
         },
       });
@@ -1410,7 +1428,7 @@ function PatientDetails({
         analogDetails: settings?.analogDetails,
       });
     } else {
-      handleNewCase(undefined, { isNewCase: true });
+      handleNewCase(undefined, { isNewCase: true, lastVisit: prescriptionHistory?.[0] || null });
     }
   };
 

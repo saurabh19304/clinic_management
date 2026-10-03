@@ -52,6 +52,121 @@ export const isTimingDuplicate = (instruction, dosagePart, timing) => {
   return (inst.length > 0 && inst.includes(t)) || (dose.length > 0 && dose.includes(t));
 };
 
+export const extractMedicineComposition = (med) => {
+  if (!med) return '';
+  if (typeof med === 'string') {
+    try {
+      const clean = med.trim().toLowerCase();
+      const map = JSON.parse(localStorage.getItem('emr_drug_compositions') || '{}');
+      if (map[clean]) return map[clean];
+      const stripped = clean
+        .replace(/\b(tab|tabs|tablet|tablets|cap|caps|capsule|capsules|syp|syrup|inj|injection|drops|drop|cream|gel|susp|suspension|oint|ointment|solution|soln|infusion|spray|pdr|powder|liq|liquid)\b/gi, '')
+        .replace(/[^a-z0-9]/g, '')
+        .trim();
+      if (map[stripped]) return map[stripped];
+      if (/^(paracetamol|pcm|acetaminophen)/i.test(clean)) {
+        const m = clean.match(/(\d+(\.\d+)?\s*(mg|g|ml)?)/i);
+        return m ? `Paracetamol (${m[1].trim()})` : 'Paracetamol';
+      }
+      return '';
+    } catch (_e) {
+      return '';
+    }
+  }
+
+  // 1. Direct string candidates
+  const directCandidates = [
+    med.composition_name,
+    med.composition,
+    med.generic_name,
+    med.salt,
+    med.drug_composition,
+    med.salt_composition,
+    med.generic,
+    med.active_ingredient,
+    med.formula,
+    med.composition_title,
+    med.data?.composition_name,
+    med.data?.composition,
+    med.data?.generic_name,
+    med.data?.salt,
+    med.data?.drug_composition,
+    med.additional?.composition_name,
+    med.additional?.composition,
+    med.additional?.generic_name,
+    med.additional?.salt,
+    med.raw?.composition_name,
+    med.raw?.composition,
+    med.raw?.generic_name,
+    med.raw?.salt,
+    med.medicine?.composition_name,
+    med.medicine?.composition,
+    med.medicine?.generic_name,
+    med.medicine_data?.composition_name,
+    med.medicine_data?.composition,
+    med.item?.composition,
+    med.item?.composition_name,
+    med.product?.composition,
+    med.product?.composition_name,
+  ];
+
+  for (const c of directCandidates) {
+    if (typeof c === 'string' && c.trim() && c.trim() !== 'null' && c.trim() !== 'undefined' && c.trim() !== '[object Object]') {
+      return c.trim();
+    }
+  }
+
+  // 2. Objects or arrays (e.g. composition_details, composition object)
+  const complexCandidates = [
+    med.composition_details,
+    med.composition_name,
+    med.composition,
+    med.data?.composition_details,
+    med.raw?.composition_details,
+    med.medicine?.composition_details,
+  ];
+
+  for (const compObj of complexCandidates) {
+    if (Array.isArray(compObj) && compObj.length > 0) {
+      const parts = compObj.map(item => {
+        if (typeof item === 'string') return item.trim();
+        if (item && typeof item === 'object') {
+          return item.name || item.composition_name || item.composition || item.salt || item.salt_name || item.generic_name || item.label || item.value || '';
+        }
+        return '';
+      }).filter(Boolean);
+      if (parts.length > 0) return parts.join(' + ');
+    } else if (compObj && typeof compObj === 'object') {
+      const name = compObj.name || compObj.composition_name || compObj.composition || compObj.title || compObj.generic_name || compObj.salt || compObj.salt_name || compObj.label || compObj.value;
+      if (typeof name === 'string' && name.trim()) return name.trim();
+    }
+  }
+
+  // 3. Fallback: Lookup by medicine name in persistent emr_drug_compositions
+  const drugName = med.drug_name || med.name || med.product_name || '';
+  if (drugName && typeof window !== 'undefined') {
+    try {
+      const clean = String(drugName).trim().toLowerCase();
+      const map = JSON.parse(localStorage.getItem('emr_drug_compositions') || '{}');
+      if (map[clean]) return map[clean];
+      const stripped = clean
+        .replace(/\b(tab|tabs|tablet|tablets|cap|caps|capsule|capsules|syp|syrup|inj|injection|drops|drop|cream|gel|susp|suspension|oint|ointment|solution|soln|infusion|spray|pdr|powder|liq|liquid)\b/gi, '')
+        .replace(/[^a-z0-9]/g, '')
+        .trim();
+      if (map[stripped]) return map[stripped];
+      if (/^(paracetamol|pcm|acetaminophen)/i.test(clean)) {
+        const m = clean.match(/(\d+(\.\d+)?\s*(mg|g|ml)?)/i);
+        const comp = m ? `Paracetamol (${m[1].trim()})` : 'Paracetamol';
+        map[clean] = comp;
+        try { localStorage.setItem('emr_drug_compositions', JSON.stringify(map)); } catch (_) {}
+        return comp;
+      }
+    } catch (_e) {}
+  }
+
+  return '';
+};
+
 export const RxWatermark = ({ showBackground, watermarkSrc, watermarkOpacity, isA5 }) => {
   if (!showBackground || !watermarkSrc) return null;
   return (

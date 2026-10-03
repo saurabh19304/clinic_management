@@ -187,14 +187,17 @@ function Prescription() {
       fd.append("communication_language", communicationLanguage || "en");
       fd.append("show_background", showBackground ? "true" : "false");
       fd.append("prescription_type", prescription_type || "digital");
-      fd.append("show_header_details", showHeaderDetails !== false ? "true" : "false");
-      fd.append("show_footer_details", showFooterDetails !== false ? "true" : "false");
+
+      const isHeaderActive = Boolean(showHeaderDetails !== false && useHeaderHeight !== false);
+      const isFooterActive = Boolean(showFooterDetails !== false && useFooterHeight !== false);
+      fd.append("show_header_details", isHeaderActive ? "true" : "false");
+      fd.append("show_footer_details", isFooterActive ? "true" : "false");
 
       if (includeExtendedFields) {
         fd.append("header_height", Number(headerHeight) || 0);
-        fd.append("use_header_height", useHeaderHeight ? "true" : "false");
+        fd.append("use_header_height", isHeaderActive ? "true" : "false");
         fd.append("footer_height", Number(footerHeight) || 0);
-        fd.append("use_footer_height", useFooterHeight ? "true" : "false");
+        fd.append("use_footer_height", isFooterActive ? "true" : "false");
         fd.append("watermark_intensity", Number(watermarkIntensity) || 50);
         fd.append("use_custom_watermark", useCustomWatermark ? "true" : "false");
 

@@ -853,19 +853,37 @@ function PatientProfile() {
     sessionStorage.setItem("filterDate", dayjs(selectedDate).format("YYYY-MM-DD"));
     sessionStorage.setItem("selectedTab", currentTab || "All");
     if (options?.lastVisit) {
-      const lastVisitCopy = { ...options.lastVisit };
-      const rxDate = lastVisitCopy.date || lastVisitCopy.created_at || lastVisitCopy.submitted_at || lastVisitCopy.prescription?.date || lastVisitCopy.prescription?.created_at;
+      const rxDate = options.lastVisit.date || options.lastVisit.created_at || options.lastVisit.submitted_at || options.lastVisit.prescription?.date || options.lastVisit.prescription?.created_at;
       const isToday = rxDate && dayjs(rxDate).isValid() && dayjs(rxDate).isSame(dayjs(), 'day');
-      if (!isToday) {
-        delete lastVisitCopy.vital_sign;
-        delete lastVisitCopy.vitals;
-        if (lastVisitCopy.prescription && typeof lastVisitCopy.prescription === 'object') {
-          lastVisitCopy.prescription = { ...lastVisitCopy.prescription, vital_sign: null, vitals: null };
+
+      let lastVisitCopy;
+      if (isNewCaseStudy) {
+        // In a new case study: ONLY medical history and vitals (if today) should be retained
+        lastVisitCopy = {
+          date: options.lastVisit.date || options.lastVisit.created_at || options.lastVisit.submitted_at,
+          created_at: options.lastVisit.created_at,
+          submitted_at: options.lastVisit.submitted_at,
+          medical_history: options.lastVisit.medical_history || options.lastVisit.prescription?.medical_history || '',
+          medical_history_json: options.lastVisit.medical_history_json || options.lastVisit.prescription?.medical_history_json || null,
+        };
+        if (isToday) {
+          lastVisitCopy.vital_sign = options.lastVisit.vital_sign || options.lastVisit.vitals || options.lastVisit.prescription?.vital_sign || null;
+          lastVisitCopy.vitals = options.lastVisit.vitals || options.lastVisit.vital_sign || null;
         }
-        if (lastVisitCopy.rawPrescriptionBlob && typeof lastVisitCopy.rawPrescriptionBlob === 'object') {
-          lastVisitCopy.rawPrescriptionBlob = { ...lastVisitCopy.rawPrescriptionBlob, vital_sign: null, vitals: null };
+      } else {
+        lastVisitCopy = { ...options.lastVisit };
+        if (!isToday) {
+          delete lastVisitCopy.vital_sign;
+          delete lastVisitCopy.vitals;
+          if (lastVisitCopy.prescription && typeof lastVisitCopy.prescription === 'object') {
+            lastVisitCopy.prescription = { ...lastVisitCopy.prescription, vital_sign: null, vitals: null };
+          }
+          if (lastVisitCopy.rawPrescriptionBlob && typeof lastVisitCopy.rawPrescriptionBlob === 'object') {
+            lastVisitCopy.rawPrescriptionBlob = { ...lastVisitCopy.rawPrescriptionBlob, vital_sign: null, vitals: null };
+          }
         }
       }
+
       try {
         sessionStorage.setItem("lastCaseData", JSON.stringify(lastVisitCopy));
       } catch (e) {
@@ -885,6 +903,17 @@ function PatientProfile() {
         localStorage.removeItem(`prescription-draft-${doctorId}-${patientId}-${appointmentId || 'no-appointment'}`);
         localStorage.removeItem(`prescription-draft-${doctorId}-${patientId}-no-appointment`);
       }
+      if (patientId) {
+        try {
+          localStorage.removeItem(`prescription-draft-patient-${patientId}`);
+          for (let i = localStorage.length - 1; i >= 0; i--) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith("prescription-draft-") && (k.includes(`-${patientId}-`) || k.endsWith(`-${patientId}`))) {
+              localStorage.removeItem(k);
+            }
+          }
+        } catch (_) {}
+      }
     }
     navigate(`/prescription`, {
       state: {
@@ -892,7 +921,7 @@ function PatientProfile() {
         filter_date: dayjs(selectedDate).format("YYYY-MM-DD"),
         appointmentDetails: selectedPatient,
         isNewCase: isLastCase ? false : (options?.isNewCase || false),
-        source: options?.source || 'auto',
+        source: isNewCaseStudy ? 'new-case' : (options?.source || (isLastCase ? 'last-case' : 'auto')),
         selectedTab: currentTab,
         lastVisit: options?.lastVisit || null,
       },

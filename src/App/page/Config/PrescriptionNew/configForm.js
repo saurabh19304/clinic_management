@@ -481,7 +481,7 @@ function ConfigForm({ settings, handleChangeSettings }) {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
             <span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Header Image</span>
             <Switch
-              checked={showHeaderDetails !== false}
+              checked={showHeaderDetails !== false && useHeaderHeight !== false}
               onChange={(v) => {
                 handleChangeSettings("showHeaderDetails", v);
                 handleChangeSettings("useHeaderHeight", v);
@@ -490,7 +490,7 @@ function ConfigForm({ settings, handleChangeSettings }) {
               unCheckedChildren="OFF"
             />
           </div>
-          {showHeaderDetails !== false ? (
+          {showHeaderDetails !== false && useHeaderHeight !== false ? (
             <UploadImage
               value={headerImage}
               onChange={(e) => handleChangeSettings("headerImage", e?.target?.files?.[0] ?? null)}
@@ -545,7 +545,7 @@ function ConfigForm({ settings, handleChangeSettings }) {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
             <span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Footer Image</span>
             <Switch
-              checked={showFooterDetails !== false}
+              checked={showFooterDetails !== false && useFooterHeight !== false}
               onChange={(v) => {
                 handleChangeSettings("showFooterDetails", v);
                 handleChangeSettings("useFooterHeight", v);
@@ -554,7 +554,7 @@ function ConfigForm({ settings, handleChangeSettings }) {
               unCheckedChildren="OFF"
             />
           </div>
-          {showFooterDetails !== false ? (
+          {showFooterDetails !== false && useFooterHeight !== false ? (
             <UploadImage
               value={footerImage}
               onChange={(e) => handleChangeSettings("footerImage", e?.target?.files?.[0] ?? null)}

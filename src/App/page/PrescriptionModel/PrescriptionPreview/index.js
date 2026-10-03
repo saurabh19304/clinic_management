@@ -41,7 +41,7 @@ import { Template1 } from "./templates/Template1";
 import { Template2 } from "./templates/Template2";
 import { Template3 } from "./templates/Template3";
 import { Template4 } from "./templates/Template4";
-import { renderMedicalHistory } from "./templates/common";
+import { renderMedicalHistory, extractMedicineComposition } from "./templates/common";
 
 export const formatDosageWithParentheses = (dosagePart, language = "en") => {
   if (!dosagePart || dosagePart === "—" || dosagePart === "-") return "";
@@ -2706,6 +2706,7 @@ function PrescriptionPreview({
       ""
     ).toUpperCase();
     const rawComp = String(
+      extractMedicineComposition(med) ||
       med.composition_name ||
       med.composition ||
       med.data?.composition_name ||
