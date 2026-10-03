@@ -17,13 +17,14 @@
 .medical-history-collapsed-content {
   display: flex;
   flex-direction: row;
-  align-items: center;
-  padding: 0;
+  align-items: flex-start;
+  padding: 4px 0;
   gap: 10px;
   width: 100%;
   min-height: 39px;
   border-top: 1px solid #bfdbfe;
   margin-top: 10px;
+  box-sizing: border-box;
 }
 
 .medical-history-collapsed-chips {
@@ -33,13 +34,17 @@
   padding: 6px 12px;
   gap: 10px;
   flex: 1;
+  max-width: 100%;
+  max-height: 240px;
   overflow-x: hidden;
-  overflow-y: hidden;
+  overflow-y: auto !important;
   flex-wrap: wrap;
   scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
   scrollbar-color: #bfdbfe transparent;
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .medical-history-collapsed-chips::-webkit-scrollbar {

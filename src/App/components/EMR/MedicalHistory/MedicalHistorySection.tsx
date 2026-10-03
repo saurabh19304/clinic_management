@@ -506,7 +506,7 @@ const finalModalCategories = React.useMemo(() => {
 
     useEffect(() => {
       if (
-        commonSuggestionsWithConfidence.length > 0 &&
+        (commonSuggestionsWithConfidence.length > 0 || previewItems?.length >= 0) &&
         !debouncedQuery.trim() &&
         doctorIdStr
       ) {
@@ -514,7 +514,7 @@ const finalModalCategories = React.useMemo(() => {
       }
 
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [commonSuggestionsWithConfidence]);
+    }, [commonSuggestionsWithConfidence, previewItems]);
 
     // ── Search API  POST /apiV1/medical-history/{doctorId}/intelligent-search/ ──
 
@@ -544,16 +544,18 @@ const finalModalCategories = React.useMemo(() => {
         try {
           setIsSearching(true);
 
-          const selectedLabels = new Set(
-            (previewItems || []).map((item) =>
-              (typeof item === "string"
-                ? item
-                : item?.label || item?.name || ""
-              )
-                .toLowerCase()
-                .trim(),
-            ),
-          );
+          const selectedLabels = new Set<string>();
+          (previewItems || []).forEach((item: any) => {
+            const raw = typeof item === "string" ? item : item?.label || item?.name || "";
+            if (!raw) return;
+            selectedLabels.add(raw.toLowerCase().trim());
+            const cleaned = cleanMedicalHistoryLabel(raw).toLowerCase().trim();
+            if (cleaned) selectedLabels.add(cleaned);
+            if (raw.includes(":")) {
+              const afterColon = raw.split(":")[1]?.toLowerCase().trim();
+              if (afterColon) selectedLabels.add(afterColon);
+            }
+          });
 
           // Empty query: show balanced common suggestions across ALL categories with confidence
           if (!query.trim()) {

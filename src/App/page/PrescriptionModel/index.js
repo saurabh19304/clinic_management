@@ -17285,8 +17285,12 @@ function PrescriptionModel() {
         .map((record) => {
           // The API already extracts these fields at the top level
           const medicines = Array.isArray(record?.medicines) ? record.medicines : [];
+          const createdMoment = record?.created_at ? moment(record?.created_at) : (record?.date ? moment(record?.date) : null);
+          const dateStr = createdMoment && createdMoment.isValid() ? createdMoment.format('D MMMM YYYY') : (record?.date || '—');
+          const timeStr = createdMoment && createdMoment.isValid() ? createdMoment.format('hh:mm A') : '';
           return {
-            date: moment(record?.created_at).format('D MMMM YYYY'),
+            date: dateStr,
+            time: timeStr,
             rawDate: record?.created_at,
             prescriptionId: record?.id,
             doctor: record?.doctor?.name || null,
@@ -17313,18 +17317,24 @@ function PrescriptionModel() {
       const res = await axios.get('/apiV1/electronics-health-record/', {
         params: { patient: patient.id },
       });
-      const records = (res?.data || []).map((record) => ({
-        date: moment(record?.created_at || record?.date).format('D MMMM YYYY'),
-        rawDate: record?.created_at || record?.date,
-        medicines: record?.medicines || [],
-        complaints: record?.complaints || record?.symptoms || [],
-        diagnosis: record?.diagnosis || [],
-        vitals: record?.vitals || {},
-        notes: record?.notes || record?.doctor_notes || '',
-        doctor: record?.doctor_name || record?.doctor || '',
-        prescriptionId: record?.id,
-        prescriptionData: record,
-      }));
+      const records = (res?.data || []).map((record) => {
+        const createdMoment = (record?.created_at || record?.date) ? moment(record?.created_at || record?.date) : null;
+        const dateStr = createdMoment && createdMoment.isValid() ? createdMoment.format('D MMMM YYYY') : (record?.date || '—');
+        const timeStr = createdMoment && createdMoment.isValid() ? createdMoment.format('hh:mm A') : '';
+        return {
+          date: dateStr,
+          time: timeStr,
+          rawDate: record?.created_at || record?.date,
+          medicines: record?.medicines || [],
+          complaints: record?.complaints || record?.symptoms || [],
+          diagnosis: record?.diagnosis || [],
+          vitals: record?.vitals || {},
+          notes: record?.notes || record?.doctor_notes || '',
+          doctor: record?.doctor_name || record?.doctor || '',
+          prescriptionId: record?.id,
+          prescriptionData: record,
+        };
+      });
       setPastMedsHistory(records.slice(0, 5));
     } catch (err) {
       console.error('Error fetching medical records:', err);
@@ -20425,6 +20435,10 @@ function PrescriptionModel() {
                                 ...activePreviewCols.map(col => {
                                   if (col.id === "drug") return "minmax(140px, 1.4fr)";
                                   if (col.id === "dosage_frequency") return "minmax(125px, 1.15fr)";
+                                  if (col.id === "instructions") return "minmax(140px, 1.25fr)";
+                                  if (col.id === "route") return "minmax(120px, 1fr)";
+                                  if (col.id === "date_range") return "minmax(160px, 1.3fr)";
+                                  if (col.id === "internal_notes") return "minmax(180px, 1.6fr)";
                                   if (col.id === "type") return "minmax(65px, 0.6fr)";
                                   if (col.id === "duration_type") return "minmax(85px, 0.75fr)";
                                   if (col.id === "duration") return "minmax(85px, 0.75fr)";
@@ -20463,6 +20477,19 @@ function PrescriptionModel() {
                                         unit = unit.replace(/^\d+\s*/, '');
 
                                         return { num, unit };
+                                      };
+
+                                      const formatPreviewDateRange = (val) => {
+                                        if (!val || val === '-') return '-';
+                                        if (typeof val === 'string' && val.includes(' to ')) {
+                                          const parts = val.split(' to ');
+                                          const d1 = moment(parts[0].trim());
+                                          const d2 = moment(parts[1].trim());
+                                          if (d1.isValid() && d2.isValid()) {
+                                            return `${d1.format('DD/MM/YYYY')} - ${d2.format('DD/MM/YYYY')}`;
+                                          }
+                                        }
+                                        return val;
                                       };
 
                                       const baseDur = getSanitizedDuration(med.duration, med.durationNumber);
@@ -20597,7 +20624,7 @@ function PrescriptionModel() {
                                                 else if (col.id === "instructions") content = step.Intake || step.instructions || '-';
                                                 else if (col.id === "unit") content = step.unit || (stepIndex === 0 ? med.unit : '') || '-';
                                                 else if (col.id === "quantity") content = step.quantity || (stepIndex === 0 ? med.quantity : '') || '-';
-                                                else if (col.id === "date_range") content = step.date_range || (stepIndex === 0 ? med.date_range : '') || '-';
+                                                else if (col.id === "date_range") content = formatPreviewDateRange(step.date_range || (stepIndex === 0 ? med.date_range : '')) || '-';
                                                 else if (col.id === "route") content = step.route_of_administration || step.route || (stepIndex === 0 ? (med.route_of_administration || med.route) : '') || '-';
                                                 else if (col.id === "internal_notes") content = step.internal_notes || (stepIndex === 0 ? med.internal_notes : '') || '-';
                                                 else if (col.id === "dose_unit_mapping") content = step.dose_unit_mapping || (stepIndex === 0 ? med.dose_unit_mapping : '') || '-';
@@ -20628,21 +20655,33 @@ function PrescriptionModel() {
 
                                                 const colIndex = colIndexMap[col.id];
                                                 const isLastCol = colIndex === activePreviewCols.length + 1;
+                                                const isTextWrapCol = ['internal_notes', 'instructions', 'date_range', 'route', 'dosage_frequency'].includes(col.id);
+                                                const alignText = (col.id === 'internal_notes' || col.id === 'instructions') ? 'left' : 'center';
 
                                                 return (
                                                   <div
                                                     key={col.id}
                                                     style={{
                                                       gridColumn: colIndex,
-                                                      justifyContent: 'center',
+                                                      justifyContent: alignText === 'left' ? 'flex-start' : 'center',
                                                       borderBottom: bottomBorder,
                                                       borderRight: isLastCol ? 'none' : rightBorder,
-                                                      whiteSpace: 'nowrap',
+                                                      whiteSpace: isTextWrapCol ? 'normal' : 'nowrap',
+                                                      wordBreak: isTextWrapCol ? 'break-word' : 'normal',
+                                                      lineHeight: isTextWrapCol ? 1.3 : 'normal',
+                                                      padding: '4px',
                                                       overflow: 'hidden',
-                                                      textOverflow: 'ellipsis'
+                                                      textOverflow: 'ellipsis',
+                                                      textAlign: alignText
                                                     }}
                                                   >
-                                                    {content}
+                                                    {isTextWrapCol && content && content !== '-' ? (
+                                                      <Tooltip title={content} placement={alignText === 'left' ? 'topLeft' : 'top'}>
+                                                        <span style={{ display: 'inline-block', maxWidth: '100%', wordBreak: 'break-word' }}>{content}</span>
+                                                      </Tooltip>
+                                                    ) : (
+                                                      content
+                                                    )}
                                                   </div>
                                                 );
                                               }
@@ -20963,10 +21002,28 @@ function PrescriptionModel() {
                                       ),
                                     }}
                                     value={medicinalNote.note}
-                                    onChange={(e) => setMedicinalNote((prev) => ({ ...prev, note: e.target.value }))}
-                                    placeholder="Enter medicine note here..."
-                                    style={{ borderColor: '#CBD5E1', borderRadius: '6px', fontSize: '14px' }}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      const words = val.trim().split(/\s+/).filter(Boolean);
+                                      if (words.length > 300) {
+                                        message.error("Medicine Notes cannot exceed 300 words");
+                                        return;
+                                      }
+                                      setMedicinalNote((prev) => ({ ...prev, note: val }));
+                                    }}
+                                    placeholder="Enter medicine note here (max 300 words)..."
+                                    style={{ borderColor: (medicinalNote?.note || "").trim().split(/\s+/).filter(Boolean).length > 300 ? '#EF4444' : '#CBD5E1', borderRadius: '6px', fontSize: '14px' }}
                                   />
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '2px', padding: '0 2px' }}>
+                                    <span style={{ fontSize: '12px', color: (medicinalNote?.note || "").trim().split(/\s+/).filter(Boolean).length > 300 ? '#EF4444' : '#64748B', fontWeight: 500 }}>
+                                      {(medicinalNote?.note || "").trim().split(/\s+/).filter(Boolean).length} / 300 words
+                                    </span>
+                                    {(medicinalNote?.note || "").trim().split(/\s+/).filter(Boolean).length > 300 && (
+                                      <span style={{ fontSize: '12px', color: '#EF4444', fontWeight: 500 }}>
+                                        Maximum 300 words allowed
+                                      </span>
+                                    )}
+                                  </div>
                                   {noteSuggestions && noteSuggestions.length > 0 && (
                                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4, maxHeight: '110px', overflowY: 'auto' }}>
                                       <span style={{ fontSize: 12, color: '#64748B', alignSelf: 'center', fontWeight: 500 }}>Suggestions:</span>
@@ -20987,6 +21044,11 @@ function PrescriptionModel() {
                                             onClick={() => {
                                               const current = medicinalNote.note ? medicinalNote.note.trim() : "";
                                               const next = current ? `${current}; ${item.note}` : item.note;
+                                              const words = next.trim().split(/\s+/).filter(Boolean);
+                                              if (words.length > 300) {
+                                                message.error("Medicine Notes cannot exceed 300 words");
+                                                return;
+                                              }
                                               setMedicinalNote(prev => ({ ...prev, note: next }));
                                               const docId = dataValue?.dataState?.selectedDoctor;
                                               if (docId) {
@@ -23346,7 +23408,7 @@ function PrescriptionModel() {
             pastMedsHistory.slice(0, 5).map((record, rIdx) => (
               <div key={rIdx} className="past-meds-modal__record">
                 <div className="past-meds-modal__date-row">
-                  <span className="past-meds-modal__date">Date : {record.date}</span>
+                  <span className="past-meds-modal__date">Date : {record.date}{record.time ? ` | Time : ${record.time}` : ''}</span>
                   <span className="past-meds-modal__doctor">Doctor : {record.doctor || '—'}</span>
                 </div>
                 {record.medicines?.length > 0 && (

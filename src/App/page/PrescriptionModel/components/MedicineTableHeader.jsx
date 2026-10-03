@@ -436,11 +436,19 @@ const HeaderDateRangeDropdown = ({
       <DatePicker.RangePicker
         size="small"
         style={{ width: "100%", borderRadius: "6px" }}
-        disabledDate={(current) => current && current < dayjs().startOf("day")}
+        disabledDate={(current) => current && (current < dayjs().startOf("day") || current > dayjs().add(1, "year").endOf("day"))}
         value={selectedRange}
         onChange={(dates) => {
           setSelectedRange(dates);
           if (dates && dates[0] && dates[1]) {
+            if (dates[1].isAfter(dayjs().add(1, "year").endOf("day"))) {
+              message.error("End date cannot exceed 1 year from today");
+              return;
+            }
+            if (dates[1].isBefore(dates[0])) {
+              message.error("End date cannot be before start date");
+              return;
+            }
             const str = `${dates[0].format("YYYY-MM-DD")} to ${dates[1].format("YYYY-MM-DD")}`;
             onSelect(str);
             setOpen(false);

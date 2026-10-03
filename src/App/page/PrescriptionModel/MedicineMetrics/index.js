@@ -1084,11 +1084,11 @@ function MedicineMetrics({
       }
 
       if ((property === "route" || property === "route_of_administration") && typeof valueToStore === "string") {
-        valueToStore = valueToStore.slice(0, 10);
+        valueToStore = valueToStore.slice(0, 50);
       }
 
       if (property === "internal_notes" && typeof valueToStore === "string") {
-        valueToStore = valueToStore.slice(0, 50);
+        valueToStore = valueToStore.slice(0, 1000);
       }
 
       setPrescription((prevPrescription) => {
@@ -1780,11 +1780,13 @@ const renderDeletableOption = (
           flex: 1,
           overflow: "hidden",
           textOverflow: "ellipsis",
-          whiteSpace: "nowrap",
+          whiteSpace: settingType === "internal_notes" ? "normal" : "nowrap",
+          wordBreak: "break-word",
           marginRight: "6px",
           display: "flex",
           alignItems: "center",
           gap: "4px",
+          lineHeight: 1.3,
         }}
       >
         {isSelected && (
@@ -1900,18 +1902,34 @@ const renderDeletableOption = (
       return;
     }
 
-    if (field === "frequency" && /--+/.test(value)) {
-      message.error("Multiple dashes are not allowed in dosage frequency");
+    if (field === "frequency" || field === "dosage") {
+      if (/--+/.test(value)) {
+        message.error("Multiple dashes are not allowed in dosage frequency");
+        return;
+      }
+      if (value.length > 25) {
+        message.error("Invalid dose value. Dose frequency cannot exceed 25 characters");
+        return;
+      }
+      const parts = value.split(/[-–—/]/).map(p => p.trim()).filter(Boolean);
+      if (parts.length > 4) {
+        message.error("Invalid dose value. Dose cannot have more than 4 timing intervals (e.g. 1-0-1)");
+        return;
+      }
+      const hasInvalidSegment = parts.some(p => /^\d+$/.test(p) && p.length > 3);
+      if (hasInvalidSegment) {
+        message.error("Invalid dose value. Dose numbers must be valid quantities (e.g. 1-0-1)");
+        return;
+      }
+    }
+
+    if ((field === "route" || propertyName === "route_of_administration") && value.length > 50) {
+      message.error("Route cannot exceed 50 characters");
       return;
     }
 
-    if ((field === "route" || propertyName === "route_of_administration") && value.length > 10) {
-      message.error("Route cannot exceed 10 characters");
-      return;
-    }
-
-    if (field === "internal_notes" && value.length > 50) {
-      message.error("Internal notes cannot exceed 50 characters");
+    if (field === "internal_notes" && value.length > 1000) {
+      message.error("Internal notes cannot exceed 1000 characters");
       return;
     }
 
@@ -2240,8 +2258,9 @@ const renderDeletableOption = (
                 : "Type new " + fieldLabel
             }
             maxLength={
-              field === "route" ? 10 :
-              field === "internal_notes" ? 50 :
+              field === "route" ? 50 :
+              field === "internal_notes" ? 1000 :
+              field === "frequency" ? 25 :
               60
             }
             value={addNewInput}
@@ -2275,11 +2294,14 @@ const renderDeletableOption = (
               if (field === "frequency" && val) {
                 val = val.replace(/[-—]/g, "–").replace(/–{2,}/g, "–");
               }
-              if (field === "route" && val && val.length > 10) {
-                val = val.slice(0, 10);
-              }
-              if (field === "internal_notes" && val && val.length > 50) {
+              if (field === "route" && val && val.length > 50) {
                 val = val.slice(0, 50);
+              }
+              if (field === "internal_notes" && val && val.length > 1000) {
+                val = val.slice(0, 1000);
+              }
+              if (field === "frequency" && val && val.length > 25) {
+                val = val.slice(0, 25);
               }
               setAddNewInput(val);
             }}
@@ -4788,7 +4810,7 @@ const renderDeletableOption = (
             <RangePicker
               allowClear={true}
               disabledDate={(current) =>
-                current && current < dayjs().startOf("day")
+                current && (current < dayjs().startOf("day") || current > dayjs().add(1, "year").endOf("day"))
               }
               value={
                 dateRangeValue
@@ -4797,6 +4819,14 @@ const renderDeletableOption = (
               }
               onChange={(dates) => {
                 if (dates && dates[0] && dates[1]) {
+                  if (dates[1].isAfter(dayjs().add(1, "year").endOf("day"))) {
+                    message.error("End date cannot exceed 1 year from today");
+                    return;
+                  }
+                  if (dates[1].isBefore(dates[0])) {
+                    message.error("End date cannot be before start date");
+                    return;
+                  }
                   const dateRangeStr = `${dates[0].format("YYYY-MM-DD")} to ${dates[1].format("YYYY-MM-DD")}`;
                   handlePropertyChange(index, "date_range", dateRangeStr, null, stepIndex);
                 } else {
@@ -4826,7 +4856,7 @@ const renderDeletableOption = (
               onOpenChange={(open) =>
                 setDropdownOpen("route", stepIndex, open)
               }
-              onSearch={(val) => setRouteText(typeof val === 'string' ? val.slice(0, 10) : val)}
+              onSearch={(val) => setRouteText(typeof val === 'string' ? val.slice(0, 50) : val)}
               onPopupScroll={(e) => handleDropdownPopupScroll("route", e)}
               notFoundContent={renderNotFoundContent("route", routeText, routeChoices, setRouteChoices, "route_of_administration", stepIndex)}
               dropdownRender={(menu) => (
@@ -4875,6 +4905,7 @@ const renderDeletableOption = (
               style={{ width: "100%", height: "100%" }}
               listHeight={260}
               popupMatchSelectWidth={false}
+              dropdownStyle={{ minWidth: 200, maxWidth: 320, zIndex: 1050 }}
             >
               {effectiveRouteChoices?.slice(0, dropdownDisplayCounts.route).map((rt) => {
                 const score = getConfidenceForRoute(rt);
@@ -4941,7 +4972,7 @@ const renderDeletableOption = (
                 setDropdownOpen("internal_notes", stepIndex, open)
               }
               onSearch={(val) => {
-                const limitedVal = typeof val === 'string' ? val.slice(0, 50) : val;
+                const limitedVal = typeof val === 'string' ? val.slice(0, 1000) : val;
                 setInternalNotesSearchInput(limitedVal);
                 if (doctorId && limitedVal && limitedVal.trim().length >= 1) {
                   searchMedicineNotes(doctorId, limitedVal ? limitedVal.trim() : "", 50).then((res) => {
@@ -5036,6 +5067,7 @@ const renderDeletableOption = (
               style={{ width: "100%", height: "100%" }}
               listHeight={260}
               popupMatchSelectWidth={false}
+              dropdownStyle={{ minWidth: 280, maxWidth: 440, zIndex: 1050 }}
             >
               {effectiveInternalNotesChoices?.slice(0, dropdownDisplayCounts.internal_notes).map((item) => {
                 const score = getConfidenceForInternalNotes(item);

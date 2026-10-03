@@ -192,6 +192,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+  max-height: 280px;
+  overflow-y: auto;
+  max-width: 100%;
 }
 
 .medical-history-chip {

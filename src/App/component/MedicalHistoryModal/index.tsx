@@ -2327,9 +2327,8 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       "Thyroidectomy", "Laparoscopy", "Mastectomy", "Spinal Fusion", "Angioplasty", "Stent Placement",
       "Bariatric Surgery", "Prostatectomy", "Bowel Resection", "Carpal Tunnel Release", "Pacemaker Implantation"
     ];
-    const categoryOptions = categoryOptionsCacheRef.current["surgicalHistory"]?.length > 0
-      ? categoryOptionsCacheRef.current["surgicalHistory"]
-      : (config?.options && config.options.length > 0 ? config.options : surgicalOptions);
+    const cachedSurg = categoryOptionsCacheRef.current["surgicalHistory"] || [];
+    const categoryOptions = [...cachedSurg, ...(config?.options || []), ...surgicalOptions];
 
     return (
       <div className="surgical-history-content">
@@ -2362,9 +2361,8 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       "Echocardiogram", "ECG / EKG", "Holter Monitoring", "Bone Marrow Aspiration", "Chemotherapy Session",
       "Radiation Session", "Blood Transfusion", "Upper GI Endoscopy", "Coronary Angiogram"
     ];
-    const categoryOptions = categoryOptionsCacheRef.current["procedure"]?.length > 0
-      ? categoryOptionsCacheRef.current["procedure"]
-      : (config?.options && config.options.length > 0 ? config.options : procedureOptions);
+    const cachedProc = categoryOptionsCacheRef.current["procedure"] || [];
+    const categoryOptions = [...cachedProc, ...(config?.options || []), ...procedureOptions];
 
     return (
       <div className="surgical-history-content">
@@ -2748,13 +2746,15 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   };
 
   const renderOtherContent = () => {
+    const config = getCategoryConfig("other");
     const otherOptions = [
       "Hospitalization", "Blood Transfusion", "Trauma / Injury",
-      "ICU Admission", "Chemotherapy", "Radiation Therapy"
+      "ICU Admission", "Chemotherapy", "Radiation Therapy",
+      "Previous Surgery", "Organ Donor Status", "Tuberculosis Contact",
+      "COVID-19 Hospitalization", "Occupational Hazard Exposure", "Animal Bite / Rabies"
     ];
-    const categoryOptions = categoryOptionsCacheRef.current["other"]?.length > 0
-      ? categoryOptionsCacheRef.current["other"]
-      : otherOptions;
+    const cachedOther = categoryOptionsCacheRef.current["other"] || [];
+    const categoryOptions = [...cachedOther, ...(config?.options || []), ...otherOptions];
 
     return (
       <div className="other-options-content">
@@ -2794,10 +2794,12 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       other: "Other Medical History",
     };
     const cached = categoryOptionsCacheRef.current[selectedCategory];
-    // Strict category isolation: only use suggestions cached for this category or its own config options; NEVER generic options
-    const categoryOptions = (cached && cached.length > 0)
+    const fallbackCategory = FALLBACK_CATEGORIES.find((c) => c.key === selectedCategory);
+    const fallbackList = fallbackCategory?.options || [];
+    const sourceList = (cached && cached.length > 0)
       ? cached
       : (config?.options && config.options.length > 0 ? config.options : []);
+    const categoryOptions = [...sourceList, ...fallbackList];
 
     switch (selectedCategory) {
       case "medicalProblems": return { title: config?.title || defaultTitles.medicalProblems, options: categoryOptions };

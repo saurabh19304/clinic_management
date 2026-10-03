@@ -53,6 +53,12 @@ const VITAL_VALIDATION_RULES = {
 
   // Menstrual cycle (15-45 per backend specification)
   menstrual: { min: 15, max: 45, message: "Menstrual Cycle must be 15-45 days" },
+
+  // MELD Score (6-40 range)
+  meld: { min: 6, max: 40, message: "MELD score must be between 6 and 40" },
+
+  // eGFR (CKD-EPI 2021) (0-120 range)
+  egfr: { min: 0, max: 120, message: "eGFR value must be between 0 and 120" },
 };
 
 
@@ -65,6 +71,22 @@ function validateVital(fieldId, value, unit) {
 
   const numValue = parseFloat(value);
   if (isNaN(numValue)) return "Invalid number";
+
+  // eGFR (CKD-EPI 2021): Range 0 - 120
+  if (fieldId === 'egfr') {
+    if (numValue < 0 || numValue > 120) {
+      return "eGFR value must be between 0 and 120";
+    }
+    return null;
+  }
+
+  // MELD Score: Range 6 - 40
+  if (fieldId === 'meld') {
+    if (numValue < 6 || numValue > 40) {
+      return "MELD score must be between 6 and 40";
+    }
+    return null;
+  }
 
   // TC-18: 0 is not accepted in Vital Signs. Reject immediately without auto-converting.
   if (numValue <= 0) {
@@ -298,6 +320,10 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
   const handleBlur = () => {
     if (readOnly || !isNumericField) return;
     setTouched(true);
+    const err = validateVital(row.id, d(row.id), d(unitKey) || row.unit);
+    if (err) {
+      message.error(err);
+    }
   };
 
   const handleLowBpBlur = () => {
@@ -1095,10 +1121,10 @@ export default function VitalSignsInlineForm({
                 <DatePicker
                   className={`vs-value-unit vs-date-picker-inline ${lmpError || lmpAlphaError ? 'vs-date-picker-error' : ''}`}
                   status={lmpError || lmpAlphaError ? "error" : lmpWarning ? "warning" : undefined}
-                  disabledDate={(current) => current && current > dayjs().endOf('day')}
+                  disabledDate={(current) => current && (current > dayjs().endOf('day') || current < dayjs().subtract(1, 'year').startOf('day'))}
                   value={(() => {
                     const lmpVal = typeof vitalSign?.lmp === 'object' && vitalSign?.lmp?.value ? vitalSign.lmp.value : vitalSign?.lmp;
-                    return lmpVal && dayjs(lmpVal).isValid() && !dayjs(lmpVal).isAfter(dayjs().endOf('day')) ? dayjs(lmpVal) : null;
+                    return lmpVal && dayjs(lmpVal).isValid() && !dayjs(lmpVal).isAfter(dayjs().endOf('day')) && !dayjs(lmpVal).isBefore(dayjs().subtract(1, 'year').startOf('day')) ? dayjs(lmpVal) : null;
                   })()}
                   onChange={(date) => {
                     setLmpAlphaError(null);
@@ -1113,6 +1139,13 @@ export default function VitalSignsInlineForm({
                     if (date.isAfter(dayjs().endOf('day'))) {
                       setLmpError("LMP cannot be in the future");
                       message.error("LMP cannot be in the future");
+                      patch({ lmp: null, edo: null });
+                      return;
+                    }
+
+                    if (date.isBefore(dayjs().subtract(1, 'year').startOf('day'))) {
+                      setLmpError("LMP date cannot be more than 1 year in the past");
+                      message.error("LMP date cannot be more than 1 year in the past");
                       patch({ lmp: null, edo: null });
                       return;
                     }
@@ -1162,6 +1195,7 @@ export default function VitalSignsInlineForm({
                   status={edoAlphaError ? "error" : undefined}
                   disabled={false}
                   inputReadOnly={false}
+                  disabledDate={(current) => current && (current < dayjs().subtract(1, 'month').startOf('day') || current > dayjs().add(1, 'year').endOf('day'))}
                   value={(() => {
                     const edoVal = typeof vitalSign?.edo === 'object' && vitalSign?.edo?.value ? vitalSign.edo.value : vitalSign?.edo;
                     return edoVal && dayjs(edoVal).isValid() ? dayjs(edoVal) : null;
@@ -1170,6 +1204,11 @@ export default function VitalSignsInlineForm({
                     setEdoAlphaError(null);
                     if (!date) {
                       patch({ edo: null });
+                      return;
+                    }
+                    if (date.isAfter(dayjs().add(1, 'year').endOf('day')) || date.isBefore(dayjs().subtract(1, 'month').startOf('day'))) {
+                      setEdoAlphaError("EDO must be within 1 year from now");
+                      message.error("EDO must be within 1 year from now");
                       return;
                     }
                     patch({ edo: date.format("YYYY-MM-DD") });
