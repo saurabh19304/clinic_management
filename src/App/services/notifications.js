@@ -1,10 +1,12 @@
 // Notification API service
 import axios from 'axios';
 
-export async function fetchNotifications({ branch, signal }) {
+export async function fetchNotifications({ branch, limit, signal }) {
   try {
+    const params = { branch };
+    if (limit) params.limit = limit;
     const res = await axios.get('/apiV1/notifications/', {
-      params: { branch },
+      params,
       signal,
       timeout: 10000,
     });

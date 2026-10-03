@@ -63,6 +63,12 @@ const routes = [
     Component: lazy(() => import("./page/MyAccount")),
     roles: [1, 4, 6, 7, 8],
   },
+  {
+    path: "/notifications",
+    exact: true,
+    Component: lazy(() => import("./page/Notifications")),
+    roles: [1, 4, 6, 7, 8],
+  },
 
   {
     path: "/dashboard",
