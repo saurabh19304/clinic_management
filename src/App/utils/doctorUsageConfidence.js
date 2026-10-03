@@ -363,8 +363,8 @@ export const calculateDoctorConfidenceScore = (doctorId, category, val, fallback
   const count = getDoctorOptionUsageCount(doctorId, catKey, normVal, drugName);
 
   if (count > 0) {
-    if (count === 1) return 65;
-    if (count === 2) return 75;
+    if (count === 1) return 70;
+    if (count === 2) return 76;
     if (count === 3) return 82;
     if (count === 4) return 88;
     if (count === 5) return 92;

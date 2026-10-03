@@ -505,31 +505,101 @@ function PatientProfile() {
 
 
   function fetchPrescriptionHistory(params = {}) {
-    const pid = params.patient || selectedPatient?.patient || selectedPatient?.id;
+    const canonicalPid = selectedPatient?.patient || params.patient || selectedPatient?.id;
+    const urlPatientId = new URLSearchParams(window.location.search).get("patientId");
+    const pid = canonicalPid || urlPatientId;
     if (!pid) return;
 
+    // Collect all possible ID keys for this patient to ensure no local submissions are missed
+    const candidateIds = new Set();
+    if (pid) candidateIds.add(String(pid));
+    if (params.patient) candidateIds.add(String(params.patient));
+    if (selectedPatient?.patient) candidateIds.add(String(selectedPatient.patient));
+    if (selectedPatient?.id) candidateIds.add(String(selectedPatient.id));
+    if (urlPatientId) candidateIds.add(String(urlPatientId));
+
     let localSubmitted = [];
-    let cachedPrescriptions = [];
+    const seenLocalIds = new Set();
+
+    // Check localStorage for each candidate ID
+    candidateIds.forEach((id) => {
+      try {
+        const stored = localStorage.getItem(`patient_submitted_prescriptions_${id}`);
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed)) {
+            parsed.forEach((item) => {
+              if (item && item.id && !seenLocalIds.has(String(item.id))) {
+                seenLocalIds.add(String(item.id));
+                localSubmitted.push(item);
+              }
+            });
+          }
+        }
+      } catch (_e) { }
+
+      try {
+        const storedVisits = localStorage.getItem(`patient_submitted_visits_${id}`);
+        if (storedVisits) {
+          const parsedVisits = JSON.parse(storedVisits);
+          if (Array.isArray(parsedVisits)) {
+            parsedVisits.forEach((item) => {
+              if (item && item.id && !seenLocalIds.has(String(item.id))) {
+                seenLocalIds.add(String(item.id));
+                localSubmitted.push(item);
+              }
+            });
+          }
+        }
+      } catch (_e) { }
+    });
+
+    // Also scan any other matching keys in localStorage
     try {
-      const stored = localStorage.getItem(`patient_submitted_prescriptions_${pid}`);
-      if (stored) localSubmitted = JSON.parse(stored) || [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && (k.startsWith("patient_submitted_prescriptions_") || k.startsWith("patient_submitted_visits_"))) {
+          const val = localStorage.getItem(k);
+          if (val) {
+            const list = JSON.parse(val);
+            if (Array.isArray(list)) {
+              list.forEach((item) => {
+                const itemPid = String(item?.patient || item?.patient_id || item?.prescription?.patient || "");
+                if (candidateIds.has(itemPid) && item?.id && !seenLocalIds.has(String(item.id))) {
+                  seenLocalIds.add(String(item.id));
+                  localSubmitted.push(item);
+                }
+              });
+            }
+          }
+        }
+      }
     } catch (_e) { }
 
-    try {
-      const sessionData = sessionStorage.getItem(`patient_prescriptions_cache_${pid}`);
-      if (sessionData) cachedPrescriptions = JSON.parse(sessionData) || [];
-    } catch (_e) { }
+    let cachedPrescriptions = [];
+    candidateIds.forEach((id) => {
+      try {
+        const sessionData = sessionStorage.getItem(`patient_prescriptions_cache_${id}`);
+        if (sessionData) {
+          const parsed = JSON.parse(sessionData);
+          if (Array.isArray(parsed) && parsed.length > cachedPrescriptions.length) {
+            cachedPrescriptions = parsed;
+          }
+        }
+      } catch (_e) { }
+    });
 
     // Fast-path: display cached or locally submitted prescriptions immediately so "Check last record" loads in 0ms
-    const fastList = cachedPrescriptions.length > 0 ? cachedPrescriptions : localSubmitted;
+    const fastList = localSubmitted.length > cachedPrescriptions.length ? localSubmitted : (cachedPrescriptions.length > 0 ? cachedPrescriptions : localSubmitted);
     if (fastList.length > 0) {
-      setPrescriptionHistory((prev) => (prev && prev.length > 0 ? prev : fastList));
+      setPrescriptionHistory((prev) => (prev && prev.length >= fastList.length ? prev : fastList));
       setPrescriptionLoading(false);
     } else {
       setPrescriptionLoading(true);
     }
 
-    getPrescriptionHistoryCached(pid, { ordering: '-created_at', limit: 50, ...params })
+    const targetFetchId = selectedPatient?.patient || pid;
+    getPrescriptionHistoryCached(targetFetchId, { ordering: '-created_at', limit: 100, page_size: 100, forceRefresh: true, ...params })
       .then((res) => {
         const items = Array.isArray(res?.results)
           ? res.results
@@ -616,7 +686,9 @@ function PatientProfile() {
         );
         setPrescriptionHistory(sorted);
         try {
-          sessionStorage.setItem(`patient_prescriptions_cache_${pid}`, JSON.stringify(sorted));
+          candidateIds.forEach(id => {
+            sessionStorage.setItem(`patient_prescriptions_cache_${id}`, JSON.stringify(sorted));
+          });
         } catch (_e) { }
       })
       .catch((err) => {

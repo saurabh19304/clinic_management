@@ -3185,7 +3185,7 @@ function PatientDetails({
         <PrescriptionHistory
           history={prescriptionHistory}
           patient={{
-            id: details?.patient,
+            id: details?.patient || details?.id,
             first_name: details?.patient__first_name,
             last_name: details?.patient__last_name,
             middle_name: details?.patient__middle_name,

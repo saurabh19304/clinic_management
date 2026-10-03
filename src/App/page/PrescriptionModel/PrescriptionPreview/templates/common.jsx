@@ -145,13 +145,7 @@ export const RxHeader = ({
   topMargin,
   showHeaderDetails = true,
 }) => {
-  if (showHeaderDetails === false) {
-    return null;
-  }
-
-  const hasImage = Boolean(hasUploadedHeader && headerImage);
-  const showTextHeader = true;
-
+  const hasImage = Boolean((hasUploadedHeader ?? Boolean(headerImage)) && headerImage);
   const theme = HEADER_THEMES[templateVariant] || HEADER_THEMES.template1;
 
   const leftDocName =
@@ -189,165 +183,151 @@ export const RxHeader = ({
     ? (clinicDetails?.contact_number || clinicDetails?.phone || clinicDetails?.telephone || "")
     : "";
 
-  return (
-    <>
-      {hasImage && (
-        <div
-          className="rx-header-image-container"
-          style={{
-            position: "relative",
-            zIndex: 1,
-            width: "100%",
-            paddingLeft: `${leftMargin ?? 1.0}cm`,
-            paddingRight: `${rightMargin ?? 1.0}cm`,
-            paddingTop: `${topMargin ?? 0}cm`,
-            boxSizing: "border-box",
-          }}
-        >
-          <img
-            src={headerImage}
-            alt="Header"
-            style={{
-              width: "100%",
-              height:
-                useHeaderHeight && resolvedHeaderH > 0
-                  ? `${resolvedHeaderH}cm`
-                  : "86px",
-              objectFit: "fill",
-              display: "block",
-            }}
-          />
-        </div>
-      )}
+  const hasAnyHeaderData = Boolean(leftDocName || clinicName || hasSecondaryDoctor);
 
-      {showTextHeader && (
-        <div
-          className="rx-header-text-banner"
-          style={{
-            background: theme.background,
-            borderBottom: theme.bottomBorder !== "none" ? theme.bottomBorder : "none",
-            padding: theme.padding,
-            position: "relative",
-            zIndex: 1,
-            color: theme.doctorNameColor,
-          }}
-        >
-      {theme.showSideStrips && (
-        <>
-          <div
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              width: theme.stripWidth || "30px",
-              height: "100%",
-              backgroundColor: theme.stripColor || "#B91C1C",
-              zIndex: 2,
-            }}
-          />
-          <div
-            style={{
-              position: "absolute",
-              top: 0,
-              right: 0,
-              width: theme.stripWidth || "30px",
-              height: "100%",
-              backgroundColor: theme.stripColor || "#B91C1C",
-              zIndex: 2,
-            }}
-          />
-        </>
-      )}
+  // If toggle is OFF (showHeaderDetails === false) or no header text and no image -> show light gray box in the header
+  if (showHeaderDetails === false || (!hasImage && !hasAnyHeaderData)) {
+    const headerBoxH = useHeaderHeight && resolvedHeaderH > 0
+      ? `${resolvedHeaderH}cm`
+      : (topMargin && topMargin > 0 ? `${topMargin}cm` : "86px");
 
+    return (
       <div
+        className="rx-header-placeholder-box"
         style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-          gap: "16px",
+          width: "100%",
+          height: headerBoxH,
+          minHeight: headerBoxH,
+          backgroundColor: "#F1F5F9",
+          border: "1px dashed #CBD5E1",
+          borderRadius: "4px",
+          boxSizing: "border-box",
+          userSelect: "none",
+        }}
+      />
+    );
+  }
+
+  const headerH = useHeaderHeight && resolvedHeaderH > 0
+    ? `${resolvedHeaderH}cm`
+    : (hasImage ? "86px" : "auto");
+
+  return (
+    <div
+      className="rx-header-wrapper"
+      style={{
+        position: "relative",
+        width: "100%",
+        minHeight: hasImage ? headerH : "auto",
+        height: hasImage ? headerH : "auto",
+        overflow: "hidden",
+        boxSizing: "border-box",
+      }}
+    >
+      {/* Default Header Text Banner (comes by default) */}
+      <div
+        className="rx-header-text-banner"
+        style={{
+          background: theme.background,
+          borderBottom: theme.bottomBorder !== "none" ? theme.bottomBorder : "none",
+          padding: theme.padding,
+          position: "relative",
+          zIndex: 1,
+          color: theme.doctorNameColor,
+          width: "100%",
+          height: hasImage ? "100%" : "auto",
+          minHeight: hasImage ? headerH : "auto",
+          boxSizing: "border-box",
         }}
       >
-        {/* Left Doctor */}
-        <div style={{ flex: 1 }}>
-          {leftDocName && (
+        {theme.showSideStrips && (
+          <>
             <div
               style={{
-                fontWeight: 700,
-                fontSize: fs(15),
-                lineHeight: 1.2,
-                letterSpacing: "0.2px",
-                color: theme.doctorNameColor,
+                position: "absolute",
+                top: 0,
+                left: 0,
+                width: theme.stripWidth || "30px",
+                height: "100%",
+                backgroundColor: theme.stripColor || "#B91C1C",
+                zIndex: 2,
               }}
-            >
-              {leftDocName}
-            </div>
-          )}
-          {leftDocQualLines.length > 0 && (
+            />
             <div
               style={{
-                color: theme.subtextColor,
-                fontSize: fs(9.5),
-                marginTop: 3,
-                lineHeight: 1.35,
+                position: "absolute",
+                top: 0,
+                right: 0,
+                width: theme.stripWidth || "30px",
+                height: "100%",
+                backgroundColor: theme.stripColor || "#B91C1C",
+                zIndex: 2,
               }}
-            >
-              {leftDocQualLines.map((line, idx) => (
-                <div key={idx}>{line}</div>
-              ))}
-            </div>
-          )}
-          {leftDocSpeciality && (
-            <span
-              style={{
-                display: "inline-block",
-                marginTop: "6px",
-                padding: "2px 8px",
-                background: theme.badgeBg,
-                color: theme.badgeTextColor,
-                fontSize: fs(8.5),
-                fontWeight: 700,
-                borderRadius: "3px",
-                textTransform: "uppercase",
-                letterSpacing: "0.5px",
-              }}
-            >
-              {leftDocSpeciality}
-            </span>
-          )}
-        </div>
+            />
+          </>
+        )}
 
-        {/* Right Doctor or Clinic Header */}
-        {(hasSecondaryDoctor || clinicName) && (
-          <div style={{ textAlign: "right", flex: 1 }}>
-            {hasSecondaryDoctor ? (
-              <>
-                <div
-                  style={{
-                    fontWeight: 700,
-                    fontSize: fs(14.5),
-                    lineHeight: 1.2,
-                    color: theme.doctorNameColor,
-                  }}
-                >
-                  {rightDocName}
-                </div>
-                {rightDocQualLines.length > 0 && (
-                  <div
-                    style={{
-                      color: theme.subtextColor,
-                      fontSize: fs(9.5),
-                      marginTop: 3,
-                      lineHeight: 1.35,
-                    }}
-                  >
-                    {rightDocQualLines.map((line, idx) => (
-                      <div key={idx}>{line}</div>
-                    ))}
-                  </div>
-                )}
-              </>
-            ) : (
-              clinicName && (
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "flex-start",
+            gap: "16px",
+          }}
+        >
+          {/* Left Doctor */}
+          <div style={{ flex: 1 }}>
+            {leftDocName && (
+              <div
+                style={{
+                  fontWeight: 700,
+                  fontSize: fs(15),
+                  lineHeight: 1.2,
+                  letterSpacing: "0.2px",
+                  color: theme.doctorNameColor,
+                }}
+              >
+                {leftDocName}
+              </div>
+            )}
+            {leftDocQualLines.length > 0 && (
+              <div
+                style={{
+                  color: theme.subtextColor,
+                  fontSize: fs(9.5),
+                  marginTop: 3,
+                  lineHeight: 1.35,
+                }}
+              >
+                {leftDocQualLines.map((line, idx) => (
+                  <div key={idx}>{line}</div>
+                ))}
+              </div>
+            )}
+            {leftDocSpeciality && (
+              <span
+                style={{
+                  display: "inline-block",
+                  marginTop: "6px",
+                  padding: "2px 8px",
+                  background: theme.badgeBg,
+                  color: theme.badgeTextColor,
+                  fontSize: fs(8.5),
+                  fontWeight: 700,
+                  borderRadius: "3px",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.5px",
+                }}
+              >
+                {leftDocSpeciality}
+              </span>
+            )}
+          </div>
+
+          {/* Right Doctor or Clinic Header */}
+          {(hasSecondaryDoctor || clinicName) && (
+            <div style={{ textAlign: "right", flex: 1 }}>
+              {hasSecondaryDoctor ? (
                 <>
                   <div
                     style={{
@@ -357,9 +337,9 @@ export const RxHeader = ({
                       color: theme.doctorNameColor,
                     }}
                   >
-                    {clinicName}
+                    {rightDocName}
                   </div>
-                  {clinicContact && (
+                  {rightDocQualLines.length > 0 && (
                     <div
                       style={{
                         color: theme.subtextColor,
@@ -368,18 +348,73 @@ export const RxHeader = ({
                         lineHeight: 1.35,
                       }}
                     >
-                      ☎ {clinicContact}
+                      {rightDocQualLines.map((line, idx) => (
+                        <div key={idx}>{line}</div>
+                      ))}
                     </div>
                   )}
                 </>
-              )
-            )}
-          </div>
-        )}
+              ) : (
+                clinicName && (
+                  <>
+                    <div
+                      style={{
+                        fontWeight: 700,
+                        fontSize: fs(14.5),
+                        lineHeight: 1.2,
+                        color: theme.doctorNameColor,
+                      }}
+                    >
+                      {clinicName}
+                    </div>
+                    {clinicContact && (
+                      <div
+                        style={{
+                          color: theme.subtextColor,
+                          fontSize: fs(9.5),
+                          marginTop: 3,
+                          lineHeight: 1.35,
+                        }}
+                      >
+                        ☎ {clinicContact}
+                      </div>
+                    )}
+                  </>
+                )
+              )}
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+
+      {/* When Header Image is uploaded, it OVERLAPS the header text */}
+      {hasImage && (
+        <div
+          className="rx-header-image-container"
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            width: "100%",
+            height: "100%",
+            zIndex: 10,
+            backgroundColor: "#fff",
+            boxSizing: "border-box",
+          }}
+        >
+          <img
+            src={headerImage}
+            alt="Header"
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "fill",
+              display: "block",
+            }}
+          />
+        </div>
       )}
-    </>
+    </div>
   );
 };
 
@@ -747,87 +782,139 @@ export const RxFooter = ({
   bottomMargin,
   showFooterDetails = true,
 }) => {
-  if (showFooterDetails === false) {
-    return null;
-  }
+  const footerBoxH = useFooterHeight && resolvedFooterH > 0
+    ? `${resolvedFooterH}cm`
+    : (bottomMargin && bottomMargin > 0 ? `${bottomMargin}cm` : "48px");
 
-  if (hasUploadedFooter && footerImage) {
+  // If toggle is OFF (showFooterDetails === false) -> show light gray box in the footer
+  if (showFooterDetails === false) {
     return (
       <div
+        className="rx-footer-placeholder-box"
         style={{
-          position: "relative",
-          zIndex: 1,
-          marginTop: "auto",
           width: "100%",
-          paddingLeft: `${leftMargin ?? 1.0}cm`,
-          paddingRight: `${rightMargin ?? 1.0}cm`,
-          paddingBottom: `${bottomMargin ?? 0}cm`,
+          height: footerBoxH,
+          minHeight: footerBoxH,
+          backgroundColor: "#F1F5F9",
+          border: "1px dashed #CBD5E1",
+          borderRadius: "4px",
           boxSizing: "border-box",
+          marginTop: "auto",
+          userSelect: "none",
         }}
-      >
-        <img
-          src={footerImage}
-          alt="Footer"
-          style={{
-            width: "100%",
-            height:
-              useFooterHeight && resolvedFooterH > 0
-                ? `${resolvedFooterH}cm`
-                : "80px",
-            objectFit: "fill",
-            display: "block",
-          }}
-        />
-      </div>
+      />
     );
   }
 
-  const hasAnyFooterData = clinicNote || clinicAddress || clinicPhone;
-  if (!hasAnyFooterData) {
-    return null;
+  const hasImage = Boolean(hasUploadedFooter && footerImage);
+  const hasAnyFooterData = Boolean(clinicNote || clinicAddress || clinicPhone);
+
+  if (!hasImage && !hasAnyFooterData) {
+    return (
+      <div
+        className="rx-footer-placeholder-box"
+        style={{
+          width: "100%",
+          height: footerBoxH,
+          minHeight: footerBoxH,
+          backgroundColor: "#F1F5F9",
+          border: "1px dashed #CBD5E1",
+          borderRadius: "4px",
+          boxSizing: "border-box",
+          marginTop: "auto",
+          userSelect: "none",
+        }}
+      />
+    );
   }
 
   return (
     <div
-      className="rx-footer"
+      className="rx-footer-wrapper"
       style={{
-        borderTop: "1px solid #e2e8f0",
-        paddingTop: "6px",
-        paddingBottom: "8px",
-        textAlign: "center",
-        backgroundColor: "#fff",
-        marginTop: "auto",
         position: "relative",
-        zIndex: 1,
+        width: "100%",
+        marginTop: "auto",
+        minHeight: hasImage ? footerBoxH : "auto",
+        height: hasImage && useFooterHeight && resolvedFooterH > 0 ? footerBoxH : "auto",
+        boxSizing: "border-box",
+        overflow: "hidden",
       }}
     >
-      {clinicNote && (
+      {/* Default Footer Text */}
+      {hasAnyFooterData && (
         <div
+          className="rx-footer"
           style={{
-            fontSize: fs(11),
-            fontWeight: 700,
-            color: "#0F2547",
-            marginBottom: "3px",
+            borderTop: "1px solid #e2e8f0",
+            paddingTop: "6px",
+            paddingBottom: "8px",
+            textAlign: "center",
+            backgroundColor: "#fff",
+            width: "100%",
+            height: hasImage ? "100%" : "auto",
+            position: "relative",
+            zIndex: 1,
+            boxSizing: "border-box",
           }}
         >
-          {clinicNote}
+          {clinicNote && (
+            <div
+              style={{
+                fontSize: fs(11),
+                fontWeight: 700,
+                color: "#0F2547",
+                marginBottom: "3px",
+              }}
+            >
+              {clinicNote}
+            </div>
+          )}
+          {(clinicAddress || clinicPhone) && (
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "center",
+                gap: "16px",
+                fontSize: fs(10),
+                fontWeight: 500,
+                color: "#000000",
+                flexWrap: "wrap",
+              }}
+            >
+              {clinicAddress && <span>{clinicAddress}</span>}
+              {clinicPhone && <span>☎ : {clinicPhone}</span>}
+            </div>
+          )}
         </div>
       )}
-      {(clinicAddress || clinicPhone) && (
+
+      {/* When Footer Image is uploaded, it OVERLAPS the footer text */}
+      {hasImage && (
         <div
+          className="rx-footer-image-container"
           style={{
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            gap: "16px",
-            fontSize: fs(10),
-            fontWeight: 500,
-            color: "#000000",
-            flexWrap: "wrap",
+            position: "absolute",
+            top: 0,
+            left: 0,
+            width: "100%",
+            height: "100%",
+            zIndex: 10,
+            backgroundColor: "#fff",
+            boxSizing: "border-box",
           }}
         >
-          {clinicAddress && <span>{clinicAddress}</span>}
-          {clinicPhone && <span>☎ : {clinicPhone}</span>}
+          <img
+            src={footerImage}
+            alt="Footer"
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "fill",
+              display: "block",
+            }}
+          />
         </div>
       )}
     </div>

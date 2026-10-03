@@ -558,11 +558,33 @@ function PauseEqueue() {
   };
 
 
+  const markPatientForReview = (apptDataOrId) => {
+    try {
+      const stored = JSON.parse(localStorage.getItem("welldone_review_patient_ids") || "[]");
+      const list = new Set(stored.map(String));
+      if (typeof apptDataOrId === 'object' && apptDataOrId !== null) {
+        const patientId = apptDataOrId?.patient || apptDataOrId?.patient_id || (typeof apptDataOrId?.patient === 'object' ? apptDataOrId?.patient?.id : null);
+        const apptId = apptDataOrId?.id || apptDataOrId?.appointment_id;
+        if (patientId) list.add(String(patientId));
+        if (apptId) list.add(String(apptId));
+      } else if (apptDataOrId) {
+        list.add(String(apptDataOrId));
+      }
+      localStorage.setItem("welldone_review_patient_ids", JSON.stringify(Array.from(list)));
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("review_patients_updated"));
+      }
+    } catch (_e) {}
+  };
+
   const movePatient = (patient, value) => {
+    if (value?.is_accepted) {
+      markPatientForReview(patient);
+    }
     const payload = {
       branch: selectedBranch,
       doctor: selectedDoctor,
-      id: patient,
+      id: typeof patient === 'object' ? patient?.id : patient,
       ...value,
     };
     axios
@@ -1362,6 +1384,7 @@ function PauseEqueue() {
               setSkipData({
                 skip: true,
                 skipFunction: () => {
+                  markPatientForReview(data);
                   movePatient(data?.id, {
                     date: data?.appointment_date,
                     is_accepted: true,
@@ -1373,20 +1396,6 @@ function PauseEqueue() {
                 message: "Please pay to proceed!",
               });
             }
-            const markPatientForReview = (apptData) => {
-              try {
-                const patientId = apptData?.patient || apptData?.patient_id;
-                const apptId = apptData?.id;
-                const stored = JSON.parse(localStorage.getItem("welldone_review_patient_ids") || "[]");
-                const list = new Set(stored.map(String));
-                if (patientId) list.add(String(patientId));
-                if (apptId) list.add(String(apptId));
-                localStorage.setItem("welldone_review_patient_ids", JSON.stringify(Array.from(list)));
-                if (typeof window !== "undefined") {
-                  window.dispatchEvent(new Event("review_patients_updated"));
-                }
-              } catch (_e) {}
-            };
             markPatientForReview(data);
             movePatient(data?.id, {
               date: data?.appointment_date,
@@ -1720,6 +1729,7 @@ function PauseEqueue() {
                       setSkipData({
                         skip: true,
                         skipFunction: () => {
+                          markPatientForReview(data);
                           movePatient(data?.id, {
                             date: data?.appointment_date,
                             is_accepted: true,
@@ -1731,6 +1741,7 @@ function PauseEqueue() {
                         message: "Please pay to proceed!",
                       });
                     }
+                    markPatientForReview(data);
                     movePatient(data?.id, {
                       date: data?.appointment_date,
                       is_accepted: true,

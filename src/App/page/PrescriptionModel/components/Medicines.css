@@ -261,14 +261,14 @@
 }
 
 .med-drug-badge-wrap--taper {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: 56px 56px;
-  align-items: center;
-  column-gap: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
   height: 100%;
   width: 100%;
-  padding: 0 10px;
+  padding: 4px 10px;
+  position: relative;
 }
 
 .med-drug-name--taper {
@@ -350,10 +350,16 @@
 }
 
 .cell-drug--taper-row {
-  background: #FFFFFF;
+  background: #F8FAFC;
+  display: flex;
   align-items: center;
-  justify-content: flex-end;
-  padding: 0 10px;
+  justify-content: flex-start;
+  padding: 0 12px;
+  border-right: 1px solid #E2E8F0;
+  border-bottom: 1px solid #E2E8F0;
+  min-height: 56px;
+  height: 100%;
+  box-sizing: border-box;
 }
 
 .row-drag-handle {
@@ -416,8 +422,8 @@
 
 /* Selector (the visible part) fills the cell — no box, no border, no radius */
 .cell .ant-select-selector {
+  min-height: 56px !important;
   height: 100% !important;
-  min-height: 100% !important;
   border: none !important;
   border-radius: 0 !important;
   box-shadow: none !important;
@@ -425,7 +431,7 @@
   background: transparent !important;
   display: flex !important;
   align-items: center !important;
-  padding: 5px 10px !important;
+  padding: 4px 8px !important;
   cursor: pointer !important;
 }
 
@@ -441,26 +447,28 @@
 .cell .ant-select-selection-placeholder {
   font-family: 'Roboto', sans-serif;
   font-weight: 400;
-  font-size: 15px;
+  font-size: 14px;
   color: #9CA3AF;
   display: flex;
   align-items: center;
   width: 100%;
 }
 
-/* Selected value typography */
+/* Selected value typography - wraps cleanly if text does not fit */
 .cell .ant-select-selection-item {
   font-family: 'Roboto', sans-serif;
   font-weight: 400;
-  font-size: 16px;
+  font-size: 13.5px;
   color: #0F172A;
-  line-height: 1;
-  display: flex;
-  align-items: center;
-  max-width: calc(100% - 16px);
-  overflow: hidden;
+  line-height: 1.3;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  white-space: normal !important;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 

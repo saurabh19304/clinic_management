@@ -1340,26 +1340,28 @@ function MedicineMetrics({
         clearTimeout(timeoutId);
         const data = response?.data;
 
-        if (data && (data.success || data.data || data.recommendations || data.frequency_suggestions)) {
+        if (data && (data.success || data.data || data.recommendations || data.suggestions || data.dosage_evidence || data.frequency_suggestions)) {
           const mlData = data.data || data;
+          const suggestions = data.suggestions || mlData.suggestions || {};
+          const evidence = data.dosage_evidence || mlData.dosage_evidence || {};
 
           const newMlMap = {
-            type: mlData.dosage_form_suggestions || mlData.type_suggestions || [],
-            frequency: mlData.frequency_suggestions || [],
-            instruction: mlData.instructions_suggestions || mlData.instruction_suggestions || [],
-            durationType: mlData.duration_type_suggestions || [],
-            duration: mlData.duration_suggestions || [],
-            daysRange: mlData.days_range_suggestions || [],
-            dose: mlData.dose_suggestions || [],
-            doseUnit: mlData.dose_unit_suggestions || [],
-            quantity: mlData.quantity_suggestions || [],
-            route: mlData.route_suggestions || mlData.route_of_administration_suggestions || [],
-            timing: mlData.timing_suggestions || [],
-            maxDailyDose: mlData.max_daily_dose_suggestions || [],
-            refillAllowed: mlData.refill_allowed_suggestions || [],
-            strength: mlData.strength_suggestions || [],
-            strengthUnit: mlData.strength_unit_suggestions || [],
-            internalNotes: mlData.internal_notes_suggestions || [],
+            type: suggestions.type || suggestions.dosage_form || evidence?.dosage_form?.suggestions || mlData.dosage_form_suggestions || mlData.type_suggestions || [],
+            frequency: suggestions.frequency || evidence?.frequency?.suggestions || mlData.frequency_suggestions || [],
+            instruction: suggestions.instruction || suggestions.instructions || evidence?.instruction?.suggestions || mlData.instructions_suggestions || mlData.instruction_suggestions || [],
+            durationType: suggestions.durationType || suggestions.duration_type || evidence?.duration_type?.suggestions || mlData.duration_type_suggestions || [],
+            duration: suggestions.duration || evidence?.duration?.suggestions || mlData.duration_suggestions || [],
+            daysRange: suggestions.daysRange || suggestions.days_range || evidence?.days_range?.suggestions || mlData.days_range_suggestions || [],
+            dose: suggestions.dose || evidence?.dose?.suggestions || mlData.dose_suggestions || [],
+            doseUnit: suggestions.doseUnit || suggestions.dose_unit || evidence?.dose_unit?.suggestions || mlData.dose_unit_suggestions || [],
+            quantity: suggestions.quantity || evidence?.quantity?.suggestions || mlData.quantity_suggestions || [],
+            route: suggestions.route || evidence?.route?.suggestions || mlData.route_suggestions || mlData.route_of_administration_suggestions || [],
+            timing: suggestions.timing || evidence?.timing?.suggestions || mlData.timing_suggestions || [],
+            maxDailyDose: suggestions.maxDailyDose || suggestions.max_daily_dose || evidence?.max_daily_dose?.suggestions || mlData.max_daily_dose_suggestions || [],
+            refillAllowed: suggestions.refillAllowed || suggestions.refill_allowed || mlData.refill_allowed_suggestions || [],
+            strength: suggestions.strength || evidence?.strength?.suggestions || mlData.strength_suggestions || [],
+            strengthUnit: suggestions.strengthUnit || suggestions.strength_unit || mlData.strength_unit_suggestions || [],
+            internalNotes: suggestions.internalNotes || suggestions.internal_notes || evidence?.internal_notes?.suggestions || mlData.internal_notes_suggestions || [],
           };
 
           setMlSuggestionsMap(newMlMap);
@@ -4533,7 +4535,11 @@ const renderDeletableOption = (
     "minmax(150px, 1.1fr)",
     "minmax(130px, 0.95fr)",
     "minmax(160px, 1.15fr)",
-    ...visibleOptionalColumns.map(() => "minmax(150px, 1.1fr)"),
+    ...visibleOptionalColumns.map((col) => {
+      if (col.id === "internal_notes") return "minmax(180px, 1.4fr)";
+      if (col.id === "route") return "minmax(160px, 1.2fr)";
+      return "minmax(140px, 1fr)";
+    }),
     "56px",
   ].join(" ");
 
@@ -4796,7 +4802,7 @@ const renderDeletableOption = (
 
       if (col.id === "internal_notes") {
         return (
-          <div key={col.id} className="cell">
+          <div key={col.id} className="cell cell-internal-notes">
             <Select
               showSearch
               allowClear={true}
@@ -5114,7 +5120,6 @@ const renderDeletableOption = (
 
       <div
         className={`cell cell-drug${medicine?.isTapering ? " cell-drug--taper" : ""}${getRequiredClass(medicine, medicine?.drug_name)}`}
-        style={medicine?.isTapering ? { gridRow: `span ${totalRows}` } : {}}
       >
         {medicine?.isTapering ? (
           <div
@@ -5304,6 +5309,29 @@ const renderDeletableOption = (
                 ↳
               </span>
             </span>
+            <div
+              className="cell cell-drug cell-drug--taper-row"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "flex-start",
+                padding: "0 12px",
+                background: "#F8FAFC",
+              }}
+            >
+              <span
+                style={{
+                  fontSize: "12.5px",
+                  fontWeight: 600,
+                  color: "#0284C7",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "4px",
+                }}
+              >
+                ↳ {step?.doseLabel || `Dose ${stepIndex + 2}`}
+              </span>
+            </div>
             {renderStepSelects(step, stepIndex)}
             {renderOptionalCells(step, stepIndex)}
             <div

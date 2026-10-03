@@ -362,11 +362,29 @@ const EMRMedicinesAccordion = forwardRef(({
       }));
 
       const mlData = data?.data || data;
+      const suggestions = data?.suggestions || mlData?.suggestions || {};
       const evidence = data?.dosage_evidence || mlData?.dosage_evidence || {};
 
       let recs = [];
       if (Array.isArray(data?.recommendations) && data.recommendations.length > 0) {
         recs = data.recommendations;
+      } else if (Array.isArray(suggestions?.frequency) && suggestions.frequency.length > 0) {
+        recs = suggestions.frequency.map((freqSugg, idx) => ({
+          id: `sugg-freq-${idx}-${freqSugg.value}`,
+          rank: idx + 1,
+          medicine: medicineName,
+          dosage_form: suggestions?.type?.[0]?.value || suggestions?.dosage_form?.[0]?.value || mlData.dosage_form || mlData.type,
+          dosage_form_confidence: suggestions?.type?.[0]?.confidence ?? suggestions?.dosage_form?.[0]?.confidence ?? null,
+          frequency: freqSugg.value,
+          frequency_confidence: freqSugg.confidence ?? freqSugg.confidence_percent,
+          confidence_percent: freqSugg.confidence ?? freqSugg.confidence_percent,
+          instructions: suggestions?.instruction?.[0]?.value || mlData.instructions,
+          instructions_confidence: suggestions?.instruction?.[0]?.confidence ?? null,
+          duration: suggestions?.duration?.[0]?.value || mlData.duration,
+          duration_confidence: suggestions?.duration?.[0]?.confidence ?? null,
+          confidence_score: freqSugg.confidence != null ? (freqSugg.confidence > 1 ? freqSugg.confidence / 100 : freqSugg.confidence) : null,
+          match_score: freqSugg.confidence ?? null,
+        }));
       } else if (evidence?.frequency?.suggestions?.length > 0) {
         recs = evidence.frequency.suggestions.map((freqSugg, idx) => ({
           id: `evidence-freq-${idx}-${freqSugg.value}`,
@@ -421,11 +439,11 @@ const EMRMedicinesAccordion = forwardRef(({
           recommendations: recs,
           mlData: mlData,
           options: data?.options || {
-            available_strengths: evidence?.dose?.suggestions || mlData?.dose_suggestions || [],
-            available_dosage_forms: evidence?.dosage_form?.suggestions || mlData?.dosage_form_suggestions || mlData?.type_suggestions || [],
-            available_frequencies: evidence?.frequency?.suggestions || mlData?.frequency_suggestions || [],
-            available_routes: evidence?.route?.suggestions || mlData?.route_suggestions || [],
-            available_instructions: evidence?.instruction?.suggestions || mlData?.instructions_suggestions || [],
+            available_strengths: suggestions?.strength || evidence?.dose?.suggestions || mlData?.dose_suggestions || [],
+            available_dosage_forms: suggestions?.type || suggestions?.dosage_form || evidence?.dosage_form?.suggestions || mlData?.dosage_form_suggestions || mlData?.type_suggestions || [],
+            available_frequencies: suggestions?.frequency || evidence?.frequency?.suggestions || mlData?.frequency_suggestions || [],
+            available_routes: suggestions?.route || evidence?.route?.suggestions || mlData?.route_suggestions || [],
+            available_instructions: suggestions?.instruction || suggestions?.instructions || evidence?.instruction?.suggestions || mlData?.instructions_suggestions || [],
           },
           medicine: medicineName,
         },

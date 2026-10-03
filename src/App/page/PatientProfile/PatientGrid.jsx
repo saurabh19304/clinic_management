@@ -67,7 +67,18 @@ export const isPatientUnderReview = (patient) => {
     if (pId && stored.includes(String(pId))) return true;
     if (apptId && stored.includes(String(apptId))) return true;
   } catch (_e) {}
-  return Boolean(patient?.is_review || patient?.review || patient?.status === "Review");
+  const isGenerated = Boolean(
+    patient?.is_prescription_generated ||
+    (apptId && localStorage.getItem(`prescription_submitted_appt_${apptId}`)) ||
+    (pId && localStorage.getItem(`prescription_submitted_${pId}`))
+  );
+  return Boolean(
+    (!isGenerated && (patient?.is_accepted || patient?.is_under_review)) ||
+    patient?.is_review ||
+    patient?.review ||
+    patient?.status === "Review" ||
+    patient?.status === "review"
+  );
 };
 
 export const hasPrescriptionDraft = (patient) => {

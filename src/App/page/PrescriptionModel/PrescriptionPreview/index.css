@@ -860,6 +860,14 @@
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
+
+  .rx-header-placeholder-box,
+  .rx-footer-placeholder-box {
+    background: transparent !important;
+    border: none !important;
+    color: transparent !important;
+    box-shadow: none !important;
+  }
 }
 
 

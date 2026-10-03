@@ -82,6 +82,7 @@ import { formatMedicalHistoryItemLabel } from "../../components/EMR/MedicalHisto
 import { useData } from "../../../context/data-context";
 import PrescriptionPreview from "./PrescriptionPreview/index";
 import { loadRxSettingsLocally } from "../../utils/rxSettingsStorage";
+import { invalidatePatientCache } from "../../services/patientCache";
 
 import AccordionTriangleArrow from "../../assest/images/dashboard/accordion_triangle_arrow.svg";
 import ABHALogo from "../../assest/abhalogos/abha_logo.svg";
@@ -2713,10 +2714,10 @@ function PrescriptionModel() {
         new_route_sub_type: med?.new_route_sub_type ?? '',
         new_instruction: med?.new_instruction ?? '',
         route_of_administration: med?.route_of_administration ?? '',
-        route_obj: med?.route_obj ?? '',
-        isTapering: Boolean(med?.isTapering ?? med?.is_tapering ?? (med?.taperingSteps?.length || med?.taper_schedule?.length || med?.taperSteps?.length || med?.steps?.length)),
-        taperingSteps: (med?.taperingSteps ?? med?.taper_schedule ?? med?.taperSteps ?? med?.steps ?? []).map(step => ({
+        isTapering: Boolean(med?.isTapering ?? med?.is_tapering ?? (med?.taperingSteps?.length || med?.taper_schedule?.length || med?.taperSteps?.length || med?.taper_steps?.length || med?.steps?.length)),
+        taperingSteps: (med?.taperingSteps ?? med?.taper_schedule ?? med?.taperSteps ?? med?.taper_steps ?? med?.steps ?? []).map(step => ({
           ...step,
+          doseLabel: step.doseLabel || step.dose_label || step.label || '',
           unit: step.unit || med?.unit || '',
           quantity: step.quantity || '',
           date_range: step.date_range || '',
@@ -15282,6 +15283,14 @@ function PrescriptionModel() {
       };
 
       if (currentPid) {
+        invalidatePatientCache(currentPid);
+        if (currentApptId) invalidatePatientCache(currentApptId);
+        if (patient?.patient) invalidatePatientCache(patient.patient);
+        try {
+          sessionStorage.removeItem(`patient_prescriptions_cache_${currentPid}`);
+          if (currentApptId) sessionStorage.removeItem(`patient_prescriptions_cache_${currentApptId}`);
+          if (patient?.patient) sessionStorage.removeItem(`patient_prescriptions_cache_${patient.patient}`);
+        } catch (_) {}
         try {
           const cachedVisitsKey = `patient_submitted_visits_${currentPid}`;
           const existingVisits = safeJsonParse(localStorage.getItem(cachedVisitsKey)) || [];
