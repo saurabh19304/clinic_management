@@ -31,8 +31,8 @@ import CareContextDisplay from './CareContextDisplay';
 // Constants
 // ──────────────────────────────────────────────────────────────────────────────
 
-const POLL_INTERVAL_MS = 5000;
-const MAX_POLL_ATTEMPTS = 48; // 4 minutes
+const POLL_INTERVAL_MS = 10000;
+const MAX_POLL_ATTEMPTS = 24; // 4 minutes (reduced polling frequency for AWS cost optimization)
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Inline SVG icons
@@ -283,6 +283,7 @@ let isAbdmPanelStatusSupported = process.env.REACT_APP_ENABLE_ABDM_PANEL_STATUS 
   const startPolling = useCallback(() => {
     clearPoll();
     pollRef.current = setInterval(async () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       pollCount.current += 1;
       if (pollCount.current > MAX_POLL_ATTEMPTS) {
         clearPoll();

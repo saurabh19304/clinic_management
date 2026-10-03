@@ -11,7 +11,7 @@ class TimeProvider {
   constructor() {
     this.lastSyncTime = null;
     this.serverOffset = 0;
-    this.syncInterval = 5 * 60 * 1000;
+    this.syncInterval = 30 * 60 * 1000; // 30 minutes (system clock drift is negligible; reduces AWS traffic)
     this.isOnline = navigator.onLine;
     this.timezone = 'Asia/Kolkata';
     this.syncWithServer();
@@ -32,10 +32,23 @@ class TimeProvider {
 
   setupPeriodicSync() {
     setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) {
+        return;
+      }
       if (this.isOnline) {
         this.syncWithServer();
       }
     }, this.syncInterval);
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && this.isOnline) {
+          if (!this.lastSyncTime || dayjs().diff(this.lastSyncTime, 'minute') >= 30) {
+            this.syncWithServer();
+          }
+        }
+      });
+    }
   }
 
   async syncWithServer() {

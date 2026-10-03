@@ -34,7 +34,7 @@ import {
 import axios from "axios";
 import moment from "moment";
 import dayjs from "dayjs";
-import { subtract, format } from "../../utils/timeProvider";
+import { subtract, format, now } from "../../utils/timeProvider";
 import { useData } from "../../../context/data-context";
 import { useNavigate } from "react-router";
 import { useAuth } from "../../../context/auth-context";
@@ -48,7 +48,6 @@ import Highcharts from "highcharts";
 import HighchartsReact from "highcharts-react-official";
 import MiniOnboardingModal from "../../component/Dashboard/MiniOnboardingModal";
 import ChangePasswordModal from "../../component/Dashboard/ResetPassword";
-import { format, now } from "../../utils/timeProvider";
 const Dashboard = () => {
   const { RangePicker } = DatePicker;
 
@@ -87,15 +86,21 @@ const Dashboard = () => {
     });
   };
   useEffect(() => {
-    if (selectedDate)
+    if (selectedDate && selectedDoctor) {
       fetchQueue({
         date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
         date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
         doctor: selectedDoctor,
       });
-    fetchEQueueInfo();
-    fetchDocProfile();
+    }
   }, [selectedDate, selectedDoctor, selectedBranch]);
+
+  useEffect(() => {
+    if (selectedDoctor) {
+      fetchEQueueInfo();
+      fetchDocProfile();
+    }
+  }, [selectedDoctor, selectedBranch]);
 
 
   const fetchQueue = (params = {}) => {

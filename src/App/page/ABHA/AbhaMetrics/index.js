@@ -1395,9 +1395,11 @@ const waitTimeSavedHours =
     ).length;
 
   const fetchConsentRequests =
-    async () => {
+    async (isBackground = false) => {
       try {
-        setConsentLoading(true);
+        if (!isBackground) {
+          setConsentLoading(true);
+        }
         setConsentError('');
 
         const response =
@@ -1427,7 +1429,9 @@ const waitTimeSavedHours =
           )
         );
       } finally {
-        setConsentLoading(false);
+        if (!isBackground) {
+          setConsentLoading(false);
+        }
       }
     };
 
@@ -1440,11 +1444,22 @@ const waitTimeSavedHours =
 
     const interval =
       setInterval(() => {
-        fetchConsentRequests();
-      }, 10000);
+        if (typeof document !== 'undefined' && document.hidden) {
+          return;
+        }
+        fetchConsentRequests(true);
+      }, 30000);
+
+    const handleVisibilityChange = () => {
+      if (typeof document !== 'undefined' && !document.hidden) {
+        fetchConsentRequests(true);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
       clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [
     showConsentManager,

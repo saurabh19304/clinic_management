@@ -378,8 +378,14 @@ function PauseEqueue() {
       .finally(() => {
         clockIntervalRef.current = setInterval(() => {
           const currentTime = dayjs(Date.now() + serverTimeOffset.current);
-          setServerTime(currentTime);
-          setServerTimeFormatted(currentTime.format('hh:mm A'));
+          const newFormatted = currentTime.format('hh:mm A');
+          setServerTimeFormatted(prev => {
+            if (prev !== newFormatted) {
+              setServerTime(currentTime);
+              return newFormatted;
+            }
+            return prev;
+          });
         }, 1000);
       });
   }, []);
@@ -487,6 +493,8 @@ function PauseEqueue() {
   };
 
 
+  const lastStopwatchSaveRef = useRef(0);
+
   useEffect(() => {
     Object.entries(stopwatches).forEach(([patientId, timer]) => {
       if (timer.isRunning && !stopwatchIntervals[patientId]) {
@@ -505,7 +513,7 @@ function PauseEqueue() {
               }
             };
           });
-        }, 100);
+        }, 1000); // 1000ms aligns with MM:SS display format and cuts re-renders by 90%
 
         setStopwatchIntervals(prev => ({
           ...prev,
@@ -526,15 +534,26 @@ function PauseEqueue() {
 
   useEffect(() => {
     const key = `stopwatches_${selectedBranch}_${dayjs(selectedDate).format('YYYY-MM-DD')}`;
-    const dataToSave = {};
-    Object.entries(stopwatches).forEach(([id, timer]) => {
-      dataToSave[id] = {
-        isRunning: timer.isRunning,
-        accumulatedTime: timer.elapsedTime,
-        lastSavedTimestamp: Date.now()
-      };
-    });
-    localStorage.setItem(key, JSON.stringify(dataToSave));
+    const now = Date.now();
+    const hasRunning = Object.values(stopwatches).some(timer => timer?.isRunning);
+
+    // Save immediately if no timer is running (e.g. paused/reset) or every 5s while running
+    if (!hasRunning || now - lastStopwatchSaveRef.current >= 5000) {
+      lastStopwatchSaveRef.current = now;
+      const dataToSave = {};
+      Object.entries(stopwatches).forEach(([id, timer]) => {
+        dataToSave[id] = {
+          isRunning: timer.isRunning,
+          accumulatedTime: timer.elapsedTime,
+          lastSavedTimestamp: now
+        };
+      });
+      try {
+        localStorage.setItem(key, JSON.stringify(dataToSave));
+      } catch (e) {
+        console.warn("Failed to persist stopwatches to localStorage", e);
+      }
+    }
   }, [stopwatches, selectedBranch, selectedDate]);
 
 

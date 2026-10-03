@@ -229,6 +229,7 @@ const NotificationBell = () => {
   const load = async () => {
     if (!branch) return;
     if (typeof window !== "undefined" && window.__isPrescriptionSubmitting) return;
+    if (typeof document !== "undefined" && document.hidden) return;
     if (loading) return;
     
     if (abortCtrlRef.current) {
@@ -281,6 +282,14 @@ const NotificationBell = () => {
     if (pollRef.current) clearInterval(pollRef.current);
     load();
     pollRef.current = setInterval(load, 60000);
+
+    const handleVisibilityChange = () => {
+      if (typeof document !== "undefined" && !document.hidden) {
+        load();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
     const prime = () => {
       audioPrimedRef.current = true;
       try {
@@ -305,6 +314,7 @@ const NotificationBell = () => {
       if (abortCtrlRef.current) {
         try { abortCtrlRef.current.abort(); } catch (_) {}
       }
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       document.removeEventListener('click', prime);
       document.removeEventListener('keydown', prime);
       document.removeEventListener('touchstart', prime);
