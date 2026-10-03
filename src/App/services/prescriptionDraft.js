@@ -124,9 +124,74 @@ export function sanitizeDraftPayload(payload, doctorOverride, patientOverride, a
     sanitized.lab_test = sanitized.lab_test.filter(id => id != null && typeof id === 'number' && Number.isInteger(id) && id > 0);
   }
 
+  // Normalize and preserve medicines in medicine_json, prescription, medicines, medicine_details, medicine_data
+  const candidateMeds = sanitized.medicine_json || sanitized.prescription || sanitized.medicines || sanitized.medicine_details;
+  let normalizedMeds = null;
+  if (Array.isArray(candidateMeds)) {
+    normalizedMeds = candidateMeds;
+  } else if (typeof candidateMeds === 'string') {
+    try {
+      const p = JSON.parse(candidateMeds);
+      if (Array.isArray(p)) normalizedMeds = p;
+      else if (p && Array.isArray(p.details)) normalizedMeds = p.details;
+    } catch (_) {}
+  } else if (candidateMeds && typeof candidateMeds === 'object' && Array.isArray(candidateMeds.details)) {
+    normalizedMeds = candidateMeds.details;
+  }
+
+  if (Array.isArray(normalizedMeds)) {
+    const cleanedMeds = normalizedMeds
+      .filter(m => m && typeof m === 'object')
+      .map((m, idx) => {
+        const drug_name = String(m.drug_name || m.product_name || m.name || m.medicine_name || "").trim();
+        const comp = String(m.composition_name || m.composition || m.generic_name || m.salt || "").trim();
+        return {
+          id: m.id || `med-${idx}-${Date.now()}`,
+          drug_name,
+          product_name: drug_name,
+          name: drug_name,
+          type: m.type || m.drug_form || "",
+          drug_form: m.type || m.drug_form || "",
+          frequency: m.frequency ?? m.dosage_frequency ?? "",
+          dosage_frequency: m.frequency ?? m.dosage_frequency ?? "",
+          frequency_obj: m.frequency_obj || null,
+          Intake: m.Intake ?? m.instructions ?? m.intake ?? "",
+          instructions: m.Intake ?? m.instructions ?? m.intake ?? "",
+          intake: m.Intake ?? m.instructions ?? m.intake ?? "",
+          Intake_obj: m.Intake_obj || null,
+          durationNumber: m.durationNumber ?? m.duration_number ?? "",
+          duration_number: m.durationNumber ?? m.duration_number ?? "",
+          duration: m.duration ?? m.duration_display ?? "Days",
+          duration_display: m.duration ?? m.duration_display ?? "Days",
+          durationType: m.durationType || "days",
+          composition_name: comp,
+          composition: comp,
+          quantity: m.quantity ?? null,
+          unit: m.unit || "",
+          route_of_administration: m.route_of_administration || "",
+          route_obj: m.route_obj || null,
+          new_dosage: m.new_dosage || "",
+          new_route: m.new_route || "",
+          new_route_type: m.new_route_type || "",
+          new_route_sub_type: m.new_route_sub_type || "",
+          new_instruction: m.new_instruction || "",
+          isTapering: Boolean(m.isTapering || m.is_tapering || (Array.isArray(m.taperingSteps) && m.taperingSteps.length > 0)),
+          taperingSteps: Array.isArray(m.taperingSteps) ? m.taperingSteps : [],
+          number_of_tablets: m.number_of_tablets ?? null,
+          date_range: m.date_range || "",
+          internal_notes: m.internal_notes || "",
+        };
+      });
+    sanitized.medicine_json = cleanedMeds;
+    sanitized.prescription = cleanedMeds;
+    sanitized.medicines = cleanedMeds;
+    sanitized.medicine_details = cleanedMeds;
+    sanitized.medicine_data = cleanedMeds;
+  }
+
   // Ensure both root-level fields and draft_data/data JSON wrapper exist so any DRF backend serializer succeeds
-  sanitized.draft_data = { ...payload };
-  sanitized.data = { ...payload };
+  sanitized.draft_data = { ...sanitized };
+  sanitized.data = { ...sanitized };
 
   return sanitized;
 }
@@ -206,7 +271,33 @@ export async function getPrescriptionDraft(doctor, patient, appointment) {
         if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
           result = { ...nested, ...result, ...nested };
         }
+
+        // Normalize medicines from medicine_json or candidate fields so all consumers get the real medicines
+        const rawMeds = result.medicine_json || result.prescription || result.medicines || result.medicine_details || (Array.isArray(result.medicine_data) && result.medicine_data.length > 0 ? result.medicine_data : null);
+        let parsedMeds = null;
+        if (Array.isArray(rawMeds)) {
+          parsedMeds = rawMeds;
+        } else if (typeof rawMeds === 'string') {
+          try {
+            const p = JSON.parse(rawMeds);
+            if (Array.isArray(p)) parsedMeds = p;
+            else if (p && Array.isArray(p.details)) parsedMeds = p.details;
+          } catch (_) {}
+        } else if (rawMeds && typeof rawMeds === 'object' && Array.isArray(rawMeds.details)) {
+          parsedMeds = rawMeds.details;
+        }
+
+        if (Array.isArray(parsedMeds) && parsedMeds.length > 0) {
+          result.medicine_json = parsedMeds;
+          result.prescription = parsedMeds;
+          result.medicines = parsedMeds;
+          result.medicine_details = parsedMeds;
+          result.medicine_data = parsedMeds;
+        }
+
         result.savedAt = result.savedAt || result.timestamp || new Date(result.updated_at || result.created_at || Date.now()).getTime();
+        result.timestamp = result.savedAt;
+        result.updatedAt = result.savedAt;
       }
 
       return result;

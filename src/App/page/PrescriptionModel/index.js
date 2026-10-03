@@ -8761,6 +8761,69 @@ function PrescriptionModel() {
         ? `On ${dayjs(selectedDate).format("DD MMM YYYY (dddd)")}`
         : getFollowUpDisplayText(selectedFollowUp, selectedDate);
 
+      const sanitizedMedicines = (Array.isArray(prescription) ? prescription : []).map((m, idx) => {
+        const drugName = String(m?.drug_name || m?.product_name || m?.name || m?.medicine_name || "").trim();
+        const comp = String(m?.composition_name || m?.composition || m?.generic_name || m?.salt || m?.drug_composition || m?.data?.composition_name || m?.data?.composition || "").trim();
+        const medId = m?.id || `med-item-${idx}-${Date.now()}`;
+        const type = m?.type || m?.drug_form || "";
+        const freq = m?.frequency === undefined ? "" : m?.frequency;
+        const intake = m?.Intake === undefined ? "" : m?.Intake;
+        const durNum = m?.durationNumber === undefined ? "" : m?.durationNumber;
+        const dur = m?.duration === undefined ? "Days" : m?.duration;
+        const durType = m?.durationType === undefined ? "days" : m?.durationType;
+
+        const rawTapering = m?.taperingSteps || m?.tapering_steps || [];
+        const taperingSteps = Array.isArray(rawTapering) ? rawTapering.map(step => {
+          const sFreq = step?.frequency === undefined ? "" : step.frequency;
+          const sIntake = step?.Intake === undefined ? "" : step.Intake;
+          const sDurNum = step?.durationNumber === undefined ? "" : step.durationNumber;
+          const sDur = step?.duration === undefined ? "Days" : step.duration;
+          const sDurType = step?.durationType === undefined ? "days" : step.durationType;
+          return {
+            ...step,
+            composition_name: comp,
+            composition: comp,
+            frequency: sFreq,
+            dosage_frequency: sFreq,
+            Intake: sIntake,
+            intake: sIntake,
+            instructions: sIntake,
+            durationNumber: sDurNum,
+            duration_number: sDurNum,
+            duration: sDur,
+            duration_display: sDur,
+            durationType: sDurType,
+          };
+        }) : [];
+
+        return {
+          ...m,
+          id: medId,
+          drug_name: drugName,
+          product_name: drugName,
+          name: drugName,
+          type,
+          drug_form: type,
+          composition_name: comp,
+          composition: comp,
+          frequency: freq,
+          dosage_frequency: freq,
+          frequency_obj: m?.frequency_obj || null,
+          Intake: intake,
+          intake,
+          instructions: intake,
+          Intake_obj: m?.Intake_obj || null,
+          durationNumber: durNum,
+          duration_number: durNum,
+          duration: dur,
+          duration_display: dur,
+          durationType: durType,
+          quantity: m?.quantity === undefined ? null : m.quantity,
+          isTapering: Boolean(m?.isTapering || m?.is_tapering || taperingSteps.length > 0),
+          taperingSteps,
+        };
+      });
+
       const payload = {
         doctor: doctorId,
         patient: patientId,
@@ -8769,125 +8832,11 @@ function PrescriptionModel() {
         appointment_number: patient?.appointment_number,
         medicine: medicineIdsFromState,
         prescription_ids: medicineIdsFromState,
-        prescription: Array.isArray(prescription) ? prescription.map(m => {
-          const comp = String(m?.composition_name || m?.composition || m?.generic_name || m?.salt || m?.drug_composition || m?.data?.composition_name || m?.data?.composition || "").trim();
-          return { ...m, composition_name: comp, composition: comp };
-        }) : [],
-        medicines: Array.isArray(prescription) ? prescription.map(m => {
-          const comp = String(m?.composition_name || m?.composition || m?.generic_name || m?.salt || m?.drug_composition || m?.data?.composition_name || m?.data?.composition || "").trim();
-          return { ...m, composition_name: comp, composition: comp };
-        }) : [],
-        medicine_json: (Array.isArray(prescription)
-          ? prescription.map(m => {
-            const comp = String(m?.composition_name || m?.composition || m?.generic_name || m?.salt || m?.drug_composition || m?.data?.composition_name || m?.data?.composition || "").trim();
-            const sanitized = { ...m, composition_name: comp, composition: comp };
-            sanitized.dosage_frequency = sanitized.frequency === undefined ? "" : sanitized.frequency;
-            sanitized.instructions = sanitized.Intake === undefined ? "" : sanitized.Intake;
-            sanitized.intake = sanitized.Intake === undefined ? "" : sanitized.Intake;
-            sanitized.duration_number = sanitized.durationNumber === undefined ? "" : sanitized.durationNumber;
-            sanitized.duration_display = sanitized.duration === undefined ? "Days" : sanitized.duration;
-
-            sanitized.frequency = sanitized.frequency === undefined ? "" : sanitized.frequency;
-            sanitized.Intake = sanitized.Intake === undefined ? "" : sanitized.Intake;
-            sanitized.durationNumber = sanitized.durationNumber === undefined ? "" : sanitized.durationNumber;
-            sanitized.duration = sanitized.duration === undefined ? "Days" : sanitized.duration;
-            sanitized.durationType = sanitized.durationType === undefined ? "days" : sanitized.durationType;
-            sanitized.quantity = sanitized.quantity === undefined ? null : sanitized.quantity;
-
-            if (Array.isArray(sanitized.taperingSteps)) {
-              sanitized.taperingSteps = sanitized.taperingSteps.map(step => {
-                const s = { ...step, composition_name: comp, composition: comp };
-                s.dosage_frequency = s.frequency === undefined ? "" : s.frequency;
-                s.instructions = s.Intake === undefined ? "" : s.Intake;
-                s.intake = s.Intake === undefined ? "" : s.Intake;
-                s.duration_number = s.durationNumber === undefined ? "" : s.durationNumber;
-                s.duration_display = s.duration === undefined ? "Days" : s.duration;
-
-                s.frequency = s.frequency === undefined ? "" : s.frequency;
-                s.Intake = s.Intake === undefined ? "" : s.Intake;
-                s.durationNumber = s.durationNumber === undefined ? "" : s.durationNumber;
-                s.duration = s.duration === undefined ? "Days" : s.duration;
-                s.durationType = s.durationType === undefined ? "days" : s.durationType;
-                return s;
-              });
-            }
-            return sanitized;
-          })
-          : []),
-        medicine_details: (Array.isArray(prescription)
-          ? prescription.map(m => {
-            const comp = String(m?.composition_name || m?.composition || m?.generic_name || m?.salt || m?.drug_composition || m?.data?.composition_name || m?.data?.composition || "").trim();
-            const sanitized = { ...m, composition_name: comp, composition: comp };
-            sanitized.dosage_frequency = sanitized.frequency === undefined ? "" : sanitized.frequency;
-            sanitized.instructions = sanitized.Intake === undefined ? "" : sanitized.Intake;
-            sanitized.intake = sanitized.Intake === undefined ? "" : sanitized.Intake;
-            sanitized.duration_number = sanitized.durationNumber === undefined ? "" : sanitized.durationNumber;
-            sanitized.duration_display = sanitized.duration === undefined ? "Days" : sanitized.duration;
-
-            sanitized.frequency = sanitized.frequency === undefined ? "" : sanitized.frequency;
-            sanitized.Intake = sanitized.Intake === undefined ? "" : sanitized.Intake;
-            sanitized.durationNumber = sanitized.durationNumber === undefined ? "" : sanitized.durationNumber;
-            sanitized.duration = sanitized.duration === undefined ? "Days" : sanitized.duration;
-            sanitized.durationType = sanitized.durationType === undefined ? "days" : sanitized.durationType;
-            sanitized.quantity = sanitized.quantity === undefined ? null : sanitized.quantity;
-
-            if (Array.isArray(sanitized.taperingSteps)) {
-              sanitized.taperingSteps = sanitized.taperingSteps.map(step => {
-                const s = { ...step };
-                s.dosage_frequency = s.frequency === undefined ? "" : s.frequency;
-                s.instructions = s.Intake === undefined ? "" : s.Intake;
-                s.intake = s.Intake === undefined ? "" : s.Intake;
-                s.duration_number = s.durationNumber === undefined ? "" : s.durationNumber;
-                s.duration_display = s.duration === undefined ? "Days" : s.duration;
-
-                s.frequency = s.frequency === undefined ? "" : s.frequency;
-                s.Intake = s.Intake === undefined ? "" : s.Intake;
-                s.durationNumber = s.durationNumber === undefined ? "" : s.durationNumber;
-                s.duration = s.duration === undefined ? "Days" : s.duration;
-                s.durationType = s.durationType === undefined ? "days" : s.durationType;
-                return s;
-              });
-            }
-            return sanitized;
-          })
-          : []),
-        medicine_data: (Array.isArray(prescription)
-          ? prescription.map(m => {
-            const comp = String(m?.composition_name || m?.composition || m?.generic_name || m?.salt || m?.drug_composition || m?.data?.composition_name || m?.data?.composition || "").trim();
-            const sanitized = { ...m, composition_name: comp, composition: comp };
-            sanitized.dosage_frequency = sanitized.frequency === undefined ? "" : sanitized.frequency;
-            sanitized.instructions = sanitized.Intake === undefined ? "" : sanitized.Intake;
-            sanitized.intake = sanitized.Intake === undefined ? "" : sanitized.Intake;
-            sanitized.duration_number = sanitized.durationNumber === undefined ? "" : sanitized.durationNumber;
-            sanitized.duration_display = sanitized.duration === undefined ? "Days" : sanitized.duration;
-
-            sanitized.frequency = sanitized.frequency === undefined ? "" : sanitized.frequency;
-            sanitized.Intake = sanitized.Intake === undefined ? "" : sanitized.Intake;
-            sanitized.durationNumber = sanitized.durationNumber === undefined ? "" : sanitized.durationNumber;
-            sanitized.duration = sanitized.duration === undefined ? "Days" : sanitized.duration;
-            sanitized.durationType = sanitized.durationType === undefined ? "days" : sanitized.durationType;
-            sanitized.quantity = sanitized.quantity === undefined ? null : sanitized.quantity;
-
-            if (Array.isArray(sanitized.taperingSteps)) {
-              sanitized.taperingSteps = sanitized.taperingSteps.map(step => {
-                const s = { ...step, composition_name: comp, composition: comp };
-                s.dosage_frequency = s.frequency === undefined ? "" : s.frequency;
-                s.instructions = s.Intake === undefined ? "" : s.Intake;
-                s.intake = s.Intake === undefined ? "" : s.Intake;
-                s.duration_number = s.durationNumber === undefined ? "" : s.durationNumber;
-                s.duration_display = s.duration === undefined ? "Days" : s.duration;
-
-                s.frequency = s.frequency === undefined ? "" : s.frequency;
-                s.Intake = s.Intake === undefined ? "" : s.Intake;
-                s.durationNumber = s.durationNumber === undefined ? "" : s.durationNumber;
-                s.duration = s.duration === undefined ? "Days" : s.duration;
-                s.durationType = s.durationType === undefined ? "days" : s.durationType;
-                return s;
-              });
-            }
-            return sanitized;
-          })
-          : []),
+        prescription: sanitizedMedicines,
+        medicines: sanitizedMedicines,
+        medicine_json: sanitizedMedicines,
+        medicine_details: sanitizedMedicines,
+        medicine_data: sanitizedMedicines,
         medical_note: medicinalNote?.note || '',
         medicinal_note: medicinalNote?.note || '',
         medicinalNote: medicinalNote?.note || '',
@@ -9189,38 +9138,52 @@ function PrescriptionModel() {
         }));
       }
 
+      // Check for medicine arrays, prioritizing arrays with actual medicine objects
+      const parseMedicineArray = (val) => {
+        if (!val) return null;
+        if (Array.isArray(val)) return val;
+        if (typeof val === 'string') {
+          try {
+            const parsed = JSON.parse(val);
+            if (Array.isArray(parsed)) return parsed;
+            if (parsed && typeof parsed === 'object' && Array.isArray(parsed.details)) return parsed.details;
+          } catch (_) {}
+        }
+        if (typeof val === 'object' && Array.isArray(val.details)) return val.details;
+        return null;
+      };
+
+      const candidateMedicineArrays = [
+        parseMedicineArray(draft?.medicine_json),
+        parseMedicineArray(draft?.medicine_details),
+        parseMedicineArray(draft?.prescription),
+        parseMedicineArray(draft?.medicines),
+        parseMedicineArray(draft?.medicine_data),
+        parseMedicineArray(draft?.medicine),
+      ].filter(Boolean);
+
+      // Find first non-empty list of medicines
+      const nonEmptyMeds = candidateMedicineArrays.find(arr => Array.isArray(arr) && arr.length > 0);
       let details = null;
       let hasExplicitMedicine = false;
-      if (Array.isArray(draft?.medicine_details)) {
-        details = draft.medicine_details;
+
+      if (nonEmptyMeds && nonEmptyMeds.length > 0) {
+        details = nonEmptyMeds;
         hasExplicitMedicine = true;
-      } else if (Array.isArray(draft?.medicine_data)) {
-        details = draft.medicine_data;
-        hasExplicitMedicine = true;
-      } else if (Array.isArray(draft?.prescription)) {
-        details = draft.prescription;
-        hasExplicitMedicine = true;
-      } else if (Array.isArray(draft?.medicines)) {
-        details = draft.medicines;
-        hasExplicitMedicine = true;
-      } else if (Array.isArray(draft?.medicine_json?.details)) {
-        details = draft.medicine_json.details;
-        hasExplicitMedicine = true;
-      } else if (Array.isArray(draft?.medicine_json)) {
-        details = draft.medicine_json;
-        hasExplicitMedicine = true;
-      } else if (Array.isArray(draft?.medicine)) {
-        details = draft.medicine;
+      } else if (candidateMedicineArrays.length > 0 && candidateMedicineArrays.every(arr => Array.isArray(arr) && arr.length === 0)) {
+        details = [];
         hasExplicitMedicine = true;
       }
 
       if (hasExplicitMedicine) {
         if (!details || details.length === 0) {
-          setPrescription([]);
-          setPrescriptionIds([]);
-          console.info('[Draft] hydrateFromDraft -> restored 0 medicines (empty array)');
-        } else if (typeof details[0] === 'object') {
-          const hydratedMedicines = details.map(m => {
+          // If draft candidate is empty, do not wipe out active prescription if user already has medicines
+          setPrescription((current) => (Array.isArray(current) && current.length > 0 ? current : []));
+          console.info('[Draft] hydrateFromDraft -> 0 medicines in draft (preserved current if present)');
+        } else if (details.some(m => m && typeof m === 'object')) {
+          const hydratedMedicines = details
+            .filter(m => m && typeof m === 'object')
+            .map((m, idx) => {
             const drug_name = m?.drug_name ?? m?.product_name ?? m?.name ?? m?.medicine_name ?? (typeof m === 'string' ? m : '');
             const type = m?.type ?? m?.drug_form ?? m?.drug_type ?? '';
 
@@ -9302,8 +9265,9 @@ function PrescriptionModel() {
               ''
             ).trim();
 
+            const fallbackId = `med-draft-${idx}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
             return {
-              id: m?.id ?? null,
+              id: m?.id || fallbackId,
               drug_name,
               type,
               composition_name: comp,
@@ -9335,6 +9299,7 @@ function PrescriptionModel() {
 
           setPrescription(hydratedMedicines);
           setPrescriptionIds(hydratedMedicines.map(m => m?.id).filter(Boolean));
+          setOpenSubSections(prev => new Set([...prev, 'medicine-list']));
           console.info(`[Draft] hydrateFromDraft -> restored ${hydratedMedicines.length} medicine rows`);
         } else if (typeof details[0] === 'number' || typeof details[0] === 'string') {
           setPrescriptionIds(details);
@@ -9734,16 +9699,49 @@ function PrescriptionModel() {
               mergedDraft = { ...remoteDraft, ...localDraft };
             } else {
               // Remote draft is newer: preserve rich local sections if remote lacks them
-              if ((!remoteDraft.medicine_details || remoteDraft.medicine_details.length === 0) && localDraft.medicine_details?.length > 0) {
-                mergedDraft.medicine_details = localDraft.medicine_details;
-                mergedDraft.prescription = localDraft.prescription;
-                mergedDraft.medicine_json = localDraft.medicine_json;
-                mergedDraft.medicine_data = localDraft.medicine_data;
-              }
               if ((!remoteDraft.vital_sign || Object.keys(remoteDraft.vital_sign).length === 0) && localDraft.vital_sign) {
                 mergedDraft.vital_sign = localDraft.vital_sign;
               }
             }
+          }
+
+          // Unify and resolve medicine list across all possible candidate keys
+          const extractMedsList = (d) => {
+            if (!d) return null;
+            const candidates = [
+              d.medicine_json,
+              d.medicine_details,
+              d.prescription,
+              d.medicines,
+              d.medicine_data
+            ];
+            for (const cand of candidates) {
+              if (Array.isArray(cand) && cand.length > 0) return cand;
+              if (typeof cand === 'string') {
+                try {
+                  const p = JSON.parse(cand);
+                  if (Array.isArray(p) && p.length > 0) return p;
+                  if (p && Array.isArray(p.details) && p.details.length > 0) return p.details;
+                } catch (_) {}
+              }
+              if (cand && typeof cand === 'object' && Array.isArray(cand.details) && cand.details.length > 0) {
+                return cand.details;
+              }
+            }
+            return null;
+          };
+
+          const isLocalNewer = localDraft && (Number(localDraft.savedAt || localDraft.timestamp || localDraft.updatedAt || 0) >= new Date(remoteDraft.updated_at || remoteDraft.created_at || 0).getTime());
+          const primarySource = isLocalNewer ? localDraft : remoteDraft;
+          const secondarySource = isLocalNewer ? remoteDraft : localDraft;
+          const resolvedMeds = extractMedsList(primarySource) || extractMedsList(secondarySource);
+
+          if (resolvedMeds && resolvedMeds.length > 0) {
+            mergedDraft.medicine_json = resolvedMeds;
+            mergedDraft.prescription = resolvedMeds;
+            mergedDraft.medicines = resolvedMeds;
+            mergedDraft.medicine_details = resolvedMeds;
+            mergedDraft.medicine_data = resolvedMeds;
           }
 
           const remoteHasComplaints = (Array.isArray(mergedDraft.symptoms_data) && mergedDraft.symptoms_data.length > 0) ||
@@ -9821,23 +9819,53 @@ function PrescriptionModel() {
       clearLocalDraft();
       load('last-case');
     } else if (isNewCase) {
-      clearLocalDraft(true);
+      // Check if there is an existing draft with content before wiping out
+      let existingDraftHasContent = false;
       try {
-        if (patientId) {
-          localStorage.removeItem(`prescription-draft-patient-${patientId}`);
-          for (let i = localStorage.length - 1; i >= 0; i--) {
-            const k = localStorage.key(i);
-            if (k && k.startsWith("prescription-draft-") && (k.includes(`-${patientId}-`) || k.endsWith(`-${patientId}`))) {
-              localStorage.removeItem(k);
+        const checkKeys = [
+          draftStorageKey,
+          `prescription-draft-${doctorId}-${patientId}-${appointmentIdForDraft || 'no-appointment'}`,
+          `prescription-draft-${doctorId}-${patientId}-no-appointment`,
+          `prescription-draft-patient-${patientId}`
+        ].filter(Boolean);
+        for (const k of checkKeys) {
+          const val = localStorage.getItem(k);
+          if (val) {
+            const p = JSON.parse(val);
+            const meds = p?.prescription || p?.medicines || p?.medicine_json || p?.medicine_details || (Array.isArray(p?.medicine_data) && p.medicine_data.length > 0 ? p.medicine_data : null);
+            if ((Array.isArray(meds) && meds.length > 0) || (Array.isArray(p?.symptoms) && p.symptoms.length > 0) || (Array.isArray(p?.diagnosis) && p.diagnosis.length > 0)) {
+              existingDraftHasContent = true;
+              break;
             }
           }
         }
       } catch (_) {}
-      isPrescriptionSubmittedRef.current = false;
-      draftLoadedRef.current = true;
-      setHasRemoteDraft(false);
-      setRemoteDraftId(null);
-      remoteDraftIdRef.current = null;
+
+      if (existingDraftHasContent) {
+        console.info('[Draft] Existing draft with content found; preserving draft instead of wiping for new case');
+        if (typeof window !== 'undefined') {
+          sessionStorage.removeItem("isNewCase");
+        }
+        isNewCaseSessionRef.current = false;
+        load('auto');
+      } else {
+        clearLocalDraft(true);
+        try {
+          if (patientId) {
+            localStorage.removeItem(`prescription-draft-patient-${patientId}`);
+            for (let i = localStorage.length - 1; i >= 0; i--) {
+              const k = localStorage.key(i);
+              if (k && k.startsWith("prescription-draft-") && (k.includes(`-${patientId}-`) || k.endsWith(`-${patientId}`))) {
+                localStorage.removeItem(k);
+              }
+            }
+          }
+        } catch (_) {}
+        isPrescriptionSubmittedRef.current = false;
+        draftLoadedRef.current = true;
+        setHasRemoteDraft(false);
+        setRemoteDraftId(null);
+        remoteDraftIdRef.current = null;
 
       // Clean out any leftover state so only medical history will be kept
       setPrescription([]);
@@ -10006,14 +10034,15 @@ function PrescriptionModel() {
         navigate(location.pathname, { state, replace: true });
       }
 
-      setTimeout(() => {
-        if (buildDraftPayloadRef.current) {
-          const payload = buildDraftPayloadRef.current();
-          if (payload) {
-            lastSavedPayloadRef.current = JSON.stringify(payload);
+        setTimeout(() => {
+          if (buildDraftPayloadRef.current) {
+            const payload = buildDraftPayloadRef.current();
+            if (payload) {
+              lastSavedPayloadRef.current = JSON.stringify(payload);
+            }
           }
-        }
-      }, 1000);
+        }, 1000);
+      }
     } else {
       load(source || 'auto');
     }
@@ -10516,6 +10545,15 @@ function PrescriptionModel() {
         console.warn('Failed to persist EMR section states:', sectionErr);
       }
 
+      if (typeof window !== 'undefined') {
+        sessionStorage.removeItem("isNewCase");
+      }
+      isNewCaseSessionRef.current = false;
+      if (location?.state?.isNewCase) {
+        const state = { ...location.state, isNewCase: false, source: 'auto' };
+        navigate(location.pathname, { state, replace: true });
+      }
+
       if (!options?.silent) {
         message.success('Draft saved successfully to server');
       }
@@ -10523,6 +10561,10 @@ function PrescriptionModel() {
       return { ok: true };
     } catch (e) {
       console.warn('[Draft] Backend draft save error (fallback to local draft):', e);
+      if (typeof window !== 'undefined') {
+        sessionStorage.removeItem("isNewCase");
+      }
+      isNewCaseSessionRef.current = false;
       if (draftStorageKey && localStorage.getItem(draftStorageKey)) {
         if (!options?.silent) {
           message.warning('Draft saved locally (server sync issue)');

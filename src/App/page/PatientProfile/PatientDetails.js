@@ -1062,6 +1062,9 @@ function PatientDetails({
           (Array.isArray(parsed?.prescription) && parsed.prescription.length > 0) ||
           (Array.isArray(parsed?.medicines) && parsed.medicines.length > 0) ||
           (Array.isArray(parsed?.medicine_details) && parsed.medicine_details.length > 0) ||
+          (Array.isArray(parsed?.medicine_json) && parsed.medicine_json.length > 0) ||
+          (parsed?.medicine_json && typeof parsed.medicine_json === 'object' && Array.isArray(parsed.medicine_json.details) && parsed.medicine_json.details.length > 0) ||
+          (Array.isArray(parsed?.medicine_data) && parsed.medicine_data.length > 0) ||
           (Array.isArray(parsed?.symptoms) && parsed.symptoms.length > 0) ||
           (Array.isArray(parsed?.symptoms_json) && parsed.symptoms_json.length > 0) ||
           (Array.isArray(parsed?.complaints) && parsed.complaints.length > 0) ||
@@ -1077,7 +1080,7 @@ function PatientDetails({
           (parsed?.medical_note && String(parsed.medical_note).trim() !== "") ||
           (parsed?.advice && String(parsed.advice).trim() !== "") ||
           (parsed?.instruction && String(parsed.instruction).trim() !== "") ||
-          (parsed?.savedAt || parsed?.timestamp || parsed?.updatedAt)
+          (parsed?.savedAt || parsed?.timestamp || parsed?.updatedAt || parsed?.created_at || parsed?.updated_at)
         );
       }
     } catch (e) {
