@@ -163,6 +163,8 @@ export const buildNormalizedSettingsObj = (data, fallback = {}) => {
       backgroundGraphics:
         data?.background_graphics !== undefined
           ? (data.background_graphics || null)
+          : data?.bg_image !== undefined
+          ? (data.bg_image || null)
           : data?.backgroundGraphics !== undefined
           ? (data.backgroundGraphics || null)
           : (base?.backgroundGraphics || null),
@@ -174,6 +176,8 @@ export const buildNormalizedSettingsObj = (data, fallback = {}) => {
       analogImage:
         data?.analog_image !== undefined
           ? (data.analog_image || null)
+          : data?.analog_clock_image !== undefined
+          ? (data.analog_clock_image || null)
           : data?.analogImage !== undefined
           ? (data.analogImage || null)
           : (base?.analogImage || null),
