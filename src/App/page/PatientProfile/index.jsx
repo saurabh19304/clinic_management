@@ -402,7 +402,7 @@ function PatientProfile() {
     const urlTab = searchParams.get("selectedTab") ?? "All";
 
     if (urlPatientId) {
-      if (lastLoadedPatientIdRef.current === urlPatientId && selectedPatient) {
+      if (lastLoadedPatientIdRef.current === urlPatientId) {
         // Patient already loaded; skip redundant API calls
         return;
       }
@@ -411,7 +411,7 @@ function PatientProfile() {
     } else {
       setLoading(false);
     }
-  }, [location.search, selectedPatient]);
+  }, [location.search]);
 
   function fetchPatientFromQueue(patientId, tab) {
     // Fast-path: check if patient details are already in sessionStorage or Redux patient list

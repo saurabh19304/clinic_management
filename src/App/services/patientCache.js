@@ -92,26 +92,7 @@ export const getPrescriptionHistoryCached = async (patientId, params = {}) => {
         ? [...data.results]
         : (Array.isArray(data) ? [...data] : (data?.data?.results ? [...data.data.results] : []));
 
-      // Handle pagination if backend paginates results (e.g. res.data.next)
-      let nextUrl = res.data?.next;
-      let pageCount = 1;
-      while (nextUrl && pageCount < 5) {
-        try {
-          const nextRes = await axios.get(nextUrl);
-          const nextItems = Array.isArray(nextRes?.data?.results)
-            ? nextRes.data.results
-            : (Array.isArray(nextRes?.data) ? nextRes.data : []);
-          if (nextItems && nextItems.length > 0) {
-            allItems = [...allItems, ...nextItems];
-            nextUrl = nextRes?.data?.next;
-            pageCount++;
-          } else {
-            break;
-          }
-        } catch (_) {
-          break;
-        }
-      }
+      // Single fast page response without multiple sequential round-trips
 
       presHistoryCache.set(key, { data: allItems, timestamp: Date.now() });
 

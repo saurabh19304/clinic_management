@@ -160,14 +160,7 @@ function DrugList() {
       manufacturer: DrugToBeEdit.manufacturer,
       composition_name: DrugToBeEdit.composition_name,
       drug_form: DrugToBeEdit.drug_form,
-
-      drug_form: DrugToBeEdit.drug_form,
-      shedule: DrugToBeEdit.shedule,
       therapeutic_class: DrugToBeEdit.therapeutic_class,
-      prescription: DrugToBeEdit.prescription,
-      route_of_administration: DrugToBeEdit.route_of_administration,
-      intake: DrugToBeEdit.intake,
-      storage: DrugToBeEdit.storage,
     });
   };
 
@@ -384,53 +377,9 @@ function DrugList() {
           </Form.Item>
 
           <Form.Item
-            label="Schedule"
-            name="shedule"
-            rules={[{ message: "Please enter Schedule!" }]}
-          >
-            <Input type="text" />
-          </Form.Item>
-
-          <Form.Item
             label="Therapeutic Class"
             name="therapeutic_class"
             rules={[{ message: "Please enter Therapeutic Class!" }]}
-          >
-            <Input type="text" />
-          </Form.Item>
-
-          <Form.Item
-            label="Prescription"
-            name="prescription"
-            rules={[{ message: "Please enter Prescription!" }]}
-          >
-            <Input type="text" />
-          </Form.Item>
-
-          <Form.Item
-            label="Route Of Administration"
-            name="route_of_administration"
-            rules={[
-              {
-                message: "Please enter Route Of Administration!",
-              },
-            ]}
-          >
-            <Input type="text" />
-          </Form.Item>
-
-          <Form.Item
-            label="Intake"
-            name="intake"
-            rules={[{ message: "Please enter Intake!" }]}
-          >
-            <Input type="text" />
-          </Form.Item>
-
-          <Form.Item
-            label="Storage"
-            name="storage"
-            rules={[{ message: "Please enter Storage!" }]}
           >
             <Input type="text" />
           </Form.Item>
@@ -477,65 +426,14 @@ function DrugList() {
             </Form.Item>
 
             <Form.Item
-              label="Schedule"
-              className="w-50 ml-1"
-              name="shedule"
-              rules={[{ message: "Please enter Schedule!" }]}
-            >
-              <Input type="text" />
-            </Form.Item>
-          </div>
-          <div className="d-flex">
-            <Form.Item
               label="Therapeutic Class"
-              className="w-50 "
+              className="w-50 ml-1"
               name="therapeutic_class"
               rules={[{ message: "Please enter Therapeutic Class!" }]}
             >
               <Input type="text" />
             </Form.Item>
-
-            <Form.Item
-              label="Prescription"
-              className="w-50 ml-1"
-              name="prescription"
-              rules={[{ message: "Please enter Prescription!" }]}
-            >
-              <Input type="text" />
-            </Form.Item>
           </div>
-          <div className="d-flex">
-            <Form.Item
-              label="Route Of Administration"
-              className="w-50"
-              name="route_of_administration"
-              rules={[
-                {
-                  message: "Please enter Route Of Administration!",
-                },
-              ]}
-            >
-              <Input type="text" />
-            </Form.Item>
-
-            <Form.Item
-              label="Intake"
-              className="w-50 ml-1"
-              name="intake"
-              rules={[{ message: "Please enter Intake!" }]}
-            >
-              <Input type="text" />
-            </Form.Item>
-          </div>
-
-          <Form.Item
-            label="Storage"
-            name="storage"
-            className="w-50"
-            rules={[{ message: "Please enter Storage!" }]}
-          >
-            <Input type="text" />
-          </Form.Item>
           <div className="d-flex justify-content-end">
             <Button type="primary" htmlType="submit" form="syncForm">
               Submit

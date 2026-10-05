@@ -595,44 +595,9 @@ const MedicineList = () => {
             <TextArea rows={3} maxLength={300} />
           </Form.Item>
           <Form.Item
-            label={createFieldLabel("Schedule")}
-            name="shedule"
-            rules={getMedicineFieldRules({ label: "Schedule", max: 80 })}
-          >
-            <Input type="text" maxLength={80} />
-          </Form.Item>
-          <Form.Item
             label={createFieldLabel("Therapeutic Class")}
             name="therapeutic_class"
             rules={getMedicineFieldRules({ label: "Therapeutic Class", max: 120 })}
-          >
-            <Input type="text" maxLength={120} />
-          </Form.Item>
-          <Form.Item
-            label={createFieldLabel("Prescription")}
-            name="prescription"
-            rules={getMedicineFieldRules({ label: "Prescription", max: 120 })}
-          >
-            <Input type="text" maxLength={120} />
-          </Form.Item>
-          <Form.Item
-            label={createFieldLabel("Route Of Administration")}
-            name="route_of_administration"
-            rules={getMedicineFieldRules({ label: "Route Of Administration", max: 120 })}
-          >
-            <Input type="text" maxLength={120} />
-          </Form.Item>
-          <Form.Item
-            label={createFieldLabel("Intake")}
-            name="intake"
-            rules={getMedicineFieldRules({ label: "Intake", max: 80 })}
-          >
-            <Input type="text" maxLength={80} />
-          </Form.Item>
-          <Form.Item
-            label={createFieldLabel("Storage")}
-            name="storage"
-            rules={getMedicineFieldRules({ label: "Storage", max: 120 })}
           >
             <Input type="text" maxLength={120} />
           </Form.Item>

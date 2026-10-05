@@ -1277,6 +1277,9 @@ const getStandardInvestigationDefault = (paramName) => {
 
 const saveDoctorInvestigationDefaultToStorage = (paramName, unit, refRange, docId) => {
   if (!paramName) return;
+  const normalizedDocId = (typeof docId === 'object' && docId !== null)
+    ? (docId.id || docId.doctor_id || docId.user || docId.value || '')
+    : (docId || '');
   const cleanParam = String(paramName).trim().toLowerCase();
   const origParam = String(paramName).trim();
   const canonKey = getCanonicalInvestigationKey(cleanParam);
@@ -11933,16 +11936,21 @@ function PrescriptionModel() {
     }
   }, []);
 
+  const patientLoadedRef = React.useRef(null);
   useEffect(() => {
     if (patient?.id) {
-      setPatientPrescriptionHistory(null);
+      if (patientLoadedRef.current === String(patient.id)) return;
+      patientLoadedRef.current = String(patient.id);
+
       getPatientCached(patient.id)
         .then((patientData) => {
           if (patientData) {
-            setPatient(prev => ({
-              ...prev,
-              ...patientData
-            }));
+            setPatient(prev => {
+              if (prev && prev.id === patientData.id && prev.first_name && prev.medical_history === patientData.medical_history) {
+                return prev;
+              }
+              return { ...prev, ...patientData };
+            });
             if (patientData.medical_history) {
               const parsedItems = parseMedicalHistoryItems(patientData.medical_history);
               const mappedFetchedHistory = parsedItems.map((name, idx) => ({
@@ -11952,9 +11960,6 @@ function PrescriptionModel() {
                 category_id: null,
               }));
 
-              // Only update medical history from patient API if NO draft was loaded.
-              // A loaded draft (even with empty medical_history []) represents the doctor's
-              // intentional state for this session and must NOT be overwritten by the profile.
               if (mappedFetchedHistory.length > 0 && !draftLoadedRef.current && !medicalHistoryPrefilledRef.current) {
                 setSelectedMedicalHistoryMostUsed((current) => (current && current.length > 0 ? current : mappedFetchedHistory));
                 setSavedMedicalHistoryMostUsed((current) => (current && current.length > 0 ? current : mappedFetchedHistory));
@@ -16918,9 +16923,11 @@ function PrescriptionModel() {
     }, 150);
   }, [dataValue?.dataState?.selectedBranch, allInvestigationTemplates, selectedDoctor, diagnosis, selectedSymptoms, patient]);
 
+  const defaultsFetchedDocIdRef = React.useRef(null);
   const loadDoctorInvestigationDefaults = useCallback(async () => {
+    if (!doctorId || defaultsFetchedDocIdRef.current === String(doctorId)) return;
+    defaultsFetchedDocIdRef.current = String(doctorId);
     try {
-      // 1. Scan patient submitted visits for any previously recorded investigations & medicines
       try {
         const pId = patient?.id;
         if (pId) {
@@ -16932,50 +16939,32 @@ function PrescriptionModel() {
                 saveDoctorInvestigationDefaultToStorage(p, inv.unit, inv.ref_range, doctorId);
               }
             });
-            (v.medicines || []).forEach(m => {
-              const dName = m?.drug_name || m?.name || m?.product_name;
-              const comp = extractMedicineComposition(m);
-              if (dName && comp) {
-                saveDrugCompositionToCache(dName, comp);
-              }
-            });
           });
         }
       } catch (_e) {}
 
-      // 2. Scan catalog templates
-      if (Array.isArray(allInvestigationTemplates)) {
-        allInvestigationTemplates.forEach(t => {
-          const p = t.parameter || t.name;
-          if (p && (t.unit || t.ref_range)) {
-            saveDoctorInvestigationDefaultToStorage(p, t.unit, t.ref_range, doctorId);
-          }
-        });
-      }
-
-      // 3. Backend endpoint
-      if (doctorId) {
-        try {
-          const res = await axios.get(`/apiV1/investigations/${doctorId}/defaults`);
-          const items = res?.data?.results || res?.data?.investigations || res?.data || [];
-          if (Array.isArray(items)) {
-            items.forEach(item => {
-              if (item?.parameter && (item?.unit || item?.ref_range)) {
-                saveDoctorInvestigationDefaultToStorage(item.parameter, item.unit, item.ref_range, doctorId);
-              }
-            });
-          }
-        } catch (_err) {
-          // Gracefully fallback to catalog templates and localStorage cache
+      try {
+        const res = await axios.get(`/apiV1/investigations/${doctorId}/defaults`);
+        const items = res?.data?.results || res?.data?.investigations || res?.data || [];
+        if (Array.isArray(items)) {
+          items.forEach(item => {
+            if (item?.parameter && (item?.unit || item?.ref_range)) {
+              saveDoctorInvestigationDefaultToStorage(item.parameter, item.unit, item.ref_range, doctorId);
+            }
+          });
         }
+      } catch (_err) {
+        // Gracefully fallback to catalog templates and localStorage cache
       }
     } catch (e) {
       // Graceful fallback
     }
-  }, [doctorId, patient?.id, allInvestigationTemplates]);
+  }, [doctorId, patient?.id]);
 
   useEffect(() => {
-    loadDoctorInvestigationDefaults();
+    if (doctorId) {
+      loadDoctorInvestigationDefaults();
+    }
   }, [doctorId, loadDoctorInvestigationDefaults]);
 
   const updateInvestigation = useCallback((id, field, value) => {
@@ -19475,13 +19464,7 @@ function PrescriptionModel() {
       manufacturer: medicine.manufacturer || "",
       drug_form: medicine.drug_form || "",
       composition_name: medicine.composition_name || "",
-      // Note: The API response doesn't include all fields, so we'll populate what we have
-      shedule: "",
       therapeutic_class: "",
-      prescription: "",
-      route_of_administration: "",
-      intake: "",
-      storage: ""
     });
 
     setMedicineSearchResults([]);
@@ -24754,12 +24737,7 @@ function PrescriptionModel() {
                   manufacturer: medicine.manufacturer || "",
                   drug_form: medicine.drug_form || "",
                   composition_name: medicine.composition_name || "",
-                  shedule: medicine.shedule || "",
-                  therapeutic_class: medicine.therapeutic_class || "",
-                  prescription: medicine.prescription || "",
-                  route_of_administration: medicine.route_of_administration || "",
-                  intake: medicine.intake || "",
-                  storage: medicine.storage || ""
+                  therapeutic_class: medicine.therapeutic_class || ""
                 });
               }}
               notFoundContent={medicineSearchLoading ? <Spin /> : "No medicines found"}
@@ -24858,55 +24836,11 @@ function PrescriptionModel() {
           </Form.Item>
 
           <Form.Item
-            label="Shedule"
-            name="shedule"
-            rules={[{ message: "Please enter Schedule!" }]}
-          >
-            <Input type="text" placeholder="Enter shedule" />
-          </Form.Item>
-
-          <Form.Item
             label="Therapeutic Class"
             name="therapeutic_class"
             rules={[{ message: "Please enter Therapeutic Class!" }]}
           >
             <Input type="text" placeholder="Enter therapeutic class" />
-          </Form.Item>
-
-          <Form.Item
-            label="Prescription"
-            name="prescription"
-            rules={[{ message: "Please enter Prescription!" }]}
-          >
-            <Input type="text" placeholder="Enter prescription" />
-          </Form.Item>
-
-          <Form.Item
-            label="Route Of Administration"
-            name="route_of_administration"
-            rules={[
-              {
-                message: "Please enter Route Of Administration!",
-              },
-            ]}
-          >
-            <Input type="text" placeholder="Enter route of administration" />
-          </Form.Item>
-
-          <Form.Item
-            label="Intake"
-            name="intake"
-            rules={[{ message: "Please enter Intake!" }]}
-          >
-            <Input type="text" placeholder="Enter intake" />
-          </Form.Item>
-
-          <Form.Item
-            label="Storage"
-            name="storage"
-            rules={[{ message: "Please enter Storage!" }]}
-          >
-            <Input type="text" placeholder="Enter storage" />
           </Form.Item>
         </Form>
       </Drawer>
