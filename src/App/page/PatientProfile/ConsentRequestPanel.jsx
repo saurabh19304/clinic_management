@@ -26,6 +26,7 @@ import React, {
 import axios from 'axios';
 import dayjs from 'dayjs';
 import CareContextDisplay from './CareContextDisplay';
+import { getCareContextsCached, getAbdmPanelStatusCached, invalidateCareContextCache } from '../../services/careContextService';
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Constants
@@ -216,52 +217,30 @@ let isAbdmPanelStatusSupported = process.env.REACT_APP_ENABLE_ABDM_PANEL_STATUS 
       return null;
     }
     try {
-      const { data } = await axios.get(
-        `/apiV1/abdm/panel/${patientId}/request-records/status/`
-      );
-      isAbdmPanelStatusSupported = true;
-      setConsentData(data);
-      return data;
-    } catch (e) {
-      if (e?.response?.status === 404) {
-        isAbdmPanelStatusSupported = false;
+      const data = await getAbdmPanelStatusCached(patientId, force);
+      if (data) {
+        isAbdmPanelStatusSupported = true;
+        setConsentData(data);
+      } else {
         setConsentData({ status: 'NONE' });
       }
+      return data;
+    } catch (e) {
+      setConsentData({ status: 'NONE' });
       return null;
     }
   }, [patientId, isLinked]);
 
-  const fetchCareContexts = useCallback(async () => {
+  const fetchCareContexts = useCallback(async (force = false) => {
     if (!patientId || !isLinked) {
       setCareContexts([]);
       return;
     }
     setContextsLoading(true);
     try {
-      let res;
-      try {
-        res = await axios.get('/apiV1/abdm/consent/care-context/list/', {
-          params: { patient_id: patientId }
-        });
-      } catch (firstErr) {
-        if (firstErr?.response?.status === 404) {
-          res = await axios.get(`/apiV1/patient/${patientId}/care-context/`);
-        } else {
-          throw firstErr;
-        }
-      }
-      const visits = res?.data?.visits || res?.data?.data || [];
-      const mapped = (Array.isArray(visits) ? visits : []).map(v => ({
-        id: v.visit_id || v.id,
-        date: v.visit_date || v.date,
-        type: v.visit_type || v.type,
-        records: v.records || []
-      }));
-      setCareContexts(mapped);
+      const mapped = await getCareContextsCached(patientId, force);
+      setCareContexts(mapped || []);
     } catch (err) {
-      if (err?.response?.status !== 404) {
-        console.warn("Notice: could not fetch care contexts", err?.message);
-      }
       setCareContexts([]);
     } finally {
       setContextsLoading(false);
@@ -270,7 +249,8 @@ let isAbdmPanelStatusSupported = process.env.REACT_APP_ENABLE_ABDM_PANEL_STATUS 
 
   const handleRefresh = useCallback(async () => {
     setPanelLoading(true);
-    fetchCareContexts(); // also refresh care contexts
+    invalidateCareContextCache(patientId);
+    await fetchCareContexts(true);
     const data = await fetchStatus(true);
     if (data?.status?.toUpperCase() === 'GRANTED' && data?.consent_request_id) {
       if (onViewRecords) {
@@ -278,7 +258,7 @@ let isAbdmPanelStatusSupported = process.env.REACT_APP_ENABLE_ABDM_PANEL_STATUS 
       }
     }
     setPanelLoading(false);
-  }, [fetchStatus, fetchCareContexts, onViewRecords]);
+  }, [patientId, fetchCareContexts, fetchStatus, onViewRecords]);
 
   const startPolling = useCallback(() => {
     clearPoll();
@@ -289,7 +269,7 @@ let isAbdmPanelStatusSupported = process.env.REACT_APP_ENABLE_ABDM_PANEL_STATUS 
         clearPoll();
         return;
       }
-      const data = await fetchStatus();
+      const data = await fetchStatus(true);
       const st = data?.status?.toUpperCase?.() || 'NONE';
       if (!['PENDING', 'REQUESTED', 'NONE'].includes(st)) {
         clearPoll();
@@ -297,13 +277,13 @@ let isAbdmPanelStatusSupported = process.env.REACT_APP_ENABLE_ABDM_PANEL_STATUS 
     }, POLL_INTERVAL_MS);
   }, [clearPoll, fetchStatus]);
 
-  // ── Initial load ─────────────────────────────────────────────────────────
+  // ── Initial load (runs only when patientId or isLinked changes) ───────────
 
   useEffect(() => {
     let mounted = true;
     (async () => {
       setPanelLoading(true);
-      if (isLinked) {
+      if (isLinked && patientId) {
         await fetchCareContexts();
         const data = await fetchStatus();
         if (!mounted) return;
@@ -315,14 +295,14 @@ let isAbdmPanelStatusSupported = process.env.REACT_APP_ENABLE_ABDM_PANEL_STATUS 
         setConsentData({ status: 'NONE' });
         setCareContexts([]);
       }
-      setPanelLoading(false);
+      if (mounted) setPanelLoading(false);
     })();
 
     return () => {
       mounted = false;
       clearPoll();
     };
-  }, [patientId, isLinked, fetchStatus, fetchCareContexts, startPolling, clearPoll]);
+  }, [patientId, isLinked]);
 
   // ── "Request Medical Records" handler ────────────────────────────────────
 

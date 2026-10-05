@@ -82,7 +82,7 @@ import { formatMedicalHistoryItemLabel } from "../../components/EMR/MedicalHisto
 import { useData } from "../../../context/data-context";
 import PrescriptionPreview from "./PrescriptionPreview/index";
 import { loadRxSettingsLocally } from "../../utils/rxSettingsStorage";
-import { invalidatePatientCache } from "../../services/patientCache";
+import { invalidatePatientCache, getPatientCached, getPrescriptionHistoryCached } from "../../services/patientCache";
 
 import AccordionTriangleArrow from "../../assest/images/dashboard/accordion_triangle_arrow.svg";
 import ABHALogo from "../../assest/abhalogos/abha_logo.svg";
@@ -2588,26 +2588,14 @@ function PrescriptionModel() {
     setVisitHistoryLoading(true);
     setVisitHistoryError(null);
     try {
-      // Use existing prescription API to fetch patient visit history
-      // Fetch more visits initially, but we'll only show 5 in the timeline
-      const response = await axios.get('/apiV1/prescription/', {
-        params: {
-          patient: patientId,
-          limit: 50, // Fetch more to support "View More" functionality
-          ordering: '-created_at' // Order by newest first
-        },
+      // Use cached prescription API to fetch patient visit history (0ms if already cached by PatientProfile)
+      const cachedPres = await getPrescriptionHistoryCached(patientId, {
+        limit: 50,
+        ordering: '-created_at'
       });
 
-      let prescriptions = [];
-      let totalCount = 0;
-
-      if (response.data && response.data.results && Array.isArray(response.data.results)) {
-        prescriptions = response.data.results;
-        totalCount = response.data.count || prescriptions.length;
-      } else if (response.data && Array.isArray(response.data)) {
-        prescriptions = response.data;
-        totalCount = prescriptions.length;
-      }
+      let prescriptions = Array.isArray(cachedPres) ? cachedPres : [];
+      let totalCount = prescriptions.length;
 
       // Transform prescription data to comprehensive visit history format
       const visits = prescriptions.map((p) => parsePrescriptionToVisit(p)).filter(Boolean);
@@ -11948,15 +11936,15 @@ function PrescriptionModel() {
   useEffect(() => {
     if (patient?.id) {
       setPatientPrescriptionHistory(null);
-      axios.get(`/apiV1/patient/${patient.id}/`)
-        .then((res) => {
-          if (res.data) {
+      getPatientCached(patient.id)
+        .then((patientData) => {
+          if (patientData) {
             setPatient(prev => ({
               ...prev,
-              ...res.data
+              ...patientData
             }));
-            if (res.data.medical_history) {
-              const parsedItems = parseMedicalHistoryItems(res.data.medical_history);
+            if (patientData.medical_history) {
+              const parsedItems = parseMedicalHistoryItems(patientData.medical_history);
               const mappedFetchedHistory = parsedItems.map((name, idx) => ({
                 id: `patient_hist_${idx}_${Date.now()}`,
                 label: name,

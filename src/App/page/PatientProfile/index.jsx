@@ -4,7 +4,8 @@ import dayjs from "dayjs";
 import { now } from "../../utils/timeProvider";
 import { useData } from "../../../context/data-context";
 import axios from "axios";
-import { getPatientCached, getPrescriptionHistoryCached } from "../../services/patientCache";
+import { getPatientCached, getPrescriptionHistoryCached, getAppointmentsCached } from "../../services/patientCache";
+import { useSelector } from "react-redux";
 import PatientDetails from "./PatientDetails";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../../context/auth-context";
@@ -310,6 +311,7 @@ export function PatientProfileSkeleton() {
 }
 
 function PatientProfile() {
+  const reduxPatients = useSelector((state) => state.patientList?.patients || []);
   const authData = useAuth();
   const currUserData = authData?.currUser;
 
@@ -412,7 +414,7 @@ function PatientProfile() {
   }, [location.search, selectedPatient]);
 
   function fetchPatientFromQueue(patientId, tab) {
-    // Fast-path: check if patient details are already in sessionStorage
+    // Fast-path: check if patient details are already in sessionStorage or Redux patient list
     let fastFound = false;
     try {
       const stored = sessionStorage.getItem("appointmentDetails");
@@ -428,8 +430,36 @@ function PatientProfile() {
       console.error("Failed to load patient from sessionStorage:", err);
     }
 
+    if (!fastFound && Array.isArray(reduxPatients) && reduxPatients.length > 0) {
+      const reduxMatch = reduxPatients.find((p) => String(p.id) === String(patientId) || String(p.patient) === String(patientId));
+      if (reduxMatch) {
+        setSelectedPatient(reduxMatch);
+        setLoading(false);
+        fastFound = true;
+      }
+    }
+
     if (!fastFound && !selectedPatient) {
       setLoading(true);
+    }
+
+    // Parallel fetch patient details immediately so UI renders in < 50ms rather than waiting on appointment queue
+    if (!fastFound) {
+      getPatientCached(patientId)
+        .then((pData) => {
+          if (pData) {
+            setSelectedPatient((prev) => ({
+              ...pData,
+              patient: pData.id,
+              id: pData.id,
+              ...(prev || {}),
+            }));
+            setLoading(false);
+          }
+        })
+        .catch((err) => {
+          console.warn("Failed to fetch patient cache:", err);
+        });
     }
 
     // Fire history, trends, and extra files in parallel immediately for patientId
@@ -437,15 +467,12 @@ function PatientProfile() {
     fetchPatientTrends({ patient_id: patientId });
     fetchExtraFiles({ patient: patientId });
 
-    axios
-      .get(`/apiV1/appointment-received/`, {
-        params: {
-          date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
-          date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
-          doctor: selectedDoctor,
-        },
-      })
-      .then((res) => {
+    getAppointmentsCached({
+      date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
+      date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
+      doctor: selectedDoctor,
+    })
+      .then((resData) => {
         const isGenerated = (e) => {
           if (e.is_prescription_generated) return true;
           if (e.id && localStorage.getItem(`prescription_submitted_appt_${e.id}`)) return true;
@@ -453,14 +480,14 @@ function PatientProfile() {
           return false;
         };
         const inQueue = [
-          ...(res.data?.accepted || []).filter((e) => !isGenerated(e)),
-          ...(res.data?.equeue || []).filter((e) => !isGenerated(e)),
+          ...(resData?.accepted || []).filter((e) => !isGenerated(e)),
+          ...(resData?.equeue || []).filter((e) => !isGenerated(e)),
         ];
         const recentList = [
-          ...(res.data?.accepted || []).filter((e) => isGenerated(e)),
-          ...(res.data?.equeue || []).filter((e) => isGenerated(e)),
+          ...(resData?.accepted || []).filter((e) => isGenerated(e)),
+          ...(resData?.equeue || []).filter((e) => isGenerated(e)),
         ];
-        const delayList = res.data?.delayed || [];
+        const delayList = resData?.delayed || [];
 
         const allPatients = [...inQueue, ...recentList, ...delayList];
         const found = allPatients.find(
@@ -474,32 +501,13 @@ function PatientProfile() {
           if (found.patient && String(found.patient) !== String(patientId)) {
             fetchPrescriptionHistory({ patient: found.patient });
           }
-        } else if (!fastFound) {
-          // Fallback: fetch patient details directly from API so direct URLs always work
-          getPatientCached(patientId)
-            .then((pData) => {
-              if (pData) {
-                const patientObj = {
-                  ...pData,
-                  patient: pData.id,
-                  id: pData.id,
-                };
-                setSelectedPatient(patientObj);
-              }
-            })
-            .catch((err) => {
-              console.warn("Failed to fetch patient fallback:", err);
-            })
-            .finally(() => {
-              setLoading(false);
-            });
         }
       })
       .catch((err) => {
         console.log(err);
-        if (!fastFound) {
-          setLoading(false);
-        }
+      })
+      .finally(() => {
+        setLoading(false);
       });
   }
 
@@ -599,7 +607,7 @@ function PatientProfile() {
     }
 
     const targetFetchId = selectedPatient?.patient || pid;
-    getPrescriptionHistoryCached(targetFetchId, { ordering: '-created_at', limit: 100, page_size: 100, forceRefresh: true, ...params })
+    getPrescriptionHistoryCached(targetFetchId, { ordering: '-created_at', limit: 100, page_size: 100, ...params })
       .then((res) => {
         const items = Array.isArray(res?.results)
           ? res.results

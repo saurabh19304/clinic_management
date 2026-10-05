@@ -64,7 +64,7 @@ import SpotlightIcon from "./adjust_view_icons/spotlight.svg";
 import SidebarIcon from "./adjust_view_icons/sidebar.svg";
 import calculateAge from "../../utils/calculateAge";
 import { useNavigate } from "react-router-dom";
-import { getPatientCached } from "../../services/patientCache";
+import { getPatientCached, getPrescriptionHistoryCached } from "../../services/patientCache";
 import { getPrescriptionDraft, resolveNumericId, getAuthDoctorId } from "../../services/prescriptionDraft";
 import { getPatientVaccinationRecords } from "../../services/vaccinationService";
 
@@ -382,14 +382,9 @@ export const AbhaCountPopoverContent = ({ patientId, vitals, abhaAddress, onAddM
   useEffect(() => {
     if (patientId) {
       setLoading(true);
-      axios
-        .get("/apiV1/prescription/", { params: { patient: patientId } })
-        .then((res) => {
-          if (Array.isArray(res.data)) {
-            setPrescriptionCount(res.data.length);
-          } else if (res.data?.count !== undefined) {
-            setPrescriptionCount(res.data.count);
-          }
+      getPrescriptionHistoryCached(patientId)
+        .then((items) => {
+          setPrescriptionCount(Array.isArray(items) ? items.length : 0);
         })
         .catch((err) => console.error("Error fetching prescriptions:", err))
         .finally(() => setLoading(false));
@@ -1215,7 +1210,7 @@ function PatientDetails({
     return () => {
       setVitals();
     };
-  }, [details, fetchVitals]);
+  }, [details?.patient, fetchVitals]);
 
   // Fetch real vaccination summary from service
   const fetchVaccinationSummary = useCallback(async () => {
@@ -2747,15 +2742,17 @@ function PatientDetails({
           </div>
 
           {/* ---------------- ABHA Health Records ---------------- */}
-          <CardShell {...cardProps("abha")} flush>
-            <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
-              <AbhaHealthRecordsPanel
-                patientId={details?.patient}
-                patientDetails={{ ...details, ...vitals }}
-                abhaAddressOverride={dynamicAbha}
-              />
-            </div>
-          </CardShell>
+          {heroRightTab !== "abha" && (
+            <CardShell {...cardProps("abha")} flush>
+              <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
+                <AbhaHealthRecordsPanel
+                  patientId={details?.patient}
+                  patientDetails={{ ...details, ...vitals }}
+                  abhaAddressOverride={dynamicAbha}
+                />
+              </div>
+            </CardShell>
+          )}
 
           {/* ---------------- Vitals Trends ---------------- */}
           <CardShell

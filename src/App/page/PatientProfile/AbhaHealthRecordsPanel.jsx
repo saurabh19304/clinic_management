@@ -24,6 +24,7 @@ import axios from 'axios';
 import dayjs from 'dayjs';
 import ConsentRequestPanel from './ConsentRequestPanel';
 import abdmApi from '../../services/abdmConsentService';
+import { getAbdmPanelStatusCached } from '../../services/careContextService';
 
 const { Text } = Typography;
 
@@ -158,15 +159,13 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails, abhaAddressOverride
   useEffect(() => {
     if (!patientId || !isLinked || process.env.REACT_APP_ENABLE_ABDM_PANEL_STATUS !== 'true') return;
     // Auto-fetch records if consent is already GRANTED
-    axios.get(`/apiV1/abdm/panel/${patientId}/request-records/status/`)
-      .then(res => {
-        if (res.data?.status?.toUpperCase() === 'GRANTED' && res.data?.consent_request_id) {
-          handleViewRecords(res.data.consent_request_id);
+    getAbdmPanelStatusCached(patientId)
+      .then(data => {
+        if (data?.status?.toUpperCase() === 'GRANTED' && data?.consent_request_id) {
+          handleViewRecords(data.consent_request_id);
         }
       })
-      .catch(() => {
-        // Ignored, 404 is common for no consent request
-      });
+      .catch(() => {});
   }, [patientId, isLinked, handleViewRecords]);
 
   return (

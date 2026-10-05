@@ -1,6 +1,6 @@
 /**
  * Shared in-memory cache and request deduplicator for patient profile APIs.
- * Prevents multiple components (e.g. PatientProfile/index, PatientDetails, Vaccinationchart)
+ * Prevents multiple components (e.g. PatientProfile/index, PatientDetails, Vaccinationchart, PrescriptionModel)
  * from firing duplicate HTTP calls to the same endpoint simultaneously.
  */
 import axios from "axios";
@@ -9,16 +9,16 @@ const patientCache = new Map();
 const pendingPatientRequests = new Map();
 
 /**
- * Fetch patient profile by ID with in-flight deduplication & 30s caching.
+ * Fetch patient profile by ID with in-flight deduplication & 60s caching.
  */
 export const getPatientCached = async (patientId) => {
   if (!patientId) return null;
   const key = String(patientId);
 
-  // Return cached data if fresh (within 30 seconds)
+  // Return cached data if fresh (within 60 seconds)
   if (patientCache.has(key)) {
     const cached = patientCache.get(key);
-    if (Date.now() - cached.timestamp < 30000 && cached.data) {
+    if (Date.now() - cached.timestamp < 60000 && cached.data) {
       return cached.data;
     }
   }
@@ -67,7 +67,7 @@ export const getPrescriptionHistoryCached = async (patientId, params = {}) => {
 
   if (!forceRefresh && presHistoryCache.has(key)) {
     const cached = presHistoryCache.get(key);
-    if (Date.now() - cached.timestamp < 30000 && cached.data) {
+    if (Date.now() - cached.timestamp < 60000 && cached.data) {
       return cached.data;
     }
   }
@@ -143,6 +143,51 @@ export const getPrescriptionHistoryCached = async (patientId, params = {}) => {
   return promise;
 };
 
+// Appointment queue cache & deduplication (30s TTL)
+const appointmentCache = new Map();
+const pendingAppointmentRequests = new Map();
+
+export const getAppointmentsCached = async (params = {}) => {
+  const paramKeys = Object.keys(params).sort();
+  const sortedParamObj = {};
+  paramKeys.forEach(k => {
+    if (params[k] !== undefined && params[k] !== null) sortedParamObj[k] = params[k];
+  });
+  const key = JSON.stringify(sortedParamObj);
+
+  if (appointmentCache.has(key)) {
+    const cached = appointmentCache.get(key);
+    if (Date.now() - cached.timestamp < 30000 && cached.data) {
+      return cached.data;
+    }
+  }
+
+  if (pendingAppointmentRequests.has(key)) {
+    return pendingAppointmentRequests.get(key);
+  }
+
+  const promise = axios
+    .get('/apiV1/appointment-received/', { params })
+    .then((res) => {
+      const data = res.data || {};
+      appointmentCache.set(key, { data, timestamp: Date.now() });
+      return data;
+    })
+    .catch((err) => {
+      throw err;
+    })
+    .finally(() => {
+      pendingAppointmentRequests.delete(key);
+    });
+
+  pendingAppointmentRequests.set(key, promise);
+  return promise;
+};
+
+export const invalidateAppointmentCache = () => {
+  appointmentCache.clear();
+};
+
 // Invalidate cache when patient or prescription is updated
 export const fetchPatientPrescriptionHistory = getPrescriptionHistoryCached;
 export const invalidatePatientCache = (patientId) => {
@@ -158,4 +203,3 @@ export const invalidatePatientCache = (patientId) => {
     }
   }
 };
-

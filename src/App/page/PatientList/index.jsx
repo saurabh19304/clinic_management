@@ -25,6 +25,11 @@ import {
   FolderOpenOutlined,
 } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import {
+  setPatientListCache,
+  invalidatePatientListCache,
+} from "../../redux/features/patientListSlice";
 import EditPatientModal from "../../component/EditPatientModal";
 import calculateAge from "../../utils/calculateAge";
 import "./index.css";
@@ -32,11 +37,26 @@ import "./index.css";
 const { Text } = Typography;
 
 const PatientList = () => {
-  const [patients, setPatients] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const dispatch = useDispatch();
+  const reduxPatientList = useSelector((state) => state.patientList);
+
+  const initialPatients = reduxPatientList?.patients || [];
+  const initialPageData = reduxPatientList?.pageData || {
+    page: 1,
+    page_size: 10,
+    total: 0,
+  };
+  const isCacheFresh = Boolean(
+    reduxPatientList?.lastFetched &&
+    Date.now() - reduxPatientList.lastFetched < 60000 &&
+    initialPatients.length > 0
+  );
+
+  const [patients, setPatients] = useState(initialPatients);
+  const [loading, setLoading] = useState(!isCacheFresh && initialPatients.length === 0);
   const [error, setError] = useState(null);
 
-  const [searchText, setSearchText] = useState("");
+  const [searchText, setSearchText] = useState(reduxPatientList?.searchText || "");
   const [showImportExportModal, setShowImportExportModal] = useState(false);
 const [exportScope, setExportScope] = useState("csv");
   const [importExportMode, setImportExportMode] = useState("import");
@@ -49,11 +69,10 @@ const [exportScope, setExportScope] = useState("csv");
 
   const navigate = useNavigate();
 
-  const [pageData, setPageData] = useState({
-    page: 1,
-    page_size: 10,
-    total: 0,
-  });
+  const [pageData, setPageData] = useState(initialPageData);
+  const initialMountRef = React.useRef(true);
+  const patientsCountRef = React.useRef(patients.length);
+  patientsCountRef.current = patients.length;
 
   const [patientModal, setPatientModal] = useState({
     show: false,
@@ -74,8 +93,31 @@ const [exportScope, setExportScope] = useState("csv");
     return "N/A";
   };
 
-  const fetchPatientList = useCallback(async (params = {}) => {
-    setLoading(true);
+  const fetchPatientList = useCallback(async (params = {}, force = false) => {
+    const paramKey = JSON.stringify(params);
+
+    // If cache is fresh and not forced, reuse cached data immediately
+    if (
+      !force &&
+      reduxPatientList?.cacheKey === paramKey &&
+      reduxPatientList?.lastFetched &&
+      Date.now() - reduxPatientList.lastFetched < 60000 &&
+      reduxPatientList.patients.length > 0
+    ) {
+      setPatients(reduxPatientList.patients);
+      setPageData((prev) => ({
+        ...prev,
+        page: params.page || prev.page,
+        total: reduxPatientList.pageData.total,
+      }));
+      setLoading(false);
+      return;
+    }
+
+    // Only show full loading spinner if we don't have patients yet (SWR pattern)
+    if (patientsCountRef.current === 0) {
+      setLoading(true);
+    }
     setError(null);
 
     try {
@@ -83,24 +125,42 @@ const [exportScope, setExportScope] = useState("csv");
         params,
       });
 
-      setPatients(response.data?.results || []);
+      const fetchedPatients = response.data?.results || [];
+      const totalCount = response.data?.count || 0;
+
+      setPatients(fetchedPatients);
 
       setPageData((prev) => ({
         ...prev,
-        total: response.data?.count || 0,
+        page: params.page || prev.page,
+        page_size: params.page_size || prev.page_size,
+        total: totalCount,
       }));
-    } catch (err) {
-      setPatients([]);
 
-      setError(
-        err.response?.data?.message ||
-          err.response?.data?.detail ||
-          "Failed to fetch patient data"
+      // Cache in Redux
+      dispatch(
+        setPatientListCache({
+          patients: fetchedPatients,
+          total: totalCount,
+          page: params.page || 1,
+          page_size: params.page_size || 10,
+          searchText: params.search || "",
+          cacheKey: paramKey,
+        })
       );
+    } catch (err) {
+      if (patientsCountRef.current === 0) {
+        setPatients([]);
+        setError(
+          err.response?.data?.message ||
+            err.response?.data?.detail ||
+            "Failed to fetch patient data"
+        );
+      }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [dispatch, reduxPatientList]);
 
   const getSearchParams = useCallback(
     (page = 1, pageSize = pageData.page_size) => {
@@ -119,6 +179,14 @@ const [exportScope, setExportScope] = useState("csv");
   );
 
   useEffect(() => {
+    // If first mount and we already have fresh cached patients for this search, skip initial 400ms debounce
+    if (initialMountRef.current) {
+      initialMountRef.current = false;
+      if (isCacheFresh && searchText === (reduxPatientList?.searchText || "")) {
+        return;
+      }
+    }
+
     const timer = setTimeout(() => {
       const value = searchText.trim();
 
@@ -146,7 +214,7 @@ const [exportScope, setExportScope] = useState("csv");
     return () => {
       clearTimeout(timer);
     };
-  }, [searchText, pageData.page_size, fetchPatientList]);
+  }, [searchText, pageData.page_size, fetchPatientList, isCacheFresh, reduxPatientList?.searchText]);
 
   useEffect(() => {
     if (pageData.page === 1) {
@@ -680,11 +748,12 @@ const handleDownloadSampleSheet = () => {
           `${successCount} patient${successCount > 1 ? "s" : ""} imported successfully.`
         );
 
+        dispatch(invalidatePatientListCache());
         const params = getSearchParams(
           pageData.page,
           pageData.page_size
         );
-        await fetchPatientList(params);
+        await fetchPatientList(params, true);
 
         setSelectedImportFile(null);
       } else {
@@ -1082,12 +1151,13 @@ Import
     });
   }}
   successCallBack={() => {
+    dispatch(invalidatePatientListCache());
     const params = getSearchParams(
       pageData.page,
       pageData.page_size
     );
 
-    fetchPatientList(params);
+    fetchPatientList(params, true);
   }}
   patient={patientModal.patient}
   abhaVerified={patientModal.abhaVerified}

@@ -16,6 +16,7 @@ import {
   calculateAgeInMonths,
 } from './whoGrowthStandards';
 import { calculateBMI } from '../../../utils/calculateBMI';
+import { getPatientCached } from '../../../services/patientCache';
 import { cleanDoctorId } from '../../../utils/rxSettingsStorage';
 import { useData } from '../../../../context/data-context';
 
@@ -178,9 +179,14 @@ const GrowthChartModule = () => {
 
       // 1. Fetch full patient profile from /apiV1/patient/{id}/ (canonical demographics source)
       try {
-        const patRes = await axios.get(`/apiV1/patient/${patientId}/`);
-        if (patRes.data) {
-          const pd = patRes.data;
+        let pd = null;
+        try {
+          pd = await getPatientCached(patientId);
+        } catch (_) {
+          const patRes = await axios.get(`/apiV1/patient/${patientId}/`);
+          pd = patRes.data;
+        }
+        if (pd) {
           if (pd.dob) resolvedDob = pd.dob;
           if (pd.gender) resolvedGender = pd.gender;
           if (pd.age !== undefined && pd.age !== null) {

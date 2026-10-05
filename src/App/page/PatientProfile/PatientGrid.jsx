@@ -3,6 +3,7 @@ import { Badge, Input, Select, Spin, Dropdown, Menu, Table, Modal, Form, DatePic
 import { SearchOutlined, AppstoreOutlined, DownOutlined, UnorderedListOutlined, CloseOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import axios from "axios";
+import { getAppointmentsCached } from "../../services/patientCache";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../../context/auth-context";
 import { useData } from "../../../context/data-context";
@@ -337,12 +338,9 @@ const PatientGrid = () => {
 
   const fetchQueue = (params = {}) => {
     setQueueLoading(true);
-    axios
-      .get(`/apiV1/appointment-received/`, {
-        params: { ...params },
-      })
-      .then((res) => {
-        setQueueData(res.data);
+    getAppointmentsCached(params)
+      .then((data) => {
+        setQueueData(data);
         const isGenerated = (e) => {
           if (e.is_prescription_generated) return true;
           if (e.id && localStorage.getItem(`prescription_submitted_appt_${e.id}`)) return true;
@@ -351,20 +349,20 @@ const PatientGrid = () => {
         };
 
         let in_queue = [
-          ...(res.data?.accepted || [])?.filter((e) => !isGenerated(e)),
-          ...(res.data?.equeue || [])?.filter((e) => !isGenerated(e)),
+          ...(data?.accepted || [])?.filter((e) => !isGenerated(e)),
+          ...(data?.equeue || [])?.filter((e) => !isGenerated(e)),
         ].map(p => ({ ...p, _category: 'Queue' }));
         // Sort review patients to the top of Queue tab
         in_queue.sort((a, b) => (isPatientUnderReview(b) ? 1 : 0) - (isPatientUnderReview(a) ? 1 : 0));
         setInQueue([...in_queue]);
 
         const recentList = [
-          ...((res.data?.accepted || [])?.filter((e) => isGenerated(e)) || []),
-          ...((res.data?.equeue || [])?.filter((e) => isGenerated(e)) || []),
+          ...((data?.accepted || [])?.filter((e) => isGenerated(e)) || []),
+          ...((data?.equeue || [])?.filter((e) => isGenerated(e)) || []),
         ].map(p => ({ ...p, _category: 'Recent' }));
         setRecent(recentList);
         
-        const delayList = ((res.data?.delayed || []) || [])
+        const delayList = ((data?.delayed || []) || [])
           .map(p => ({ ...p, _category: 'Delay' }));
         setDelay([...delayList]);
       })

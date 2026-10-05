@@ -107,50 +107,80 @@ const markVaccinationApiMissing = () => {
   }
 };
 
+// In-memory cache & request deduplication for vaccination records
+const vacCache = new Map();
+const pendingVacRequests = new Map();
+const VAC_CACHE_TTL = 60000; // 1 minute
+
 /**
  * 1. Primary Chart Endpoint — Patient-level vaccination history
  * Auto-generates PatientVaccine database rows for all standard NIS doses on call.
  */
-export const getPatientVaccinationRecords = async (patientId, status) => {
+export const getPatientVaccinationRecords = async (patientId, status, forceRefresh = false) => {
   if (!patientId) return { status: false, data: [] };
 
-  if (!isVaccinationApiSupported()) {
-    let result = {
-      status: true,
-      patient: { id: patientId },
-      total_vaccines: 0,
-      stats: { total: 0, vaccinated: 0, due: 0, overdue: 0 },
-      data: [],
-      is_fallback: true,
-    };
-    result = mergeLocalCustomVaccines(result, patientId);
-    return result;
-  }
+  const cacheKey = `${patientId}_${status || 'all'}`;
 
-  const query = status && status !== 'all' ? `?status=${encodeURIComponent(status)}` : '';
-  let result = null;
-  try {
-    const response = await axios.get(`${BASE_URL}/patient/${patientId}/records/${query}`, {
-      headers: getAuthHeaders(),
-    });
-    result = response.data;
-  } catch (error) {
-    if (error?.response?.status === 404) {
-      markVaccinationApiMissing();
-      result = {
-        status: true,
-        patient: { id: patientId },
-        total_vaccines: 0,
-        stats: { total: 0, vaccinated: 0, due: 0, overdue: 0 },
-        data: [],
-        is_fallback: true,
-      };
-    } else {
-      throw error;
+  if (!forceRefresh && vacCache.has(cacheKey)) {
+    const cached = vacCache.get(cacheKey);
+    if (Date.now() - cached.timestamp < VAC_CACHE_TTL && cached.result) {
+      return cached.result;
     }
   }
 
-  return mergeLocalCustomVaccines(result, patientId);
+  if (pendingVacRequests.has(cacheKey)) {
+    return pendingVacRequests.get(cacheKey);
+  }
+
+  const promise = (async () => {
+    try {
+      if (!isVaccinationApiSupported()) {
+        let result = {
+          status: true,
+          patient: { id: patientId },
+          total_vaccines: 0,
+          stats: { total: 0, vaccinated: 0, due: 0, overdue: 0 },
+          data: [],
+          is_fallback: true,
+        };
+        result = mergeLocalCustomVaccines(result, patientId);
+        vacCache.set(cacheKey, { result, timestamp: Date.now() });
+        return result;
+      }
+
+      const query = status && status !== 'all' ? `?status=${encodeURIComponent(status)}` : '';
+      let result = null;
+      try {
+        const response = await axios.get(`${BASE_URL}/patient/${patientId}/records/${query}`, {
+          headers: getAuthHeaders(),
+        });
+        result = response.data;
+      } catch (error) {
+        if (error?.response?.status === 404) {
+          markVaccinationApiMissing();
+          result = {
+            status: true,
+            patient: { id: patientId },
+            total_vaccines: 0,
+            stats: { total: 0, vaccinated: 0, due: 0, overdue: 0 },
+            data: [],
+            is_fallback: true,
+          };
+        } else {
+          throw error;
+        }
+      }
+
+      const finalResult = mergeLocalCustomVaccines(result, patientId);
+      vacCache.set(cacheKey, { result: finalResult, timestamp: Date.now() });
+      return finalResult;
+    } finally {
+      pendingVacRequests.delete(cacheKey);
+    }
+  })();
+
+  pendingVacRequests.set(cacheKey, promise);
+  return promise;
 };
 
 const mergeLocalCustomVaccines = (result, patientId) => {
