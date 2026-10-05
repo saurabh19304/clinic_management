@@ -568,10 +568,11 @@ const EMRMedicinesAccordion = forwardRef(({
   // recommendation was applied — the confidence score no longer describes
   // their edited value, so clear the badge for that row.
   const handleFrequencyChange = (index, val) => {
-    onMedicineChange(index, 'dosage_frequency', val);
+    const limitedVal = (val || '').slice(0, 15);
+    onMedicineChange(index, 'dosage_frequency', limitedVal);
     const docId = (typeof localStorage !== 'undefined' && (localStorage.getItem('selectedDoctor') || localStorage.getItem('doctorId'))) || '';
-    if (docId && val) {
-      recordDoctorOptionUsage(docId, 'frequency', val);
+    if (docId && limitedVal) {
+      recordDoctorOptionUsage(docId, 'frequency', limitedVal);
     }
     setConfidenceByRow((prev) => {
       if (!prev[index]) return prev;
@@ -779,9 +780,10 @@ const EMRMedicinesAccordion = forwardRef(({
                   <div className="medicines-td medicines-td-type">
                     <AutoComplete
                       className="medicines-type-select"
+                      maxLength={10}
                       value={medicine.type}
-                      onChange={(val) => onMedicineChange(index, 'type', val)}
-                      onSelect={(val) => onMedicineChange(index, 'type', val)}
+                      onChange={(val) => onMedicineChange(index, 'type', (val || '').slice(0, 10))}
+                      onSelect={(val) => onMedicineChange(index, 'type', (val || '').slice(0, 10))}
                       options={buildTypeOptions(rowRec)}
                       filterOption={filterByLabel}
                       onPopupScroll={handleScroll}
@@ -789,7 +791,7 @@ const EMRMedicinesAccordion = forwardRef(({
                         if (e.key === 'Enter') {
                           e.preventDefault();
                           if (document.activeElement) document.activeElement.blur();
-                          onMedicineChange(index, 'type', medicine.type);
+                          onMedicineChange(index, 'type', (medicine.type || '').slice(0, 10));
                         }
                       }}
                       placeholder="Type"
@@ -880,9 +882,10 @@ const EMRMedicinesAccordion = forwardRef(({
                     <div className="medicines-frequency-row" style={{ display: 'flex', alignItems: 'center', marginTop: 4 }}>
                       <AutoComplete
                         className="medicines-frequency-select"
+                        maxLength={15}
                         value={medicine.dosage_frequency}
-                        onChange={(val) => handleFrequencyChange(index, val)}
-                        onSelect={(val) => handleFrequencyChange(index, val)}
+                        onChange={(val) => handleFrequencyChange(index, (val || '').slice(0, 15))}
+                        onSelect={(val) => handleFrequencyChange(index, (val || '').slice(0, 15))}
                         options={buildFrequencyOptions(rowRec)}
                         filterOption={filterByLabel}
                         placeholder="Frequency (select or type)"
@@ -903,19 +906,22 @@ const EMRMedicinesAccordion = forwardRef(({
                   <div className="medicines-td medicines-td-unit">
                     <AutoComplete
                       className="medicines-unit-select"
+                      maxLength={10}
                       value={buildStrengthOptions(rowRec).length > 0 ? medicine.strength : medicine.unit}
                       onChange={(val) => {
+                        const trimmed = typeof val === 'string' ? val.slice(0, 10) : val;
                         if (buildStrengthOptions(rowRec).length > 0) {
-                          onMedicineChange(index, 'strength', val);
+                          onMedicineChange(index, 'strength', trimmed);
                         } else {
-                          onMedicineChange(index, 'unit', val);
+                          onMedicineChange(index, 'unit', trimmed);
                         }
                       }}
                       onSelect={(val) => {
+                        const trimmed = typeof val === 'string' ? val.slice(0, 10) : val;
                         if (buildStrengthOptions(rowRec).length > 0) {
-                          onMedicineChange(index, 'strength', val);
+                          onMedicineChange(index, 'strength', trimmed);
                         } else {
-                          onMedicineChange(index, 'unit', val);
+                          onMedicineChange(index, 'unit', trimmed);
                         }
                       }}
                       options={buildStrengthOptions(rowRec)}
@@ -974,13 +980,25 @@ const EMRMedicinesAccordion = forwardRef(({
                         if (e.key === 'Enter') {
                           e.preventDefault();
                           if (document.activeElement) document.activeElement.blur();
-                          onMedicineChange(index, 'type', medicine.type);
+                          return;
+                        }
+                        const allowed = ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Home', 'End', 'Escape'];
+                        if (allowed.includes(e.key) || e.ctrlKey || e.metaKey) return;
+                        if (!/^\d$/.test(e.key)) {
+                          e.preventDefault();
+                          return;
+                        }
+                        const currentVal = String(medicine.quantity || '');
+                        const isSelected = e.target?.selectionStart !== undefined && e.target.selectionStart !== e.target.selectionEnd;
+                        if (!isSelected && currentVal.length >= 3) {
+                          e.preventDefault();
                         }
                       }}
                       className="medicines-quantity-input"
                       value={medicine.quantity}
-                      maxLength={60}
-                      onChange={(e) => onMedicineChange(index, 'quantity', e.target.value)}
+                      maxLength={3}
+                      inputMode="numeric"
+                      onChange={(e) => onMedicineChange(index, 'quantity', e.target.value.replace(/\D/g, '').slice(0, 3))}
                       min={1}
                     />
                   </div>

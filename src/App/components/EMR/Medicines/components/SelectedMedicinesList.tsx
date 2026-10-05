@@ -113,9 +113,28 @@ const MedicineItem: React.FC<{
           <div>
             <label className="block text-xs font-medium text-gray-700 mb-1">Quantity</label>
             <input
-              type="number"
-              value={medicine.quantity}
-              onChange={(e) => handleFieldChange('quantity', parseInt(e.target.value))}
+              type="text"
+              inputMode="numeric"
+              maxLength={3}
+              value={medicine.quantity ?? ''}
+              onKeyDown={(e) => {
+                const allowed = ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Home', 'End', 'Escape', 'Enter'];
+                if (allowed.includes(e.key) || e.ctrlKey || e.metaKey) return;
+                if (!/^\d$/.test(e.key)) {
+                  e.preventDefault();
+                  return;
+                }
+                const currentVal = String(medicine.quantity ?? '');
+                const target = e.currentTarget;
+                const isSelected = target.selectionStart !== null && target.selectionStart !== target.selectionEnd;
+                if (!isSelected && currentVal.length >= 3) {
+                  e.preventDefault();
+                }
+              }}
+              onChange={(e) => {
+                const val = e.target.value.replace(/\D/g, '').slice(0, 3);
+                handleFieldChange('quantity', val ? parseInt(val, 10) : '');
+              }}
               className="w-full p-2 text-sm border rounded"
               placeholder="e.g., 30"
             />

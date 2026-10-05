@@ -114,6 +114,8 @@ const HeaderSearchDropdown = ({
   onClear,
   placeholder = "Search...",
   onSearchDb,
+  maxLength,
+  numericOnly = false,
 }) => {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -193,8 +195,12 @@ const HeaderSearchDropdown = ({
           size="small"
           allowClear
           value={search}
+          maxLength={maxLength}
+          inputMode={numericOnly ? "numeric" : undefined}
           onChange={(e) => {
-            const val = e.target.value;
+            let val = e.target.value;
+            if (numericOnly) val = val.replace(/\D/g, "");
+            if (maxLength) val = val.slice(0, maxLength);
             setSearch(val);
             if (onSearchDb) onSearchDb(val);
           }}
@@ -202,6 +208,20 @@ const HeaderSearchDropdown = ({
             if (e.key === "Enter" && search.trim()) {
               e.preventDefault();
               handleApplyCustom();
+              return;
+            }
+            if (numericOnly) {
+              const allowed = ["Backspace", "Delete", "ArrowLeft", "ArrowRight", "Tab", "Home", "End", "Escape"];
+              if (allowed.includes(e.key) || e.ctrlKey || e.metaKey) return;
+              if (!/^\d$/.test(e.key)) {
+                e.preventDefault();
+                return;
+              }
+              const currentVal = e.target?.value || "";
+              const isSelected = e.target?.selectionStart !== undefined && e.target.selectionStart !== e.target.selectionEnd;
+              if (!isSelected && maxLength && currentVal.length >= maxLength) {
+                e.preventDefault();
+              }
             }
           }}
           autoFocus
@@ -1152,6 +1172,8 @@ const MedicineTableHeader = ({
               placeholder="Search quantity..."
               onSelect={handleQuantitySelect}
               onClear={handleQuantityClear}
+              maxLength={3}
+              numericOnly={true}
             />
           );
         }

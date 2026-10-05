@@ -410,17 +410,73 @@ export async function createInvestigationGroup(doctor, group) {
   }
 }
 
-export async function deleteInvestigationGroup(doctor, groupId) {
+/**
+ * Save custom investigation groups (batch operation)
+ * @param {string|number} doctor - Doctor ID
+ * @param {Array} groups - Array of group objects to save
+ * @returns {Promise<Array>} Saved groups
+ */
+export async function saveCustomInvestigationGroups(doctor, groups) {
+  if (!doctor) return [];
+  try {
+    const { data } = await axios.post(`${INVESTIGATION_GROUPS_BASE}batch/`, {
+      doctor,
+      groups: (groups || []).map(g => ({
+        name: typeof g === 'string' ? g : (g.name || g.label || g.value || ''),
+        investigations: g.investigations || g.items || g.tests || []
+      }))
+    });
+    return Array.isArray(data) ? data : (data?.groups || data?.data || []);
+  } catch (err) {
+    console.warn('Backend batch investigation groups notice:', err?.message || err);
+    return groups;
+  }
+}
+
+let isInvestigationGroupDeleteSupported = (() => {
+  try {
+    return localStorage.getItem('is_investigation_group_delete_supported') === 'true';
+  } catch (_) {
+    return false;
+  }
+})();
+
+export async function deleteInvestigationGroup(doctor, groupId, remainingGroups = null) {
   if (!groupId) return { success: true };
+
+  // 1. If remaining groups are passed and doctor is present, sync with backend batch endpoint
+  if (doctor && Array.isArray(remainingGroups)) {
+    try {
+      await axios.post(`${INVESTIGATION_GROUPS_BASE}batch/`, {
+        doctor,
+        groups: remainingGroups.map(g => ({
+          name: typeof g === 'string' ? g : (g.name || g.label || g.value || ''),
+          investigations: g.investigations || g.items || g.tests || []
+        }))
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
+  // 2. Django REST framework backend currently does NOT expose individual DELETE /apiV1/investigation-groups/<id>/ (returns 404 HTML).
+  // Only attempt if explicitly verified as supported to avoid throwing 404 network errors in the browser.
+  if (!isInvestigationGroupDeleteSupported) {
+    return { success: true, localOnly: true };
+  }
+
   try {
     await axios.delete(`${INVESTIGATION_GROUPS_BASE}${groupId}/`, {
       params: doctor ? { doctor } : undefined
     });
     return { success: true };
   } catch (err) {
-    // If backend returns 404/405/501, the endpoint is missing or record does not exist on server.
-    // Suppress error so client-side state and localStorage update cleanly.
-    return { success: true, localOnly: true, status: err?.response?.status };
+    const status = err?.response?.status;
+    if (status === 404 || status === 405 || status === 501) {
+      isInvestigationGroupDeleteSupported = false;
+      try {
+        localStorage.setItem('is_investigation_group_delete_supported', 'false');
+      } catch (_) {}
+    }
+    return { success: true, localOnly: true, status };
   }
 }
 

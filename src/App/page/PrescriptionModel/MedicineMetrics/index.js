@@ -1080,7 +1080,28 @@ function MedicineMetrics({
             : actualValue;
 
       if (property === "frequency" && typeof valueToStore === "string") {
-        valueToStore = valueToStore.replace(/[-—]/g, "–");
+        valueToStore = valueToStore.replace(/[-—]/g, "–").slice(0, 15);
+      }
+
+      if (property === "durationType" && typeof valueToStore === "string") {
+        valueToStore = valueToStore.slice(0, 10);
+      }
+
+      if ((property === "durationNumber" || property === "duration") && valueToStore !== undefined && valueToStore !== null) {
+        valueToStore = String(valueToStore).replace(/\D/g, "").slice(0, 30);
+      }
+
+      if (property === "unit" && typeof valueToStore === "string") {
+        valueToStore = valueToStore.slice(0, 10);
+      }
+
+      if (property === "quantity" && valueToStore !== undefined && valueToStore !== null && valueToStore !== "") {
+        const cleanedQty = String(valueToStore).replace(/\D/g, "").slice(0, 3);
+        valueToStore = cleanedQty ? Number(cleanedQty) : "";
+      }
+
+      if (property === "type" && typeof valueToStore === "string") {
+        valueToStore = valueToStore.slice(0, 10);
       }
 
       if ((property === "route" || property === "route_of_administration") && typeof valueToStore === "string") {
@@ -1907,8 +1928,8 @@ const renderDeletableOption = (
         message.error("Multiple dashes are not allowed in dosage frequency");
         return;
       }
-      if (value.length > 25) {
-        message.error("Invalid dose value. Dose frequency cannot exceed 25 characters");
+      if (value.length > 15) {
+        message.error("Invalid dose value. Dose frequency cannot exceed 15 characters");
         return;
       }
       const parts = value.split(/[-–—/]/).map(p => p.trim()).filter(Boolean);
@@ -1923,6 +1944,45 @@ const renderDeletableOption = (
       }
     }
 
+    if (field === "durationType") {
+      if (/^\d+$/.test(value) || /^\d/.test(value)) {
+        message.error("Numbers are not valid duration types. Please select Days, Weeks, or Months.");
+        return;
+      }
+      if (value.length > 10) {
+        message.error("Duration type cannot exceed 10 characters");
+        return;
+      }
+    }
+
+    if (field === "duration" || propertyName === "durationNumber") {
+      if (!/^\d+$/.test(value)) {
+        message.error("Duration must be a number");
+        return;
+      }
+      if (value.length > 30) {
+        message.error("Duration cannot exceed 30 numbers");
+        return;
+      }
+    }
+
+    if ((field === "unit" || propertyName === "unit") && value.length > 10) {
+      message.error("Unit cannot exceed 10 characters");
+      return;
+    }
+
+    if (field === "quantity" || propertyName === "quantity") {
+      if (!/^\d+$/.test(value) || value.length > 3) {
+        message.error("Quantity must be a number up to 3 digits");
+        return;
+      }
+    }
+
+    if ((field === "type" || propertyName === "type") && value.length > 10) {
+      message.error("Medicine drug type cannot exceed 10 characters");
+      return;
+    }
+
     if ((field === "route" || propertyName === "route_of_administration") && value.length > 50) {
       message.error("Route cannot exceed 50 characters");
       return;
@@ -1931,13 +1991,6 @@ const renderDeletableOption = (
     if (field === "internal_notes" && value.length > 1000) {
       message.error("Internal notes cannot exceed 1000 characters");
       return;
-    }
-
-    if (field === "durationType") {
-      if (/^\d+$/.test(value) || /^\d/.test(value)) {
-        message.error("Numbers are not valid duration types. Please select Days, Weeks, or Months.");
-        return;
-      }
     }
 
     // Check if the value is already present in dropdown choices across all medicine tabs/fields
@@ -2260,13 +2313,32 @@ const renderDeletableOption = (
             maxLength={
               field === "route" ? 50 :
               field === "internal_notes" ? 1000 :
-              field === "frequency" ? 25 :
+              field === "frequency" ? 15 :
+              field === "durationType" ? 10 :
+              field === "duration" ? 30 :
+              field === "unit" ? 10 :
+              field === "quantity" ? 3 :
+              field === "type" ? 10 :
               60
             }
             value={addNewInput}
             status={isDurationTypeNumber ? "error" : ""}
             style={{ flex: 1 }}
             onKeyDown={(e) => {
+              if (field === "quantity") {
+                const allowed = ["Backspace", "Delete", "ArrowLeft", "ArrowRight", "Tab", "Home", "End", "Escape", "Enter"];
+                if (allowed.includes(e.key) || e.ctrlKey || e.metaKey) return;
+                if (!/^\d$/.test(e.key)) {
+                  e.preventDefault();
+                  return;
+                }
+                const val = e.target?.value || "";
+                const isSelected = e.target?.selectionStart !== undefined && e.target.selectionStart !== e.target.selectionEnd;
+                if (!isSelected && val.length >= 3) {
+                  e.preventDefault();
+                  return;
+                }
+              }
               if (field === "frequency" && (e.key === "-" || e.key === "–" || e.key === "—")) {
                 const input = e.target;
                 const val = input.value || "";
@@ -2300,8 +2372,23 @@ const renderDeletableOption = (
               if (field === "internal_notes" && val && val.length > 1000) {
                 val = val.slice(0, 1000);
               }
-              if (field === "frequency" && val && val.length > 25) {
-                val = val.slice(0, 25);
+              if (field === "frequency" && val && val.length > 15) {
+                val = val.slice(0, 15);
+              }
+              if (field === "durationType" && val && val.length > 10) {
+                val = val.slice(0, 10);
+              }
+              if (field === "duration" && val) {
+                val = val.replace(/\D/g, "").slice(0, 30);
+              }
+              if (field === "unit" && val && val.length > 10) {
+                val = val.slice(0, 10);
+              }
+              if (field === "quantity" && val) {
+                val = val.replace(/\D/g, "").slice(0, 3);
+              }
+              if (field === "type" && val && val.length > 10) {
+                val = val.slice(0, 10);
               }
               setAddNewInput(val);
             }}
@@ -4132,7 +4219,7 @@ const renderDeletableOption = (
             )}
             onInputKeyDown={(e) => {
               if (e.key === "Enter") {
-                const cleanInput = dosageFreqSearchInput ? normalizeDosageFrequencyLabel(dosageFreqSearchInput) : "";
+                const cleanInput = dosageFreqSearchInput ? normalizeDosageFrequencyLabel(dosageFreqSearchInput).slice(0, 15) : "";
                 handleEnterToAdd(
                   cleanInput,
                   dosageChoices,
@@ -4146,9 +4233,10 @@ const renderDeletableOption = (
               }
             }}
             onSearch={(value) => {
-              setDosageFreqSearchInput(value || "");
-              if (!value || !value.trim()) return;
-              const cleanSearch = normalizeFrequencyForSearch(value);
+              const limited = value ? value.slice(0, 15) : "";
+              setDosageFreqSearchInput(limited);
+              if (!limited || !limited.trim()) return;
+              const cleanSearch = normalizeFrequencyForSearch(limited);
               fetchMedicineSettingCached(
                 doctorId,
                 "dosage_frequency",
@@ -4175,7 +4263,7 @@ const renderDeletableOption = (
                 setDropdownOpen("dosage", stepIndex, false);
                 return;
               }
-              const cleanValue = normalizeDosageFrequencyLabel(value);
+              const cleanValue = normalizeDosageFrequencyLabel(value).slice(0, 15);
               const cleanNorm = normalizeFrequencyForSearch(cleanValue);
               const selectedObject = effectiveDosageChoices.find(
                 (item) => normalizeFrequencyForSearch(item.title || item.value) === cleanNorm || item.title === cleanValue || item.title === value,
@@ -4450,7 +4538,7 @@ const renderDeletableOption = (
                   e,
                 );
             }}
-            onSearch={(value) => setDurationTypeSearchInput(value)}
+            onSearch={(value) => setDurationTypeSearchInput(value ? value.slice(0, 10) : "")}
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
             onChange={(value) => {
               setDurationTypeSearchInput("");
@@ -4468,7 +4556,7 @@ const renderDeletableOption = (
               handlePropertyChange(
                 index,
                 "durationType",
-                value,
+                (value || "").slice(0, 10),
                 null,
                 stepIndex,
               );
@@ -4584,7 +4672,7 @@ const renderDeletableOption = (
             onInputKeyDown={(e) => {
               if (e.key === "Enter")
                 handleEnterToAdd(
-                  durationSearchInput,
+                  (durationSearchInput || "").replace(/\D/g, "").slice(0, 30),
                   durationChoices,
                   "duration",
                   setDurationChoices,
@@ -4593,13 +4681,13 @@ const renderDeletableOption = (
                   e,
                 );
             }}
-            onSearch={(value) => setDurationSearchInput(value)}
+            onSearch={(value) => setDurationSearchInput(value ? value.replace(/\D/g, "").slice(0, 30) : "")}
             onChange={(value) => {
               setDurationSearchInput("");
               handlePropertyChange(
                 index,
                 "durationNumber",
-                value || "",
+                value ? String(value).replace(/\D/g, "").slice(0, 30) : "",
                 null,
                 stepIndex,
               );
@@ -4700,10 +4788,23 @@ const renderDeletableOption = (
               showSearch
               allowClear={true}
               defaultActiveFirstOption={true}
+              searchValue={quantitySearchInput}
               open={isDropdownOpen("quantity", stepIndex)}
               onOpenChange={(open) => {
                 setDropdownOpen("quantity", stepIndex, open);
-                if (!open) setQuantitySearchInput("");
+                if (!open) {
+                  setQuantitySearchInput("");
+                } else {
+                  setTimeout(() => {
+                    const inputs = document.querySelectorAll(".cell .ant-select-selection-search-input");
+                    inputs.forEach((inp) => {
+                      if (inp.placeholder?.toLowerCase?.()?.includes("quantity") || inp.closest(".cell")?.querySelector(".ant-select")?.innerText?.toLowerCase?.()?.includes("quantity")) {
+                        inp.setAttribute("maxlength", "3");
+                        inp.setAttribute("inputmode", "numeric");
+                      }
+                    });
+                  }, 50);
+                }
               }}
               onPopupScroll={(e) => handleDropdownPopupScroll("quantity", e)}
               notFoundContent={renderNotFoundContent("quantity", quantitySearchInput, quantityChoices, setQuantityChoices, "quantity", stepIndex)}
@@ -4716,9 +4817,9 @@ const renderDeletableOption = (
                 </>
               )}
               onInputKeyDown={(e) => {
-                if (e.key === "Enter")
+                if (e.key === "Enter") {
                   handleEnterToAdd(
-                    quantitySearchInput,
+                    (quantitySearchInput || "").replace(/\D/g, "").slice(0, 3),
                     quantityChoices,
                     "quantity",
                     setQuantityChoices,
@@ -4726,20 +4827,47 @@ const renderDeletableOption = (
                     stepIndex,
                     e,
                   );
+                  return;
+                }
+                const allowed = ["Backspace", "Delete", "ArrowLeft", "ArrowRight", "Tab", "Home", "End", "Escape"];
+                if (allowed.includes(e.key) || e.ctrlKey || e.metaKey) return;
+                if (!/^\d$/.test(e.key)) {
+                  e.preventDefault();
+                  return;
+                }
+                const currentVal = String(quantitySearchInput || e.target?.value || "");
+                const isSelected = e.target?.selectionStart !== undefined && e.target.selectionStart !== e.target.selectionEnd;
+                if (!isSelected && currentVal.length >= 3) {
+                  e.preventDefault();
+                }
               }}
-              onSearch={(value) => setQuantitySearchInput(value)}
+              onKeyDown={(e) => {
+                const allowed = ["Backspace", "Delete", "ArrowLeft", "ArrowRight", "Tab", "Home", "End", "Escape", "Enter"];
+                if (allowed.includes(e.key) || e.ctrlKey || e.metaKey) return;
+                if (!/^\d$/.test(e.key)) {
+                  e.preventDefault();
+                  return;
+                }
+                const currentVal = String(quantitySearchInput || e.target?.value || "");
+                const isSelected = e.target?.selectionStart !== undefined && e.target.selectionStart !== e.target.selectionEnd;
+                if (!isSelected && currentVal.length >= 3) {
+                  e.preventDefault();
+                }
+              }}
+              onSearch={(value) => setQuantitySearchInput(value ? value.replace(/\D/g, "").slice(0, 3) : "")}
               value={
                 record?.quantity !== undefined && record?.quantity !== null && record?.quantity !== ""
                   ? isNaN(Number(record.quantity))
-                    ? String(record.quantity)
-                    : Number(record.quantity)
+                    ? String(record.quantity).slice(0, 3)
+                    : Number(String(record.quantity).slice(0, 3))
                   : undefined
               }
               onChange={(value) => {
                 setQuantitySearchInput("");
-                handlePropertyChange(index, "quantity", value ?? "", null, stepIndex);
-                if (value !== undefined && value !== null && value !== "") {
-                  recordDoctorOptionUsage(doctorId, "quantity", value, medicine?.drug_name);
+                const cleaned = value !== undefined && value !== null && value !== "" ? String(value).replace(/\D/g, "").slice(0, 3) : "";
+                handlePropertyChange(index, "quantity", cleaned ? Number(cleaned) : "", null, stepIndex);
+                if (cleaned) {
+                  recordDoctorOptionUsage(doctorId, "quantity", Number(cleaned), medicine?.drug_name);
                 }
                 setDropdownOpen("quantity", stepIndex, false);
               }}
@@ -4819,6 +4947,10 @@ const renderDeletableOption = (
               }
               onChange={(dates) => {
                 if (dates && dates[0] && dates[1]) {
+                  if (dates[1].diff(dates[0], 'year', true) > 1 || dates[1].isAfter(dayjs(dates[0]).add(1, "year"))) {
+                    message.error("Date range cannot exceed 1 year");
+                    return;
+                  }
                   if (dates[1].isAfter(dayjs().add(1, "year").endOf("day"))) {
                     message.error("End date cannot exceed 1 year from today");
                     return;
@@ -5115,6 +5247,24 @@ const renderDeletableOption = (
         );
       }
 
+      if (col.id === "unit") {
+        return (
+          <div key={col.id} className="cell">
+            <Input
+              value={record?.unit ?? ""}
+              variant="borderless"
+              allowClear={true}
+              maxLength={10}
+              placeholder="Unit"
+              style={{ width: "100%", padding: "0 10px" }}
+              onChange={(e) =>
+                handlePropertyChange(index, "unit", (e.target.value || "").slice(0, 10), null, stepIndex)
+              }
+            />
+          </div>
+        );
+      }
+
       return (
         <div key={col.id} className="cell">
           <Input
@@ -5190,11 +5340,11 @@ const renderDeletableOption = (
           variant="borderless"
           suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
           optionLabelProp="label"
-          onSearch={(value) => setTypeSearchInput(value)}
+          onSearch={(value) => setTypeSearchInput(value ? value.slice(0, 10) : "")}
           onChange={(value) => {
-            handlePropertyChange(index, "type", value || "");
+            handlePropertyChange(index, "type", (value || "").slice(0, 10));
             if (value) {
-              recordDoctorOptionUsage(doctorId, "type", value);
+              recordDoctorOptionUsage(doctorId, "type", (value || "").slice(0, 10));
             }
             setDropdownOpen("type", null, false);
           }}

@@ -2845,8 +2845,8 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         <Button type="text" icon={<CloseOutlined />} onClick={onClose} className="mh-modal-close-x-btn" />
       </div>
 
-      <div className="mh-modal-body">
-        <div className="mh-layout">
+      <div className="mh-modal-body" style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+        <div className="mh-layout" style={{ flex: 1, minHeight: 0, display: "flex", height: "100%", overflow: "hidden" }}>
           <div className="mh-sidebar">
             {validatedCategories.map((cat: any) => (
               <div
@@ -2858,7 +2858,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
               </div>
             ))}
           </div>
-          <div className="mh-panel">{renderContent()}</div>
+          <div className="mh-panel" style={{ flex: 1, minWidth: 0, minHeight: 0, overflowY: "auto", maxHeight: "calc(90vh - 130px)", WebkitOverflowScrolling: "touch" }}>{renderContent()}</div>
         </div>
       </div>
 

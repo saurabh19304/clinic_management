@@ -227,7 +227,19 @@ function PrescriptionViewStep({
   }, []);
 
   function saveTemplate(value) {
-    saveAsTemplate(value?.title);
+    saveAsTemplate(value?.title, {
+      prescription,
+      symptoms,
+      diagnosis,
+      findings,
+      investigations,
+      tests,
+      advice,
+      instruction,
+      summary,
+      medicinalNote,
+      revisit,
+    });
   }
 
   const [translatedData, setTranslatedData] = useState({
@@ -615,29 +627,58 @@ function PrescriptionViewStep({
             Template Summary
           </div>
           <div style={{ fontSize: '13px', color: '#334155', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {translatedData?.symptoms?.length > 0 && (
+            {((translatedData?.symptoms?.length > 0 ? translatedData.symptoms : symptoms) || []).length > 0 && (
               <div>
-                <strong>Complaint / Symptoms -</strong> {translatedData.symptoms.map(s => s?.symptom || s?.name || s).filter(Boolean).join(', ')}
+                <strong>Complaint / Symptoms -</strong> {((translatedData?.symptoms?.length > 0 ? translatedData.symptoms : symptoms) || []).map(s => typeof s === 'string' ? s : (s?.symptom || s?.symptomes || s?.name || s?.label || '')).filter(Boolean).join(', ')}
               </div>
             )}
-            {translatedData?.diagnosis?.length > 0 && (
+            {((translatedData?.findings?.length > 0 ? translatedData.findings : findings) || []).length > 0 && (
               <div>
-                <strong>Diagnosis -</strong> {translatedData.diagnosis.map(d => d?.diagnosis || d?.name || d).filter(Boolean).join(', ')}
+                <strong>Findings -</strong> {((translatedData?.findings?.length > 0 ? translatedData.findings : findings) || []).map(f => typeof f === 'object' && f !== null ? (f.label || f.name || f.value || f.finding || '') : String(f || '')).filter(Boolean).join(', ')}
               </div>
             )}
-            {translatedData?.prescription?.length > 0 && (
+            {((translatedData?.diagnosis?.length > 0 ? translatedData.diagnosis : diagnosis) || []).length > 0 && (
               <div>
-                <strong>Medicines -</strong> {translatedData.prescription.map(p => p?.drug_name || p?.product_name || p?.medicine_name || p).filter(Boolean).join(', ')}
+                <strong>Diagnosis -</strong> {((translatedData?.diagnosis?.length > 0 ? translatedData.diagnosis : diagnosis) || []).map(d => typeof d === 'string' ? d : (d?.diagnosis || d?.symptoms || d?.symptomes || d?.name || d?.label || '')).filter(Boolean).join(', ')}
               </div>
             )}
-            {tests?.length > 0 && (
+            {((translatedData?.prescription?.length > 0 ? translatedData.prescription : prescription) || []).length > 0 && (
               <div>
-                <strong>Diagnostic -</strong> {tests.map(t => t?.test_name || t?.name || t?.test || t).filter(Boolean).join(', ')}
+                <strong>Medicines -</strong> {((translatedData?.prescription?.length > 0 ? translatedData.prescription : prescription) || []).map(p => p?.drug_name || p?.product_name || p?.medicine_name || (typeof p === 'string' ? p : '')).filter(Boolean).join(', ')}
               </div>
             )}
-            {translatedData?.instruction?.length > 0 && (
+            {(investigations || []).filter(inv => inv && (inv.parameter || inv.name)).length > 0 && (
               <div>
-                <strong>Instruction -</strong> {translatedData.instruction.map(i => i?.instruction || i?.name || i).filter(Boolean).join(', ')}
+                <strong>Investigations -</strong> {(investigations || []).filter(inv => inv && (inv.parameter || inv.name)).map(inv => {
+                  const param = inv.parameter || inv.name || '';
+                  const details = [inv.ref_range || inv.reference_range || inv.refRange, inv.unit].filter(Boolean).join(' ');
+                  return details ? `${param} (${details})` : param;
+                }).join(', ')}
+              </div>
+            )}
+            {(tests || []).length > 0 && (
+              <div>
+                <strong>Diagnostic Tests -</strong> {(tests || []).map(t => typeof t === 'object' && t !== null ? (t?.test_name || t?.name || t?.test || '') : String(t || '')).filter(Boolean).join(', ')}
+              </div>
+            )}
+            {((translatedData?.advice?.length > 0 ? translatedData.advice : advice) || []).length > 0 && (
+              <div>
+                <strong>Advice -</strong> {((translatedData?.advice?.length > 0 ? translatedData.advice : advice) || []).map(a => typeof a === 'object' && a !== null ? (a?.label || a?.name || a?.advice || '') : String(a || '')).filter(Boolean).join(', ')}
+              </div>
+            )}
+            {((translatedData?.instruction?.length > 0 ? translatedData.instruction : instruction) || []).length > 0 && (
+              <div>
+                <strong>Instruction -</strong> {((translatedData?.instruction?.length > 0 ? translatedData.instruction : instruction) || []).map(i => typeof i === 'string' ? i : (i?.instruction || i?.name || i?.label || '')).filter(Boolean).join(', ')}
+              </div>
+            )}
+            {revisit && (
+              <div>
+                <strong>Next Follow-up -</strong> {revisit}
+              </div>
+            )}
+            {(summary || (typeof medicinalNote === 'string' ? medicinalNote : medicinalNote?.note)) && (
+              <div>
+                <strong>Notes / Summary -</strong> {[summary, typeof medicinalNote === 'string' ? medicinalNote : medicinalNote?.note].filter(Boolean).join(' | ')}
               </div>
             )}
           </div>

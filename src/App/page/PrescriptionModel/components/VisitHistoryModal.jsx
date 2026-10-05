@@ -376,10 +376,33 @@ const parseVisitData = (raw) => {
 
   // 7. Investigations
   const rawInvestigations =
-    raw.investigations || pBlob.investigations || [];
-  const investigations = Array.isArray(rawInvestigations)
-    ? rawInvestigations
-    : [];
+    raw.investigations || pBlob.investigations || raw.investigation || pBlob.investigation || raw.investigation_data || pBlob.investigation_data || [];
+  const investigations = (
+    Array.isArray(rawInvestigations) ? rawInvestigations : rawInvestigations ? [rawInvestigations] : []
+  ).map((inv) => {
+    if (!inv) return null;
+    let item = inv;
+    if (typeof item === 'string') {
+      try {
+        item = JSON.parse(item);
+      } catch (_e) {
+        item = { parameter: item };
+      }
+    }
+    const parameter = item?.parameter || item?.name || item?.investigation || item?.label || '';
+    if (!parameter) return null;
+    return {
+      ...item,
+      parameter,
+      name: parameter,
+      unit: item.unit || '',
+      ref_range: item.ref_range || item.reference_range || item.refRange || '',
+      reference_range: item.ref_range || item.reference_range || item.refRange || '',
+      result: item.result || '',
+      past_result: item.past_result || '',
+      date: item.date || raw.date || raw.created_at || '',
+    };
+  }).filter(Boolean);
 
   // 8. Advice
   const rawAdvice = raw.advice || pBlob.advice || [];
@@ -611,8 +634,20 @@ const VisitHistoryModal = ({
   // Copy data to clipboard
   const handleCopy = async (section, data) => {
     try {
+      let copyPayload = data;
+      const secLower = String(section || "").toLowerCase();
+      if (secLower.includes("investigation") && Array.isArray(data)) {
+        // Strip result when copying investigations; keep name, unit, and ref_range
+        copyPayload = data.map((inv) => {
+          const { result, past_result, ...rest } = inv || {};
+          return {
+            ...rest,
+            result: "",
+          };
+        });
+      }
       const text =
-        typeof data === "string" ? data : JSON.stringify(data, null, 2);
+        typeof copyPayload === "string" ? copyPayload : JSON.stringify(copyPayload, null, 2);
       await navigator.clipboard.writeText(text);
       message.success(`${section} copied to clipboard`);
     } catch (error) {

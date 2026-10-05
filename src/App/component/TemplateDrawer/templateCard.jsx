@@ -56,64 +56,93 @@ function TemplateCard({
           fontFamily: "'Roboto', sans-serif",
           flex: 1,
           overflowY: 'auto',
-          fontSize: '16px',
+          fontSize: '15px',
         }}
       >
-        <p className='mt-0'>
-          <span
-            className='th-fw-500'
-            style={{ color: '#000000', fontFamily: 'inherit' }}
-          >
-            Complaint / Symptoms -
-          </span>{' '}
-          <span style={{ color: '#8C8C8C', fontFamily: 'inherit' }}>
-            {symptoms_data?.map((each) => each?.symptoms)?.join(', ') || ''}
-          </span>
-        </p>
-        <p className='mt-1'>
-          <span
-            className='th-fw-500'
-            style={{ color: '#000000', fontFamily: 'inherit' }}
-          >
-            Diagnosis -
-          </span>{' '}
-          <span style={{ color: '#8C8C8C', fontFamily: 'inherit' }}>
-            {diagnosis_data?.map((each) => each?.symptoms)?.join(', ') || ''}
-          </span>
-        </p>
-        <p className='mt-1'>
-          <span
-            className='th-fw-500'
-            style={{ color: '#000000', fontFamily: 'inherit' }}
-          >
-            Medicines -
-          </span>{' '}
-          <span style={{ color: '#8C8C8C', fontFamily: 'inherit' }}>
-            {medicine_data?.map((each) => each?.product_name)?.join(', ') || ''}
-          </span>
-        </p>
-        <p className='mt-1'>
-          <span
-            className='th-fw-500'
-            style={{ color: '#000000', fontFamily: 'inherit' }}
-          >
-            Diagnostic -
-          </span>{' '}
-          <span style={{ color: '#8C8C8C', fontFamily: 'inherit' }}>
-            {lab_test_data?.map((each) => each?.name)?.join(', ') || ''}
-          </span>
-        </p>
-        <p className='mt-1'>
-          <span
-            className='th-fw-500'
-            style={{ color: '#000000', fontFamily: 'inherit' }}
-          >
-            Instruction -
-          </span>{' '}
-          <span style={{ color: '#8C8C8C', fontFamily: 'inherit' }}>
-            {instruction || ''}
-          </span>
-        </p>
+        {((symptoms_data && symptoms_data.length > 0) || (template?.symptoms && template.symptoms.length > 0)) && (
+          <p className='mt-0 mb-1'>
+            <span className='th-fw-500' style={{ color: '#000000', fontFamily: 'inherit' }}>
+              Complaint / Symptoms -
+            </span>{' '}
+            <span style={{ color: '#64748B', fontFamily: 'inherit' }}>
+              {(symptoms_data || template?.symptoms || []).map((each) => typeof each === 'string' ? each : (each?.symptoms || each?.symptomes || each?.name || each?.label || '')).filter(Boolean).join(', ')}
+            </span>
+          </p>
+        )}
+        {((template?.findings && template.findings.length > 0) || (template?.observation_str && template.observation_str.length > 0) || (template?.observation && template.observation.length > 0)) && (
+          <p className='mt-1 mb-1'>
+            <span className='th-fw-500' style={{ color: '#000000', fontFamily: 'inherit' }}>
+              Findings -
+            </span>{' '}
+            <span style={{ color: '#64748B', fontFamily: 'inherit' }}>
+              {(template.findings || template.observation_str || template.observation || []).map(f => typeof f === 'object' && f !== null ? (f.label || f.name || f.value || f.finding || '') : String(f || '')).filter(Boolean).join(', ')}
+            </span>
+          </p>
+        )}
+        {((diagnosis_data && diagnosis_data.length > 0) || (template?.diagnosis && template.diagnosis.length > 0)) && (
+          <p className='mt-1 mb-1'>
+            <span className='th-fw-500' style={{ color: '#000000', fontFamily: 'inherit' }}>
+              Diagnosis -
+            </span>{' '}
+            <span style={{ color: '#64748B', fontFamily: 'inherit' }}>
+              {(diagnosis_data || template?.diagnosis || []).map((each) => typeof each === 'string' ? each : (each?.diagnosis || each?.symptoms || each?.symptomes || each?.name || each?.label || '')).filter(Boolean).join(', ')}
+            </span>
+          </p>
+        )}
+        {((medicine_data && medicine_data.length > 0) || (template?.prescription && template.prescription.length > 0)) && (
+          <p className='mt-1 mb-1'>
+            <span className='th-fw-500' style={{ color: '#000000', fontFamily: 'inherit' }}>
+              Medicines -
+            </span>{' '}
+            <span style={{ color: '#64748B', fontFamily: 'inherit' }}>
+              {(medicine_data || template?.prescription || []).map((each) => each?.drug_name || each?.product_name || each?.name || (typeof each === 'string' ? each : '')).filter(Boolean).join(', ')}
+            </span>
+          </p>
+        )}
+        {((template?.investigations && template.investigations.length > 0) || (template?.investigation_data && template.investigation_data.length > 0)) && (
+          <p className='mt-1 mb-1'>
+            <span className='th-fw-500' style={{ color: '#000000', fontFamily: 'inherit' }}>
+              Investigations -
+            </span>{' '}
+            <span style={{ color: '#64748B', fontFamily: 'inherit' }}>
+              {(template.investigations || template.investigation_data || []).map(inv => {
+                const param = inv?.parameter || inv?.name || (typeof inv === 'string' ? inv : '');
+                const details = [inv?.ref_range || inv?.reference_range, inv?.unit].filter(Boolean).join(' ');
+                return details ? `${param} (${details})` : param;
+              }).filter(Boolean).join(', ')}
+            </span>
+          </p>
+        )}
+        {((lab_test_data && lab_test_data.length > 0) || (template?.lab_test && template.lab_test.length > 0)) && (
+          <p className='mt-1 mb-1'>
+            <span className='th-fw-500' style={{ color: '#000000', fontFamily: 'inherit' }}>
+              Diagnostic Tests -
+            </span>{' '}
+            <span style={{ color: '#64748B', fontFamily: 'inherit' }}>
+              {(lab_test_data || template?.lab_test || []).map((each) => typeof each === 'object' && each !== null ? (each?.name || each?.label || each?.test_name || '') : String(each || '')).filter(Boolean).join(', ')}
+            </span>
+          </p>
+        )}
+        {(template?.advice || template?.advice_str) && (
+          <p className='mt-1 mb-1'>
+            <span className='th-fw-500' style={{ color: '#000000', fontFamily: 'inherit' }}>
+              Advice -
+            </span>{' '}
+            <span style={{ color: '#64748B', fontFamily: 'inherit' }}>
+              {Array.isArray(template?.advice) ? template.advice.join(', ') : String(template?.advice || template?.advice_str || '')}
+            </span>
+          </p>
+        )}
+        {(instruction || template?.instruction_str || template?.instruction) && (
+          <p className='mt-1 mb-1'>
+            <span className='th-fw-500' style={{ color: '#000000', fontFamily: 'inherit' }}>
+              Instruction -
+            </span>{' '}
+            <span style={{ color: '#64748B', fontFamily: 'inherit' }}>
+              {Array.isArray(template?.instruction) ? template.instruction.join(', ') : String(instruction || template?.instruction_str || template?.instruction || '')}
+            </span>
+          </p>
+        )}
       </div>
 
       <div className='mt-auto d-flex' style={{ gap: '10px' }}>

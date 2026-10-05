@@ -272,8 +272,8 @@ export async function getPrescriptionDraft(doctor, patient, appointment) {
           result = { ...nested, ...result, ...nested };
         }
 
-        // Normalize medicines from medicine_json or candidate fields so all consumers get the real medicines
-        const rawMeds = result.medicine_json || result.prescription || result.medicines || result.medicine_details || (Array.isArray(result.medicine_data) && result.medicine_data.length > 0 ? result.medicine_data : null);
+        // Normalize medicines from medicine_details (primary real medicines per backend spec), medicine_json, or candidate fields
+        const rawMeds = result.medicine_details || result.medicine_json || result.prescription || result.medicines || (Array.isArray(result.medicine_data) && result.medicine_data.length > 0 ? result.medicine_data : null);
         let parsedMeds = null;
         if (Array.isArray(rawMeds)) {
           parsedMeds = rawMeds;
@@ -288,11 +288,19 @@ export async function getPrescriptionDraft(doctor, patient, appointment) {
         }
 
         if (Array.isArray(parsedMeds) && parsedMeds.length > 0) {
+          result.medicine_details = parsedMeds;
           result.medicine_json = parsedMeds;
           result.prescription = parsedMeds;
           result.medicines = parsedMeds;
-          result.medicine_details = parsedMeds;
           result.medicine_data = parsedMeds;
+        }
+
+        // Handle advice_list and instruction_list arrays from backend
+        if (Array.isArray(result.advice_list) && result.advice_list.length > 0) {
+          result.advice = result.advice_list;
+        }
+        if (Array.isArray(result.instruction_list) && result.instruction_list.length > 0) {
+          result.instruction = result.instruction_list;
         }
 
         result.savedAt = result.savedAt || result.timestamp || new Date(result.updated_at || result.created_at || Date.now()).getTime();
@@ -441,8 +449,21 @@ export async function deletePrescriptionDraft(doctor, patient, appointment) {
   if (!params.doctor || !params.patient) {
     return { ok: true, skipped: true };
   }
-  // Backend does not support DELETE on the collection endpoint (405).
-  // Draft is cleared by the backend on prescription submission.
-  // No HTTP request needed — return success immediately.
-  return { ok: true, skipped: true };
+  try {
+    const res = await axios.delete(DRAFT_BASE, { params: { doctor: params.doctor, patient: params.patient } });
+    return { ok: true, data: res?.data };
+  } catch (err) {
+    if (axios.isAxiosError(err)) {
+      if (err.response?.status === 404) {
+        // Backend returns 404 if draft was not found or already deleted/expired (7 days)
+        return { ok: true, notFound: true };
+      }
+      if (err.response?.status === 405) {
+        // Fallback for backend instances where DELETE collection route is disabled
+        return { ok: true, skipped: true };
+      }
+    }
+    console.warn('[Draft] DELETE draft failed:', err?.response?.status, err?.message);
+    return { ok: false, error: err };
+  }
 }
