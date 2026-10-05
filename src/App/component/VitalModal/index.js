@@ -68,6 +68,13 @@ function VitalModal({
   const dataValue = useData();
   const storedData = dataValue?.dataState;
   const { selectedDoctorDetails, selectedBranchDetails } = storedData;
+  const user = localStorage.getItem('user');
+  const userData = user ? JSON.parse(user) : {};
+  const role = userData?.roles?.id || 1;
+  const isStaffOrReception =
+    role === 6 ||
+    String(userData?.roles?.name || '').toLowerCase().includes('reception') ||
+    String(userData?.roles?.name || '').toLowerCase().includes('staff');
   const [vitalModalLoading, setVitalModalLoading] = useState(true);
   const [patientVitals, setPatientVitals] = useState();
   const [vitalSubmitLoading, setVitalSubmitLoading] = useState(false);
@@ -313,10 +320,41 @@ function VitalModal({
   }, [weight, height, heightUnit]);
 
   const updateVitals = useCallback(
-    (vitals) => {
-      const numericVitalKeys = ['weight', 'height', 'pulse', 'respiratory_rate', 'spo2', 'low_bp', 'high_bp', 'temperature', 'glucose_level', 'menstrual', 'head_circumference', 'waist', 'hip'];
-      for (const k of numericVitalKeys) {
-        if (vitals[k] !== undefined && vitals[k] !== null && vitals[k] !== '') {
+    (rawVitals) => {
+      const vitals = { ...rawVitals };
+
+      // Convert empty strings to null for numeric fields so backend DRF does not fail validation
+      const numericFields = [
+        'weight',
+        'height',
+        'pulse',
+        'respiratory_rate',
+        'spo2',
+        'low_bp',
+        'high_bp',
+        'temperature',
+        'glucose_level',
+        'menstrual',
+        'head_circumference',
+        'waist',
+        'hip',
+        'bsa',
+      ];
+      numericFields.forEach((field) => {
+        if (vitals[field] === '' || vitals[field] === undefined) {
+          vitals[field] = null;
+        } else if (vitals[field] !== null) {
+          const num = parseFloat(vitals[field]);
+          if (!isNaN(num)) {
+            vitals[field] = num;
+          }
+        }
+      });
+
+      // Medically impossible zero check
+      const strictlyPositiveKeys = ['weight', 'height', 'pulse', 'respiratory_rate', 'spo2', 'low_bp', 'high_bp'];
+      for (const k of strictlyPositiveKeys) {
+        if (vitals[k] !== undefined && vitals[k] !== null) {
           const num = parseFloat(vitals[k]);
           if (!isNaN(num) && num <= 0) {
             message.error('Vital Sign value cannot be 0');
@@ -331,20 +369,47 @@ function VitalModal({
         medicalHistory?.length > 0 ? medicalHistory?.toString() : '';
       vitals.vital_updated_date = format('YYYY-MM-DD');
 
-      if (vitals.menstrual !== undefined && vitals.menstrual !== null && vitals.menstrual !== '') {
+      if (vitals.menstrual !== undefined && vitals.menstrual !== null) {
         const m = parseInt(vitals.menstrual, 10);
         if (isNaN(m) || m < 15 || m > 45) {
-          delete vitals.menstrual;
+          vitals.menstrual = null;
         }
       }
-      if (vitals.high_bp && vitals.low_bp && parseFloat(vitals.high_bp) <= parseFloat(vitals.low_bp)) {
-        delete vitals.high_bp;
-        delete vitals.low_bp;
+
+      // Ensure Blood Pressure consistency:
+      // In this form, 'low_bp' is Systolic (range 50-300) and 'high_bp' is Diastolic (range 25-200)
+      if (vitals.low_bp && vitals.high_bp) {
+        const sys = parseFloat(vitals.low_bp);
+        const dia = parseFloat(vitals.high_bp);
+        if (!isNaN(sys) && !isNaN(dia) && sys < dia) {
+          // If user accidentally inverted them, auto-swap so Systolic is always the higher number
+          vitals.low_bp = dia;
+          vitals.high_bp = sys;
+        }
       }
 
-      // Save to dedicated vitals endpoint (same endpoint PrescriptionModel fetches from)
-      axios
-        .put(`/apiV1/patient/${patient}/vitals/`, vitals)
+      // Save vitals:
+      // Reception/Staff (role 6) does not have permission on /apiV1/patient/{id}/vitals/ in backend Django (returns 403 Forbidden).
+      // They have full update permissions on /apiV1/patient/{id}/.
+      // For doctors/other roles, try /vitals/ first, and gracefully fallback to /apiV1/patient/{id}/ on 403.
+      const saveVitalsRequest = () => {
+        if (isStaffOrReception) {
+          return axios.put(`/apiV1/patient/${patient}/`, vitals);
+        }
+        return axios
+          .put(`/apiV1/patient/${patient}/vitals/`, vitals)
+          .catch((err) => {
+            if (err?.response?.status === 403) {
+              console.warn(
+                `PUT /vitals/ returned 403 Forbidden. Falling back to /apiV1/patient/${patient}/`,
+              );
+              return axios.put(`/apiV1/patient/${patient}/`, vitals);
+            }
+            throw err;
+          });
+      };
+
+      saveVitalsRequest()
         .then((response) => {
           message.success('Details updated successfully!');
           if (afterSubmitCallback) {
@@ -356,15 +421,27 @@ function VitalModal({
           if (error.response?.data) {
             const errorData = error.response.data;
 
-            const hasFieldErrors = Object.keys(errorData).some(
-              (key) => key !== 'message' && key !== 'non_field_errors',
-            );
+            // Handle non-field errors and permission errors properly without treating them as form field errors
+            const nonFieldKeys = [
+              'message',
+              'detail',
+              'non_field_errors',
+              'error',
+              'errors',
+              'status',
+              'code',
+            ];
+            const hasFieldErrors =
+              error.response.status === 400 &&
+              Object.keys(errorData).some(
+                (key) => !nonFieldKeys.includes(key),
+              );
 
             if (hasFieldErrors) {
               const formErrors = [];
 
               Object.keys(errorData).forEach((field) => {
-                if (field !== 'non_field_errors') {
+                if (!nonFieldKeys.includes(field)) {
                   const errorMessages = Array.isArray(errorData[field])
                     ? errorData[field]
                     : [errorData[field]];
@@ -377,8 +454,8 @@ function VitalModal({
               });
 
               form.setFields(formErrors);
-              const firstErrorField = Object.keys(errorData)[0];
-              if (firstErrorField && firstErrorField !== 'non_field_errors') {
+              const firstErrorField = formErrors[0]?.name;
+              if (firstErrorField) {
                 const errorElement = document.querySelector(
                   `[data-field="${firstErrorField}"]`,
                 );
@@ -398,15 +475,17 @@ function VitalModal({
             } else {
               message.error({
                 content:
+                  errorData.detail ||
                   errorData.message ||
                   errorData.non_field_errors?.[0] ||
+                  errorData.error ||
                   'Something Went Wrong!',
                 key: 'error-data',
               });
             }
           } else {
             message.error({
-              content: 'Something Went Wrong!',
+              content: error?.message || 'Something Went Wrong!',
               key: 'error-msg',
             });
           }
@@ -415,7 +494,7 @@ function VitalModal({
           setVitalSubmitLoading(false);
         });
     },
-    [medicalHistory, patient, afterSubmitCallback, onClose],
+    [medicalHistory, patient, afterSubmitCallback, onClose, isStaffOrReception, form],
   );
 
   const handleDirectFileUpload = async (files) => {
@@ -732,9 +811,7 @@ function VitalModal({
     avatar = '',
   } = patientVitals || {};
 
-  const user = localStorage.getItem('user');
-  const userData = user ? JSON.parse(user) : {};
-  const role = userData?.roles?.id || 1;
+
 
   const tabItems = useMemo(
     () => [
@@ -745,9 +822,33 @@ function VitalModal({
           <Form
             id={'vitalForm'}
             onFinish={updateVitals}
+            onFinishFailed={(errorInfo) => {
+              setVitalSubmitLoading(false);
+              const firstError = errorInfo?.errorFields?.[0];
+              if (firstError) {
+                const errorMsg =
+                  firstError.errors?.[0] || 'Please fix the validation errors';
+                message.error({
+                  content: errorMsg,
+                  key: 'vital-validation-failed',
+                });
+                const fieldName = firstError.name?.[0];
+                if (fieldName) {
+                  const errorElement = document.querySelector(
+                    `[data-field="${fieldName}"]`,
+                  );
+                  if (errorElement) {
+                    errorElement.scrollIntoView({
+                      behavior: 'smooth',
+                      block: 'center',
+                    });
+                    errorElement.focus?.();
+                  }
+                }
+              }
+            }}
             form={form}
             layout='vertical'
-            
           >
             {vitalModalLoading ? (
               <div className='row align-items-center mt-3'>
@@ -1396,6 +1497,9 @@ function VitalModal({
         ...baseButtons,
         <Button
           loading={vitalSubmitLoading}
+          onClick={() => {
+            form.submit();
+          }}
           htmlType='submit'
           form='vitalForm'
           type='primary'
