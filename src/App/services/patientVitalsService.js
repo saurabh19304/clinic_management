@@ -106,6 +106,7 @@ export const sanitizeVitalsForBackend = (data = {}) => {
     waist: { min: 10, max: 300 },
     hip: { min: 10, max: 300 },
     glucose_level: { min: 20, max: 1000 },
+    bsa: { min: 0.1, max: 700 },
   };
 
   Object.entries(VITAL_BOUNDS).forEach(([field, { min, max }]) => {
@@ -127,26 +128,47 @@ export const sanitizeVitalsForBackend = (data = {}) => {
     if (isNaN(tVal) || tVal < 90 || tVal > 110) {
       delete clean.temperature;
       delete clean.temperature_unit;
+      delete clean.temperature_method;
     } else {
       clean.temperature = String(tVal);
       clean.temperature_unit = 'F';
     }
   }
 
-  // Systolic BP must be greater than Diastolic BP
+  // Systolic BP (high_bp) must be greater than Diastolic BP (low_bp)
   if (clean.high_bp !== undefined && clean.low_bp !== undefined) {
-    const high = parseFloat(clean.high_bp);
-    const low = parseFloat(clean.low_bp);
-    if (!isNaN(high) && !isNaN(low) && high <= low) {
-      delete clean.high_bp;
-      delete clean.low_bp;
+    let high = parseFloat(clean.high_bp);
+    let low = parseFloat(clean.low_bp);
+    if (!isNaN(high) && !isNaN(low)) {
+      if (high < low) {
+        // Auto-correct inverted BP so high_bp is always Systolic (the higher pressure)
+        clean.high_bp = low;
+        clean.low_bp = high;
+      } else if (high === low) {
+        delete clean.high_bp;
+        delete clean.low_bp;
+      }
     }
   }
 
   // Strip orphan unit fields when value is missing
-  if (!clean.weight) delete clean.weight_unit;
-  if (!clean.height) delete clean.height_unit;
-  if (!clean.temperature) delete clean.temperature_unit;
+  if (!clean.weight) {
+    delete clean.weight_unit;
+  } else if (!clean.weight_unit) {
+    clean.weight_unit = 'kg';
+  }
+
+  if (!clean.height) {
+    delete clean.height_unit;
+  } else if (!clean.height_unit) {
+    clean.height_unit = 'cm';
+  }
+
+  if (!clean.temperature) {
+    delete clean.temperature_unit;
+    delete clean.temperature_method;
+  }
+
   if (!clean.head_circumference) delete clean.head_circumference_unit;
   if (!clean.waist) delete clean.waist_unit;
   if (!clean.hip) delete clean.hip_unit;
@@ -312,7 +334,8 @@ const patientVitalsService = {
   deletePatientVitals,
   getVitalSignsMasterCatalog,
   getDoctorVitalSettings,
-  saveDoctorVitalSettings
+  saveDoctorVitalSettings,
+  sanitizeVitalsForBackend,
 };
 
 export default patientVitalsService;

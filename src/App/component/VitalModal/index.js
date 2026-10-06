@@ -46,6 +46,7 @@ import dayjs from 'dayjs';
 import { now, format, isSame } from '../../utils/timeProvider';
 import FileUploadModal from '../../page/PatientProfile/FileUploadModal';
 import { getBMIClassification, calculateBMI } from '../../utils/calculateBMI';
+import { sanitizeVitalsForBackend } from '../../services/patientVitalsService';
 
 const { Dragger } = Upload;
 const { Text } = Typography;
@@ -262,6 +263,15 @@ function VitalModal({
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (activeTab !== '1' || !open) return;
+      if (
+        e.target &&
+        (e.target.tagName === 'INPUT' ||
+          e.target.tagName === 'TEXTAREA' ||
+          e.target.tagName === 'SELECT' ||
+          e.target.isContentEditable)
+      ) {
+        return;
+      }
 
       const scrollContainer = scrollContainerRef.current;
       if (!scrollContainer) return;
@@ -321,40 +331,15 @@ function VitalModal({
 
   const updateVitals = useCallback(
     (rawVitals) => {
-      const vitals = { ...rawVitals };
-
-      // Convert empty strings to null for numeric fields so backend DRF does not fail validation
-      const numericFields = [
-        'weight',
-        'height',
-        'pulse',
-        'respiratory_rate',
-        'spo2',
-        'low_bp',
-        'high_bp',
-        'temperature',
-        'glucose_level',
-        'menstrual',
-        'head_circumference',
-        'waist',
-        'hip',
-        'bsa',
-      ];
-      numericFields.forEach((field) => {
-        if (vitals[field] === '' || vitals[field] === undefined) {
-          vitals[field] = null;
-        } else if (vitals[field] !== null) {
-          const num = parseFloat(vitals[field]);
-          if (!isNaN(num)) {
-            vitals[field] = num;
-          }
-        }
-      });
+      const vitals = {
+        ...form.getFieldsValue(),
+        ...rawVitals,
+      };
 
       // Medically impossible zero check
       const strictlyPositiveKeys = ['weight', 'height', 'pulse', 'respiratory_rate', 'spo2', 'low_bp', 'high_bp'];
       for (const k of strictlyPositiveKeys) {
-        if (vitals[k] !== undefined && vitals[k] !== null) {
+        if (vitals[k] !== undefined && vitals[k] !== null && vitals[k] !== '') {
           const num = parseFloat(vitals[k]);
           if (!isNaN(num) && num <= 0) {
             message.error('Vital Sign value cannot be 0');
@@ -365,51 +350,70 @@ function VitalModal({
       }
 
       setVitalSubmitLoading(true);
-      vitals.medical_history =
-        medicalHistory?.length > 0 ? medicalHistory?.toString() : '';
+
+      if (medicalHistory && medicalHistory.length > 0) {
+        vitals.medical_history = medicalHistory.join(',');
+      } else {
+        delete vitals.medical_history;
+      }
       vitals.vital_updated_date = format('YYYY-MM-DD');
 
-      if (vitals.menstrual !== undefined && vitals.menstrual !== null) {
+      if (vitals.menstrual !== undefined && vitals.menstrual !== null && vitals.menstrual !== '') {
         const m = parseInt(vitals.menstrual, 10);
         if (isNaN(m) || m < 15 || m > 45) {
-          vitals.menstrual = null;
+          delete vitals.menstrual;
+        } else {
+          vitals.menstrual = m;
         }
+      } else {
+        delete vitals.menstrual;
       }
 
       // Ensure Blood Pressure consistency:
-      // In this form, 'low_bp' is Systolic (range 50-300) and 'high_bp' is Diastolic (range 25-200)
-      if (vitals.low_bp && vitals.high_bp) {
-        const sys = parseFloat(vitals.low_bp);
-        const dia = parseFloat(vitals.high_bp);
+      // high_bp is Systolic (range 40-300) and low_bp is Diastolic (range 20-200)
+      if (vitals.high_bp && vitals.low_bp) {
+        const sys = parseFloat(vitals.high_bp);
+        const dia = parseFloat(vitals.low_bp);
         if (!isNaN(sys) && !isNaN(dia) && sys < dia) {
           // If user accidentally inverted them, auto-swap so Systolic is always the higher number
-          vitals.low_bp = dia;
-          vitals.high_bp = sys;
+          vitals.high_bp = dia;
+          vitals.low_bp = sys;
         }
       }
+
+      // Sanitize payload using backend schema rules:
+      // - Removes nulls, empty strings, and undefined
+      // - Normalizes temperature unit to 'F' and temperature range 90-110
+      // - Removes orphan units/methods (temperature_method, height_unit, etc.) when values are absent
+      // - Validates numeric bounds and auto-corrects inverted BP
+      const sanitizedVitals = sanitizeVitalsForBackend(vitals);
 
       // Save vitals:
       // Reception/Staff (role 6) does not have permission on /apiV1/patient/{id}/vitals/ in backend Django (returns 403 Forbidden).
       // They have full update permissions on /apiV1/patient/{id}/.
-      // For doctors/other roles, try /vitals/ first, and gracefully fallback to /apiV1/patient/{id}/ on 403.
+      // For doctors/other roles, try /vitals/ first, and gracefully fallback to /apiV1/patient/{id}/ on 403/404/405.
       const saveVitalsRequest = () => {
         if (isStaffOrReception) {
-          return axios.put(`/apiV1/patient/${patient}/`, vitals);
+          return axios.put(`/apiV1/patient/${patient}/`, sanitizedVitals);
         }
         return axios
-          .put(`/apiV1/patient/${patient}/vitals/`, vitals)
+          .put(`/apiV1/patient/${patient}/vitals/`, sanitizedVitals)
           .catch((err) => {
-            if (err?.response?.status === 403) {
+            if (
+              err?.response?.status === 403 ||
+              err?.response?.status === 404 ||
+              err?.response?.status === 405
+            ) {
               console.warn(
-                `PUT /vitals/ returned 403 Forbidden. Falling back to /apiV1/patient/${patient}/`,
+                `PUT /vitals/ returned ${err?.response?.status}. Falling back to /apiV1/patient/${patient}/`,
               );
-              return axios.put(`/apiV1/patient/${patient}/`, vitals);
+              return axios.put(`/apiV1/patient/${patient}/`, sanitizedVitals);
             }
             throw err;
           });
       };
 
-      saveVitalsRequest()
+      return saveVitalsRequest()
         .then((response) => {
           message.success('Details updated successfully!');
           if (afterSubmitCallback) {
@@ -496,6 +500,52 @@ function VitalModal({
     },
     [medicalHistory, patient, afterSubmitCallback, onClose, isStaffOrReception, form],
   );
+
+  const handleVitalSubmit = useCallback(async (e) => {
+    if (e) {
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+      if (typeof e.stopPropagation === 'function') e.stopPropagation();
+    }
+    if (vitalSubmitLoading) return;
+
+    if (document.activeElement && typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
+    }
+
+    try {
+      setVitalSubmitLoading(true);
+      const validatedValues = await form.validateFields();
+      const allFormValues = {
+        ...form.getFieldsValue(),
+        ...validatedValues,
+      };
+      await updateVitals(allFormValues);
+    } catch (errorInfo) {
+      setVitalSubmitLoading(false);
+      const firstError = errorInfo?.errorFields?.[0];
+      if (firstError) {
+        const errorMsg =
+          firstError.errors?.[0] || 'Please fix the validation errors';
+        message.error({
+          content: errorMsg,
+          key: 'vital-validation-failed',
+        });
+        const fieldName = firstError.name?.[0];
+        if (fieldName) {
+          const errorElement = document.querySelector(
+            `[data-field="${fieldName}"]`,
+          );
+          if (errorElement) {
+            errorElement.scrollIntoView({
+              behavior: 'smooth',
+              block: 'center',
+            });
+            errorElement.focus?.();
+          }
+        }
+      }
+    }
+  }, [form, vitalSubmitLoading, updateVitals]);
 
   const handleDirectFileUpload = async (files) => {
     setFileUploadLoading(true);
@@ -821,7 +871,7 @@ function VitalModal({
         children: (
           <Form
             id={'vitalForm'}
-            onFinish={updateVitals}
+            onFinish={handleVitalSubmit}
             onFinishFailed={(errorInfo) => {
               setVitalSubmitLoading(false);
               const firstError = errorInfo?.errorFields?.[0];
@@ -929,13 +979,13 @@ function VitalModal({
                 <div className='col-md-6'>
                   <Form.Item
                     label='Systolic BP'
-                    name={'low_bp'}
+                    name={'high_bp'}
                     rules={[
                       {
                         validator(_, value) {
-                          if (value && (value < 50 || value > 300)) {
+                          if (value && (value < 40 || value > 300)) {
                             return Promise.reject(
-                              'Systolic BP should be between 50 & 300',
+                              'Systolic BP should be between 40 & 300',
                             );
                           }
                           return Promise.resolve();
@@ -943,7 +993,7 @@ function VitalModal({
                       },
                     ]}
                   >
-                    <InputNumber className='w-100' data-field='low_bp' />
+                    <InputNumber className='w-100' data-field='high_bp' />
                   </Form.Item>
                 </div>
                 <div className='col-md-6'>
@@ -965,13 +1015,13 @@ function VitalModal({
                 <div className='col-md-6'>
                   <Form.Item
                     label='Diastolic BP'
-                    name={'high_bp'}
+                    name={'low_bp'}
                     rules={[
                       {
                         validator(_, value) {
-                          if (value && (value < 25 || value > 200)) {
+                          if (value && (value < 20 || value > 200)) {
                             return Promise.reject(
-                              'Diastolic BP should be between 25 & 200',
+                              'Diastolic BP should be between 20 & 200',
                             );
                           }
                           return Promise.resolve();
@@ -979,7 +1029,7 @@ function VitalModal({
                       },
                     ]}
                   >
-                    <InputNumber className='w-100' data-field='high_bp' />
+                    <InputNumber className='w-100' data-field='low_bp' />
                   </Form.Item>
                 </div>
 
@@ -1453,13 +1503,14 @@ function VitalModal({
         ),
       },
     ],
-    [form, updateVitals, vitalModalLoading],
+    [form, handleVitalSubmit, updateVitals, vitalModalLoading, bmi, tempUnit, medicalHistory],
   );
 
   const getFooterButtons = () => {
     const baseButtons = [
       <Button
         danger
+        onMouseDown={(e) => e.preventDefault()}
         onClick={handleClear}
         icon={<DeleteOutlined />}
         key='clear'
@@ -1473,6 +1524,7 @@ function VitalModal({
         role === 8 && (
           <Tooltip title='Upload Old Rx, Reports, files' key='upload'>
             <Button
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => setFileUploadModal(true)}
               icon={<UploadOutlined />}
             >
@@ -1481,6 +1533,7 @@ function VitalModal({
           </Tooltip>
         ),
         <Button
+          onMouseDown={(e) => e.preventDefault()}
           onClick={generateWritingPad}
           icon={<EditOutlined />}
           key='writing'
@@ -1488,6 +1541,7 @@ function VitalModal({
           Writing Pad
         </Button>,
         <Button
+          onMouseDown={(e) => e.preventDefault()}
           onClick={generateVitalsSlip}
           icon={<DownloadOutlined />}
           key='print'
@@ -1497,11 +1551,10 @@ function VitalModal({
         ...baseButtons,
         <Button
           loading={vitalSubmitLoading}
-          onClick={() => {
-            form.submit();
+          onMouseDown={(e) => {
+            e.preventDefault();
           }}
-          htmlType='submit'
-          form='vitalForm'
+          onClick={handleVitalSubmit}
           type='primary'
           key='submit'
         >
@@ -1604,6 +1657,10 @@ function VitalModal({
         'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End',
       ];
       if (allowedControlKeys.includes(e.key)) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleVitalSubmit();
+        }
         setReferredByWarning(false);
         return;
       }

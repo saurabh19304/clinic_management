@@ -233,7 +233,7 @@ export const generateVitalsPdf = (patientData, doctorQr) => {
   doc.text(
     `Blood Pressure (Systolic-Diastolic): ${
       patientData?.low_bp && patientData?.high_bp
-        ? `${patientData?.low_bp}-${patientData?.high_bp} mm/Hg`
+        ? `${Math.max(Number(patientData?.high_bp), Number(patientData?.low_bp))}-${Math.min(Number(patientData?.high_bp), Number(patientData?.low_bp))} mm/Hg`
         : "--"
     }`,
     12,
