@@ -798,15 +798,21 @@ function PatientProfile() {
     let data = selectedPatient;
     const isNewCaseStudy = Boolean(options?.isNewCase && options?.source !== 'last-case');
     const isLastCase = options?.source === 'last-case';
+
+    const rxDate = options?.lastVisit?.date || options?.lastVisit?.created_at || options?.lastVisit?.submitted_at || options?.lastVisit?.prescription?.date || options?.lastVisit?.prescription?.created_at;
+    const isLastRxToday = Boolean(rxDate && dayjs(rxDate).isValid() && dayjs(rxDate).isSame(dayjs(), 'day'));
+
     const isVitalsRecordedToday = Boolean(
       (data?.patient__vital_updated_date && dayjs(data.patient__vital_updated_date).isValid() && dayjs(data.patient__vital_updated_date).isSame(dayjs(), "day")) ||
-      (data?.vital_updated_date && dayjs(data.vital_updated_date).isValid() && dayjs(data.vital_updated_date).isSame(dayjs(), "day"))
+      (data?.vital_updated_date && dayjs(data.vital_updated_date).isValid() && dayjs(data.vital_updated_date).isSame(dayjs(), "day")) ||
+      isLastRxToday
     );
     const currentTab = new URLSearchParams(location.search).get("selectedTab") || "";
-    const isRecentPatient = currentTab.toLowerCase() === "recent" || currentTab.toLowerCase() === "completed" || Boolean(options?.fromRecentTab);
-    const keepTodayVitals = Boolean(isRecentPatient || isVitalsRecordedToday);
-    // In last case follow-up, past day vitals must NOT come; only today's vitals should come, otherwise keep empty
-    const clearVitals = isLastCase ? !isVitalsRecordedToday : (isNewCaseStudy && !keepTodayVitals);
+
+    // In a new case study, EVERYTHING must be blank, only last medical history filled,
+    // and vital signs only if last prescribed date is today.
+    const clearVitals = isNewCaseStudy ? !isLastRxToday : (isLastCase ? !isVitalsRecordedToday : false);
+    const keepTodayVitals = isNewCaseStudy ? isLastRxToday : isVitalsRecordedToday;
 
     let obj = {
       appointment_id: isNewCaseStudy ? null : data?.id,

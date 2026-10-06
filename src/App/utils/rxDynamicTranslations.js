@@ -2353,43 +2353,38 @@ export const getMedicineNotes = (med, language = "en") => {
   return note;
 };
 
+// Keep labels in English (no header or label should be translated)
 export const NOTE_LABELS = {
   en: "Note",
-  hi: "नोट",
-  mr: "टीप",
-  gu: "નોંધ",
-  ta: "குறிப்பு",
-  te: "గమనిక",
-  kn: "ಸೂಚನೆ",
-  bn: "নোট",
-  pa: "ਨੋਟ",
-  ur: "نوٹ",
-  ml: "കുറിപ്പ്",
+  hi: "Note",
+  mr: "Note",
+  gu: "Note",
+  ta: "Note",
+  te: "Note",
+  kn: "Note",
+  bn: "Note",
+  pa: "Note",
+  ur: "Note",
+  ml: "Note",
 };
 
 export const ROUTE_LABELS = {
   en: "Route",
-  hi: "मार्ग",
-  mr: "मार्ग",
-  gu: "માર્ગ",
-  ta: "முறை",
-  te: "మార్గం",
-  kn: "ಮಾರ್ಗ",
-  bn: "মাধ্যম",
-  pa: "ਤਰੀਕਾ",
-  ur: "طریقہ",
-  ml: "രീതി",
+  hi: "Route",
+  mr: "Route",
+  gu: "Route",
+  ta: "Route",
+  te: "Route",
+  kn: "Route",
+  bn: "Route",
+  pa: "Route",
+  ur: "Route",
+  ml: "Route",
 };
 
-export const getNoteLabel = (language = "en") => {
-  const l = String(language || "en").toLowerCase().trim();
-  return NOTE_LABELS[l] || NOTE_LABELS.en;
-};
+export const getNoteLabel = (_language = "en") => "Note";
 
-export const getRouteLabel = (language = "en") => {
-  const l = String(language || "en").toLowerCase().trim();
-  return ROUTE_LABELS[l] || ROUTE_LABELS.en;
-};
+export const getRouteLabel = (_language = "en") => "Route";
 
 export const ROUTE_TRANSLATIONS = {
   hi: {

@@ -30,6 +30,7 @@ import {
   setPatientListCache,
   invalidatePatientListCache,
 } from "../../redux/features/patientListSlice";
+import { scorePatientMatch } from "../../utils/patientSearchUtils";
 import EditPatientModal from "../../component/EditPatientModal";
 import calculateAge from "../../utils/calculateAge";
 import "./index.css";
@@ -121,12 +122,77 @@ const [exportScope, setExportScope] = useState("csv");
     setError(null);
 
     try {
-      const response = await axios.get("apiV1/clinic-patient/", {
-        params,
-      });
+      const searchStr = params.search ? String(params.search).trim() : "";
+      const contactStr = params.contact ? String(params.contact).trim() : "";
 
-      const fetchedPatients = response.data?.results || [];
-      const totalCount = response.data?.count || 0;
+      let fetchedPatients = [];
+      let totalCount = 0;
+
+      if (searchStr || contactStr) {
+        // Elastic search queries: search by full query, individual tokens, and prefixes (to catch spelling mistakes)
+        const queryPromises = [
+          axios.get("apiV1/clinic-patient/", { params }).catch(() => ({ data: { results: [], count: 0 } })),
+        ];
+
+        if (searchStr) {
+          const tokens = searchStr.split(/\s+/).filter((t) => t.length >= 2);
+          if (tokens.length > 1) {
+            tokens.forEach((tok) => {
+              const tokenParams = { ...params, search: tok };
+              queryPromises.push(
+                axios.get("apiV1/clinic-patient/", { params: tokenParams }).catch(() => ({ data: { results: [] } }))
+              );
+            });
+          }
+          // Query prefixes (first 3 chars) to catch typos on backend like "rakash" -> "rak", "nadre" -> "nad"
+          tokens.forEach((tok) => {
+            if (tok.length >= 4) {
+              const prefix = tok.slice(0, 3);
+              const prefixParams = { ...params, search: prefix };
+              queryPromises.push(
+                axios.get("apiV1/clinic-patient/", { params: prefixParams }).catch(() => ({ data: { results: [] } }))
+              );
+            }
+          });
+        }
+
+        const responses = await Promise.all(queryPromises);
+        const patientMap = new Map();
+
+        responses.forEach((res) => {
+          const list = res?.data?.results || [];
+          if ((res?.data?.count || 0) > totalCount) {
+            totalCount = res.data.count;
+          }
+          list.forEach((p) => {
+            const pId = p?.id || p?.patient?.id;
+            if (pId && !patientMap.has(pId)) {
+              patientMap.set(pId, p);
+            }
+          });
+        });
+
+        fetchedPatients = Array.from(patientMap.values());
+        const queryForScore = searchStr || contactStr;
+
+        if (queryForScore) {
+          fetchedPatients.forEach((p) => {
+            p._matchScore = scorePatientMatch(p, queryForScore);
+          });
+          if (searchStr) {
+            fetchedPatients = fetchedPatients.filter((p) => (p._matchScore || 0) > 15);
+          }
+          fetchedPatients.sort((a, b) => (b._matchScore || 0) - (a._matchScore || 0));
+        }
+
+        totalCount = Math.max(totalCount, fetchedPatients.length);
+      } else {
+        const response = await axios.get("apiV1/clinic-patient/", {
+          params,
+        });
+        fetchedPatients = response.data?.results || [];
+        totalCount = response.data?.count || 0;
+      }
 
       setPatients(fetchedPatients);
 

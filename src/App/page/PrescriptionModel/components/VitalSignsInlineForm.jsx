@@ -993,9 +993,7 @@ export default function VitalSignsInlineForm({
     }
     return (
       isVitalFieldVisible(vitalSettingRows, 'lmp') ||
-      isVitalCalculatorEnabled(calculatorConfigs, 'lmp') ||
-      isVitalCalculatorEnabled(calculatorConfigs, 'edo') ||
-      isVitalCalculatorEnabled(calculatorConfigs, 'lmp_edo')
+      isVitalFieldVisible(vitalSettingRows, 'edo')
     );
   })();
   const isEdoConfigured = isLmpEdoConfigured;
@@ -1017,7 +1015,7 @@ export default function VitalSignsInlineForm({
   const allAutoFields = [
     ...autoRows,
     ...visibleCalculators
-      .filter(calc => calc.id !== 'edo' && calc.id !== 'lmp')
+      .filter(calc => calc.id !== 'edo' && calc.id !== 'lmp' && calc.id !== 'lmp_edo')
       .map(calc => ({
       ...calc,
       type: "Number",
@@ -1127,10 +1125,10 @@ export default function VitalSignsInlineForm({
                 <DatePicker
                   className={`vs-value-unit vs-date-picker-inline ${lmpError || lmpAlphaError ? 'vs-date-picker-error' : ''}`}
                   status={lmpError || lmpAlphaError ? "error" : lmpWarning ? "warning" : undefined}
-                  disabledDate={(current) => current && (current > dayjs().endOf('day') || current < dayjs().subtract(1, 'year').startOf('day'))}
+                  disabledDate={(current) => current && current > dayjs().endOf('day')}
                   value={(() => {
                     const lmpVal = typeof vitalSign?.lmp === 'object' && vitalSign?.lmp?.value ? vitalSign.lmp.value : vitalSign?.lmp;
-                    return lmpVal && dayjs(lmpVal).isValid() && !dayjs(lmpVal).isAfter(dayjs().endOf('day')) && !dayjs(lmpVal).isBefore(dayjs().subtract(1, 'year').startOf('day')) ? dayjs(lmpVal) : null;
+                    return lmpVal && dayjs(lmpVal).isValid() && !dayjs(lmpVal).isAfter(dayjs().endOf('day')) ? dayjs(lmpVal) : null;
                   })()}
                   onChange={(date) => {
                     setLmpAlphaError(null);
@@ -1149,29 +1147,12 @@ export default function VitalSignsInlineForm({
                       return;
                     }
 
-                    if (date.isBefore(dayjs().subtract(1, 'year').startOf('day'))) {
-                      setLmpError("LMP date cannot be more than 1 year in the past");
-                      message.error("LMP date cannot be more than 1 year in the past");
-                      patch({ lmp: null, edo: null });
-                      return;
-                    }
-
                     const dateStr = date.format("YYYY-MM-DD");
-                    const cycleLength = vitalSign?.menstrual || DEFAULT_MENSTRUAL_CYCLE_DAYS;
-                    const result = calculateEDO(dateStr, cycleLength, 'delivery');
-
-                    if (result.error) {
-                      setLmpError(result.error);
-                      message.error(result.error);
-                      patch({ lmp: null, edo: null });
-                      return;
-                    }
-
-                    patch({ lmp: dateStr, edo: result.value || null });
-
-                    if (result.warning) {
-                      setLmpWarning(result.warning);
-                      message.warning(result.warning);
+                    const currentEdo = typeof vitalSign?.edo === 'object' && vitalSign?.edo?.value ? vitalSign.edo.value : vitalSign?.edo;
+                    if (currentEdo && dayjs(currentEdo).isValid() && !dayjs(currentEdo).isAfter(date)) {
+                      patch({ lmp: dateStr, edo: null });
+                    } else {
+                      patch({ lmp: dateStr });
                     }
                   }}
                   format="DD/MM/YYYY"
@@ -1187,11 +1168,11 @@ export default function VitalSignsInlineForm({
             </div>
           )}
           {(() => {
+            if (!isEdoConfigured) return null;
             const lmpVal = typeof vitalSign?.lmp === 'object' && vitalSign?.lmp?.value ? vitalSign.lmp.value : vitalSign?.lmp;
             const hasValidLmp = Boolean(lmpVal && dayjs(lmpVal).isValid() && !dayjs(lmpVal).isAfter(dayjs().endOf('day')));
-            if (!isEdoConfigured || !hasValidLmp) return null;
             const edoVal = typeof vitalSign?.edo === 'object' && vitalSign?.edo?.value ? vitalSign.edo.value : vitalSign?.edo;
-            const lmpEdoDiff = calculateLmpEdoDiff(lmpVal, edoVal);
+            const lmpEdoDiff = (hasValidLmp && edoVal) ? calculateLmpEdoDiff(lmpVal, edoVal) : '';
             return (
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
                 <SplitField label="EDO">
@@ -1202,25 +1183,35 @@ export default function VitalSignsInlineForm({
                     <DatePicker
                       className={`vs-value-unit vs-date-picker-inline ${edoAlphaError ? 'vs-date-picker-error' : ''}`}
                       status={edoAlphaError ? "error" : undefined}
-                      disabled={false}
+                      disabled={!hasValidLmp}
                       inputReadOnly={false}
-                      disabledDate={(current) => current && (current < dayjs().subtract(1, 'month').startOf('day') || current > dayjs().add(1, 'year').endOf('day'))}
-                      value={edoVal && dayjs(edoVal).isValid() ? dayjs(edoVal) : null}
+                      disabledDate={(current) => {
+                        if (!current) return false;
+                        if (current <= dayjs().endOf('day')) return true;
+                        if (hasValidLmp && current <= dayjs(lmpVal).startOf('day')) return true;
+                        return false;
+                      }}
+                      value={hasValidLmp && edoVal && dayjs(edoVal).isValid() ? dayjs(edoVal) : null}
                       onChange={(date) => {
                         setEdoAlphaError(null);
                         if (!date) {
                           patch({ edo: null });
                           return;
                         }
-                        if (date.isAfter(dayjs().add(1, 'year').endOf('day')) || date.isBefore(dayjs().subtract(1, 'month').startOf('day'))) {
-                          setEdoAlphaError("EDO must be within 1 year from now");
-                          message.error("EDO must be within 1 year from now");
+                        if (date.isBefore(dayjs().endOf('day')) || date.isSame(dayjs(), 'day')) {
+                          setEdoAlphaError("EDO must be in the future");
+                          message.error("EDO must be in the future");
+                          return;
+                        }
+                        if (hasValidLmp && (date.isBefore(dayjs(lmpVal)) || date.isSame(dayjs(lmpVal), 'day'))) {
+                          setEdoAlphaError("EDO must be after LMP date");
+                          message.error("EDO must be after LMP date");
                           return;
                         }
                         patch({ edo: date.format("YYYY-MM-DD") });
                       }}
                       format="DD/MM/YYYY"
-                      placeholder="DD/MM/YYYY"
+                      placeholder={hasValidLmp ? "DD/MM/YYYY" : "Fill LMP first"}
                       suffixIcon={<CalendarOutlined className="vs-date-icon" />}
                     />
                   </div>

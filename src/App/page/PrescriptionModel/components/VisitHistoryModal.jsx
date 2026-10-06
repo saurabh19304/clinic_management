@@ -35,6 +35,7 @@ import dayjs from "dayjs";
 import axios from "axios";
 import "./VisitHistoryModal.css";
 import { formatCleanDuration } from "../../../utils/stringFunctions";
+import { calculateLmpEdoDiff } from "../../../utils/calculateEDO";
 import WhatsAppShareModal from "./WhatsAppShareModal";
 
 const { Title, Text } = Typography;
@@ -893,7 +894,7 @@ const VisitHistoryModal = ({
         {vitals.edo && (
           <Tag className="vital-tag">
             <span className="vital-label">EDO:</span>
-            <span className="vital-value">{dayjs(vitals.edo).format('DD/MM/YYYY')}</span>
+            <span className="vital-value">{dayjs(vitals.edo).format('DD/MM/YYYY')}{calculateLmpEdoDiff(vitals.lmp, vitals.edo) ? ` ${calculateLmpEdoDiff(vitals.lmp, vitals.edo)}` : ''}</span>
           </Tag>
         )}
         {vitals.waist_hip && (

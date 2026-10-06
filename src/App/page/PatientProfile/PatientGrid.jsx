@@ -12,6 +12,7 @@ import { now } from "../../utils/timeProvider";
 import { useDynamicAbha } from "../../../hooks/useDynamicAbha";
 import calculateAge from "../../utils/calculateAge";
 import HighlightedText from "../PrescriptionModel/components/HighlightedText";
+import { filterAndRankPatients } from "../../utils/patientSearchUtils";
 
 const DynamicAbhaTableText = ({ patientId, initialAbha }) => {
   const dynamicAbha = useDynamicAbha(patientId, initialAbha);
@@ -411,32 +412,15 @@ const PatientGrid = () => {
 
     if (!searchQuery.trim()) return currentList;
 
-    const query = searchQuery.toLowerCase().trim();
-    return currentList.filter((patient) => {
-      const fullName = [
-        patient?.patient__first_name || "",
-        patient?.patient__middle_name || "",
-        patient?.patient__last_name || "",
-        patient?.patient_name || "",
-        patient?.name || "",
-      ].join(" ").toLowerCase();
-      const appointmentNumber = (patient?.appointment_number || "").toString().toLowerCase();
-      const contactNumber = (patient?.patient__contact || patient?.patient__phone || patient?.patient__mobile || "").toString().toLowerCase();
-      const token = (patient?.equeue_no || patient?.waiting_no || patient?.token_no || "").toString().toLowerCase();
-      const uhid = (patient?.patient__uhid || patient?.uhid || "").toString().toLowerCase();
-      const abha = (patient?.patient__abha_number || patient?.abha_number || "").toString().toLowerCase();
-      const category = (patient?._category || "").toLowerCase();
+    // Use elastic fuzzy ranking across the list (closest match first, tolerates typos)
+    let filtered = filterAndRankPatients(currentList, searchQuery);
 
-      return (
-        fullName.includes(query) ||
-        appointmentNumber.includes(query) ||
-        contactNumber.includes(query) ||
-        token.includes(query) ||
-        uhid.includes(query) ||
-        abha.includes(query) ||
-        category.includes(query)
-      );
-    });
+    // If no matches found in current filtered tab and not in 'All', check across all patients for this date
+    if (filtered.length === 0 && selectedTab !== "All") {
+      filtered = filterAndRankPatients([...inQueue, ...recent, ...delay], searchQuery);
+    }
+
+    return filtered;
   }, [inQueue, recent, delay, selectedTab, searchQuery]);
 
   const [authModalVisible, setAuthModalVisible] = useState(false);

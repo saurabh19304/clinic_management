@@ -673,9 +673,9 @@ export const RxBottomSection = ({
     <div
       className="rx-bottom-section"
       style={{
-        marginTop: "16px",
+        marginTop: "24px",
         marginBottom: "16px",
-        paddingTop: "4px",
+        paddingTop: "6px",
         display: "flex",
         flexDirection: "column",
         gap: "14px",
@@ -826,7 +826,8 @@ export const RxBottomSection = ({
           justifyContent: "space-between",
           alignItems: "flex-end",
           width: "100%",
-          paddingTop: hasNotes ? "6px" : "0",
+          marginTop: hasNotes ? "28px" : "24px",
+          paddingTop: "14px",
         }}
       >
         {/* Left side: QR Code */}

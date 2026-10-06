@@ -428,16 +428,9 @@ export const RX_HEADER_TRANSLATIONS = {
   },
 };
 
-export const getRxHeader = (key, defaultText, lang = "en") => {
-  if (lang && lang !== "en") {
-    if (RX_HEADER_TRANSLATIONS[lang]?.[key]) return RX_HEADER_TRANSLATIONS[lang][key];
-    if (key === "COMPLAINTS" && RX_HEADER_TRANSLATIONS[lang]?.["COMPLAINTS / SYMPTOMS"]) {
-      return RX_HEADER_TRANSLATIONS[lang]["COMPLAINTS / SYMPTOMS"].split("/")[0].trim();
-    }
-    if (key === "INVESTIGATION" && RX_HEADER_TRANSLATIONS[lang]?.["INVESTIGATIONS"]) {
-      return RX_HEADER_TRANSLATIONS[lang]["INVESTIGATIONS"];
-    }
-  }
+export const getRxHeader = (key, defaultText, _lang = "en") => {
+  // Requirement: No header name or section/column heading should be translated.
+  // All headers and titles remain in English.
   return defaultText || key;
 };
 
@@ -2352,7 +2345,7 @@ function PrescriptionPreview({
           {/* Follow-Up Block & Doctor Signoff */}
           <div
             style={{
-              padding: '16px 24px 12px 24px',
+              padding: '24px 24px 12px 24px',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'flex-end',

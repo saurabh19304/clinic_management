@@ -683,17 +683,6 @@ const STANDARD_VITAL_FIELDS = [
     sequence: 15,
   },
   {
-    id: "lmp",
-    label: "LMP & EDO",
-    type: "Date",
-    unit: "",
-    unitOptions: [],
-    mode: "Auto",
-    modeOptions: ["Auto"],
-    visible: true,
-    sequence: 16,
-  },
-  {
     id: "blood_group",
     label: "Blood Group",
     type: "Select",
@@ -1888,6 +1877,12 @@ function PrescriptionModel() {
 
   const fetchPatientInvestigations = useCallback(async () => {
     if (!patient?.id) return;
+    const isNewCase = Boolean(
+      isNewCaseSessionRef?.current ||
+      location?.state?.isNewCase ||
+      (typeof window !== 'undefined' && sessionStorage.getItem("isNewCase") === "true")
+    );
+    if (isNewCase) return;
     try {
       const res = await axios.get(`/apiV1/patient/${patient.id}/investigations/`);
       if (res?.data && Array.isArray(res.data)) {
@@ -5505,7 +5500,14 @@ function PrescriptionModel() {
     if (isInvestigationOpen && selectedDoctor && !loadedOnceRef.current['investigations']) {
       loadedOnceRef.current['investigations'] = true;
       fetchInvestigationsConfiguration();
-      fetchPatientInvestigations(); // Trigger on-demand here
+      const isNewCase = Boolean(
+        isNewCaseSessionRef?.current ||
+        location?.state?.isNewCase ||
+        (typeof window !== 'undefined' && sessionStorage.getItem("isNewCase") === "true")
+      );
+      if (!isNewCase) {
+        fetchPatientInvestigations(); // Trigger on-demand here only if not new case
+      }
       fetchSectionSuggestions('investigations');
     }
   }, [isInvestigationOpen, selectedDoctor, fetchPatientInvestigations]);
@@ -6770,15 +6772,7 @@ function PrescriptionModel() {
       changed = true;
     }
 
-    const isEdoEnabled = isVitalCalculatorEnabled(calculatorConfigs, 'edo');
-    if (vitalSign?.lmp && isEdoEnabled) {
-      const calculatedEdo = calculateEDO(vitalSign.lmp, vitalSign?.menstrual || 28, 'delivery');
-      const edoValue = calculatedEdo?.value || null;
-      if (edoValue !== vitalSign?.edo) {
-        patch.edo = edoValue;
-        changed = true;
-      }
-    } else if (vitalSign?.edo && (!isEdoEnabled || !vitalSign?.lmp)) {
+    if (!vitalSign?.lmp && vitalSign?.edo) {
       patch.edo = null;
       changed = true;
     }
@@ -8658,10 +8652,10 @@ function PrescriptionModel() {
       const isTempSync = patch.visible !== undefined && (rowId === 'temperature' || rowId === 'temperature_method');
       const isLmpEdoSync = patch.visible !== undefined && (rowId === 'lmp' || rowId === 'edo');
       if (isLmpEdoSync) {
-        setCalculatorConfigs(calcPrev =>
-          calcPrev.map(c => (c.id === 'lmp_edo' || c.id === 'lmp' || c.id === 'edo') ? { ...c, visible: patch.visible } : c)
-        );
-        try { localStorage.setItem('vital_settings_lmp', String(patch.visible)); } catch (e) {}
+        try {
+          localStorage.setItem('vital_settings_lmp', String(patch.visible));
+          localStorage.setItem('vital_settings_edo', String(patch.visible));
+        } catch (e) {}
       }
       return current.map((row) => {
         if (row.id === rowId) {
@@ -8752,6 +8746,10 @@ function PrescriptionModel() {
     const isLmpEdoVisible = lmpRow ? (lmpRow.visible !== false) : (edoRow ? edoRow.visible !== false : true);
     if (lmpRow) lmpRow.visible = isLmpEdoVisible;
     if (edoRow) edoRow.visible = isLmpEdoVisible;
+    try {
+      localStorage.setItem('vital_settings_lmp', String(isLmpEdoVisible));
+      localStorage.setItem('vital_settings_edo', String(isLmpEdoVisible));
+    } catch (e) {}
 
     const baseCalcList = Array.isArray(calculatorConfigs)
       ? [...calculatorConfigs]
@@ -8759,21 +8757,9 @@ function PrescriptionModel() {
           ? Object.values(calculatorConfigs).filter(c => c && typeof c === 'object' && c.id)
           : [...DEFAULT_CALCULATOR_CONFIGS]);
 
-    const updatedCalcConfigs = baseCalcList.map(c => {
-      if (c.id === 'edo' || c.id === 'lmp' || c.id === 'lmp_edo') {
-        return { ...c, visible: isLmpEdoVisible };
-      }
-      return c;
-    });
-
-    if (!updatedCalcConfigs.some(c => c.id === 'lmp_edo')) {
-      updatedCalcConfigs.push({
-        id: 'lmp_edo',
-        label: 'LMP & EDO',
-        name: 'LMP & EDO',
-        visible: isLmpEdoVisible
-      });
-    }
+    const updatedCalcConfigs = baseCalcList
+      .filter(c => c.id !== 'lmp_edo' && c.id !== 'edo' && c.id !== 'lmp')
+      .map(c => ({ ...c }));
 
     const isBmiCalcEnabled = isVitalCalculatorEnabled(updatedCalcConfigs, 'bmi');
     const isBsaCalcEnabled = isVitalCalculatorEnabled(updatedCalcConfigs, 'bsa');
@@ -10065,55 +10051,27 @@ function PrescriptionModel() {
       clearLocalDraft();
       load('last-case');
     } else if (isNewCase) {
-      // Check if there is an existing draft with content before wiping out
-      let existingDraftHasContent = false;
+      // In a new case study, start completely fresh: wipe out all drafts
+      clearLocalDraft(true);
       try {
-        const checkKeys = [
-          draftStorageKey,
-          `prescription-draft-${doctorId}-${patientId}-${appointmentIdForDraft || 'no-appointment'}`,
-          `prescription-draft-${doctorId}-${patientId}-no-appointment`,
-          `prescription-draft-patient-${patientId}`
-        ].filter(Boolean);
-        for (const k of checkKeys) {
-          const val = localStorage.getItem(k);
-          if (val) {
-            const p = JSON.parse(val);
-            const meds = p?.prescription || p?.medicines || p?.medicine_json || p?.medicine_details || (Array.isArray(p?.medicine_data) && p.medicine_data.length > 0 ? p.medicine_data : null);
-            if ((Array.isArray(meds) && meds.length > 0) || (Array.isArray(p?.symptoms) && p.symptoms.length > 0) || (Array.isArray(p?.diagnosis) && p.diagnosis.length > 0)) {
-              existingDraftHasContent = true;
-              break;
+        if (patientId) {
+          localStorage.removeItem(`prescription-draft-patient-${patientId}`);
+          for (let i = localStorage.length - 1; i >= 0; i--) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith("prescription-draft-") && (k.includes(`-${patientId}-`) || k.endsWith(`-${patientId}`))) {
+              localStorage.removeItem(k);
             }
           }
         }
       } catch (_) {}
+      isPrescriptionSubmittedRef.current = false;
+      draftLoadedRef.current = true;
+      setHasRemoteDraft(false);
+      setRemoteDraftId(null);
+      remoteDraftIdRef.current = null;
 
-      if (existingDraftHasContent) {
-        console.info('[Draft] Existing draft with content found; preserving draft instead of wiping for new case');
-        if (typeof window !== 'undefined') {
-          sessionStorage.removeItem("isNewCase");
-        }
-        isNewCaseSessionRef.current = false;
-        load('auto');
-      } else {
-        clearLocalDraft(true);
-        try {
-          if (patientId) {
-            localStorage.removeItem(`prescription-draft-patient-${patientId}`);
-            for (let i = localStorage.length - 1; i >= 0; i--) {
-              const k = localStorage.key(i);
-              if (k && k.startsWith("prescription-draft-") && (k.includes(`-${patientId}-`) || k.endsWith(`-${patientId}`))) {
-                localStorage.removeItem(k);
-              }
-            }
-          }
-        } catch (_) {}
-        isPrescriptionSubmittedRef.current = false;
-        draftLoadedRef.current = true;
-        setHasRemoteDraft(false);
-        setRemoteDraftId(null);
-        remoteDraftIdRef.current = null;
-
-      // Clean out any leftover state so only medical history will be kept
+      // Clean out all sections: medicine table, investigations, complaints, diagnosis, findings, lab tests, advice, instruction, follow-up
+      // Everything must be completely blank in a new case study
       setPrescription([]);
       setPrescriptionIds([]);
       setSelectedSymptoms([]);
@@ -10275,15 +10233,14 @@ function PrescriptionModel() {
         navigate(location.pathname, { state, replace: true });
       }
 
-        setTimeout(() => {
-          if (buildDraftPayloadRef.current) {
-            const payload = buildDraftPayloadRef.current();
-            if (payload) {
-              lastSavedPayloadRef.current = JSON.stringify(payload);
-            }
+      setTimeout(() => {
+        if (buildDraftPayloadRef.current) {
+          const payload = buildDraftPayloadRef.current();
+          if (payload) {
+            lastSavedPayloadRef.current = JSON.stringify(payload);
           }
-        }, 1000);
-      }
+        }
+      }, 1000);
     } else {
       load(source || 'auto');
     }
@@ -11877,16 +11834,40 @@ function PrescriptionModel() {
       setPrescriptionPageLoading(false);
 
       // Vital signs should only be what the user fills or same-day last-case follow up, not auto-filled from past records
+      const isNewCaseMount = Boolean(
+        isNewCaseSessionRef?.current ||
+        location?.state?.isNewCase ||
+        (typeof window !== 'undefined' && sessionStorage.getItem("isNewCase") === "true")
+      );
+      const lastVisitDataMount = location?.state?.lastVisit || safeJsonParse(sessionStorage.getItem("lastCaseData")) || null;
+      const lastRxDateMount = lastVisitDataMount?.date || lastVisitDataMount?.created_at || lastVisitDataMount?.submitted_at || lastVisitDataMount?.prescription?.date || lastVisitDataMount?.prescription?.created_at;
+      const isLastRxTodayMount = Boolean(lastRxDateMount && dayjs(lastRxDateMount).isValid() && dayjs(lastRxDateMount).isSame(dayjs(), "day"));
+
       setVitalSign(prev => ({
         ...prev,
-        weight: '', high_bp: '', low_bp: '', temperature: '', pulse: '',
-        respiratory_rate: '', height: '', spo2: '', glucose_level: '',
-        head_circumference: '', waist: '', hip: '', bmi: '', bsa: '',
-        waist_hip: '', quicki: '', child: '', meld: '', egfr: '',
+        weight: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.weight || '') : '',
+        high_bp: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.high_bp || '') : '',
+        low_bp: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.low_bp || '') : '',
+        temperature: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.temperature || '') : '',
+        pulse: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.pulse || '') : '',
+        respiratory_rate: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.respiratory_rate || '') : '',
+        height: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.height || '') : '',
+        spo2: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.spo2 || '') : '',
+        glucose_level: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.glucose_level || '') : '',
+        head_circumference: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.head_circumference || '') : '',
+        waist: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.waist || '') : '',
+        hip: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.hip || '') : '',
+        bmi: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.bmi || '') : '',
+        bsa: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.bsa || '') : '',
+        waist_hip: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.waist_hip || '') : '',
+        quicki: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.quicki || '') : '',
+        child: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.child || '') : '',
+        meld: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.meld || '') : '',
+        egfr: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.egfr || '') : '',
         blood_group: storedPatient.blood_group || prev.blood_group || '',
         allergy: storedPatient.allergy || prev.allergy || '',
-        lmp: null,
-        edo: null,
+        lmp: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.lmp || null) : null,
+        edo: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.edo || null) : null,
       }));
 
       if (storedPatient?.medical_history) {
@@ -11904,7 +11885,7 @@ function PrescriptionModel() {
         }
       }
 
-      if (storedPatient?.template) {
+      if (storedPatient?.template && !isNewCaseSessionRef?.current && location?.state?.isNewCase !== true && (typeof window === 'undefined' || sessionStorage.getItem("isNewCase") !== "true")) {
         // Only apply the template if NO draft already exists (remote or local).
         // If a draft is present, hydrateFromDraft already restored the medicines;
         // applying the template again would overwrite the saved changes.
@@ -20035,12 +20016,14 @@ function PrescriptionModel() {
                                 chips.push({ label: 'LMP', value: dayjs(lmpVal).format('DD/MM/YYYY') });
                               }
                             }
-                            if ((isVitalCalculatorEnabled(calculatorConfigs, 'edo') || isRowVisible('edo')) && vitalSign.edo) {
+                            if ((isVitalCalculatorEnabled(calculatorConfigs, 'edo') || isRowVisible('edo') || isRowVisible('lmp')) && vitalSign.edo) {
                               const edoVal = typeof vitalSign.edo === 'object' && vitalSign.edo?.value ? vitalSign.edo.value : vitalSign.edo;
+                              const lmpVal = typeof vitalSign.lmp === 'object' && vitalSign.lmp?.value ? vitalSign.lmp.value : vitalSign.lmp;
+                              const diff = calculateLmpEdoDiff(lmpVal, edoVal);
                               if (edoVal && edoVal !== 'Invalid Date' && dayjs(edoVal).isValid()) {
-                                chips.push({ label: 'EDO', value: dayjs(edoVal).format('DD/MM/YYYY') });
+                                chips.push({ label: 'EDO', value: `${dayjs(edoVal).format('DD/MM/YYYY')}${diff ? ` ${diff}` : ''}` });
                               } else if (edoVal && edoVal !== 'Invalid Date') {
-                                chips.push({ label: 'EDO', value: String(edoVal) });
+                                chips.push({ label: 'EDO', value: `${String(edoVal)}${diff ? ` ${diff}` : ''}` });
                               }
                             }
 
@@ -25031,12 +25014,7 @@ function PrescriptionModel() {
             <div className="vital-config-modal__table-body">
               {(() => {
                 const configs = (Array.isArray(calculatorConfigs) ? calculatorConfigs : DEFAULT_CALCULATOR_CONFIGS);
-                const hasLmpEdo = configs.some(c => c.id === 'lmp_edo');
-                const list = configs.filter(c => c.id !== 'edo' && c.id !== 'lmp');
-                if (!hasLmpEdo) {
-                  const edoCfg = configs.find(c => c.id === 'edo' || c.id === 'lmp');
-                  list.splice(2, 0, { id: 'lmp_edo', label: 'LMP & EDO', visible: edoCfg ? edoCfg.visible !== false : true });
-                }
+                const list = configs.filter(c => c.id !== 'edo' && c.id !== 'lmp' && c.id !== 'lmp_edo');
                 return list.map((calc) => (
                   <div key={calc.id} className="vital-config-modal__row vital-config-modal__row--calc">
                     <div className="vital-config-modal__param-cell">
@@ -25057,16 +25035,9 @@ function PrescriptionModel() {
                           setCalculatorConfigs(prev =>
                             prev.map(c => {
                               if (c.id === calc.id) return { ...c, visible: checked };
-                              if (calc.id === 'lmp_edo' && (c.id === 'edo' || c.id === 'lmp')) return { ...c, visible: checked };
                               return c;
                             })
                           );
-                          if (calc.id === 'lmp_edo') {
-                            setVitalSettingsDraftRows(prev =>
-                              prev.map(r => (r.id === 'lmp' || r.id === 'edo') ? { ...r, visible: checked } : r)
-                            );
-                            try { localStorage.setItem('vital_settings_lmp', String(checked)); } catch (e) {}
-                          }
                         }}
                       />
                     </div>
