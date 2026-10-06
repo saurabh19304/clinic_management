@@ -986,15 +986,21 @@ export default function VitalSignsInlineForm({
     });
 
   const isLmpEdoConfigured = (() => {
+    const calcConfig = (Array.isArray(calculatorConfigs) ? calculatorConfigs : []).find(
+      c => c && (c.id === 'lmp_edo' || c.id === 'edo' || c.id === 'lmp')
+    );
+    if (calcConfig && calcConfig.visible !== undefined) {
+      return calcConfig.visible !== false;
+    }
+    if (calculatorConfigs) {
+      return isVitalCalculatorEnabled(calculatorConfigs, 'lmp_edo');
+    }
     if (typeof window !== 'undefined') {
       const savedLmp = localStorage.getItem('vital_settings_lmp');
       if (savedLmp === 'false') return false;
       if (savedLmp === 'true') return true;
     }
-    return (
-      isVitalFieldVisible(vitalSettingRows, 'lmp') ||
-      isVitalFieldVisible(vitalSettingRows, 'edo')
-    );
+    return true;
   })();
   const isEdoConfigured = isLmpEdoConfigured;
   const isLmpConfigured = isLmpEdoConfigured;

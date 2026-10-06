@@ -1801,9 +1801,15 @@ function PrescriptionPreview({
       : "Reg. No. 2006/02/050";
 
     // 2. Patient Details
-    const fPatientName = [patient?.prefix ? mapPatientPrefix[patient?.prefix] : '', patient?.first_name ?? '', patient?.middle_name ?? '', patient?.last_name ?? ''].filter(Boolean).join(' ').trim() || patient?.name || (isVaccination ? 'Patient' : 'Navinkumar Sudhir waghmare');
-    const ageVal = (patient?.age != null && String(patient?.age).trim() !== '') ? `${String(patient.age).split('.')[0]} Years` : (patient?.age_months ? `${patient.age_months} Months` : (patient?.dob ? calculateAge(patient.dob) : ''));
-    const genderVal = patient?.gender ? (String(patient.gender).charAt(0).toUpperCase() + String(patient.gender).slice(1).toLowerCase()) : '';
+    const fPatientName = [
+      patient?.prefix ? mapPatientPrefix[patient?.prefix] || patient.prefix : '',
+      patient?.first_name || patient?.patient__first_name || '',
+      patient?.middle_name || patient?.patient__middle_name || '',
+      patient?.last_name || patient?.patient__last_name || ''
+    ].filter(Boolean).join(' ').trim() || patient?.name || patient?.patient_name || (isVaccination ? 'Patient' : '');
+    const ageVal = (patient?.age != null && String(patient?.age).trim() !== '') ? `${String(patient.age).split('.')[0]} Years` : (patient?.patient__age != null && String(patient?.patient__age).trim() !== '' ? `${String(patient.patient__age).split('.')[0]} Years` : (patient?.age_months ? `${patient.age_months} Months` : (patient?.dob ? calculateAge(patient.dob) : '')));
+    const rawGenderVal = patient?.gender || patient?.patient__gender || '';
+    const genderVal = rawGenderVal ? (String(rawGenderVal).charAt(0).toUpperCase() + String(rawGenderVal).slice(1).toLowerCase()) : '';
     const ageGenderDisplay = [ageVal, genderVal].filter(Boolean).join(' / ') || '-';
     const addressDisplay = patient?.address || patient?.patient__address || [patient?.area, patient?.city, patient?.state, patient?.pincode].filter(Boolean).join(", ") || '-';
     const referredByDisplay = vitalSigns?.referred_by || patient?.referred_by || '';
@@ -2508,21 +2514,22 @@ function PrescriptionPreview({
   const patientFullName =
     [
       patientPrefix,
-      patient?.first_name ?? "",
-      patient?.middle_name ?? "",
-      patient?.last_name ?? "",
+      patient?.first_name || patient?.patient__first_name || "",
+      patient?.middle_name || patient?.patient__middle_name || "",
+      patient?.last_name || patient?.patient__last_name || "",
     ]
       .filter(Boolean)
       .join(" ")
-      .trim() || (patient?.name || (isVaccination ? "Patient" : "Mr. Navinkumar Sudhir Waghmare"));
+      .trim() || (patient?.name || patient?.patient_name || (isVaccination ? "Patient" : ""));
 
   const patientAgeNum =
     patient?.age != null && String(patient.age).trim() !== ""
       ? String(patient.age).split(".")[0]
-      : "";
-  const patientGenderStr = patient?.gender
-    ? String(patient.gender).charAt(0).toUpperCase() +
-      String(patient.gender).slice(1).toLowerCase()
+      : (patient?.patient__age != null && String(patient.patient__age).trim() !== "" ? String(patient.patient__age).split(".")[0] : "");
+  const rawGender = patient?.gender || patient?.patient__gender || "";
+  const patientGenderStr = rawGender
+    ? String(rawGender).charAt(0).toUpperCase() +
+      String(rawGender).slice(1).toLowerCase()
     : "";
   const patientAgeGender = [
     patientAgeNum ? `${patientAgeNum}y` : "",

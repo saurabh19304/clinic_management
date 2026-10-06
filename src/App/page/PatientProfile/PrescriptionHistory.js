@@ -541,7 +541,17 @@ function PrescriptionHistory({
         if (!baseNormalized) {
           if (isRealId) {
             try {
-              const res = await axios.get('/apiV1/prescription/', { params: { id: currItem.id } });
+              let res = null;
+              try {
+                res = await axios.get(`/apiV1/prescription/${currItem.id}/`);
+              } catch (detailErr) {
+                const targetPatientId = patient?.id || currItem.patient || currItem.patient_id;
+                if (targetPatientId) {
+                  res = await axios.get('/apiV1/prescription/', { params: { patient: targetPatientId, id: currItem.id } });
+                } else {
+                  throw detailErr;
+                }
+              }
               const rxData = Array.isArray(res?.data?.results)
                 ? res.data.results[0]
                 : (Array.isArray(res?.data) ? res.data[0] : res?.data);
@@ -549,7 +559,7 @@ function PrescriptionHistory({
                 fullItem = { ...currItem, ...rxData };
               }
             } catch (fetchErr) {
-              console.warn(`[PrescriptionHistory] Detail fetch failed for ${currItem.id}, using preloaded data:`, fetchErr);
+              console.warn(`[PrescriptionHistory] Detail fetch skipped/failed for ${currItem.id}, using preloaded data:`, fetchErr?.message || fetchErr);
             }
           }
           baseNormalized = normalizePrescriptionData(fullItem);
@@ -649,6 +659,36 @@ function PrescriptionHistory({
       printWindow.close();
     }, 200);
   };
+
+  const resolveEffectivePatient = () => {
+    const activeItem = currentPrescriptionData || prescriptions[selectedIndex] || {};
+    const itemPatient = activeItem?.patient_details || activeItem?.patient_data || (typeof activeItem?.patient === 'object' ? activeItem.patient : null) || {};
+
+    const pFirst = patient?.first_name || itemPatient?.first_name || activeItem?.patient__first_name || activeItem?.first_name || '';
+    const pLast = patient?.last_name || itemPatient?.last_name || activeItem?.patient__last_name || activeItem?.last_name || '';
+    const pMiddle = patient?.middle_name || itemPatient?.middle_name || activeItem?.patient__middle_name || activeItem?.middle_name || '';
+    const pPrefix = patient?.prefix || itemPatient?.prefix || activeItem?.patient__prefix || activeItem?.prefix || '';
+    const pName = patient?.name || itemPatient?.name || activeItem?.patient_name || [pPrefix, pFirst, pMiddle, pLast].filter(Boolean).join(' ').trim() || '';
+
+    return {
+      ...(itemPatient || {}),
+      ...(patient || {}),
+      id: patient?.id || itemPatient?.id || activeItem?.patient || activeItem?.patient_id,
+      first_name: pFirst,
+      last_name: pLast,
+      middle_name: pMiddle,
+      prefix: pPrefix,
+      name: pName,
+      age: patient?.age ?? itemPatient?.age ?? activeItem?.patient__age ?? activeItem?.patient_age ?? activeItem?.age,
+      gender: patient?.gender || itemPatient?.gender || activeItem?.patient__gender || activeItem?.patient_gender || activeItem?.gender,
+      contact: patient?.contact || itemPatient?.contact || activeItem?.patient__contact || activeItem?.contact || activeItem?.phone,
+      address: patient?.address || itemPatient?.address || activeItem?.patient__address || activeItem?.address,
+      uhid: patient?.uhid || itemPatient?.uhid || activeItem?.patient__uhid || activeItem?.uhid,
+      abha_number: patient?.abha_number || itemPatient?.abha_number || activeItem?.patient__abha_number || activeItem?.abha_number,
+    };
+  };
+
+  const effectivePatient = resolveEffectivePatient();
 
   const mergedStyles = {
     header: { ...styles.header, ...responsiveStyles.header },
@@ -759,7 +799,7 @@ function PrescriptionHistory({
                   } else {
                     printPrescription({
                       appointment_number: activeItem?.appointment__appointment_number || activeItem?.appointment_number,
-                      patient: patient,
+                      patient: effectivePatient,
                       prescriptionDetails: {
                         ...activeItem,
                         symptoms: activeItem?.symptom_with_severity ?? activeItem?.symptoms,
@@ -846,7 +886,7 @@ function PrescriptionHistory({
                     prescriptions[selectedIndex]?.appointment__appointment_number ||
                     prescriptions[selectedIndex]?.appointment_number
                   }
-                  patient={patient}
+                  patient={effectivePatient}
                   doctor={
                     selectedDoctorDetails || {
                       name: currentPrescriptionData?.doctor_name,

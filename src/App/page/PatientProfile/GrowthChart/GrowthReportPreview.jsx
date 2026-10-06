@@ -130,10 +130,10 @@ const GrowthReportPreview = ({
 
   const patientName =
     patient?.name ||
-    [patient?.first_name, patient?.middle_name, patient?.last_name]
+    [patient?.first_name || patient?.patient__first_name, patient?.middle_name || patient?.patient__middle_name, patient?.last_name || patient?.patient__last_name]
       .filter(Boolean)
       .join(' ') ||
-    'Navinkumar Sudhir Waghmare';
+    '';
 
   const rawBarcode = resolvePatientBarcodeRaw(patient) || patient?.uhid || patient?.id || '202677746464428';
   const displayBarcode = formatBarcodeDisplay(rawBarcode);

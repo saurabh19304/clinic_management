@@ -826,8 +826,8 @@ export const RxBottomSection = ({
           justifyContent: "space-between",
           alignItems: "flex-end",
           width: "100%",
-          marginTop: hasNotes ? "28px" : "24px",
-          paddingTop: "14px",
+          marginTop: hasNotes ? "38px" : "34px",
+          paddingTop: "18px",
         }}
       >
         {/* Left side: QR Code */}

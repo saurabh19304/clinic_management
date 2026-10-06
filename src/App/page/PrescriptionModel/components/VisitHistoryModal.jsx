@@ -622,13 +622,23 @@ const VisitHistoryModal = ({
     }
     setLoading(true);
     try {
-      const response = await axios.get('/apiV1/prescription/', { params: { id: visitId } });
+      let response = null;
+      try {
+        response = await axios.get(`/apiV1/prescription/${visitId}/`);
+      } catch (e1) {
+        const targetPatientId = patientId || visitData?.patient || visitData?.patient_id;
+        if (targetPatientId) {
+          response = await axios.get('/apiV1/prescription/', { params: { patient: targetPatientId, id: visitId } });
+        } else {
+          throw e1;
+        }
+      }
       const rxData = Array.isArray(response?.data?.results)
         ? response.data.results[0]
         : (Array.isArray(response?.data) ? response.data[0] : response?.data);
       setVisitDetails(parseVisitData(rxData || visitData));
     } catch (error) {
-      console.warn("Falling back to preloaded visit data:", error);
+      console.warn("Using preloaded visit data:", error?.message || error);
       setVisitDetails(parseVisitData(visitData));
     } finally {
       setLoading(false);

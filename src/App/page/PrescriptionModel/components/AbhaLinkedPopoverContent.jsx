@@ -4,10 +4,10 @@ import { CloseOutlined, EyeOutlined, FormOutlined, CheckCircleFilled, CaretRight
 import ABHALinkedLogo from '../../../assest/abhalogos/abha_linked_logo.svg';
 
 const AbhaLinkedPopoverContent = ({ patient, onClose, onAddMedicalRecords, onCreateConsent, prescriptionCount }) => {
-  const patientName = patient ? `${patient?.first_name || ''} ${patient?.last_name || ''}`.trim().toLowerCase() : 'Navin Kumar';
-  const patientGender = patient?.gender || patient?.sex || 'F';
-  const patientAge = patient?.age ? String(patient.age).split('.')[0] : null;
-  const abhaAddress = patient?.abha_address || patient?.health_id || '770054546784564@abdm';
+  const patientName = patient ? (`${patient?.first_name || patient?.patient__first_name || ''} ${patient?.last_name || patient?.patient__last_name || ''}`.trim() || patient?.name || '') : '';
+  const patientGender = patient?.gender || patient?.sex || patient?.patient__gender || '';
+  const patientAge = patient?.age ? String(patient.age).split('.')[0] : (patient?.patient__age ? String(patient.patient__age).split('.')[0] : null);
+  const abhaAddress = patient?.abha_address || patient?.health_id || patient?.patient__abha_number || patient?.abha_number || '';
 
   return (
     <div style={{ width: '320px', padding: '4px', fontFamily: 'Roboto, sans-serif' }}>

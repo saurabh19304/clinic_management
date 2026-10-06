@@ -441,10 +441,10 @@ const PatientGrid = () => {
       ].filter(Boolean).join(" ");
 
       authForm.setFieldsValue({
-        name: fullName || "Navin waghmare",
-        abhaAddress: details?.patient__abha_number || "abc@abdm",
-        gender: details?.patient__gender || "Male",
-        dob: details?.patient__dob ? dayjs(details?.patient__dob) : dayjs("2002-05-22", "YYYY-MM-DD")
+        name: fullName || details?.name || details?.patient_name || "",
+        abhaAddress: details?.patient__abha_number || details?.abha_number || "",
+        gender: details?.patient__gender || details?.gender || "",
+        dob: (details?.patient__dob || details?.dob) ? dayjs(details?.patient__dob || details?.dob) : null
       });
       setAuthModalVisible(true);
     } else {

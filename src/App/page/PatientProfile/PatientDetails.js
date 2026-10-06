@@ -3236,23 +3236,24 @@ function PatientDetails({
         <PrescriptionHistory
           history={prescriptionHistory}
           patient={{
-            id: details?.patient || details?.id,
-            first_name: details?.patient__first_name,
-            last_name: details?.patient__last_name,
-            middle_name: details?.patient__middle_name,
-            age: details?.patient__age,
-            gender: details?.patient__gender,
-            contact: details?.patient__contact,
+            id: details?.patient || details?.id || vitals?.id,
+            first_name: vitals?.first_name || details?.first_name || details?.patient__first_name || (details?.patient_name ? details.patient_name.split(' ')[0] : '') || '',
+            last_name: vitals?.last_name || details?.last_name || details?.patient__last_name || (details?.patient_name ? details.patient_name.split(' ').slice(1).join(' ') : '') || '',
+            middle_name: vitals?.middle_name || details?.middle_name || details?.patient__middle_name || '',
+            name: fullName.trim() || details?.name || details?.patient_name || [details?.first_name || details?.patient__first_name, details?.last_name || details?.patient__last_name].filter(Boolean).join(' ').trim(),
+            age: vitals?.age ?? details?.age ?? details?.patient__age,
+            gender: vitals?.gender || details?.gender || details?.patient__gender,
+            contact: details?.contact || details?.patient__contact || details?.phone,
             address:
-              [details?.patient__address, details?.patient__city, details?.patient__state, details?.patient__pincode]
+              [details?.patient__address || details?.address, details?.patient__city || details?.city, details?.patient__state || details?.state, details?.patient__pincode || details?.pincode]
                 .filter(Boolean)
-                .join(", ") || details?.patient__address,
-            blood_group: details?.patient__blood_group,
-            referred_by: details?.patient__referred_by,
-            uhid: details?.patient__uhid,
-            abha_number: details?.patient__abha_number,
-            avatar: details?.patient__avatar,
-            prefix: details?.patient__prefix,
+                .join(", ") || details?.patient__address || details?.address || '',
+            blood_group: vitals?.blood_group || details?.blood_group || details?.patient__blood_group,
+            referred_by: vitals?.referred_by || details?.referred_by || details?.patient__referred_by,
+            uhid: details?.uhid || details?.patient__uhid,
+            abha_number: dynamicAbha || details?.abha_number || details?.patient__abha_number,
+            avatar: vitals?.avatar || details?.avatar || details?.patient__avatar,
+            prefix: vitals?.prefix || details?.prefix || details?.patient__prefix,
           }}
           setTemplateModal={setTemplateModal}
           setTemplateDetails={setTemplateDetails}

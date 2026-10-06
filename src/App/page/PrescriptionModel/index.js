@@ -8741,16 +8741,6 @@ function PrescriptionModel() {
 
     setVitalSettingRows(rowsWithSequence);
 
-    const lmpRow = rowsWithSequence.find(r => r.id === 'lmp');
-    const edoRow = rowsWithSequence.find(r => r.id === 'edo');
-    const isLmpEdoVisible = lmpRow ? (lmpRow.visible !== false) : (edoRow ? edoRow.visible !== false : true);
-    if (lmpRow) lmpRow.visible = isLmpEdoVisible;
-    if (edoRow) edoRow.visible = isLmpEdoVisible;
-    try {
-      localStorage.setItem('vital_settings_lmp', String(isLmpEdoVisible));
-      localStorage.setItem('vital_settings_edo', String(isLmpEdoVisible));
-    } catch (e) {}
-
     const baseCalcList = Array.isArray(calculatorConfigs)
       ? [...calculatorConfigs]
       : (calculatorConfigs && typeof calculatorConfigs === 'object'
@@ -8758,8 +8748,19 @@ function PrescriptionModel() {
           : [...DEFAULT_CALCULATOR_CONFIGS]);
 
     const updatedCalcConfigs = baseCalcList
-      .filter(c => c.id !== 'lmp_edo' && c.id !== 'edo' && c.id !== 'lmp')
+      .filter(c => c.id !== 'edo' && c.id !== 'lmp')
       .map(c => ({ ...c }));
+    if (!updatedCalcConfigs.some(c => c.id === 'lmp_edo')) {
+      const isSavedVisible = typeof window !== 'undefined' ? localStorage.getItem('vital_settings_lmp') !== 'false' : true;
+      updatedCalcConfigs.splice(2, 0, { id: 'lmp_edo', label: 'LMP & EDO', visible: isSavedVisible });
+    }
+
+    const lmpEdoConfig = updatedCalcConfigs.find(c => c.id === 'lmp_edo');
+    const isLmpEdoVisible = lmpEdoConfig ? lmpEdoConfig.visible !== false : true;
+    try {
+      localStorage.setItem('vital_settings_lmp', String(isLmpEdoVisible));
+      localStorage.setItem('vital_settings_edo', String(isLmpEdoVisible));
+    } catch (e) {}
 
     const isBmiCalcEnabled = isVitalCalculatorEnabled(updatedCalcConfigs, 'bmi');
     const isBsaCalcEnabled = isVitalCalculatorEnabled(updatedCalcConfigs, 'bsa');
@@ -15970,7 +15971,17 @@ function PrescriptionModel() {
         // and omits investigations, advice, lab_test_data, instructions, etc.
         if (lastPrescription?.id && !String(lastPrescription.id).startsWith('visit_') && !String(lastPrescription.id).startsWith('local_') && !String(lastPrescription.id).startsWith('draft_') && !isNaN(Number(lastPrescription.id))) {
           try {
-            const detailRes = await axios.get('/apiV1/prescription/', { params: { id: lastPrescription.id } });
+            let detailRes = null;
+            try {
+              detailRes = await axios.get(`/apiV1/prescription/${lastPrescription.id}/`);
+            } catch (e1) {
+              const pId = patient?.id || lastPrescription?.patient;
+              if (pId) {
+                detailRes = await axios.get('/apiV1/prescription/', { params: { patient: pId, id: lastPrescription.id } });
+              } else {
+                throw e1;
+              }
+            }
             const rxData = Array.isArray(detailRes?.data?.results)
               ? detailRes.data.results[0]
               : (Array.isArray(detailRes?.data) ? detailRes.data[0] : detailRes?.data);
@@ -16222,7 +16233,17 @@ function PrescriptionModel() {
     // and drop investigations, advice, lab_test_data, instructions completely.
     if (lastPrescription?.id && !String(lastPrescription.id).startsWith('visit_') && !String(lastPrescription.id).startsWith('local_') && !String(lastPrescription.id).startsWith('draft_') && !isNaN(Number(lastPrescription.id))) {
       try {
-        const detailRes = await axios.get('/apiV1/prescription/', { params: { id: lastPrescription.id } });
+        let detailRes = null;
+        try {
+          detailRes = await axios.get(`/apiV1/prescription/${lastPrescription.id}/`);
+        } catch (e1) {
+          const pId = patient?.id || lastPrescription?.patient;
+          if (pId) {
+            detailRes = await axios.get('/apiV1/prescription/', { params: { patient: pId, id: lastPrescription.id } });
+          } else {
+            throw e1;
+          }
+        }
         const rxData = Array.isArray(detailRes?.data?.results)
           ? detailRes.data.results[0]
           : (Array.isArray(detailRes?.data) ? detailRes.data[0] : detailRes?.data);
@@ -20010,13 +20031,14 @@ function PrescriptionModel() {
                               chips.push({ label: 'BP', value: `${highStr}/${lowStr}${unit}${bpPosStr}` });
                             }
 
-                            if ((isRowVisible('lmp') || isVitalCalculatorEnabled(calculatorConfigs, 'lmp')) && vitalSign.lmp) {
+                            const isLmpEdoVisible = isVitalCalculatorEnabled(calculatorConfigs, 'lmp_edo') || isVitalCalculatorEnabled(calculatorConfigs, 'lmp');
+                            if (isLmpEdoVisible && vitalSign.lmp) {
                               const lmpVal = typeof vitalSign.lmp === 'object' && vitalSign.lmp?.value ? vitalSign.lmp.value : vitalSign.lmp;
                               if (lmpVal && lmpVal !== 'Invalid Date' && dayjs(lmpVal).isValid() && !dayjs(lmpVal).isAfter(dayjs().endOf('day'))) {
                                 chips.push({ label: 'LMP', value: dayjs(lmpVal).format('DD/MM/YYYY') });
                               }
                             }
-                            if ((isVitalCalculatorEnabled(calculatorConfigs, 'edo') || isRowVisible('edo') || isRowVisible('lmp')) && vitalSign.edo) {
+                            if (isLmpEdoVisible && vitalSign.edo) {
                               const edoVal = typeof vitalSign.edo === 'object' && vitalSign.edo?.value ? vitalSign.edo.value : vitalSign.edo;
                               const lmpVal = typeof vitalSign.lmp === 'object' && vitalSign.lmp?.value ? vitalSign.lmp.value : vitalSign.lmp;
                               const diff = calculateLmpEdoDiff(lmpVal, edoVal);
@@ -25014,7 +25036,12 @@ function PrescriptionModel() {
             <div className="vital-config-modal__table-body">
               {(() => {
                 const configs = (Array.isArray(calculatorConfigs) ? calculatorConfigs : DEFAULT_CALCULATOR_CONFIGS);
-                const list = configs.filter(c => c.id !== 'edo' && c.id !== 'lmp' && c.id !== 'lmp_edo');
+                const hasLmpEdo = configs.some(c => c.id === 'lmp_edo');
+                const list = configs.filter(c => c.id !== 'edo' && c.id !== 'lmp');
+                if (!hasLmpEdo) {
+                  const savedVisible = typeof window !== 'undefined' ? localStorage.getItem('vital_settings_lmp') !== 'false' : true;
+                  list.splice(2, 0, { id: 'lmp_edo', label: 'LMP & EDO', visible: savedVisible });
+                }
                 return list.map((calc) => (
                   <div key={calc.id} className="vital-config-modal__row vital-config-modal__row--calc">
                     <div className="vital-config-modal__param-cell">
@@ -25032,12 +25059,20 @@ function PrescriptionModel() {
                       <Switch
                         checked={calc.visible}
                         onChange={(checked) => {
-                          setCalculatorConfigs(prev =>
-                            prev.map(c => {
-                              if (c.id === calc.id) return { ...c, visible: checked };
-                              return c;
-                            })
-                          );
+                          setCalculatorConfigs(prev => {
+                            const curList = (Array.isArray(prev) ? prev : DEFAULT_CALCULATOR_CONFIGS).filter(c => c.id !== 'edo' && c.id !== 'lmp');
+                            const found = curList.some(c => c.id === calc.id);
+                            if (!found) {
+                              return [...curList, { ...calc, visible: checked }];
+                            }
+                            return curList.map(c => c.id === calc.id ? { ...c, visible: checked } : c);
+                          });
+                          if (calc.id === 'lmp_edo') {
+                            try {
+                              localStorage.setItem('vital_settings_lmp', String(checked));
+                              localStorage.setItem('vital_settings_edo', String(checked));
+                            } catch (e) {}
+                          }
                         }}
                       />
                     </div>
