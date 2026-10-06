@@ -6,7 +6,7 @@ import { calculateBMI } from "../../../utils/calculateBMI";
 import { calculateBSA } from "../../../utils/calculateBSA";
 import { isVitalCalculatorEnabled, isVitalFieldVisible } from "../../../utils/vitalCalculatorVisibility";
 import { calculateWaistHipRatio } from "../../../utils/calculateWaistHipRatio";
-import { calculateEDO } from "../../../utils/calculateEDO";
+import { calculateEDO, calculateLmpEdoDiff } from "../../../utils/calculateEDO";
 import { calculateChildPugh } from "../../../utils/calculateChildPugh";
 import { calculateQuicki } from "../../../utils/calculateQuicki";
 import { calculateMeld } from "../../../utils/calculateMeld";
@@ -985,15 +985,21 @@ export default function VitalSignsInlineForm({
       return getEffectiveSeq(a) - getEffectiveSeq(b);
     });
 
-  const isEdoConfigured = isVitalCalculatorEnabled(calculatorConfigs, 'edo');
-  const isLmpConfigured = (() => {
+  const isLmpEdoConfigured = (() => {
     if (typeof window !== 'undefined') {
       const savedLmp = localStorage.getItem('vital_settings_lmp');
       if (savedLmp === 'false') return false;
       if (savedLmp === 'true') return true;
     }
-    return isVitalFieldVisible(vitalSettingRows, 'lmp') || isVitalCalculatorEnabled(calculatorConfigs, 'lmp');
+    return (
+      isVitalFieldVisible(vitalSettingRows, 'lmp') ||
+      isVitalCalculatorEnabled(calculatorConfigs, 'lmp') ||
+      isVitalCalculatorEnabled(calculatorConfigs, 'edo') ||
+      isVitalCalculatorEnabled(calculatorConfigs, 'lmp_edo')
+    );
   })();
+  const isEdoConfigured = isLmpEdoConfigured;
+  const isLmpConfigured = isLmpEdoConfigured;
 
   const visibleCalculators = (calculatorConfigs || []).filter(calc => isVitalCalculatorEnabled(calculatorConfigs, calc.id));
   if (isVitalCalculatorEnabled(calculatorConfigs, 'meld') && !visibleCalculators.some(c => c.id === 'meld')) {
@@ -1184,46 +1190,67 @@ export default function VitalSignsInlineForm({
             const lmpVal = typeof vitalSign?.lmp === 'object' && vitalSign?.lmp?.value ? vitalSign.lmp.value : vitalSign?.lmp;
             const hasValidLmp = Boolean(lmpVal && dayjs(lmpVal).isValid() && !dayjs(lmpVal).isAfter(dayjs().endOf('day')));
             if (!isEdoConfigured || !hasValidLmp) return null;
+            const edoVal = typeof vitalSign?.edo === 'object' && vitalSign?.edo?.value ? vitalSign.edo.value : vitalSign?.edo;
+            const lmpEdoDiff = calculateLmpEdoDiff(lmpVal, edoVal);
             return (
-              <SplitField label="EDO">
-              <div
-                onKeyDownCapture={(e) => handleDateKeyDown(e, setEdoAlphaError)}
-                onPasteCapture={(e) => handleDatePaste(e, setEdoAlphaError)}
-              >
-                <DatePicker
-                  className={`vs-value-unit vs-date-picker-inline ${edoAlphaError ? 'vs-date-picker-error' : ''}`}
-                  status={edoAlphaError ? "error" : undefined}
-                  disabled={false}
-                  inputReadOnly={false}
-                  disabledDate={(current) => current && (current < dayjs().subtract(1, 'month').startOf('day') || current > dayjs().add(1, 'year').endOf('day'))}
-                  value={(() => {
-                    const edoVal = typeof vitalSign?.edo === 'object' && vitalSign?.edo?.value ? vitalSign.edo.value : vitalSign?.edo;
-                    return edoVal && dayjs(edoVal).isValid() ? dayjs(edoVal) : null;
-                  })()}
-                  onChange={(date) => {
-                    setEdoAlphaError(null);
-                    if (!date) {
-                      patch({ edo: null });
-                      return;
-                    }
-                    if (date.isAfter(dayjs().add(1, 'year').endOf('day')) || date.isBefore(dayjs().subtract(1, 'month').startOf('day'))) {
-                      setEdoAlphaError("EDO must be within 1 year from now");
-                      message.error("EDO must be within 1 year from now");
-                      return;
-                    }
-                    patch({ edo: date.format("YYYY-MM-DD") });
-                  }}
-                  format="DD/MM/YYYY"
-                  placeholder="DD/MM/YYYY"
-                  suffixIcon={<CalendarOutlined className="vs-date-icon" />}
-                />
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                <SplitField label="EDO">
+                  <div
+                    onKeyDownCapture={(e) => handleDateKeyDown(e, setEdoAlphaError)}
+                    onPasteCapture={(e) => handleDatePaste(e, setEdoAlphaError)}
+                  >
+                    <DatePicker
+                      className={`vs-value-unit vs-date-picker-inline ${edoAlphaError ? 'vs-date-picker-error' : ''}`}
+                      status={edoAlphaError ? "error" : undefined}
+                      disabled={false}
+                      inputReadOnly={false}
+                      disabledDate={(current) => current && (current < dayjs().subtract(1, 'month').startOf('day') || current > dayjs().add(1, 'year').endOf('day'))}
+                      value={edoVal && dayjs(edoVal).isValid() ? dayjs(edoVal) : null}
+                      onChange={(date) => {
+                        setEdoAlphaError(null);
+                        if (!date) {
+                          patch({ edo: null });
+                          return;
+                        }
+                        if (date.isAfter(dayjs().add(1, 'year').endOf('day')) || date.isBefore(dayjs().subtract(1, 'month').startOf('day'))) {
+                          setEdoAlphaError("EDO must be within 1 year from now");
+                          message.error("EDO must be within 1 year from now");
+                          return;
+                        }
+                        patch({ edo: date.format("YYYY-MM-DD") });
+                      }}
+                      format="DD/MM/YYYY"
+                      placeholder="DD/MM/YYYY"
+                      suffixIcon={<CalendarOutlined className="vs-date-icon" />}
+                    />
+                  </div>
+                  {edoAlphaError && (
+                    <div className="vs-date-error-text" style={{ color: "#DC2626", fontSize: "11px", marginTop: "4px", lineHeight: "1.2" }}>
+                      {edoAlphaError}
+                    </div>
+                  )}
+                </SplitField>
+                {lmpEdoDiff && (
+                  <span
+                    className="vs-lmp-edo-diff"
+                    style={{
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      color: '#0369A1',
+                      backgroundColor: '#F0F9FF',
+                      padding: '4px 8px',
+                      borderRadius: '6px',
+                      border: '1px solid #BAE6FD',
+                      whiteSpace: 'nowrap',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      marginTop: '16px'
+                    }}
+                  >
+                    {lmpEdoDiff}
+                  </span>
+                )}
               </div>
-              {edoAlphaError && (
-                <div className="vs-date-error-text" style={{ color: "#DC2626", fontSize: "11px", marginTop: "4px", lineHeight: "1.2" }}>
-                  {edoAlphaError}
-                </div>
-              )}
-              </SplitField>
             );
           })()}
         </div>

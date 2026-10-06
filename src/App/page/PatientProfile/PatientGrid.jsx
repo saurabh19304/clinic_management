@@ -924,7 +924,7 @@ const PatientGrid = () => {
           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
             <Input
               placeholder="Search patient (name, mobile, token, UHID)..."
-              prefix={<SearchOutlined style={{ color: "#94A3B8" }} />}
+              prefix={<SearchOutlined style={{ color: "#006CC7", fontSize: "16px" }} />}
               value={searchInput}
               onChange={(e) => {
                 setSearchInput(e.target.value);
@@ -937,30 +937,16 @@ const PatientGrid = () => {
                 setSearchQuery("");
               }}
               style={{
-                width: "280px",
+                width: "320px",
                 borderRadius: "10px",
-                border: "1px solid #E2E8F0",
-                backgroundColor: "#F8FAFC",
-                height: "38px"
+                border: "1.5px solid #006CC7",
+                backgroundColor: "#FFFFFF",
+                boxShadow: "0 2px 8px rgba(0, 108, 199, 0.12)",
+                height: "40px",
+                fontSize: "14px",
+                transition: "all 0.2s ease"
               }}
             />
-            <Button
-              type="primary"
-              icon={<SearchOutlined />}
-              onClick={() => setSearchQuery(searchInput)}
-              style={{
-                borderRadius: "10px",
-                height: "38px",
-                backgroundColor: "#006CC7",
-                borderColor: "#006CC7",
-                fontWeight: 600,
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px"
-              }}
-            >
-              Search
-            </Button>
             {searchQuery && (
               <Button
                 onClick={() => {

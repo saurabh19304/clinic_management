@@ -137,11 +137,11 @@ export const formatCleanDuration = (med) => {
     }
   }
 
-  if (!unit || /^\d+$/.test(unit)) unit = 'Days';
+  if (!unit || /^\d+$/.test(unit)) unit = 'Day(s)';
 
-  if (/^days?$/i.test(unit)) unit = num === 1 ? 'Day' : 'Days';
-  else if (/^weeks?$/i.test(unit)) unit = num === 1 ? 'Week' : 'Weeks';
-  else if (/^months?$/i.test(unit)) unit = num === 1 ? 'Month' : 'Months';
+  if (/^days?(\(s\))?$/i.test(unit)) unit = 'Day(s)';
+  else if (/^weeks?(\(s\))?$/i.test(unit)) unit = 'week(s)';
+  else if (/^months?(\(s\))?$/i.test(unit)) unit = 'month(s)';
   else if (/^years?$/i.test(unit)) unit = num === 1 ? 'Year' : 'Years';
   else if (/^hours?$/i.test(unit)) unit = num === 1 ? 'Hour' : 'Hours';
 
@@ -153,7 +153,7 @@ export const formatCleanDuration = (med) => {
     let cleaned = rawDur.replace(/\b(\w+)\b(?:\s+\1\b)+/gi, '$1');
     cleaned = cleaned.replace(/(.+?)\s+\1/gi, '$1').trim();
     if (/^\d+$/.test(cleaned)) {
-      return `${cleaned} Days`;
+      return `${cleaned} Day(s)`;
     }
     return cleaned || '-';
   }

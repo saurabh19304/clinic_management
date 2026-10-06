@@ -84,13 +84,15 @@
 }
 
 .patient-search-input {
-  width: 285px ;
+  width: 320px ;
   height: 40px ;
-  border-radius: 20px ;
-  border: 1px solid #d9e5ef ;
-  box-shadow: none ;
-  font-size: 13px ;
+  border-radius: 10px ;
+  border: 1.5px solid #006CC7 ;
+  box-shadow: 0 2px 8px rgba(0, 108, 199, 0.12) ;
+  font-size: 14px ;
   color: #34495e;
+  background-color: #FFFFFF ;
+  transition: all 0.2s ease ;
 }
 
 .patient-search-input:hover {

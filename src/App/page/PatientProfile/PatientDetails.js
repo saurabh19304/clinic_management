@@ -21,6 +21,7 @@ import {
   UploadOutlined,
   YoutubeFilled,
   ExperimentOutlined,
+  PrinterOutlined,
 } from "@ant-design/icons";
 import {
   Popover,
@@ -47,6 +48,7 @@ import "./index.css";
 import axios from "axios";
 import PrescriptionHistory from "./PrescriptionHistory";
 import dayjs from "dayjs";
+import { calculateLmpEdoDiff } from "../../utils/calculateEDO";
 import { now, format, isSame } from "../../utils/timeProvider";
 import TemplateDrawer from "../../component/TemplateDrawer";
 import AnatomyDrawer from "../../component/AnatomyDrawer";
@@ -2271,20 +2273,21 @@ function PatientDetails({
                   paddingLeft: "18px",
                 }}
               >
-                <div style={{ marginBottom: "10px", textAlign: "left" }}>
-                  <h6
-                    style={{
-                      margin: 0,
-                      color: "#0F172A",
-                      fontSize: "15px",
-                      fontWeight: 600,
-                      fontFamily: "Roboto",
-                      lineHeight: "1.2",
-                      letterSpacing: "-0.01em",
-                    }}
-                  >
-                    Check last record
-                  </h6>
+                <div style={{ marginBottom: "10px", textAlign: "left", display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "8px" }}>
+                  <div>
+                    <h6
+                      style={{
+                        margin: 0,
+                        color: "#0F172A",
+                        fontSize: "15px",
+                        fontWeight: 600,
+                        fontFamily: "Roboto",
+                        lineHeight: "1.2",
+                        letterSpacing: "-0.01em",
+                      }}
+                    >
+                      Check last record
+                    </h6>
                   {historyList.length > 0 && (() => {
                     const latestRx = historyList[0];
                     const latestDateRaw =
@@ -2321,6 +2324,34 @@ function PatientDetails({
                       </div>
                     );
                   })()}
+                  </div>
+                  {historyList.length > 0 && (
+                    <Button
+                      type="primary"
+                      icon={<PrinterOutlined style={{ fontSize: "14px", color: "#FFFFFF" }} />}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setShowPrescriptionHistory(true);
+                      }}
+                      style={{
+                        height: "32px",
+                        borderRadius: "8px",
+                        backgroundColor: "#0284c7",
+                        borderColor: "#0284c7",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        fontWeight: 600,
+                        fontSize: "12.5px",
+                        padding: "0 12px",
+                        boxShadow: "0 2px 6px rgba(2, 132, 199, 0.25)",
+                        color: "#FFFFFF",
+                        cursor: "pointer"
+                      }}
+                    >
+                      Print
+                    </Button>
+                  )}
                 </div>
 
                 {historyList.length > 0 ? (
@@ -2449,6 +2480,8 @@ function PatientDetails({
                               {vs.pulse && <span>Pulse: {vs.pulse} bpm</span>}
                               {vs.temperature && <span>Temp: {vs.temperature}{vs.temperature_unit || '°F'}</span>}
                               {vs.spo2 && <span>SpO2: {vs.spo2}%</span>}
+                              {vs.lmp && dayjs(vs.lmp).isValid() && <span>LMP: {dayjs(vs.lmp).format('DD/MM/YYYY')}</span>}
+                              {vs.edo && dayjs(vs.edo).isValid() && <span>EDO: {dayjs(vs.edo).format('DD/MM/YYYY')}{calculateLmpEdoDiff(vs.lmp, vs.edo) ? ` ${calculateLmpEdoDiff(vs.lmp, vs.edo)}` : ''}</span>}
                             </div>
                           </div>
                         );

@@ -113,3 +113,22 @@ export const getTrimesterInfo = (gestationalWeeks) => {
     return 'Post Term';
   }
 };
+
+/**
+ * Calculate difference between LMP date and EDO date in weeks and days format.
+ * Returns formatted string like "(40 weeks, 0 days)" or "(42 weeks, 2 days)".
+ */
+export const calculateLmpEdoDiff = (lmp, edo) => {
+  if (!lmp || !edo) return '';
+  const rawLmp = typeof lmp === 'object' && lmp?.value ? lmp.value : lmp;
+  const rawEdo = typeof edo === 'object' && edo?.value ? edo.value : edo;
+  if (!rawLmp || !rawEdo || rawLmp === 'Invalid Date' || rawEdo === 'Invalid Date') return '';
+  const lmpDay = dayjs(rawLmp);
+  const edoDay = dayjs(rawEdo);
+  if (!lmpDay.isValid() || !edoDay.isValid()) return '';
+  const diffDays = Math.abs(edoDay.diff(lmpDay, 'day'));
+  const weeks = Math.floor(diffDays / 7);
+  const days = diffDays % 7;
+  return `(${weeks} weeks, ${days} days)`;
+};
+

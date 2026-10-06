@@ -3,6 +3,7 @@ const DEFAULT_CALC_VISIBILITY = {
   bsa: true,
   edo: true,
   lmp: true,
+  lmp_edo: true,
   waist_hip: false,
   waist_hip_ratio: false,
   hip_ratio: false,
@@ -20,13 +21,17 @@ const CANONICAL_IDS = {
   child: 'child',
   childpugh: 'child',
   lmp: 'lmp',
+  edo: 'edo',
+  lmpedo: 'lmp_edo',
+  lmp_edo: 'lmp_edo',
+  edolmp: 'lmp_edo',
   meld: 'meld',
   tempmethod: 'temperature_method',
   temperaturemethod: 'temperature_method',
 };
 
 const getCanonicalId = (id) => {
-  const norm = String(id || '').toLowerCase().replace(/[-_ ]/g, '');
+  const norm = String(id || '').toLowerCase().replace(/[-_ &]/g, '');
   return CANONICAL_IDS[norm] || norm;
 };
 
@@ -43,6 +48,10 @@ export function isVitalCalculatorEnabled(calculatorConfigs = [], calculatorId) {
     if (calculatorConfigs[targetCanonical] !== undefined) {
       return Boolean(calculatorConfigs[targetCanonical]);
     }
+    if (targetCanonical === 'lmp' || targetCanonical === 'edo') {
+      if (calculatorConfigs.lmp_edo !== undefined) return Boolean(calculatorConfigs.lmp_edo);
+      if (calculatorConfigs.lmpedo !== undefined) return Boolean(calculatorConfigs.lmpedo);
+    }
   }
 
   const configsList = Array.isArray(calculatorConfigs)
@@ -51,9 +60,16 @@ export function isVitalCalculatorEnabled(calculatorConfigs = [], calculatorId) {
         ? Object.values(calculatorConfigs).filter(item => item && typeof item === 'object')
         : []);
 
-  const config = configsList.find((item) => {
+  let config = configsList.find((item) => {
     return getCanonicalId(item?.id) === targetCanonical;
   });
+
+  if (!config && (targetCanonical === 'lmp' || targetCanonical === 'edo')) {
+    config = configsList.find((item) => {
+      const c = getCanonicalId(item?.id);
+      return c === 'lmpedo' || c === 'lmp_edo';
+    });
+  }
 
   if (!config) {
     return DEFAULT_CALC_VISIBILITY[calculatorId] !== undefined

@@ -15,6 +15,7 @@ import {
 import { calculateBSA } from "../../../utils/calculateBSA";
 import { calculateEGFR } from "../../../utils/calculateEGFR";
 import { calculateWaistHipRatio } from "../../../utils/calculateWaistHipRatio";
+import { calculateLmpEdoDiff } from "../../../utils/calculateEDO";
 import { isVitalCalculatorEnabled, isVitalFieldVisible } from "../../../utils/vitalCalculatorVisibility";
 import {
   hasPatientBarcode,
@@ -958,8 +959,14 @@ function PrescriptionPreview({
       if (savedLmp === "false") return false;
       if (savedLmp === "true") return true;
     }
-    return isVitalVisible("lmp") || isCalcVisible("lmp");
+    return (
+      isVitalVisible("lmp") ||
+      isCalcVisible("lmp") ||
+      isCalcVisible("edo") ||
+      isCalcVisible("lmp_edo")
+    );
   };
+  const isEdoVisible = () => isLmpVisible();
   const isWaistHipEnabled = () => {
     if (!isCalcVisible("waist_hip")) return false;
     if (!isVitalVisible("waist_hip")) return false;
@@ -1233,12 +1240,13 @@ function PrescriptionPreview({
       return `LMP : ${parsed.format('DD/MM/YYYY')}`;
     }
     if (key === "edo") {
-      if (!isCalcVisible("edo")) return null;
+      if (!isEdoVisible()) return null;
       const lmpVal = typeof vitalSigns?.lmp === 'object' && vitalSigns?.lmp?.value ? vitalSigns.lmp.value : vitalSigns?.lmp;
       if (!lmpVal || lmpVal === 'Invalid Date' || !dayjs(lmpVal).isValid()) return null;
       const edoVal = typeof vitalSigns.edo === 'object' && vitalSigns.edo?.value ? vitalSigns.edo.value : vitalSigns.edo;
       const formatted = edoVal && dayjs(edoVal).isValid() ? dayjs(edoVal).format('DD/MM/YYYY') : edoVal;
-      return `EDO : ${formatted}`;
+      const diff = calculateLmpEdoDiff(lmpVal, edoVal);
+      return `EDO : ${formatted}${diff ? ` ${diff}` : ''}`;
     }
 
     if (!isVitalVisible(key)) return null;
@@ -1522,12 +1530,13 @@ function PrescriptionPreview({
       }
     }
     const lmpCheckVal = typeof vitalSigns?.lmp === 'object' && vitalSigns?.lmp?.value ? vitalSigns.lmp.value : vitalSigns?.lmp;
-    if ((isCalcVisible("edo") || isVitalVisible("edo")) && vitalSigns?.edo && lmpCheckVal && lmpCheckVal !== 'Invalid Date' && dayjs(lmpCheckVal).isValid()) {
+    if ((isEdoVisible() || isVitalVisible("edo")) && vitalSigns?.edo && lmpCheckVal && lmpCheckVal !== 'Invalid Date' && dayjs(lmpCheckVal).isValid()) {
       const edoVal = typeof vitalSigns.edo === 'object' && vitalSigns.edo?.value ? vitalSigns.edo.value : vitalSigns.edo;
+      const diff = calculateLmpEdoDiff(lmpCheckVal, edoVal);
       if (edoVal && edoVal !== 'Invalid Date' && dayjs(edoVal).isValid()) {
-        rows.push({ label: "EDO", value: dayjs(edoVal).format('DD/MM/YYYY') });
+        rows.push({ label: "EDO", value: `${dayjs(edoVal).format('DD/MM/YYYY')}${diff ? ` ${diff}` : ''}` });
       } else if (edoVal) {
-        rows.push({ label: "EDO", value: String(edoVal) });
+        rows.push({ label: "EDO", value: `${String(edoVal)}${diff ? ` ${diff}` : ''}` });
       }
     }
     if (isCalcVisible("bmi")) {

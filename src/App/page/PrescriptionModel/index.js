@@ -117,7 +117,7 @@ import { calculateBMI } from "../../utils/calculateBMI";
 import { calculateBSA } from "../../utils/calculateBSA";
 import { calculateQuicki } from "../../utils/calculateQuicki";
 import { calculateChildPugh } from "../../utils/calculateChildPugh";
-import { calculateEDO } from "../../utils/calculateEDO";
+import { calculateEDO, calculateLmpEdoDiff } from "../../utils/calculateEDO";
 import { calculateWaistHipRatio } from "../../utils/calculateWaistHipRatio";
 import { calculateEGFR } from "../../utils/calculateEGFR";
 import {
@@ -498,8 +498,7 @@ let DIAGNOSTIC_GROUP_OPTIONS = [...DEFAULT_DIAGNOSTIC_GROUP_OPTIONS];
 const DEFAULT_CALCULATOR_CONFIGS = [
   { id: "bmi", label: "BMI", visible: true },
   { id: "bsa", label: "BSA", visible: true },
-  { id: "edo", label: "EDO", visible: true }, // EDO visible by default
-  { id: "lmp", label: "LMP", visible: true },
+  { id: "lmp_edo", label: "LMP & EDO", visible: true },
   { id: "waist_hip", label: "Waist-hip-ratio", visible: false },
   { id: "quicki", label: "Quicki", visible: false },
   { id: "child", label: "Child", visible: false },
@@ -685,7 +684,7 @@ const STANDARD_VITAL_FIELDS = [
   },
   {
     id: "lmp",
-    label: "LMP",
+    label: "LMP & EDO",
     type: "Date",
     unit: "",
     unitOptions: [],
@@ -8657,11 +8656,21 @@ function PrescriptionModel() {
     setVitalSettingsDraftRows((prev) => {
       const current = prev.length ? prev : vitalSettingRows;
       const isTempSync = patch.visible !== undefined && (rowId === 'temperature' || rowId === 'temperature_method');
+      const isLmpEdoSync = patch.visible !== undefined && (rowId === 'lmp' || rowId === 'edo');
+      if (isLmpEdoSync) {
+        setCalculatorConfigs(calcPrev =>
+          calcPrev.map(c => (c.id === 'lmp_edo' || c.id === 'lmp' || c.id === 'edo') ? { ...c, visible: patch.visible } : c)
+        );
+        try { localStorage.setItem('vital_settings_lmp', String(patch.visible)); } catch (e) {}
+      }
       return current.map((row) => {
         if (row.id === rowId) {
           return { ...row, ...patch };
         }
         if (isTempSync && (row.id === 'temperature' || row.id === 'temperature_method')) {
+          return { ...row, visible: patch.visible };
+        }
+        if (isLmpEdoSync && (row.id === 'lmp' || row.id === 'edo')) {
           return { ...row, visible: patch.visible };
         }
         return row;
@@ -8738,7 +8747,12 @@ function PrescriptionModel() {
 
     setVitalSettingRows(rowsWithSequence);
 
+    const lmpRow = rowsWithSequence.find(r => r.id === 'lmp');
     const edoRow = rowsWithSequence.find(r => r.id === 'edo');
+    const isLmpEdoVisible = lmpRow ? (lmpRow.visible !== false) : (edoRow ? edoRow.visible !== false : true);
+    if (lmpRow) lmpRow.visible = isLmpEdoVisible;
+    if (edoRow) edoRow.visible = isLmpEdoVisible;
+
     const baseCalcList = Array.isArray(calculatorConfigs)
       ? [...calculatorConfigs]
       : (calculatorConfigs && typeof calculatorConfigs === 'object'
@@ -8746,18 +8760,18 @@ function PrescriptionModel() {
           : [...DEFAULT_CALCULATOR_CONFIGS]);
 
     const updatedCalcConfigs = baseCalcList.map(c => {
-      if (c.id === 'edo' && edoRow) {
-        return { ...c, visible: edoRow.visible !== false };
+      if (c.id === 'edo' || c.id === 'lmp' || c.id === 'lmp_edo') {
+        return { ...c, visible: isLmpEdoVisible };
       }
       return c;
     });
 
-    if (edoRow && !updatedCalcConfigs.some(c => c.id === 'edo')) {
+    if (!updatedCalcConfigs.some(c => c.id === 'lmp_edo')) {
       updatedCalcConfigs.push({
-        id: 'edo',
-        label: 'EDO',
-        name: 'EDO',
-        visible: edoRow.visible !== false
+        id: 'lmp_edo',
+        label: 'LMP & EDO',
+        name: 'LMP & EDO',
+        visible: isLmpEdoVisible
       });
     }
 
@@ -15975,9 +15989,12 @@ function PrescriptionModel() {
         // and omits investigations, advice, lab_test_data, instructions, etc.
         if (lastPrescription?.id && !String(lastPrescription.id).startsWith('visit_') && !String(lastPrescription.id).startsWith('local_') && !String(lastPrescription.id).startsWith('draft_') && !isNaN(Number(lastPrescription.id))) {
           try {
-            const detailRes = await axios.get(`/apiV1/prescription/${lastPrescription.id}/`);
-            if (detailRes?.data) {
-              lastPrescription = detailRes.data;
+            const detailRes = await axios.get('/apiV1/prescription/', { params: { id: lastPrescription.id } });
+            const rxData = Array.isArray(detailRes?.data?.results)
+              ? detailRes.data.results[0]
+              : (Array.isArray(detailRes?.data) ? detailRes.data[0] : detailRes?.data);
+            if (rxData) {
+              lastPrescription = rxData;
             }
           } catch (_) {}
         }
@@ -16224,9 +16241,12 @@ function PrescriptionModel() {
     // and drop investigations, advice, lab_test_data, instructions completely.
     if (lastPrescription?.id && !String(lastPrescription.id).startsWith('visit_') && !String(lastPrescription.id).startsWith('local_') && !String(lastPrescription.id).startsWith('draft_') && !isNaN(Number(lastPrescription.id))) {
       try {
-        const detailRes = await axios.get(`/apiV1/prescription/${lastPrescription.id}/`);
-        if (detailRes?.data) {
-          lastPrescription = detailRes.data;
+        const detailRes = await axios.get('/apiV1/prescription/', { params: { id: lastPrescription.id } });
+        const rxData = Array.isArray(detailRes?.data?.results)
+          ? detailRes.data.results[0]
+          : (Array.isArray(detailRes?.data) ? detailRes.data[0] : detailRes?.data);
+        if (rxData) {
+          lastPrescription = rxData;
         }
       } catch (e) {
         // keep the shallow data if detail fetch fails
@@ -23249,7 +23269,7 @@ function PrescriptionModel() {
                                         {visit.vitals.meld && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>MELD - <span style={{ fontWeight: 600 }}>{visit.vitals.meld}</span></Typography.Text>}
                                         {visit.vitals.egfr && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>eGFR - <span style={{ fontWeight: 600 }}>{visit.vitals.egfr} mL/min</span></Typography.Text>}
                                         {visit.vitals.lmp && dayjs(typeof visit.vitals.lmp === 'object' ? visit.vitals.lmp?.value : visit.vitals.lmp).isValid() && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>LMP - <span style={{ fontWeight: 600 }}>{dayjs(typeof visit.vitals.lmp === 'object' ? visit.vitals.lmp?.value : visit.vitals.lmp).format('DD/MM/YYYY')}</span></Typography.Text>}
-                                        {visit.vitals.edo && dayjs(typeof visit.vitals.edo === 'object' ? visit.vitals.edo?.value : visit.vitals.edo).isValid() && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>EDO - <span style={{ fontWeight: 600 }}>{dayjs(typeof visit.vitals.edo === 'object' ? visit.vitals.edo?.value : visit.vitals.edo).format('DD/MM/YYYY')}</span></Typography.Text>}
+                                        {visit.vitals.edo && dayjs(typeof visit.vitals.edo === 'object' ? visit.vitals.edo?.value : visit.vitals.edo).isValid() && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>EDO - <span style={{ fontWeight: 600 }}>{dayjs(typeof visit.vitals.edo === 'object' ? visit.vitals.edo?.value : visit.vitals.edo).format('DD/MM/YYYY')}{calculateLmpEdoDiff(visit.vitals.lmp, visit.vitals.edo) ? ` ${calculateLmpEdoDiff(visit.vitals.lmp, visit.vitals.edo)}` : ''}</span></Typography.Text>}
                                         {visit.vitals.waist_hip && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>WHR - <span style={{ fontWeight: 600 }}>{visit.vitals.waist_hip}</span></Typography.Text>}
                                       </div>
                                     </div>
@@ -25009,31 +25029,50 @@ function PrescriptionModel() {
         ) : (
           <>
             <div className="vital-config-modal__table-body">
-              {(Array.isArray(calculatorConfigs) ? calculatorConfigs : DEFAULT_CALCULATOR_CONFIGS).map((calc) => (
-                <div key={calc.id} className="vital-config-modal__row vital-config-modal__row--calc">
-                  <div className="vital-config-modal__param-cell">
-                    <svg className="vital-config-modal__drag" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                      <circle cx="9" cy="6.75" r="1.5" fill="#9CA3AF" />
-                      <circle cx="15" cy="6.75" r="1.5" fill="#9CA3AF" />
-                      <circle cx="9" cy="12" r="1.5" fill="#9CA3AF" />
-                      <circle cx="15" cy="12" r="1.5" fill="#9CA3AF" />
-                      <circle cx="9" cy="17.25" r="1.5" fill="#9CA3AF" />
-                      <circle cx="15" cy="17.25" r="1.5" fill="#9CA3AF" />
-                    </svg>
-                    <span>{calc.label}</span>
+              {(() => {
+                const configs = (Array.isArray(calculatorConfigs) ? calculatorConfigs : DEFAULT_CALCULATOR_CONFIGS);
+                const hasLmpEdo = configs.some(c => c.id === 'lmp_edo');
+                const list = configs.filter(c => c.id !== 'edo' && c.id !== 'lmp');
+                if (!hasLmpEdo) {
+                  const edoCfg = configs.find(c => c.id === 'edo' || c.id === 'lmp');
+                  list.splice(2, 0, { id: 'lmp_edo', label: 'LMP & EDO', visible: edoCfg ? edoCfg.visible !== false : true });
+                }
+                return list.map((calc) => (
+                  <div key={calc.id} className="vital-config-modal__row vital-config-modal__row--calc">
+                    <div className="vital-config-modal__param-cell">
+                      <svg className="vital-config-modal__drag" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="9" cy="6.75" r="1.5" fill="#9CA3AF" />
+                        <circle cx="15" cy="6.75" r="1.5" fill="#9CA3AF" />
+                        <circle cx="9" cy="12" r="1.5" fill="#9CA3AF" />
+                        <circle cx="15" cy="12" r="1.5" fill="#9CA3AF" />
+                        <circle cx="9" cy="17.25" r="1.5" fill="#9CA3AF" />
+                        <circle cx="15" cy="17.25" r="1.5" fill="#9CA3AF" />
+                      </svg>
+                      <span>{calc.label}</span>
+                    </div>
+                    <div className="vital-config-modal__switch-cell">
+                      <Switch
+                        checked={calc.visible}
+                        onChange={(checked) => {
+                          setCalculatorConfigs(prev =>
+                            prev.map(c => {
+                              if (c.id === calc.id) return { ...c, visible: checked };
+                              if (calc.id === 'lmp_edo' && (c.id === 'edo' || c.id === 'lmp')) return { ...c, visible: checked };
+                              return c;
+                            })
+                          );
+                          if (calc.id === 'lmp_edo') {
+                            setVitalSettingsDraftRows(prev =>
+                              prev.map(r => (r.id === 'lmp' || r.id === 'edo') ? { ...r, visible: checked } : r)
+                            );
+                            try { localStorage.setItem('vital_settings_lmp', String(checked)); } catch (e) {}
+                          }
+                        }}
+                      />
+                    </div>
                   </div>
-                  <div className="vital-config-modal__switch-cell">
-                    <Switch
-                      checked={calc.visible}
-                      onChange={(checked) => {
-                        setCalculatorConfigs(prev =>
-                          prev.map(c => c.id === calc.id ? { ...c, visible: checked } : c)
-                        );
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
+                ));
+              })()}
             </div>
           </>
         )}

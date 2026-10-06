@@ -62,9 +62,9 @@ const normalizeDurationTypeValue = (val) => {
   let s = String(val).trim();
   s = s.replace(/\b(\w+)\b(?:\s+\1\b)+/gi, '$1').trim().toLowerCase();
   if (/^\d+$/.test(s)) return undefined;
-  if (s === "days" || s === "day" || s === "daily") return "Days";
-  if (s === "weeks" || s === "week" || s === "weekly") return "Weeks";
-  if (s === "months" || s === "month" || s === "monthly") return "Months";
+  if (s === "days" || s === "day" || s === "daily" || s === "day(s)") return "Day(s)";
+  if (s === "weeks" || s === "week" || s === "weekly" || s === "week(s)") return "week(s)";
+  if (s === "months" || s === "month" || s === "monthly" || s === "month(s)") return "month(s)";
   if (s === "years" || s === "year" || s === "yearly") return "Years";
   if (s === "hours" || s === "hour" || s === "hourly") return "Hours";
   return val.charAt(0).toUpperCase() + val.slice(1);
@@ -76,9 +76,9 @@ const formatDurationLabel = (value) => {
   normalized = normalized.replace(/\b(\w+)\b(?:\s+\1\b)+/gi, '$1').trim();
   const lower = normalized.toLowerCase();
   if (/^\d+$/.test(lower)) return "";
-  if (lower === "days" || lower === "day" || lower === "daily") return "Days";
-  if (lower === "weeks" || lower === "week" || lower === "weekly") return "Weeks";
-  if (lower === "months" || lower === "month" || lower === "monthly") return "Months";
+  if (lower === "days" || lower === "day" || lower === "daily" || lower === "day(s)") return "Day(s)";
+  if (lower === "weeks" || lower === "week" || lower === "weekly" || lower === "week(s)") return "week(s)";
+  if (lower === "months" || lower === "month" || lower === "monthly" || lower === "month(s)") return "month(s)";
   if (lower === "years" || lower === "year" || lower === "yearly") return "Years";
   if (lower === "hours" || lower === "hour" || lower === "hourly") return "Hours";
   return normalized.charAt(0).toUpperCase() + normalized.slice(1);
@@ -416,9 +416,9 @@ const ML_BASE_INSTRUCTION_CATALOG = [
 ];
 
 const ML_BASE_DURATION_TYPE_CATALOG = [
-  { id: "ml-base-dtype-1", title: "Days", value: "Days", rawValue: "Days", confidence_score: 0.98 },
-  { id: "ml-base-dtype-2", title: "Weeks", value: "Weeks", rawValue: "Weeks", confidence_score: 0.95 },
-  { id: "ml-base-dtype-3", title: "Months", value: "Months", rawValue: "Months", confidence_score: 0.90 },
+  { id: "ml-base-dtype-1", title: "Day(s)", value: "Day(s)", rawValue: "Day(s)", confidence_score: 0.98 },
+  { id: "ml-base-dtype-2", title: "week(s)", value: "week(s)", rawValue: "week(s)", confidence_score: 0.95 },
+  { id: "ml-base-dtype-3", title: "month(s)", value: "month(s)", rawValue: "month(s)", confidence_score: 0.90 },
   { id: "ml-base-dtype-4", title: "Years", value: "Years", rawValue: "Years", confidence_score: 0.85 },
   { id: "ml-base-dtype-10", title: "Hours", value: "Hours", rawValue: "Hours", confidence_score: 0.68 },
   { id: "ml-base-dtype-8", title: "Doses", value: "Doses", rawValue: "Doses", confidence_score: 0.74 },
@@ -1155,15 +1155,18 @@ function MedicineMetrics({
                 } else {
                   const lower = String(valueToStore || "").trim().toLowerCase();
                   const unitMap = {
-                    days: "Days",
-                    day: "Days",
-                    daily: "Days",
-                    weeks: "Weeks",
-                    week: "Weeks",
-                    weekly: "Weeks",
-                    months: "Months",
-                    month: "Months",
-                    monthly: "Months",
+                    days: "Day(s)",
+                    day: "Day(s)",
+                    daily: "Day(s)",
+                    "day(s)": "Day(s)",
+                    weeks: "week(s)",
+                    week: "week(s)",
+                    weekly: "week(s)",
+                    "week(s)": "week(s)",
+                    months: "month(s)",
+                    month: "month(s)",
+                    monthly: "month(s)",
+                    "month(s)": "month(s)",
                     years: "Years",
                     year: "Years",
                     yearly: "Years",
@@ -1172,7 +1175,7 @@ function MedicineMetrics({
                     hourly: "Hours",
                   };
                   step["durationType"] = unitMap[lower] || formatDurationLabel(valueToStore);
-                  step["duration"] = unitMap[lower] || "Days";
+                  step["duration"] = unitMap[lower] || "Day(s)";
                 }
               }
             }
@@ -1204,15 +1207,18 @@ function MedicineMetrics({
               } else {
                 const lower = String(valueToStore || "").trim().toLowerCase();
                 const unitMap = {
-                  days: "Days",
-                  day: "Days",
-                  daily: "Days",
-                  weeks: "Weeks",
-                  week: "Weeks",
-                  weekly: "Weeks",
-                  months: "Months",
-                  month: "Months",
-                  monthly: "Months",
+                  days: "Day(s)",
+                  day: "Day(s)",
+                  daily: "Day(s)",
+                  "day(s)": "Day(s)",
+                  weeks: "week(s)",
+                  week: "week(s)",
+                  weekly: "week(s)",
+                  "week(s)": "week(s)",
+                  months: "month(s)",
+                  month: "month(s)",
+                  monthly: "month(s)",
+                  "month(s)": "month(s)",
                   years: "Years",
                   year: "Years",
                   yearly: "Years",
@@ -1225,7 +1231,7 @@ function MedicineMetrics({
                 if (updatedMed.durationNumber) {
                   updatedMed["duration"] = `${String(updatedMed.durationNumber).trim()} ${formattedUnit}`.trim();
                 } else {
-                  updatedMed["duration"] = formattedUnit || "Days";
+                  updatedMed["duration"] = formattedUnit || "Day(s)";
                 }
               }
             } else if (property === "durationNumber") {

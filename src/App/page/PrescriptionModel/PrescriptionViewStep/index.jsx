@@ -334,13 +334,7 @@ function PrescriptionViewStep({
           {
             prescription: effIsVaccination ? effPrescription : transformPrescriptionForPreview(effPrescription),
             instruction: Array.isArray(instruction) ? instruction : (typeof instruction === 'string' && instruction.trim() ? [instruction] : []),
-            advice: Array.isArray(advice) ? advice : (typeof advice === 'string' && advice.trim() ? [advice] : []),
-            symptoms: Array.isArray(symptoms) ? symptoms : (typeof symptoms === 'string' && symptoms.trim() ? [symptoms] : []),
-            diagnosis: Array.isArray(effDiagnosis) ? effDiagnosis : (typeof effDiagnosis === 'string' && effDiagnosis.trim() ? [effDiagnosis] : []),
-            findings: Array.isArray(findings) ? findings : (typeof findings === 'string' && findings.trim() ? [findings] : []),
-            observations: Array.isArray(observations) ? observations : (typeof observations === 'string' && observations.trim() ? [observations] : []),
-            summary: typeof effSummary === 'string' ? effSummary : Array.isArray(effSummary) ? effSummary.join(", ") : '',
-            medicalHistory: Array.isArray(medicalHistory) ? medicalHistory : (typeof medicalHistory === 'string' && medicalHistory.trim() ? [medicalHistory] : []),
+            followup_note: followupNote || prescriptionDetails?.followup_note || prescriptionDetails?.followupNote || '',
           },
           targetLang,
           prescriptionId,
@@ -357,13 +351,15 @@ function PrescriptionViewStep({
         setTranslatedData({
           prescription: result?.prescription || (effIsVaccination ? effPrescription : transformPrescriptionForPreview(effPrescription)),
           instruction: result?.instruction || instruction,
-          advice: result?.advice || advice,
-          symptoms: result?.symptoms || symptoms,
-          diagnosis: result?.diagnosis || effDiagnosis,
-          findings: result?.findings || findings,
-          observations: result?.observations || observations,
-          summary: result?.summary || effSummary,
-          medicalHistory: result?.medicalHistory || medicalHistory,
+          followup_note: result?.followup_note || followupNote,
+          followupNote: result?.followupNote || followupNote,
+          advice: advice,
+          symptoms: symptoms,
+          diagnosis: effDiagnosis,
+          findings: findings,
+          observations: observations,
+          summary: effSummary,
+          medicalHistory: medicalHistory,
         });
       } catch (err) {
         if (cancelled) return;
@@ -525,23 +521,23 @@ function PrescriptionViewStep({
                   vitalSigns={effVitalSigns}
                   calculatorConfigs={calculatorConfigs}
                   vitalSettingRows={vitalSettingRows}
-                  diagnosis={isEn ? effDiagnosis : (translatedData?.diagnosis || effDiagnosis)}
-                  summary={isEn ? effSummary : (translatedData?.summary || effSummary)}
+                  diagnosis={effDiagnosis}
+                  summary={effSummary}
                   prescription={isEn ? transformedPrescription : (translatedData?.prescription || transformedPrescription)}
                   medicinalNote={medicinalNote}
                   clinicDetails={clinicDetails}
                   instruction={isEn ? memoizedInstruction : (translatedData?.instruction?.length ? translatedData.instruction : memoizedInstruction)}
                   tests={tests}
                   investigations={investigations}
-                  findings={isEn ? findings : (translatedData?.findings || findings)}
-                  observations={isEn ? observations : (translatedData?.observations || observations)}
-                  symptoms={isEn ? symptoms : (translatedData?.symptoms || symptoms)}
-                  medicalHistory={isEn ? medicalHistory : (translatedData?.medicalHistory || medicalHistory)}
+                  findings={findings}
+                  observations={observations}
+                  symptoms={symptoms}
+                  medicalHistory={medicalHistory}
                   revisit={effRevisit}
-                  advice={isEn ? memoizedAdvice : (translatedData?.advice || memoizedAdvice)}
+                  advice={memoizedAdvice}
                   date={date}
                   language={previewLanguage}
-                  followupNote={followupNote}
+                  followupNote={isEn ? followupNote : (translatedData?.followup_note || translatedData?.followupNote || followupNote)}
                   translatedRx={translatedData}
                   isVaccination={effIsVaccination}
                   secondDoctor={effSecondDoctor}

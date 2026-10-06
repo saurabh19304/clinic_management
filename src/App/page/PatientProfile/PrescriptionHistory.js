@@ -541,9 +541,12 @@ function PrescriptionHistory({
         if (!baseNormalized) {
           if (isRealId) {
             try {
-              const res = await axios.get(`/apiV1/prescription/${currItem.id}/`);
-              if (res?.data) {
-                fullItem = { ...currItem, ...res.data };
+              const res = await axios.get('/apiV1/prescription/', { params: { id: currItem.id } });
+              const rxData = Array.isArray(res?.data?.results)
+                ? res.data.results[0]
+                : (Array.isArray(res?.data) ? res.data[0] : res?.data);
+              if (rxData) {
+                fullItem = { ...currItem, ...rxData };
               }
             } catch (fetchErr) {
               console.warn(`[PrescriptionHistory] Detail fetch failed for ${currItem.id}, using preloaded data:`, fetchErr);
@@ -731,10 +734,23 @@ function PrescriptionHistory({
               </Space>
 
               <Button
-                icon={<PrinterOutlined style={{ color: "#64748b" }} />}
-                shape="circle"
-                type="text"
-                style={{ border: "1px solid #cbd5e1" }}
+                type="primary"
+                icon={<PrinterOutlined style={{ fontSize: "16px", color: "#FFFFFF" }} />}
+                style={{
+                  height: "36px",
+                  borderRadius: "8px",
+                  backgroundColor: "#0284c7",
+                  borderColor: "#0284c7",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  fontWeight: 600,
+                  fontSize: "13px",
+                  padding: "0 14px",
+                  boxShadow: "0 2px 6px rgba(2, 132, 199, 0.25)",
+                  color: "#FFFFFF",
+                  cursor: "pointer"
+                }}
                 disabled={loadingDetail || (!currentPrescriptionData && !prescriptions[selectedIndex]?.analog_prescription)}
                 onClick={() => {
                   const activeItem = currentPrescriptionData || prescriptions[selectedIndex];

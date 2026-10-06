@@ -621,8 +621,11 @@ const VisitHistoryModal = ({
     }
     setLoading(true);
     try {
-      const response = await axios.get(`/apiV1/prescription/${visitId}/`);
-      setVisitDetails(parseVisitData(response.data));
+      const response = await axios.get('/apiV1/prescription/', { params: { id: visitId } });
+      const rxData = Array.isArray(response?.data?.results)
+        ? response.data.results[0]
+        : (Array.isArray(response?.data) ? response.data[0] : response?.data);
+      setVisitDetails(parseVisitData(rxData || visitData));
     } catch (error) {
       console.warn("Falling back to preloaded visit data:", error);
       setVisitDetails(parseVisitData(visitData));
