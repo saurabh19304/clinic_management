@@ -2890,7 +2890,16 @@ function PrescriptionPreview({
       ? formatDateWithDay(revisit, new Date(), language)
       : "";
   const investigationsText = isSectionEnabled('investigations') && investigations?.length
-    ? investigations.map(formatInvestigation).join(", ")
+    ? investigations
+        .filter((inv) => {
+          if (!inv) return false;
+          const hasResult = inv.result !== undefined && inv.result !== null && String(inv.result).trim() !== '';
+          const hasPastResult = (Array.isArray(inv.past_results) && inv.past_results.some(pr => pr?.value && String(pr.value).trim() !== '')) || (inv.past_result && String(inv.past_result).trim() !== '');
+          return hasResult || hasPastResult;
+        })
+        .map(formatInvestigation)
+        .filter(Boolean)
+        .join(", ")
     : "";
   const diagnosticTestsText = isSectionEnabled('diagnostics', 'tests')
     ? formatDiagnosticTests(tests)

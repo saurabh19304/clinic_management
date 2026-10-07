@@ -233,7 +233,7 @@ const EMRInvestigationAccordion = forwardRef(({
             <div className="investigation-th investigation-th-parameter">Parameter</div>
             <div className="investigation-th investigation-th-ref">Ref Range</div>
             <div className="investigation-th investigation-th-unit">Unit</div>
-            <div className="investigation-th investigation-th-result">Result</div>
+            <div className="investigation-th investigation-th-result">Result <span style={{ color: "#EF4444" }}>*</span></div>
 
             {/* One column per past date */}
             {showDateRange && (pastDateColumns || []).map((col) => (
@@ -353,12 +353,44 @@ const EMRInvestigationAccordion = forwardRef(({
                 } else {
                   const trimmed = (searchValue || '').trim();
                   if (trimmed) {
-                    onSearchSubmit?.(trimmed);
+                    const matchedGroup = (groupOptions || []).find(opt => {
+                      const val = typeof opt === 'string' ? opt : (opt?.value || opt?.label || '');
+                      return val.toLowerCase().trim() === trimmed.toLowerCase();
+                    });
+                    if (matchedGroup && onGroupChange) {
+                      const gVal = typeof matchedGroup === 'string' ? matchedGroup : (matchedGroup.value || matchedGroup.label);
+                      const current = selectedGroups || [];
+                      const next = current.includes(gVal) ? current : [...current, gVal];
+                      onGroupChange(next);
+                      onSearchChange?.('');
+                      message.success(`Applied group: ${gVal}`);
+                    } else {
+                      onSearchSubmit?.(trimmed);
+                    }
                   }
                   setShowSuggestions(false);
                 }
               } else if (e.key === 'Escape') {
                 setShowSuggestions(false);
+              }
+            }}
+            onPaste={(e) => {
+              const pasted = e.clipboardData?.getData?.('text')?.trim();
+              if (pasted) {
+                const matchedGroup = (groupOptions || []).find(opt => {
+                  const val = typeof opt === 'string' ? opt : (opt?.value || opt?.label || '');
+                  return val.toLowerCase().trim() === pasted.toLowerCase();
+                });
+                if (matchedGroup && onGroupChange) {
+                  e.preventDefault();
+                  const gVal = typeof matchedGroup === 'string' ? matchedGroup : (matchedGroup.value || matchedGroup.label);
+                  const current = selectedGroups || [];
+                  const next = current.includes(gVal) ? current : [...current, gVal];
+                  onGroupChange(next);
+                  onSearchChange?.('');
+                  setShowSuggestions(false);
+                  message.success(`Applied group: ${gVal}`);
+                }
               }
             }}
             placeholder="Search & add investigation to table..."

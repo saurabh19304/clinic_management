@@ -212,6 +212,43 @@ const EMRGroupDropdown = ({
                 placeholder="Search group..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                onPressEnter={(e) => {
+                  const query = searchQuery.trim().toLowerCase();
+                  if (!query) return;
+                  const filtered = options.filter((option) => {
+                    const labelStr = typeof option?.label === 'object'
+                      ? (option?.label?.name || option?.label?.label || option?.label?.value || '')
+                      : String(option?.label || option?.value || '');
+                    return labelStr.toLowerCase().includes(query);
+                  });
+                  if (filtered.length > 0) {
+                    const exact = filtered.find(opt => {
+                      const labelStr = typeof opt?.label === 'object'
+                        ? (opt?.label?.name || opt?.label?.label || opt?.label?.value || '')
+                        : String(opt?.label || opt?.value || '');
+                      return labelStr.toLowerCase().trim() === query;
+                    }) || filtered[0];
+                    handleSelect(e, exact.value);
+                    setSearchQuery("");
+                  }
+                }}
+                onPaste={(e) => {
+                  const pasted = e.clipboardData?.getData?.('text')?.trim();
+                  if (pasted) {
+                    const query = pasted.toLowerCase();
+                    const match = options.find((opt) => {
+                      const labelStr = typeof opt?.label === 'object'
+                        ? (opt?.label?.name || opt?.label?.label || opt?.label?.value || '')
+                        : String(opt?.label || opt?.value || '');
+                      return labelStr.toLowerCase().trim() === query;
+                    });
+                    if (match) {
+                      e.preventDefault();
+                      handleSelect(e, match.value);
+                      setSearchQuery("");
+                    }
+                  }
+                }}
                 allowClear
                 style={{ borderRadius: 6, fontSize: 12 }}
                 autoFocus

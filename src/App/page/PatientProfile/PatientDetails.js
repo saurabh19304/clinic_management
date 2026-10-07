@@ -2237,28 +2237,6 @@ function PatientDetails({
                     Last Case follow up
                   </Button>
                 )}
-
-                <Button
-                  className="pd-btn pd-btn--outline"
-                  style={{
-                    height: "44px",
-                    borderRadius: "10px",
-                    fontWeight: 600,
-                    fontSize: "13.5px",
-                    color: "#0284c7",
-                    borderColor: "#0284c7",
-                    backgroundColor: "#fff",
-                  }}
-                  block
-                  onClick={() => {
-                    const targetPatientId = details?.patient || details?.id;
-                    if (targetPatientId) {
-                      navigate(`/patient-profile/details/vaccination?patientId=${targetPatientId}`);
-                    }
-                  }}
-                >
-                  Vaccination Chart
-                </Button>
               </div>
 
               {/* RIGHT SUB-COLUMN: Check last record */}

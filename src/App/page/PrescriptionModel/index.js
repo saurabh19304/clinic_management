@@ -1531,6 +1531,99 @@ function sanitizeMedicineRowForSubmit(med) {
   return sanitizedMed;
 }
 
+function filterMedicineByVisibleColumns(med, columns) {
+  if (!med) return med;
+  if (!Array.isArray(columns) || columns.length === 0) return med;
+
+  const isColVisible = (colId) => {
+    const col = columns.find((c) => c.id === colId);
+    return col ? Boolean(col.visible) : true;
+  };
+
+  const isRouteVisible = isColVisible('route');
+  const isNotesVisible = isColVisible('internal_notes');
+  const isQtyVisible = isColVisible('quantity');
+  const isUnitVisible = isColVisible('unit');
+  const isDateRangeVisible = isColVisible('date_range');
+
+  const cleanStep = (step) => {
+    if (!step) return step;
+    const s = { ...step };
+    if (!isRouteVisible) {
+      delete s.route;
+      delete s.route_of_administration;
+      delete s.route_obj;
+      delete s.new_route;
+      delete s.new_route_type;
+      delete s.new_route_sub_type;
+    }
+    if (!isNotesVisible) {
+      delete s.notes;
+      delete s.note;
+      delete s.internal_notes;
+      delete s.internalNotes;
+    }
+    if (!isQtyVisible) {
+      delete s.quantity;
+      delete s.number_of_tablets;
+    }
+    if (!isUnitVisible) {
+      delete s.unit;
+    }
+    if (!isDateRangeVisible) {
+      delete s.date_range;
+      delete s.dateRange;
+    }
+    return s;
+  };
+
+  const filtered = { ...med };
+
+  if (!isRouteVisible) {
+    filtered.route = '';
+    filtered.route_of_administration = '';
+    filtered.route_obj = null;
+    filtered.new_route = '';
+    filtered.new_route_type = '';
+    filtered.new_route_sub_type = '';
+  }
+  if (!isNotesVisible) {
+    filtered.internal_notes = '';
+    filtered.internalNotes = '';
+    filtered.notes = '';
+    filtered.note = '';
+  }
+  if (!isQtyVisible) {
+    filtered.quantity = '';
+    filtered.number_of_tablets = null;
+  }
+  if (!isUnitVisible) {
+    filtered.unit = '';
+  }
+  if (!isDateRangeVisible) {
+    filtered.date_range = '';
+    filtered.dateRange = '';
+  }
+
+  if (Array.isArray(filtered.taperingSteps)) {
+    filtered.taperingSteps = filtered.taperingSteps.map(cleanStep);
+  }
+  if (Array.isArray(filtered.taper_schedule)) {
+    filtered.taper_schedule = filtered.taper_schedule.map(cleanStep);
+  }
+  if (Array.isArray(filtered.taperSteps)) {
+    filtered.taperSteps = filtered.taperSteps.map(cleanStep);
+  }
+  if (Array.isArray(filtered.steps)) {
+    filtered.steps = filtered.steps.map(cleanStep);
+  }
+  if (Array.isArray(filtered.tapering_schedule)) {
+    filtered.tapering_schedule = filtered.tapering_schedule.map(cleanStep);
+  }
+
+  return filtered;
+}
+
 function getMedicineSubmitValidationErrors(medicines) {
   if (!Array.isArray(medicines) || medicines.length === 0) {
     return ["Add at least one medicine before submitting the prescription."];
@@ -4921,8 +5014,23 @@ function PrescriptionModel() {
   }, [selectedDoctor, isGroupDeleted, loadCustomSectionGroups]);
 
   const fetchMedicineGroups = useCallback(async () => {
-    if (!selectedDoctor) return;
     const docId = selectedDoctor || 'default';
+    try {
+      const saved = loadCustomSectionGroups('medicine', docId);
+      if (saved && saved.length > 0) {
+        setCustomMedicineGroups(prev => {
+          const map = new Map();
+          [...prev, ...saved].forEach(g => {
+            if (isGroupDeleted(g, 'medicine', docId)) return;
+            const k = (g?.name || g?.label || g?.value || '').trim();
+            if (k && !map.has(k.toLowerCase())) map.set(k.toLowerCase(), g);
+          });
+          return Array.from(map.values());
+        });
+      }
+    } catch (e) {}
+
+    if (!selectedDoctor) return;
 
     let groups = [];
     try {
@@ -4946,7 +5054,7 @@ function PrescriptionModel() {
       setMedicineGroups([]);
       setMedicineGroupOptions([]);
     }
-  }, [selectedDoctor, isGroupDeleted]);
+  }, [selectedDoctor, isGroupDeleted, loadCustomSectionGroups]);
 
   // Fetch investigations configuration on accordion open (lazy loading fix)
   const fetchInvestigationsConfiguration = useCallback(async () => {
@@ -7541,7 +7649,10 @@ function PrescriptionModel() {
 
     const allGroups = [...(customInvestigationGroups || []), ...(investigationGroups || [])];
     const extractItems = (g) => {
-      const raw = g?.investigations || g?.items || g?.data || [];
+      let raw = g?.investigations || g?.items || g?.tests || g?.data || [];
+      if (typeof raw === 'string') {
+        try { raw = JSON.parse(raw); } catch (_) {}
+      }
       return Array.isArray(raw) ? raw : [];
     };
 
@@ -7571,12 +7682,17 @@ function PrescriptionModel() {
             return areInvestigationNamesEqual(p, paramName);
           });
 
+          const docDef = getDoctorInvestigationDefaultFromStorage(paramName, selectedDoctor) || getDoctorInvestigationDefault(paramName);
+          const resolvedUnit = parsed.unit || (typeof item === 'object' ? (item.unit || item.units || '') : '') || template?.unit || docDef?.unit || '';
+          const resolvedRefRange = parsed.ref_range || (typeof item === 'object' ? (item.ref_range || item.reference_range || item.refRange || '') : '') || template?.ref_range || docDef?.ref_range || docDef?.refRange || '';
+
           newItemsToAdd.push({
             id: generateId(),
             parameter: template ? capitalizeFirstLetter(getInvestigationParameterName(template)) : capitalizeFirstLetter(paramName),
-            result: '', // Result field should not be entered in the box; keep result empty
-            unit: parsed.unit || (typeof item === 'object' ? (item.unit || template?.unit || '') : (template?.unit || '')),
-            ref_range: parsed.ref_range || (typeof item === 'object' ? (item.ref_range || item.reference_range || template?.ref_range || '') : (template?.ref_range || '')),
+            result: '', // Result field should not be entered in the box; keep result empty as requested
+            unit: resolvedUnit,
+            ref_range: resolvedRefRange,
+            reference_range: resolvedRefRange,
             isNewParameter: !template,
             templateId: template?.id || null,
             backendId: null,
@@ -7826,7 +7942,10 @@ function PrescriptionModel() {
 
     const allGroups = [...(customMedicineGroups || []), ...(medicineGroups || [])];
     const extractItems = (g) => {
-      const raw = g?.medicines || g?.items || [];
+      let raw = g?.medicines || g?.items || g?.data || g?.drugs || [];
+      if (typeof raw === 'string') {
+        try { raw = JSON.parse(raw); } catch (_) {}
+      }
       return Array.isArray(raw) ? raw : [];
     };
 
@@ -15048,7 +15167,9 @@ function PrescriptionModel() {
     const prescriptionDetails = getMinimisedPrescription();
 
     if (prescriptionDetails && Array.isArray(prescriptionDetails.prescription)) {
-      prescriptionDetails.prescription = prescriptionDetails.prescription.map(sanitizeMedicineRowForSubmit);
+      prescriptionDetails.prescription = prescriptionDetails.prescription
+        .map(m => filterMedicineByVisibleColumns(m, medicineColumns))
+        .map(sanitizeMedicineRowForSubmit);
     }
 
     const medicineErrors = getMedicineSubmitValidationErrors(prescriptionDetails?.prescription);
@@ -15336,9 +15457,10 @@ function PrescriptionModel() {
       formValue.lab_test = validLabTestIds;
       formValue.lab_tests = validLabTestIds;
     }
-    const rawInvs = (prescriptionDetails.investigations && prescriptionDetails.investigations.length > 0)
+    const rawInvs = ((prescriptionDetails.investigations && prescriptionDetails.investigations.length > 0)
       ? prescriptionDetails.investigations
-      : (investigations || []).filter(inv => inv?.parameter && inv.parameter.trim());
+      : (investigations || []))
+      .filter(inv => inv?.parameter && String(inv.parameter).trim() && inv?.result !== undefined && inv?.result !== null && String(inv.result).trim() !== '');
     const submittableInvestigations = rawInvs.map(inv => {
       const p = parseInvestigationGroupItem(inv);
       const param = p.parameter || inv?.parameter || inv?.name || '';
@@ -17521,7 +17643,8 @@ function PrescriptionModel() {
 
           {/* Result Today */}
           <div
-            className={`investigation-cell cell-result${isFilled(investigation.result) ? ' is-filled' : ''}`}
+            className={`investigation-cell cell-result${getReqClass(investigation.result)}${isFilled(investigation.result) ? ' is-filled' : ''}`}
+            title={shouldShowError(investigation.result) ? "Result is required" : undefined}
           >
             <Input
               value={investigation.result}
@@ -17537,7 +17660,7 @@ function PrescriptionModel() {
                   e.preventDefault();
                 }
               }}
-              placeholder="Today's Result"
+              placeholder={shouldShowError(investigation.result) ? "Result (Required)" : "Result *"}
             />
           </div>
 
@@ -18795,10 +18918,10 @@ function PrescriptionModel() {
         return _deduplicateEntireMedicalHistory(raw).map(item => typeof item === 'string' ? item : (item.label || item.name || ''));
       })(),
       diagnosis: (selectedDiagnosis || []).map((e) => typeof e === 'string' ? e : (e?.diagnosis || e?.symptomes || e?.name || e?.label || e?.value || '')).filter(Boolean),
-      prescription: prescription,
+      prescription: (prescription || []).map((m) => filterMedicineByVisibleColumns(m, medicineColumns)),
       instruction: instruction,
       lab_test: labTest,
-      investigations: investigations?.filter(inv => inv.parameter && inv.parameter.trim()).map(inv => {
+      investigations: investigations?.filter(inv => inv.parameter && inv.parameter.trim() && inv.result !== undefined && inv.result !== null && String(inv.result).trim() !== '').map(inv => {
         // Collect all past result columns into an array: [{date, value}]
         const isDatePattern = (v) => /^\d{1,2}\s+[A-Za-z]{3}\s+\d{4}$/.test(String(v).trim()) || /^\d{4}-\d{2}-\d{2}$/.test(String(v).trim());
         const past_results = (pastDateColumns || [])
@@ -19519,11 +19642,15 @@ function PrescriptionModel() {
     .map((medicine, originalIndex) => ({ medicine, originalIndex }))
     .filter(({ medicine }) => hasMedicineDisplayData(medicine));
 
-  const visiblePrescription = visiblePrescriptionEntries.map(({ medicine }) => medicine);
+  const visiblePrescription = useMemo(() => {
+    return visiblePrescriptionEntries.map(({ medicine }) =>
+      filterMedicineByVisibleColumns(medicine, medicineColumns)
+    );
+  }, [visiblePrescriptionEntries, medicineColumns]);
 
   const previewInvestigations = useMemo(() => {
     return (Array.isArray(investigations) ? investigations : [])
-      .filter((inv) => inv?.parameter && inv.parameter.trim() !== '')
+      .filter((inv) => inv?.parameter && inv.parameter.trim() !== '' && inv?.result !== undefined && inv?.result !== null && String(inv.result).trim() !== '')
       .map((inv) => {
         const past_results = (pastDateColumns || [])
           .map((col) => ({
@@ -23491,8 +23618,19 @@ function PrescriptionModel() {
                                                           )}
                                                         </div>
                                                         {compStr && (
-                                                          <div style={{ fontSize: '12px', fontWeight: 500, color: '#475569', lineHeight: '16px', marginTop: '1px' }}>
-                                                            {compStr.length > 70 ? compStr.slice(0, 70) + '....' : compStr}
+                                                          <div
+                                                            style={{
+                                                            fontSize: '12px',
+                                                            fontWeight: 500,
+                                                            color: '#475569',
+                                                            lineHeight: '16px',
+                                                            marginTop: '1px',
+                                                            wordBreak: 'break-word',
+                                                            whiteSpace: 'normal',
+                                                          }}
+                                                          title={compStr}
+                                                        >
+                                                            {compStr.length > 80 ? compStr.slice(0, 80) + '....' : compStr}
                                                           </div>
                                                         )}
                                                         {taperSteps.length > 0 && (
@@ -24227,12 +24365,12 @@ function PrescriptionModel() {
                       <table className="past-meds-modal__table">
                         <thead>
                           <tr>
-                            <th>Type</th>
-                            <th>Drug &amp; Composition</th>
-                            <th>Dosage</th>
+                            <th style={{ width: '55px' }}>Type</th>
+                            <th style={{ width: '220px' }}>Drug &amp; Composition</th>
+                            <th style={{ width: '85px' }}>Dosage</th>
                             <th>Instruction</th>
-                            <th>Duration</th>
-                            <th style={{ width: 80 }} />
+                            <th style={{ width: '85px' }}>Duration</th>
+                            <th style={{ width: '70px', textAlign: 'center' }} />
                           </tr>
                         </thead>
                         <tbody>
@@ -24276,9 +24414,24 @@ function PrescriptionModel() {
                                     </div>
                                     {(() => {
                                       const modalComp = extractMedicineComposition(med);
-                                      return modalComp ? (
-                                        <div style={{ fontSize: '11px', fontWeight: 500, color: '#475569', marginTop: '2px' }}>{modalComp}</div>
-                                      ) : null;
+                                      if (!modalComp) return null;
+                                      const displayComp = modalComp.length > 80 ? modalComp.slice(0, 80) + '....' : modalComp;
+                                      return (
+                                        <div
+                                          style={{
+                                            fontSize: '11px',
+                                            fontWeight: 500,
+                                            color: '#475569',
+                                            marginTop: '2px',
+                                            wordBreak: 'break-word',
+                                            whiteSpace: 'normal',
+                                            lineHeight: '15px',
+                                          }}
+                                          title={modalComp}
+                                        >
+                                          {displayComp}
+                                        </div>
+                                      );
                                     })()}
                                     {taperSteps.length > 0 && (
                                       <div style={{ fontSize: '10px', color: '#1D4ED8', fontStyle: 'italic', fontWeight: 600, marginTop: '2px' }}>

@@ -106,7 +106,19 @@ export const checkDrugInteractions = async (
 export const fetchMedicineGroups = async (doctorId: string): Promise<any[]> => {
   try {
     const response = await api.get(`/medicine-groups/`, { params: { doctor: doctorId } });
-    return response.data?.groups || [];
+    const raw = response.data;
+    const groups = Array.isArray(raw) ? raw : (raw?.groups || raw?.data || []);
+    return groups.map((g: any) => {
+      let meds = g.medicines || g.items || g.data || [];
+      if (typeof meds === 'string') {
+        try { meds = JSON.parse(meds); } catch (_) {}
+      }
+      return {
+        ...g,
+        medicines: Array.isArray(meds) ? meds : [],
+        items: Array.isArray(meds) ? meds : [],
+      };
+    });
   } catch (error: any) {
     if (error?.response?.status !== 403 && error?.response?.status !== 404 && error?.response?.status !== 500) {
       console.error('Error fetching medicine groups:', error);
@@ -116,12 +128,27 @@ export const fetchMedicineGroups = async (doctorId: string): Promise<any[]> => {
 };
 
 export const createMedicineGroup = async (doctorId: string, group: any): Promise<any> => {
+  const docId = parseInt(doctorId, 10) || doctorId;
+  const rawItems = group.medicines || group.items || group.data || [];
+  const payload = {
+    ...group,
+    name: group.name?.trim?.() || group.name,
+    doctor: docId,
+    medicines: rawItems,
+    items: rawItems,
+    data: rawItems,
+  };
   try {
-    const response = await api.post('/medicine-groups/create/', { ...group, doctor: doctorId });
+    const response = await api.post('/medicine-groups/create/', payload);
     return response.data;
   } catch (error) {
-    console.error('Error creating medicine group:', error);
-    throw error;
+    try {
+      const response = await api.post('/medicine-groups/', payload);
+      return response.data;
+    } catch (secondError) {
+      console.error('Error creating medicine group:', secondError || error);
+      throw secondError || error;
+    }
   }
 };
 
