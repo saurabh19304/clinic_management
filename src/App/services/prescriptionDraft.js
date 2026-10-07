@@ -189,7 +189,16 @@ export function sanitizeDraftPayload(payload, doctorOverride, patientOverride, a
     sanitized.medicine_data = cleanedMeds;
   }
 
-  // Ensure both root-level fields and draft_data/data JSON wrapper exist so any DRF backend serializer succeeds
+  // Ensure advice_list and instruction_list match backend format (§6)
+  if (Array.isArray(sanitized.advice) && !sanitized.advice_list) {
+    sanitized.advice_list = sanitized.advice.map(a => typeof a === 'string' ? a : (a?.name || a?.label || a?.title || '')).filter(Boolean);
+  }
+  if (Array.isArray(sanitized.instruction) && !sanitized.instruction_list) {
+    sanitized.instruction_list = sanitized.instruction.map(i => typeof i === 'string' ? i : (i?.name || i?.label || i?.title || '')).filter(Boolean);
+  }
+
+  // Ensure root-level fields, draft_payload (§6), and draft_data JSON wrapper exist
+  sanitized.draft_payload = { ...sanitized };
   sanitized.draft_data = { ...sanitized };
   sanitized.data = { ...sanitized };
 
@@ -265,15 +274,15 @@ export async function getPrescriptionDraft(doctor, patient, appointment) {
         result = data;
       }
 
-      // Unpack nested draft_data or data if backend serialized raw draft in a JSONField
+      // Unpack nested draft_payload, draft_data, or data if backend serialized raw draft in a JSONField (§6)
       if (result && typeof result === 'object') {
-        const nested = result.draft_data || result.data;
+        const nested = result.draft_payload || result.draft_data || result.data;
         if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
           result = { ...nested, ...result, ...nested };
         }
 
-        // Normalize medicines from medicine_details (primary real medicines per backend spec), medicine_json, or candidate fields
-        const rawMeds = result.medicine_details || result.medicine_json || result.prescription || result.medicines || (Array.isArray(result.medicine_data) && result.medicine_data.length > 0 ? result.medicine_data : null);
+        // Normalize medicines from medicine_details (primary real medicines per backend spec §6), medicine_json, or candidate fields
+        const rawMeds = result.medicine_details || result.medicine_json || result.prescription || result.medicines || (Array.isArray(result.medicine_data) && result.medicine_data.length > 0 && typeof result.medicine_data[0] === 'object' && (result.medicine_data[0].drug_name || result.medicine_data[0].name) ? result.medicine_data : null);
         let parsedMeds = null;
         if (Array.isArray(rawMeds)) {
           parsedMeds = rawMeds;
@@ -450,7 +459,9 @@ export async function deletePrescriptionDraft(doctor, patient, appointment) {
     return { ok: true, skipped: true };
   }
   try {
-    const res = await axios.delete(DRAFT_BASE, { params: { doctor: params.doctor, patient: params.patient } });
+    const deleteParams = { doctor: params.doctor, patient: params.patient };
+    if (params.appointment) deleteParams.appointment = params.appointment;
+    const res = await axios.delete(DRAFT_BASE, { params: deleteParams });
     return { ok: true, data: res?.data };
   } catch (err) {
     if (axios.isAxiosError(err)) {

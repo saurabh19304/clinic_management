@@ -172,6 +172,10 @@ export const buildNormalizedSettingsObj = (data, fallback = {}) => {
         data?.signature !== undefined
           ? (data.signature || null)
           : (base?.signature || null),
+      logo:
+        data?.logo !== undefined
+          ? (data.logo || null)
+          : (base?.logo || null),
       prescription_type: data?.prescription_type || base?.prescription_type || "digital",
       analogImage:
         data?.analog_image !== undefined

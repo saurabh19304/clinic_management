@@ -1044,11 +1044,21 @@ const VisitHistoryModal = ({
             _medNumber: medIdx + 1,
             _isTaperStep: true,
             _stepIndex: stepIdx,
-            _doseLabel: `Dose ${stepIdx + 2}`,
+            _doseLabel: step.doseLabel || `Dose ${stepIdx + 2}`,
             drug_name: med.drug_name || med.name || med.product_name,
             type: med.type || med.drug_form || "Tab",
             composition_name: medComp,
             composition: medComp,
+            unit: step.unit || med.unit || "",
+            quantity: step.quantity || "",
+            date_range: step.date_range || step.dateRange || "",
+            dose_unit_mapping: step.dose_unit_mapping || med.dose_unit_mapping || "",
+            notes: step.notes || step.note || step.internal_notes || "",
+            internal_notes: step.internal_notes || step.notes || step.note || "",
+            route: step.route || step.route_of_administration || med.route || med.route_of_administration || "",
+            route_of_administration: step.route_of_administration || step.route || med.route_of_administration || med.route || "",
+            instructions: step.instructions || step.instruction || step.Intake || "",
+            dosage_frequency: step.dosage_frequency || step.frequency || step.dosagePart || step.dosage || "",
           });
         });
       }
@@ -1204,18 +1214,21 @@ const VisitHistoryModal = ({
           record.instruction ||
           record.Intake ||
           "";
-        const note = record.internal_notes || record.notes || "";
+        const rawNote = record.internal_notes || record.notes || record.note || "";
+        const note = typeof rawNote === "object" && rawNote !== null ? (rawNote.title || rawNote.note || rawNote.label || rawNote.value || "") : String(rawNote || "").trim();
         const route = record.route_of_administration || record.route || "";
         const qty = record.quantity;
         const unit = record.unit;
         const dateRange = record.date_range;
         const doseMapping = record.dose_unit_mapping;
 
-        const hasInstruction = instruction && instruction !== "—";
+        const hasInstruction = instruction && instruction !== "—" && String(instruction).trim() !== "";
+        const hasNote = Boolean(note && note.toLowerCase() !== String(instruction).trim().toLowerCase());
+        const hasRoute = Boolean(route && String(route).trim() !== "");
         if (
           !hasInstruction &&
-          !note &&
-          !route &&
+          !hasNote &&
+          !hasRoute &&
           !qty &&
           !unit &&
           !dateRange &&
@@ -1330,7 +1343,7 @@ const VisitHistoryModal = ({
                       fontWeight: 500,
                     }}
                   >
-                    Dates: {dateRange}
+                    ({dateRange})
                   </span>
                 )}
                 {doseMapping && (

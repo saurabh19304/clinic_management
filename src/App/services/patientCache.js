@@ -169,6 +169,43 @@ export const invalidateAppointmentCache = () => {
   appointmentCache.clear();
 };
 
+/**
+ * API 5 — Update appointment status / mark under review (§5 · PATCH)
+ * URL: PATCH /apiV1/patient-appointments/{id}/status/
+ * Allowed status: cancelled, completed, delayed, in_consultation, in_queue
+ */
+export const updateAppointmentStatus = async (id, payload = {}) => {
+  if (!id) throw new Error("Appointment ID is required");
+  const cleanPayload = {};
+  if (payload.status !== undefined) cleanPayload.status = payload.status;
+  if (payload.is_under_review !== undefined) cleanPayload.is_under_review = Boolean(payload.is_under_review);
+  if (payload.review_reason !== undefined) cleanPayload.review_reason = payload.review_reason;
+
+  if (Object.keys(cleanPayload).length === 0) {
+    throw new Error("Provide at least one of: status, is_under_review, review_reason.");
+  }
+
+  const res = await axios.patch(`/apiV1/patient-appointments/${id}/status/`, cleanPayload);
+  invalidateAppointmentCache();
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("review_patients_updated"));
+  }
+  return res.data;
+};
+
+/**
+ * API 4 — Get patient queue (§5 · GET)
+ * Returns the doctor's eQueue for a date range with review patients sorted to the top.
+ */
+export const getPatientQueue = async (params = {}) => {
+  const queryParams = { ...params };
+  if (queryParams.doctor && !queryParams.doctor_id) {
+    queryParams.doctor_id = queryParams.doctor;
+  }
+  const res = await axios.get('/apiV1/patient-appointments/queue/', { params: queryParams });
+  return res.data;
+};
+
 // Invalidate cache when patient or prescription is updated
 export const fetchPatientPrescriptionHistory = getPrescriptionHistoryCached;
 export const invalidatePatientCache = (patientId) => {

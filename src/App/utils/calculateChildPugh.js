@@ -24,6 +24,14 @@ export const calculateChildPugh = (bilirubin, albumin, inr, ascitesScore = 1, en
   const a = parseFloat(albumin);
   const i = parseFloat(inr);
 
+  // Child-Pugh requires actual lab values to be present; do not produce default score when fields are empty
+  const hasB = !isNaN(b) && b > 0;
+  const hasA = !isNaN(a) && a > 0;
+  const hasI = !isNaN(i) && i > 0;
+  if (!hasB && !hasA && !hasI) {
+    return null;
+  }
+
   let bilirubinScore = 1;
   if (!isNaN(b) && b > 0) {
     if (b < 2) bilirubinScore = 1;

@@ -1479,6 +1479,7 @@ function sanitizeMedicineRowForSubmit(med) {
     sanitizedMed.isTapering = true;
     sanitizedMed.tapering_schedule = sanitizedSteps;
     sanitizedMed.taper_schedule = sanitizedSteps;
+    sanitizedMed.taper_steps = sanitizedSteps;
     sanitizedMed.tapering_steps = sanitizedSteps;
     sanitizedMed.taperingSteps = sanitizedSteps;
     sanitizedMed.steps = sanitizedSteps;
@@ -1488,6 +1489,7 @@ function sanitizeMedicineRowForSubmit(med) {
     sanitizedMed.isTapering = false;
     delete sanitizedMed.tapering_schedule;
     delete sanitizedMed.taper_schedule;
+    delete sanitizedMed.taper_steps;
     delete sanitizedMed.tapering_steps;
     sanitizedMed.taperingSteps = [];
   }
@@ -2604,13 +2606,13 @@ function PrescriptionModel() {
         localCached = safeJsonParse(localStorage.getItem(`patient_submitted_visits_${patientId}`)) || [];
       } catch (_e) { }
 
-      // Auto-index investigations and medicines from past visits so defaults and compositions are known
+      // Auto-index investigations and medicines from past visits so defaults and compositions are known locally
       try {
         visits.forEach(v => {
           (v.investigations || []).forEach(inv => {
             const p = inv?.parameter || inv?.name;
             if (p && (inv?.unit || inv?.ref_range)) {
-              saveDoctorInvestigationDefault(p, inv.unit, inv.ref_range);
+              saveDoctorInvestigationDefaultToStorage(p, inv.unit, inv.ref_range, doctorId);
             }
           });
           (v.medicines || []).forEach(m => {
@@ -2625,7 +2627,7 @@ function PrescriptionModel() {
           (loc.investigations || []).forEach(inv => {
             const p = inv?.parameter || inv?.name;
             if (p && (inv?.unit || inv?.ref_range)) {
-              saveDoctorInvestigationDefault(p, inv.unit, inv.ref_range);
+              saveDoctorInvestigationDefaultToStorage(p, inv.unit, inv.ref_range, doctorId);
             }
           });
           (loc.medicines || []).forEach(m => {
@@ -6296,6 +6298,7 @@ function PrescriptionModel() {
   }, [allInvestigationTemplates]);
 
   const invSaveTimersRef = useRef(new Map());
+  const invSyncedSetRef = useRef(new Set());
 
   const getDoctorInvestigationDefault = useCallback((paramName) => {
     if (!paramName) return null;
@@ -6409,10 +6412,17 @@ function PrescriptionModel() {
       localStorage.setItem(emrKey, JSON.stringify(emrMap));
 
       // 3. Debounced non-blocking persistence to backend
+      const catalogSyncKey = `${cleanParam}__${updatedUnit}__${updatedRefRange}`;
+      if (invSyncedSetRef.current && invSyncedSetRef.current.has(catalogSyncKey)) {
+        return;
+      }
       if (invSaveTimersRef.current.has(cleanParam)) {
         clearTimeout(invSaveTimersRef.current.get(cleanParam));
       }
       const timer = setTimeout(() => {
+        if (invSyncedSetRef.current) {
+          invSyncedSetRef.current.add(catalogSyncKey);
+        }
         // Save to investigation-catalog
         axios.post('/apiV1/investigation-catalog/', [{
           parameter: capitalizeFirstLetter(origParam),
@@ -9387,13 +9397,13 @@ function PrescriptionModel() {
       };
 
       const candidateMedicineArrays = [
-        parseMedicineArray(draft?.medicine_json),
         parseMedicineArray(draft?.medicine_details),
+        parseMedicineArray(draft?.medicine_json),
         parseMedicineArray(draft?.prescription),
         parseMedicineArray(draft?.medicines),
         parseMedicineArray(draft?.medicine_data),
         parseMedicineArray(draft?.medicine),
-      ].filter(Boolean);
+      ].filter(arr => Array.isArray(arr) && (arr.length === 0 || arr.some(item => typeof item === 'object' && (item.drug_name || item.name || item.product_name || item.medicine))));
 
       // Find first non-empty list of medicines
       const nonEmptyMeds = candidateMedicineArrays.find(arr => Array.isArray(arr) && arr.length > 0);
@@ -11846,29 +11856,29 @@ function PrescriptionModel() {
 
       setVitalSign(prev => ({
         ...prev,
-        weight: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.weight || '') : '',
-        high_bp: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.high_bp || '') : '',
-        low_bp: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.low_bp || '') : '',
-        temperature: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.temperature || '') : '',
-        pulse: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.pulse || '') : '',
-        respiratory_rate: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.respiratory_rate || '') : '',
-        height: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.height || '') : '',
-        spo2: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.spo2 || '') : '',
-        glucose_level: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.glucose_level || '') : '',
-        head_circumference: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.head_circumference || '') : '',
-        waist: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.waist || '') : '',
-        hip: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.hip || '') : '',
-        bmi: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.bmi || '') : '',
-        bsa: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.bsa || '') : '',
-        waist_hip: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.waist_hip || '') : '',
-        quicki: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.quicki || '') : '',
-        child: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.child || '') : '',
-        meld: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.meld || '') : '',
-        egfr: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.egfr || '') : '',
+        weight: isLastRxTodayMount ? (storedPatient.weight || '') : '',
+        high_bp: isLastRxTodayMount ? (storedPatient.high_bp || '') : '',
+        low_bp: isLastRxTodayMount ? (storedPatient.low_bp || '') : '',
+        temperature: isLastRxTodayMount ? (storedPatient.temperature || '') : '',
+        pulse: isLastRxTodayMount ? (storedPatient.pulse || '') : '',
+        respiratory_rate: isLastRxTodayMount ? (storedPatient.respiratory_rate || '') : '',
+        height: isLastRxTodayMount ? (storedPatient.height || '') : '',
+        spo2: isLastRxTodayMount ? (storedPatient.spo2 || '') : '',
+        glucose_level: isLastRxTodayMount ? (storedPatient.glucose_level || '') : '',
+        head_circumference: isLastRxTodayMount ? (storedPatient.head_circumference || '') : '',
+        waist: isLastRxTodayMount ? (storedPatient.waist || '') : '',
+        hip: isLastRxTodayMount ? (storedPatient.hip || '') : '',
+        bmi: isLastRxTodayMount ? (storedPatient.bmi || '') : '',
+        bsa: isLastRxTodayMount ? (storedPatient.bsa || '') : '',
+        waist_hip: isLastRxTodayMount ? (storedPatient.waist_hip || '') : '',
+        quicki: isLastRxTodayMount ? (storedPatient.quicki || '') : '',
+        child: isLastRxTodayMount ? (storedPatient.child || '') : '',
+        meld: isLastRxTodayMount ? (storedPatient.meld || '') : '',
+        egfr: isLastRxTodayMount ? (storedPatient.egfr || '') : '',
         blood_group: storedPatient.blood_group || prev.blood_group || '',
         allergy: storedPatient.allergy || prev.allergy || '',
-        lmp: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.lmp || null) : null,
-        edo: (!isNewCaseMount || isLastRxTodayMount) ? (storedPatient.edo || null) : null,
+        lmp: isLastRxTodayMount ? (storedPatient.lmp || null) : null,
+        edo: isLastRxTodayMount ? (storedPatient.edo || null) : null,
       }));
 
       if (storedPatient?.medical_history) {
@@ -23485,22 +23495,8 @@ function PrescriptionModel() {
                                                             {compStr.length > 70 ? compStr.slice(0, 70) + '....' : compStr}
                                                           </div>
                                                         )}
-                                                        {(med.quantity || med.unit) && (
-                                                          <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginTop: '2px' }}>
-                                                            {med.quantity && (
-                                                              <span style={{ fontSize: '10px', background: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
-                                                                Qty: {med.quantity}
-                                                              </span>
-                                                            )}
-                                                            {med.unit && (
-                                                              <span style={{ fontSize: '10px', background: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
-                                                                Strength: {med.unit}
-                                                              </span>
-                                                            )}
-                                                          </div>
-                                                        )}
                                                         {taperSteps.length > 0 && (
-                                                          <span style={{ fontSize: '10px', color: '#1D4ED8', fontStyle: 'italic' }}>Dose 1 (of {taperSteps.length + 1})</span>
+                                                          <span style={{ fontSize: '10px', color: '#1D4ED8', fontStyle: 'italic', fontWeight: 600 }}>Dose 1 (of {taperSteps.length + 1})</span>
                                                         )}
                                                       </div>
                                                     </td>
@@ -23511,13 +23507,42 @@ function PrescriptionModel() {
                                                         const rawNote = med.internal_notes || med.internalNotes || med.note || med.notes || '';
                                                         const noteStr = typeof rawNote === 'object' && rawNote !== null ? (rawNote.title || rawNote.note || rawNote.label || rawNote.value || '') : String(rawNote || '').trim();
                                                         const routeStr = med.route_of_administration || med.route || '';
+                                                        const qtyStr = med.quantity;
+                                                        const unitStr = med.unit;
+                                                        const dateRangeStr = med.date_range;
+                                                        const doseMappingStr = med.dose_unit_mapping;
                                                         const hasInst = Boolean(inst && String(inst).trim() !== '' && String(inst).trim() !== '-');
                                                         const hasNote = Boolean(noteStr && noteStr.toLowerCase() !== String(inst).trim().toLowerCase());
                                                         const hasRoute = Boolean(routeStr && String(routeStr).trim() !== '');
-                                                        if (!hasInst && !hasNote && !hasRoute) return '-';
+                                                        const hasBadges = Boolean(qtyStr || unitStr || dateRangeStr || doseMappingStr);
+                                                        if (!hasInst && !hasNote && !hasRoute && !hasBadges) return '-';
                                                         return (
                                                           <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', textAlign: 'left' }}>
                                                             {hasInst && <div style={{ fontWeight: 500, color: '#111827', lineHeight: 1.35 }}>{inst}</div>}
+                                                            {hasBadges && (
+                                                              <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginTop: '2px' }}>
+                                                                {qtyStr && (
+                                                                  <span style={{ fontSize: '10px', background: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                                                                    Qty: {qtyStr}
+                                                                  </span>
+                                                                )}
+                                                                {unitStr && (
+                                                                  <span style={{ fontSize: '10px', background: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                                                                    Strength: {unitStr}
+                                                                  </span>
+                                                                )}
+                                                                {dateRangeStr && (
+                                                                  <span style={{ fontSize: '10px', background: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                                                                    ({dateRangeStr})
+                                                                  </span>
+                                                                )}
+                                                                {doseMappingStr && (
+                                                                  <span style={{ fontSize: '10px', background: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                                                                    Mapping: {doseMappingStr}
+                                                                  </span>
+                                                                )}
+                                                             </div>
+                                                            )}
                                                             {hasNote && (
                                                               <div style={{ fontSize: '11px', color: '#475569', lineHeight: 1.3, display: 'flex', alignItems: 'baseline', gap: '4px' }}>
                                                                 <span style={{ fontWeight: 600, color: '#334155', flexShrink: 0 }}>Note:</span>
@@ -23546,34 +23571,74 @@ function PrescriptionModel() {
                                                       if (match) stepDuration = match[2];
                                                     }
                                                     const stepInst = step.instructions || step.Intake || step.instruction || '';
-                                                    const stepFreq = step.dosage_frequency || step.frequency || step.dosagePart || '-';
+                                                    const stepFreq = step.dosage_frequency || step.frequency || step.dosagePart || step.dosage || '-';
                                                     const stepDoseLabel = step.doseLabel || `Dose ${sIdx + 2}`;
-                                                    const stepNote = step.notes || step.note || '';
-                                                    const stepRoute = step.route_of_administration || step.route || '';
+                                                    const rawStepNote = step.notes || step.note || step.internal_notes || '';
+                                                    const stepNote = typeof rawStepNote === 'object' && rawStepNote !== null ? (rawStepNote.title || rawStepNote.note || rawStepNote.label || rawStepNote.value || '') : String(rawStepNote || '').trim();
+                                                    const stepRoute = step.route_of_administration || step.route || med.route_of_administration || med.route || '';
+                                                    const stepQty = step.quantity;
+                                                    const stepUnit = step.unit || med.unit;
+                                                    const stepDateRange = step.date_range;
+                                                    const stepDoseMapping = step.dose_unit_mapping || med.dose_unit_mapping;
                                                     const hasSInst = Boolean(stepInst && String(stepInst).trim() !== '' && String(stepInst).trim() !== '-');
                                                     const hasSNote = Boolean(stepNote && String(stepNote).trim() !== '');
                                                     const hasSRoute = Boolean(stepRoute && String(stepRoute).trim() !== '');
+                                                    const hasSBadges = Boolean(stepQty || stepUnit || stepDateRange || stepDoseMapping);
 
                                                     return (
-                                                      <tr key={`step-${i}-${sIdx}`} style={{ borderBottom: '1px solid #EFF6FF', background: '#F8FAFC', height: '26px' }}>
-                                                        <td style={{ padding: '2px 8px 2px 16px', color: '#94A3B8', fontSize: '12px', lineHeight: 1.1, verticalAlign: 'middle' }}>↳</td>
-                                                        <td style={{ padding: '2px 8px 2px 20px', color: '#374151', fontSize: '12px', lineHeight: 1.1, verticalAlign: 'middle' }}>
-                                                          <span style={{ fontWeight: 500, color: '#334155' }}>{stepDoseLabel}</span>
+                                                      <tr key={`step-${i}-${sIdx}`} style={{ borderBottom: '1px solid #EFF6FF', background: '#F8FAFC' }}>
+                                                        <td style={{ padding: '6px 8px 6px 16px', color: '#94A3B8', fontSize: '12px', verticalAlign: 'top' }}>↳</td>
+                                                        <td style={{ padding: '6px 8px 6px 20px', color: '#374151', fontSize: '12px', verticalAlign: 'top' }}>
+                                                          <span style={{ fontWeight: 600, color: '#0369A1' }}>↳ {stepDoseLabel}</span>
                                                         </td>
-                                                        <td style={{ padding: '2px 8px', color: '#3B82F6', textAlign: 'left', fontSize: '12px', lineHeight: 1.1, verticalAlign: 'middle' }}>{resolveDosageFrequency(stepFreq, step) || '-'}</td>
-                                                        <td style={{ padding: '2px 8px', color: '#374151', fontSize: '12px', lineHeight: 1.2, verticalAlign: 'middle' }}>
+                                                        <td style={{ padding: '6px 8px', color: '#3B82F6', textAlign: 'left', fontSize: '12px', verticalAlign: 'top' }}>{resolveDosageFrequency(stepFreq, step) || '-'}</td>
+                                                        <td style={{ padding: '6px 8px', color: '#374151', fontSize: '12px', verticalAlign: 'top' }}>
                                                           {(() => {
-                                                            if (!hasSInst && !hasSNote && !hasSRoute) return '-';
+                                                            if (!hasSInst && !hasSNote && !hasSRoute && !hasSBadges) return '-';
                                                             return (
-                                                              <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', textAlign: 'left' }}>
-                                                                {hasSInst && <div>{stepInst}</div>}
-                                                                {hasSNote && <div style={{ fontSize: '10px', color: '#64748B' }}>Note: {stepNote}</div>}
-                                                                {hasSRoute && <div style={{ fontSize: '10px', color: '#64748B' }}>Route: {stepRoute}</div>}
+                                                              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', textAlign: 'left' }}>
+                                                                {hasSInst && <div style={{ fontWeight: 500, color: '#111827' }}>{stepInst}</div>}
+                                                                {hasSBadges && (
+                                                                  <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginTop: '2px' }}>
+                                                                    {stepQty && (
+                                                                      <span style={{ fontSize: '10px', background: '#FFFFFF', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                                                                        Qty: {stepQty}
+                                                                      </span>
+                                                                    )}
+                                                                    {stepUnit && (
+                                                                      <span style={{ fontSize: '10px', background: '#FFFFFF', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                                                                        Strength: {stepUnit}
+                                                                      </span>
+                                                                    )}
+                                                                    {stepDateRange && (
+                                                                      <span style={{ fontSize: '10px', background: '#FFFFFF', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                                                                        ({stepDateRange})
+                                                                      </span>
+                                                                    )}
+                                                                    {stepDoseMapping && (
+                                                                      <span style={{ fontSize: '10px', background: '#FFFFFF', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                                                                        Mapping: {stepDoseMapping}
+                                                                      </span>
+                                                                    )}
+                                                                  </div>
+                                                                )}
+                                                                {hasSNote && (
+                                                                  <div style={{ fontSize: '11px', color: '#475569', display: 'flex', alignItems: 'baseline', gap: '4px' }}>
+                                                                    <span style={{ fontWeight: 600, color: '#334155', flexShrink: 0 }}>Note:</span>
+                                                                    <span>{stepNote}</span>
+                                                                  </div>
+                                                                )}
+                                                                {hasSRoute && (
+                                                                  <div style={{ fontSize: '11px', color: '#475569', display: 'flex', alignItems: 'baseline', gap: '4px' }}>
+                                                                    <span style={{ fontWeight: 600, color: '#334155', flexShrink: 0 }}>Route:</span>
+                                                                    <span>{stepRoute}</span>
+                                                                  </div>
+                                                                )}
                                                               </div>
                                                             );
                                                           })()}
                                                         </td>
-                                                        <td style={{ padding: '2px 8px', color: '#374151', fontSize: '12px', lineHeight: 1.1, verticalAlign: 'middle', textAlign: 'left' }}>
+                                                        <td style={{ padding: '6px 8px', color: '#111827', fontSize: '12px', verticalAlign: 'top', textAlign: 'left', fontWeight: 500 }}>
                                                           {formatVisitDurationClean(stepDuration || step.duration, step.duration_type || step.durationType, step.durationNumber || step.duration_number)}
                                                         </td>
                                                       </tr>
@@ -24173,35 +24238,196 @@ function PrescriptionModel() {
                         <tbody>
                           {(record.medicines || []).map((med, mIdx) => {
                             const alreadyAdded = (prescription || []).some(p => (p?.drug_name || p?.product_name) === (med?.drug_name || med?.product_name));
+                            const taperSteps = (Array.isArray(med?.taperingSteps) && med.taperingSteps.length > 0)
+                              ? med.taperingSteps
+                              : (Array.isArray(med?.taper_schedule) && med.taper_schedule.length > 0)
+                              ? med.taper_schedule
+                              : (Array.isArray(med?.taperSteps) && med.taperSteps.length > 0)
+                              ? med.taperSteps
+                              : (Array.isArray(med?.steps) && med.steps.length > 0)
+                              ? med.steps
+                              : ((med?.isTapering || med?.is_tapering) && Array.isArray(med?.taperingSteps || med?.taper_schedule || med?.taperSteps || med?.steps)
+                              ? (med.taperingSteps || med.taper_schedule || med.taperSteps || med.steps)
+                              : []);
+
+                            const inst = med?.instructions || med?.Intake || med?.instruction || '';
+                            const rawNote = med?.internal_notes || med?.internalNotes || med?.note || med?.notes || '';
+                            const noteStr = typeof rawNote === 'object' && rawNote !== null ? (rawNote.title || rawNote.note || rawNote.label || rawNote.value || '') : String(rawNote || '').trim();
+                            const routeStr = med?.route_of_administration || med?.route || '';
+                            const qtyStr = med?.quantity;
+                            const unitStr = med?.unit;
+                            const dateRangeStr = med?.date_range;
+                            const doseMappingStr = med?.dose_unit_mapping;
+                            const hasInst = Boolean(inst && String(inst).trim() !== '' && String(inst).trim() !== '-');
+                            const hasNote = Boolean(noteStr && noteStr.toLowerCase() !== String(inst).trim().toLowerCase());
+                            const hasRoute = Boolean(routeStr && String(routeStr).trim() !== '');
+                            const hasBadges = Boolean(qtyStr || unitStr || dateRangeStr || doseMappingStr);
+
                             return (
-                              <tr key={mIdx} style={{ background: alreadyAdded ? '#F0FDF4' : undefined }}>
-                                <td>{med.type || '—'}</td>
-                                <td className="past-meds-modal__drug-name">
-                                  <div style={{ fontWeight: 600, color: '#0F172A' }}>{med.drug_name || med.product_name || '—'}</div>
-                                  {(() => {
-                                    const modalComp = extractMedicineComposition(med);
-                                    return modalComp ? (
-                                      <div style={{ fontSize: '11px', fontWeight: 500, color: '#475569', marginTop: '2px' }}>{modalComp}</div>
-                                    ) : null;
-                                  })()}
-                                </td>
-                                <td>{resolveDosageFrequency(med.dosage_frequency || med.frequency, med) || '—'}</td>
-                                <td>{med.instructions || med.Intake || med.instruction || '—'}</td>
-                                <td>{med.duration || (med.durationNumber ? `${med.durationNumber} ${med.duration_type || ''}`.trim() : '—')}</td>
-                                <td style={{ textAlign: 'center' }}>
-                                  {alreadyAdded
-                                    ? <span style={{ color: '#10B981', fontSize: 11, fontWeight: 600 }}>✓ Added</span>
-                                    : <button
-                                      type="button"
-                                      onClick={() => {
-                                        setPrescription(prev => [...prev, ...mapVisitMedicinesToPrescription([med])]);
-                                        message.success(`Added: ${med.drug_name || med.product_name}`);
-                                      }}
-                                      style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: 6, padding: '3px 8px', cursor: 'pointer', color: '#3B82F6', fontSize: 12 }}
-                                    >+ Add</button>
+                              <React.Fragment key={mIdx}>
+                                <tr style={{ background: alreadyAdded ? '#F0FDF4' : undefined, borderBottom: taperSteps.length > 0 ? '1px solid #DBEAFE' : undefined }}>
+                                  <td style={{ verticalAlign: 'top' }}>{med?.type || med?.drug_form || '—'}</td>
+                                  <td className="past-meds-modal__drug-name" style={{ verticalAlign: 'top' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                      <span style={{ fontWeight: 600, color: '#0F172A' }}>{med?.drug_name || med?.product_name || '—'}</span>
+                                      {(med?.isTapering || med?.is_tapering || taperSteps.length > 0) && (
+                                        <Tag color="warning" style={{ fontSize: '10px', margin: 0, padding: '0 4px', lineHeight: '16px' }}>Tapering</Tag>
+                                      )}
+                                    </div>
+                                    {(() => {
+                                      const modalComp = extractMedicineComposition(med);
+                                      return modalComp ? (
+                                        <div style={{ fontSize: '11px', fontWeight: 500, color: '#475569', marginTop: '2px' }}>{modalComp}</div>
+                                      ) : null;
+                                    })()}
+                                    {taperSteps.length > 0 && (
+                                      <div style={{ fontSize: '10px', color: '#1D4ED8', fontStyle: 'italic', fontWeight: 600, marginTop: '2px' }}>
+                                        Dose 1 (of {taperSteps.length + 1})
+                                      </div>
+                                    )}
+                                  </td>
+                                  <td style={{ verticalAlign: 'top' }}>{resolveDosageFrequency(med?.dosage_frequency || med?.frequency, med) || '—'}</td>
+                                  <td style={{ verticalAlign: 'top' }}>
+                                    {!hasInst && !hasNote && !hasRoute && !hasBadges ? '—' : (
+                                      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', textAlign: 'left' }}>
+                                        {hasInst && <div style={{ fontWeight: 500, color: '#111827' }}>{inst}</div>}
+                                        {hasBadges && (
+                                          <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginTop: '2px' }}>
+                                            {qtyStr && (
+                                              <span style={{ fontSize: '10px', background: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                                                Qty: {qtyStr}
+                                              </span>
+                                            )}
+                                            {unitStr && (
+                                              <span style={{ fontSize: '10px', background: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                                                Strength: {unitStr}
+                                              </span>
+                                            )}
+                                            {dateRangeStr && (
+                                              <span style={{ fontSize: '10px', background: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                                                ({dateRangeStr})
+                                              </span>
+                                            )}
+                                            {doseMappingStr && (
+                                              <span style={{ fontSize: '10px', background: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                                                Mapping: {doseMappingStr}
+                                              </span>
+                                            )}
+                                          </div>
+                                        )}
+                                        {hasNote && (
+                                          <div style={{ fontSize: '11px', color: '#475569', display: 'flex', alignItems: 'baseline', gap: '4px' }}>
+                                            <span style={{ fontWeight: 600, color: '#334155', flexShrink: 0 }}>Note:</span>
+                                            <span>{noteStr}</span>
+                                          </div>
+                                        )}
+                                        {hasRoute && (
+                                          <div style={{ fontSize: '11px', color: '#475569', display: 'flex', alignItems: 'baseline', gap: '4px' }}>
+                                            <span style={{ fontWeight: 600, color: '#334155', flexShrink: 0 }}>Route:</span>
+                                            <span>{routeStr}</span>
+                                          </div>
+                                        )}
+                                      </div>
+                                    )}
+                                  </td>
+                                  <td style={{ verticalAlign: 'top' }}>
+                                    {formatVisitDurationClean(med?.duration, med?.duration_type || med?.durationType, med?.durationNumber || med?.duration_number)}
+                                  </td>
+                                  <td style={{ textAlign: 'center', verticalAlign: 'top' }}>
+                                    {alreadyAdded
+                                      ? <span style={{ color: '#10B981', fontSize: 11, fontWeight: 600 }}>✓ Added</span>
+                                      : <button
+                                        type="button"
+                                        onClick={() => {
+                                          setPrescription(prev => [...prev, ...mapVisitMedicinesToPrescription([med])]);
+                                          message.success(`Added: ${med?.drug_name || med?.product_name}`);
+                                        }}
+                                        style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: 6, padding: '3px 8px', cursor: 'pointer', color: '#3B82F6', fontSize: 12 }}
+                                      >+ Add</button>
+                                    }
+                                  </td>
+                                </tr>
+                                {taperSteps.map((step, sIdx) => {
+                                  let stepDuration = step.duration || step.duration_display || '';
+                                  if (stepDuration) {
+                                    const match = String(stepDuration).trim().match(/^(\d+)\s+(\d+\s+.*)$/);
+                                    if (match) stepDuration = match[2];
                                   }
-                                </td>
-                              </tr>
+                                  const stepInst = step.instructions || step.Intake || step.instruction || '';
+                                  const stepFreq = step.dosage_frequency || step.frequency || step.dosagePart || step.dosage || '-';
+                                  const stepDoseLabel = step.doseLabel || `Dose ${sIdx + 2}`;
+                                  const rawStepNote = step.notes || step.note || step.internal_notes || '';
+                                  const stepNote = typeof rawStepNote === 'object' && rawStepNote !== null ? (rawStepNote.title || rawStepNote.note || rawStepNote.label || rawStepNote.value || '') : String(rawStepNote || '').trim();
+                                  const stepRoute = step.route_of_administration || step.route || med?.route_of_administration || med?.route || '';
+                                  const stepQty = step.quantity;
+                                  const stepUnit = step.unit || med?.unit;
+                                  const stepDateRange = step.date_range;
+                                  const stepDoseMapping = step.dose_unit_mapping || med?.dose_unit_mapping;
+                                  const hasSInst = Boolean(stepInst && String(stepInst).trim() !== '' && String(stepInst).trim() !== '-');
+                                  const hasSNote = Boolean(stepNote && String(stepNote).trim() !== '');
+                                  const hasSRoute = Boolean(stepRoute && String(stepRoute).trim() !== '');
+                                  const hasSBadges = Boolean(stepQty || stepUnit || stepDateRange || stepDoseMapping);
+
+                                  return (
+                                    <tr key={`past-med-step-${mIdx}-${sIdx}`} style={{ background: '#F8FAFC', borderBottom: '1px solid #EFF6FF' }}>
+                                      <td style={{ padding: '6px 8px 6px 16px', color: '#94A3B8', fontSize: '12px', verticalAlign: 'top' }}>↳</td>
+                                      <td style={{ padding: '6px 8px 6px 20px', verticalAlign: 'top' }}>
+                                        <span style={{ fontWeight: 600, color: '#0369A1', fontSize: '12px' }}>↳ {stepDoseLabel}</span>
+                                      </td>
+                                      <td style={{ verticalAlign: 'top', color: '#3B82F6', fontSize: '12px' }}>
+                                        {resolveDosageFrequency(stepFreq, step) || '—'}
+                                      </td>
+                                      <td style={{ verticalAlign: 'top', fontSize: '12px' }}>
+                                        {!hasSInst && !hasSNote && !hasSRoute && !hasSBadges ? '—' : (
+                                          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', textAlign: 'left' }}>
+                                            {hasSInst && <div style={{ fontWeight: 500, color: '#111827' }}>{stepInst}</div>}
+                                            {hasSBadges && (
+                                              <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginTop: '2px' }}>
+                                                {stepQty && (
+                                                  <span style={{ fontSize: '10px', background: '#FFFFFF', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                                                    Qty: {stepQty}
+                                                  </span>
+                                                )}
+                                                {stepUnit && (
+                                                  <span style={{ fontSize: '10px', background: '#FFFFFF', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                                                    Strength: {stepUnit}
+                                                  </span>
+                                                )}
+                                                {stepDateRange && (
+                                                  <span style={{ fontSize: '10px', background: '#FFFFFF', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                                                    ({stepDateRange})
+                                                  </span>
+                                                )}
+                                                {stepDoseMapping && (
+                                                  <span style={{ fontSize: '10px', background: '#FFFFFF', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                                                    Mapping: {stepDoseMapping}
+                                                  </span>
+                                                )}
+                                              </div>
+                                            )}
+                                            {hasSNote && (
+                                              <div style={{ fontSize: '11px', color: '#475569', display: 'flex', alignItems: 'baseline', gap: '4px' }}>
+                                                <span style={{ fontWeight: 600, color: '#334155', flexShrink: 0 }}>Note:</span>
+                                                <span>{stepNote}</span>
+                                              </div>
+                                            )}
+                                            {hasSRoute && (
+                                              <div style={{ fontSize: '11px', color: '#475569', display: 'flex', alignItems: 'baseline', gap: '4px' }}>
+                                                <span style={{ fontWeight: 600, color: '#334155', flexShrink: 0 }}>Route:</span>
+                                                <span>{stepRoute}</span>
+                                              </div>
+                                            )}
+                                          </div>
+                                        )}
+                                      </td>
+                                      <td style={{ verticalAlign: 'top', color: '#111827', fontSize: '12px', fontWeight: 500 }}>
+                                        {formatVisitDurationClean(stepDuration || step.duration, step.duration_type || step.durationType, step.durationNumber || step.duration_number)}
+                                      </td>
+                                      <td style={{ textAlign: 'center', verticalAlign: 'top' }} />
+                                    </tr>
+                                  );
+                                })}
+                              </React.Fragment>
                             );
                           })}
                         </tbody>

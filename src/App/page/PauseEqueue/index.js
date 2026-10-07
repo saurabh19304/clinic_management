@@ -577,33 +577,61 @@ function PauseEqueue() {
   };
 
 
-  const markPatientForReview = (apptDataOrId) => {
+  const markPatientForReview = (apptDataOrId, reason = "Under review") => {
     try {
       const stored = JSON.parse(localStorage.getItem("welldone_review_patient_ids") || "[]");
       const list = new Set(stored.map(String));
+      let apptId = null;
       if (typeof apptDataOrId === 'object' && apptDataOrId !== null) {
         const patientId = apptDataOrId?.patient || apptDataOrId?.patient_id || (typeof apptDataOrId?.patient === 'object' ? apptDataOrId?.patient?.id : null);
-        const apptId = apptDataOrId?.id || apptDataOrId?.appointment_id;
+        apptId = apptDataOrId?.id || apptDataOrId?.appointment_id;
         if (patientId) list.add(String(patientId));
         if (apptId) list.add(String(apptId));
       } else if (apptDataOrId) {
+        apptId = apptDataOrId;
         list.add(String(apptDataOrId));
       }
       localStorage.setItem("welldone_review_patient_ids", JSON.stringify(Array.from(list)));
       if (typeof window !== "undefined") {
         window.dispatchEvent(new Event("review_patients_updated"));
       }
+
+      // Sync with Backend API 5 (§5 PATCH)
+      if (apptId) {
+        axios
+          .patch(`/apiV1/patient-appointments/${apptId}/status/`, {
+            is_under_review: true,
+            review_reason: reason,
+          })
+          .catch((patchErr) => {
+            console.warn("Could not patch appointment review status to backend:", patchErr?.response?.data || patchErr?.message);
+          });
+      }
     } catch (_e) {}
   };
 
   const movePatient = (patient, value) => {
+    const targetId = typeof patient === 'object' ? patient?.id : patient;
     if (value?.is_accepted) {
-      markPatientForReview(patient);
+      markPatientForReview(patient, "Completed consultation");
     }
+
+    // Sync status with Backend API 5 (§5 PATCH)
+    if (targetId) {
+      const patchPayload = {};
+      if (value?.is_accepted) patchPayload.status = "completed";
+      else if (value?.is_delayed) patchPayload.status = "delayed";
+      if (Object.keys(patchPayload).length > 0) {
+        axios
+          .patch(`/apiV1/patient-appointments/${targetId}/status/`, patchPayload)
+          .catch((err) => console.warn("Failed to patch status on appointment:", err));
+      }
+    }
+
     const payload = {
       branch: selectedBranch,
       doctor: selectedDoctor,
-      id: typeof patient === 'object' ? patient?.id : patient,
+      id: targetId,
       ...value,
     };
     axios

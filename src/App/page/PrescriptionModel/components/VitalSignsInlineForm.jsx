@@ -841,7 +841,7 @@ export default function VitalSignsInlineForm({
   useEffect(() => {
     if (!isFieldVisible('weight') || !isFieldVisible('height')) return;
 
-    const rawWeight = parseFloat(vitalSign?.weight ?? patient?.weight);
+    const rawWeight = parseFloat(vitalSign?.weight);
     const height = parseFloat(vitalSign?.height);
     const heightUnit = vitalSign?.height_unit || 'cm';
     const weightUnit = vitalSign?.weight_unit || 'kg';
@@ -852,14 +852,16 @@ export default function VitalSignsInlineForm({
       if (bmi !== null && bmi !== vitalSign?.bmi) {
         patch({ bmi });
       }
+    } else if (vitalSign?.bmi) {
+      patch({ bmi: '' });
     }
-  }, [vitalSign?.weight, vitalSign?.weight_unit, vitalSign?.height, vitalSign?.height_unit, patient?.weight, isFieldVisible]);
+  }, [vitalSign?.weight, vitalSign?.weight_unit, vitalSign?.height, vitalSign?.height_unit, isFieldVisible]);
 
 
   useEffect(() => {
     if (!isFieldVisible('weight') || !isFieldVisible('height')) return;
 
-    const rawWeight = parseFloat(vitalSign?.weight ?? patient?.weight);
+    const rawWeight = parseFloat(vitalSign?.weight);
     const height = parseFloat(vitalSign?.height);
     const heightUnit = vitalSign?.height_unit || 'cm';
     const weightUnit = vitalSign?.weight_unit || 'kg';
@@ -870,8 +872,10 @@ export default function VitalSignsInlineForm({
       if (bsa !== null && bsa !== vitalSign?.bsa) {
         patch({ bsa });
       }
+    } else if (vitalSign?.bsa) {
+      patch({ bsa: '' });
     }
-  }, [vitalSign?.weight, vitalSign?.weight_unit, vitalSign?.height, vitalSign?.height_unit, patient?.weight, isFieldVisible]);
+  }, [vitalSign?.weight, vitalSign?.weight_unit, vitalSign?.height, vitalSign?.height_unit, isFieldVisible]);
 
 
   useEffect(() => {
@@ -887,6 +891,8 @@ export default function VitalSignsInlineForm({
       if (ratio !== null && ratio !== vitalSign?.waist_hip) {
         patch({ waist_hip: ratio });
       }
+    } else if (vitalSign?.waist_hip) {
+      patch({ waist_hip: '' });
     }
   }, [vitalSign?.waist, vitalSign?.hip, vitalSign?.waist_unit, vitalSign?.hip_unit, isFieldVisible]);
 
@@ -897,9 +903,13 @@ export default function VitalSignsInlineForm({
     const insulin = vitalSign?.insulin;
     const glucose = vitalSign?.glucose_level || vitalSign?.blood_glucose || vitalSign?.glucose;
 
-    const quicki = calculateQuicki(insulin, glucose);
-    if (quicki !== null && quicki !== vitalSign?.quicki) {
-      patch({ quicki });
+    if (insulin && glucose) {
+      const quicki = calculateQuicki(insulin, glucose);
+      if (quicki !== null && quicki !== vitalSign?.quicki) {
+        patch({ quicki });
+      }
+    } else if (vitalSign?.quicki) {
+      patch({ quicki: '' });
     }
   }, [vitalSign?.insulin, vitalSign?.glucose_level, vitalSign?.blood_glucose, vitalSign?.glucose, isCalculatorVisible]);
 
@@ -913,9 +923,19 @@ export default function VitalSignsInlineForm({
     const ascites = vitalSign?.ascites_score || 1;
     const encephalopathy = vitalSign?.encephalopathy_score || 1;
 
+    // Do NOT calculate or patch Child-Pugh unless at least one lab value is provided
+    if (!bilirubin && !albumin && !inr) {
+      if (vitalSign?.child) {
+        patch({ child: '' });
+      }
+      return;
+    }
+
     const childResult = calculateChildPugh(bilirubin, albumin, inr, ascites, encephalopathy);
     if (childResult !== null && childResult.totalScore !== vitalSign?.child) {
       patch({ child: childResult.totalScore });
+    } else if (childResult === null && vitalSign?.child) {
+      patch({ child: '' });
     }
   }, [vitalSign?.bilirubin, vitalSign?.albumin, vitalSign?.inr, vitalSign?.ascites_score, vitalSign?.encephalopathy_score, isCalculatorVisible]);
 
@@ -934,6 +954,8 @@ export default function VitalSignsInlineForm({
       if (meld !== null && meld !== vitalSign?.meld) {
         patch({ meld });
       }
+    } else if (vitalSign?.meld) {
+      patch({ meld: '' });
     }
   }, [vitalSign?.creatinine, vitalSign?.bilirubin, vitalSign?.inr, vitalSign?.sodium, vitalSign?.albumin, isCalculatorVisible]);
 
@@ -963,6 +985,8 @@ export default function VitalSignsInlineForm({
       if (egfr !== null && egfr !== vitalSign?.egfr) {
         patch({ egfr });
       }
+    } else if (vitalSign?.egfr) {
+      patch({ egfr: '' });
     }
   }, [vitalSign?.creatinine, vitalSign?.age, vitalSign?.patient_age, vitalSign?.gender, patient?.age, patient?.patient_age, patient?.dob, patient?.gender, patient?.sex, previousSectionsData, isCalculatorVisible]);
 

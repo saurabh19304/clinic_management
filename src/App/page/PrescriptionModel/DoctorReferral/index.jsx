@@ -34,10 +34,16 @@ const resolveDoctorName = (doc) => {
 };
 
 const isDoctorVerified = (doc) => {
-  if (doc?.is_verified !== undefined) return Boolean(doc.is_verified);
-  if (doc?.verified !== undefined) return Boolean(doc.verified);
-  if (doc?.status !== undefined) return String(doc.status).toLowerCase() === "verified" || String(doc.status).toLowerCase() === "active";
-  return true;
+  if (doc?.is_verified !== undefined && doc?.is_verified !== null) {
+    return doc.is_verified === true || doc.is_verified === "true" || doc.is_verified === 1;
+  }
+  if (doc?.verified !== undefined && doc?.verified !== null) {
+    return doc.verified === true || doc.verified === "true" || doc.verified === 1;
+  }
+  if (doc?.status !== undefined) {
+    return String(doc.status).toLowerCase() === "verified";
+  }
+  return false;
 };
 
 const DoctorReferral = ({
@@ -49,29 +55,70 @@ const DoctorReferral = ({
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [searchText, setSearchText] = useState("");
-  const [allDoctors, setAllDoctors] = useState([]); // Store all verified doctors
-  const [visibleCount, setVisibleCount] = useState(5); // Start with 5 cards (chunks of 5)
+  const [allDoctors, setAllDoctors] = useState([]); // Store only verified doctors
+  const [visibleCount, setVisibleCount] = useState(5);
   const [createModal, setCreateModal] = useState(false);
   const [createLoading, setCreateLoading] = useState(false);
   const [form] = useForm();
   const bodyRef = useRef(null);
 
-  // Visible doctor list sliced by visibleCount
+  // Visible doctor list sliced in chunks of 5 for infinite scroll
   const doctorList = useMemo(() => {
     return allDoctors.slice(0, visibleCount);
   }, [allDoctors, visibleCount]);
 
-  // Infinite scroll handler
+  const transformDoctorItem = (doc) => ({
+    id: doc.id,
+    slug: doc.slug || doc.id,
+    name: doc.full_name || resolveDoctorName(doc),
+    profile_image: doc.profile_image || doc.profile_picture || null,
+    specialty: doc.speciality || doc.specialty || doc.specialization || "General Medicine",
+    qualification: doc.qualification || "",
+    clinic_name: doc.hospital_name || doc.clinic_name || "Hospital: Not specified",
+    clinic_address: doc.city || doc.clinic_address || "",
+    contact: doc.contact_number || doc.contact || "",
+    email: doc.email || "",
+    distance_km: doc.distance_km || 0,
+    is_verified: true,
+  });
+
+  const fetchDoctors = async (search = "") => {
+    setLoading(true);
+    const params = search && String(search).trim() ? { search: String(search).trim() } : {};
+
+    try {
+      // Fetch from active working endpoint
+      const res = await axios.get(`/apiV1/doctor-referral/`, { params });
+      const rawList = res?.data?.results || res?.data || [];
+      const doctors = Array.isArray(rawList) ? rawList : [];
+
+      // Strictly show ONLY verified doctors from the backend
+      const verifiedDoctors = doctors
+        .filter(isDoctorVerified)
+        .map(transformDoctorItem);
+
+      setAllDoctors(verifiedDoctors);
+      setVisibleCount(5);
+    } catch (err) {
+      console.warn("Could not fetch referral doctors:", err?.response?.data || err?.message);
+      setAllDoctors([]);
+    } finally {
+      setLoading(false);
+      setLoadingMore(false);
+    }
+  };
+
+  // Infinite scroll handler - loads 5 more verified doctors on scroll
   const handleScroll = useCallback(() => {
     const el = bodyRef.current;
     if (!el || loading || loadingMore) return;
-    if (el.scrollHeight - el.scrollTop - el.clientHeight < 50) {
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 60) {
       if (visibleCount < allDoctors.length) {
         setLoadingMore(true);
         setTimeout(() => {
           setVisibleCount((prev) => Math.min(prev + 5, allDoctors.length));
           setLoadingMore(false);
-        }, 300);
+        }, 150);
       }
     }
   }, [allDoctors.length, visibleCount, loading, loadingMore]);
@@ -80,7 +127,7 @@ const DoctorReferral = ({
   const debouncedSearch = useMemo(
     () => debounce((searchValue) => {
       fetchDoctors(searchValue);
-    }, 500),
+    }, 400),
     []
   );
 
@@ -94,53 +141,11 @@ const DoctorReferral = ({
 
   // Initial fetch
   useEffect(() => {
-    fetchDoctors();
+    fetchDoctors("");
     return () => {
       debouncedSearch.cancel();
     };
   }, []);
-
-  const fetchDoctors = (search = "") => {
-    setLoading(true);
-    const params = search ? { search } : {};
-
-    axios
-      .get(`/apiV1/doctor-referral/`, { params })
-      .then((res) => {
-        const rawList = res?.data?.results || res?.data || [];
-        const doctors = Array.isArray(rawList) ? rawList : [];
-
-        // Show only verified doctors
-        const verifiedDoctors = doctors.filter(isDoctorVerified);
-
-        const transformedDoctors = (verifiedDoctors.length > 0 ? verifiedDoctors : doctors).map(doctor => ({
-          id: doctor.id,
-          slug: doctor.slug,
-          name: resolveDoctorName(doctor),
-          profile_image: doctor.profile_picture,
-          specialty: doctor.specialty || "General Medicine",
-          qualification: doctor.qualification || "Not specified",
-          clinic_name: doctor.clinic_name || "Not specified",
-          clinic_address: doctor.clinic_address || "Not specified",
-          contact: doctor.contact || "Not available",
-          distance_km: doctor.distance_km || 0,
-          latitude: doctor.latitude,
-          longitude: doctor.longitude,
-          is_hospital: doctor.is_hospital,
-          is_verified: true,
-        }));
-
-        setAllDoctors(transformedDoctors);
-        setVisibleCount(5);
-      })
-      .catch((err) => {
-        console.warn("Could not fetch referral doctors:", err?.response?.data || err?.message);
-        setAllDoctors([]);
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-  };
 
   const addDoctor = (values) => {
     setCreateLoading(true);
@@ -289,6 +294,29 @@ const DoctorReferral = ({
                       
                       {/* Tags */}
                       <div style={{ display: "flex", flexWrap: "wrap", gap: "5px" }}>
+                        {each?.specialty && (
+                          <Tag 
+                            style={{ 
+                              margin: 0,
+                              fontFamily: '"Roboto", system-ui, sans-serif',
+                              fontSize: "10px",
+                              fontWeight: 500,
+                              padding: "2px 8px",
+                              lineHeight: "14px",
+                              height: "20px",
+                              border: "1px solid #93C5FD",
+                              background: "#EFF6FF",
+                              color: "#1D4ED8",
+                              borderRadius: "50px",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              letterSpacing: "-0.02em"
+                            }}
+                          >
+                            {each.specialty}
+                          </Tag>
+                        )}
                         {each?.qualification && each?.qualification !== "Not specified" && 
                           each?.qualification?.split(",").slice(0, 2).map((qual, idx) => (
                           <Tag 
@@ -324,7 +352,7 @@ const DoctorReferral = ({
                         height: "16px",
                         width: "100%"
                       }}>
-                        {each?.distance_km !== undefined && (
+                        {each?.distance_km !== undefined && each?.distance_km > 0 && (
                           <span style={{ 
                             fontFamily: '"Roboto", system-ui, sans-serif',
                             fontWeight: 400,
@@ -361,7 +389,7 @@ const DoctorReferral = ({
                         )}
                       </div>
                       
-                      {/* Clinic Address */}
+                      {/* Clinic / Hospital Address */}
                       <div style={{ 
                         fontFamily: '"Roboto", system-ui, sans-serif',
                         fontWeight: 400,
@@ -375,9 +403,8 @@ const DoctorReferral = ({
                         height: "14px",
                         marginTop: "1px"
                       }}>
-                        {each?.clinic_name !== "Not specified" ? each?.clinic_name : ""}
-                        {each?.clinic_name !== "Not specified" && each?.clinic_address !== "Not specified" && each?.clinic_address ? " - " : ""}
-                        {each?.clinic_address !== "Not specified" ? each?.clinic_address : ""}
+                        {each?.clinic_name || "Hospital: Not specified"}
+                        {each?.clinic_address && each?.clinic_address !== "Not specified" ? ` • ${each.clinic_address}` : ""}
                       </div>
                       
                     </div>

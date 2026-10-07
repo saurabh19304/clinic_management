@@ -9,23 +9,21 @@ import { useAuth } from "../../../context/auth-context";
 import { useData } from "../../../context/data-context";
 import DoctorOnly from "../DoctorOnly";
 import { now } from "../../utils/timeProvider";
-import { useDynamicAbha } from "../../../hooks/useDynamicAbha";
 import calculateAge from "../../utils/calculateAge";
 import HighlightedText from "../PrescriptionModel/components/HighlightedText";
 import { filterAndRankPatients } from "../../utils/patientSearchUtils";
 
-const DynamicAbhaTableText = ({ patientId, initialAbha }) => {
-  const dynamicAbha = useDynamicAbha(patientId, initialAbha);
+const DynamicAbhaTableText = ({ initialAbha }) => {
+  const hasAbha = initialAbha && initialAbha !== "Not Available" && initialAbha !== "not linked";
   return (
     <span style={{ color: "#374151" }}>
-      {dynamicAbha || "N/A"}
+      {hasAbha ? initialAbha : "N/A"}
     </span>
   );
 };
 
-const DynamicAbhaTableBadge = ({ patientId, initialAbha }) => {
-  const dynamicAbha = useDynamicAbha(patientId, initialAbha);
-  const isLinked = Boolean(dynamicAbha);
+const DynamicAbhaTableBadge = ({ initialAbha }) => {
+  const isLinked = Boolean(initialAbha && initialAbha !== "Not Available" && initialAbha !== "not linked");
   return (
     <div style={{
       display: 'inline-flex',
@@ -61,21 +59,27 @@ const DynamicAbhaTableBadge = ({ patientId, initialAbha }) => {
 };
 
 export const isPatientUnderReview = (patient) => {
-  if (typeof localStorage === "undefined" || !patient) return false;
+  if (!patient) return false;
+  // Primary: Backend explicit field (§5)
+  if (patient.is_under_review !== undefined && patient.is_under_review !== null) {
+    if (Boolean(patient.is_under_review)) return true;
+  }
   const pId = patient?.patient || patient?.id || patient?.patient_id;
   const apptId = patient?.id || patient?.appointment_id || patient?.appointment;
-  try {
-    const stored = JSON.parse(localStorage.getItem("welldone_review_patient_ids") || "[]");
-    if (pId && stored.includes(String(pId))) return true;
-    if (apptId && stored.includes(String(apptId))) return true;
-  } catch (_e) {}
+  if (typeof localStorage !== "undefined") {
+    try {
+      const stored = JSON.parse(localStorage.getItem("welldone_review_patient_ids") || "[]");
+      if (pId && stored.includes(String(pId))) return true;
+      if (apptId && stored.includes(String(apptId))) return true;
+    } catch (_e) {}
+  }
   const isGenerated = Boolean(
     patient?.is_prescription_generated ||
-    (apptId && localStorage.getItem(`prescription_submitted_appt_${apptId}`)) ||
-    (pId && localStorage.getItem(`prescription_submitted_${pId}`))
+    (apptId && typeof localStorage !== "undefined" && localStorage.getItem(`prescription_submitted_appt_${apptId}`)) ||
+    (pId && typeof localStorage !== "undefined" && localStorage.getItem(`prescription_submitted_${pId}`))
   );
   return Boolean(
-    (!isGenerated && (patient?.is_accepted || patient?.is_under_review)) ||
+    (!isGenerated && patient?.is_accepted) ||
     patient?.is_review ||
     patient?.review ||
     patient?.status === "Review" ||
@@ -84,7 +88,12 @@ export const isPatientUnderReview = (patient) => {
 };
 
 export const hasPrescriptionDraft = (patient) => {
-  if (typeof localStorage === "undefined" || !patient) return false;
+  if (!patient) return false;
+  // Primary: Backend explicit field (§5)
+  if (patient.has_prescription_draft !== undefined && patient.has_prescription_draft !== null) {
+    if (Boolean(patient.has_prescription_draft)) return true;
+  }
+  if (typeof localStorage === "undefined") return false;
   const pId = patient?.patient || patient?.id || patient?.patient_id;
   const apptId = patient?.id || patient?.appointment_id || patient?.appointment;
   try {
@@ -118,9 +127,9 @@ const PatientCard = ({ patient, onClick, index, searchQuery = "" }) => {
     patient?.patient__last_name
   ].filter(Boolean).join(" ");
 
-  const dynamicAbha = useDynamicAbha(patient?.patient, patient?.patient__abha_number);
-  const abhaNumber = dynamicAbha || "Not Available";
-  const isAbhaLinked = Boolean(dynamicAbha);
+  const rawAbha = patient?.patient__abha_number || patient?.abha_number || patient?.abha_address;
+  const abhaNumber = (rawAbha && rawAbha !== "Not Available" && rawAbha !== "not linked") ? rawAbha : "Not Available";
+  const isAbhaLinked = Boolean(rawAbha && rawAbha !== "Not Available" && rawAbha !== "not linked");
   const token = patient?.equeue_no || patient?.waiting_no || patient?.token_no || "—";
   const visitType = patient?.is_first_visit === false ? "FOLLOW UP" : "GENERAL CONSULTATION";
 

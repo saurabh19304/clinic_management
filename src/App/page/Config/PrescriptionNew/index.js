@@ -149,6 +149,7 @@ function Prescription() {
       footerImage,
       backgroundGraphics,
       signature,
+      logo,
       prescription_type,
       analogImage,
       analogDetails,
@@ -240,6 +241,11 @@ function Prescription() {
         fd.append("signature", signature, signature?.name);
       } else if (!signature) {
         fd.append("signature", "");
+      }
+      if (isFile(logo)) {
+        fd.append("logo", logo, logo?.name);
+      } else if (logo === "" || (settings && "logo" in settings && !logo)) {
+        fd.append("logo", "");
       }
 
       return fd;
