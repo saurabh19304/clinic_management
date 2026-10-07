@@ -76,6 +76,8 @@ const NotificationBell = () => {
   const audioPrimedRef = useRef(false);
   const isInitialLoadRef = useRef(true);
   const abortCtrlRef = useRef(null);
+  const isFetchingRef = useRef(false);
+  const lastFetchTimeRef = useRef(0);
 
   const unreadCount = unread.length;
 
@@ -227,21 +229,28 @@ const NotificationBell = () => {
     setRead((prev) => [n, ...prev]);
   };
 
-  const load = async () => {
+  const load = async (force = false) => {
     if (!branch) return;
     if (typeof window !== "undefined" && window.__isPrescriptionSubmitting) return;
     if (typeof document !== "undefined" && document.hidden) return;
-    if (loading) return;
     
-    if (abortCtrlRef.current) {
-      try { abortCtrlRef.current.abort(); } catch (_) {}
+    // If a fetch is already in flight, let it complete rather than cancelling or creating duplicates
+    if (isFetchingRef.current) return;
+
+    // Throttle: avoid background requests if last fetch succeeded less than 90 seconds ago
+    const now = Date.now();
+    if (!force && now - lastFetchTimeRef.current < 90 * 1000) {
+      return;
     }
+
     const ctrl = new AbortController();
     abortCtrlRef.current = ctrl;
-
+    isFetchingRef.current = true;
     setLoading(true);
+
     try {
-      const list = await fetchNotifications({ branch, limit: 5, signal: ctrl.signal });
+      const list = await fetchNotifications({ branch, limit: 5, signal: ctrl.signal, force });
+      lastFetchTimeRef.current = Date.now();
       const unreadItems = Array.isArray(list) ? list.filter((n) => n?.is_read === false || n?.is_read === undefined).slice(0, 5) : [];
       setUnread(unreadItems);
 
@@ -275,21 +284,34 @@ const NotificationBell = () => {
     } catch (e) {
       console.warn("notifications fetch error", e);
     } finally {
+      isFetchingRef.current = false;
       setLoading(false);
     }
   };
 
   useEffect(() => {
+    if (!branch) return;
+
     if (pollRef.current) clearInterval(pollRef.current);
     // Defer non-critical notification load slightly to prioritize main page APIs on Slow 4G
     const initialTimer = setTimeout(() => {
       load();
-    }, 1200);
-    pollRef.current = setInterval(load, 60000);
+    }, 1500);
 
-    const handleVisibilityChange = () => {
+    // Poll every 3 minutes (180,000 ms) instead of 60s, and only when tab is visible
+    pollRef.current = setInterval(() => {
       if (typeof document !== "undefined" && !document.hidden) {
         load();
+      }
+    }, 180000);
+
+    // Throttled visibility change: only refresh if last fetch was > 2 minutes ago
+    const handleVisibilityChange = () => {
+      if (typeof document !== "undefined" && !document.hidden) {
+        const now = Date.now();
+        if (now - lastFetchTimeRef.current >= 120000) {
+          load();
+        }
       }
     };
     document.addEventListener("visibilitychange", handleVisibilityChange);
@@ -498,7 +520,12 @@ const NotificationBell = () => {
         popupRender={renderMenu}
         trigger={["click"]}
         open={dropdownOpen}
-        onOpenChange={(open) => setDropdownOpen(open)}
+        onOpenChange={(open) => {
+          setDropdownOpen(open);
+          if (open && Date.now() - lastFetchTimeRef.current >= 90 * 1000) {
+            load(true);
+          }
+        }}
       >
         <Badge count={unreadCount} size="small" overflowCount={99}>
           <Avatar

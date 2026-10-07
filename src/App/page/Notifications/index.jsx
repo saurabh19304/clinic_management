@@ -130,11 +130,11 @@ const NotificationsPage = () => {
   const navigate = useNavigate();
   const branch = data?.dataState?.selectedBranch || auth?.currUser?.current_branch?.id;
 
-  const loadAllNotifications = useCallback(async () => {
+  const loadAllNotifications = useCallback(async (force = false) => {
     if (!branch) return;
     setLoading(true);
     try {
-      const list = await fetchNotifications({ branch });
+      const list = await fetchNotifications({ branch, force });
       setNotifications(Array.isArray(list) ? list : []);
     } catch (err) {
       console.error("Failed to load notifications", err);
@@ -268,7 +268,7 @@ const NotificationsPage = () => {
         <Space>
           <Button
             icon={<ReloadOutlined />}
-            onClick={loadAllNotifications}
+            onClick={() => loadAllNotifications(true)}
             loading={loading}
           >
             Refresh
