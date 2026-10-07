@@ -5,6 +5,15 @@ import jwtDecode from "jwt-decode";
 import { createContext, useCallback, useContext, useReducer, useState } from "react";
 import { useEffect } from "react";
 import { getTimestamp } from "../App/utils/timeProvider";
+import { store } from "../App/redux/store";
+import {
+  setAuthToken,
+  setCurrUser as setReduxCurrUser,
+  setLoginLoading as setReduxLoginLoading,
+  setAuthInitialized as setReduxAuthInitialized,
+  setChangePassword as setReduxChangePassword,
+  logoutAuth,
+} from "../App/redux/features/authSlice";
 
 const AuthContext = createContext();
 
@@ -70,6 +79,16 @@ const AuthProvider = ({ children }) => {
   // Stale-while-revalidate: If we have a cached user and token, allow instant render without blocking on Slow 4G
   const [authInitialized, setAuthInitialized] = useState(Boolean(localAuthToken && localCurrentUser));
 
+  useEffect(() => {
+    try {
+      store.dispatch(setAuthToken(token));
+      store.dispatch(setReduxCurrUser(currUser));
+      store.dispatch(setReduxLoginLoading(loginLoading));
+      store.dispatch(setReduxAuthInitialized(authInitialized));
+      store.dispatch(setReduxChangePassword(changePassword));
+    } catch (_) {}
+  }, [token, currUser, loginLoading, authInitialized, changePassword]);
+
   const getCurrentUser = useCallback(async (authToken, options = {}) => {
     const { silent = false } = options;
     try {
@@ -101,6 +120,9 @@ const AuthProvider = ({ children }) => {
   const clearAuthState = useCallback(() => {
     setToken("");
     setCurrUser(null);
+    try {
+      store.dispatch(logoutAuth());
+    } catch (_) {}
     try {
       // Preserve doctor prescription configuration across logout/login cycles
       const preservedSettings = [];

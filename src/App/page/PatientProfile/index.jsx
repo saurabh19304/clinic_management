@@ -6,6 +6,7 @@ import { useData } from "../../../context/data-context";
 import axios from "axios";
 import { getPatientCached, getPrescriptionHistoryCached, getAppointmentsCached } from "../../services/patientCache";
 import { useSelector } from "react-redux";
+import { store } from "../../redux/store";
 import PatientDetails from "./PatientDetails";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../../context/auth-context";
@@ -312,6 +313,7 @@ export function PatientProfileSkeleton() {
 
 function PatientProfile() {
   const reduxPatients = useSelector((state) => state.patientList?.patients || []);
+  const reduxProfiles = useSelector((state) => state.patientProfile?.cachedProfiles || {});
   const authData = useAuth();
   const currUserData = authData?.currUser;
 
@@ -323,11 +325,15 @@ function PatientProfile() {
   const [selectedDate] = useState(now());
   const [selectedPatient, setSelectedPatient] = useState(() => {
     try {
+      const searchParams = new URLSearchParams(window.location.search);
+      const urlPatientId = searchParams.get("patientId");
+      if (urlPatientId) {
+        const cached = store.getState().patientProfile?.cachedProfiles?.[urlPatientId];
+        if (cached?.details) return cached.details;
+      }
       const stored = sessionStorage.getItem("appointmentDetails");
       if (stored) {
         const storedAppt = JSON.parse(stored);
-        const searchParams = new URLSearchParams(window.location.search);
-        const urlPatientId = searchParams.get("patientId");
         if (storedAppt && (String(storedAppt.patient) === String(urlPatientId) || String(storedAppt.id) === String(urlPatientId))) {
           return storedAppt;
         }
@@ -340,6 +346,8 @@ function PatientProfile() {
       const searchParams = new URLSearchParams(window.location.search);
       const urlPatientId = searchParams.get("patientId");
       if (urlPatientId) {
+        const cachedRedux = store.getState().patientProfile?.cachedProfiles?.[urlPatientId]?.prescriptionHistory;
+        if (Array.isArray(cachedRedux) && cachedRedux.length > 0) return cachedRedux;
         const cached = sessionStorage.getItem(`patient_prescriptions_cache_${urlPatientId}`);
         if (cached) {
           const parsed = JSON.parse(cached);
@@ -414,20 +422,35 @@ function PatientProfile() {
   }, [location.search]);
 
   function fetchPatientFromQueue(patientId, tab) {
-    // Fast-path: check if patient details are already in sessionStorage or Redux patient list
+    // Fast-path: check if patient details are already in Redux cachedProfiles, sessionStorage, or Redux patient list
     let fastFound = false;
-    try {
-      const stored = sessionStorage.getItem("appointmentDetails");
-      if (stored) {
-        const storedAppt = JSON.parse(stored);
-        if (storedAppt && (String(storedAppt.patient) === String(patientId) || String(storedAppt.id) === String(patientId))) {
-          setSelectedPatient(storedAppt);
-          setLoading(false);
-          fastFound = true;
+
+    const reduxProfile = reduxProfiles[String(patientId)];
+    if (reduxProfile?.details) {
+      setSelectedPatient(reduxProfile.details);
+      setLoading(false);
+      fastFound = true;
+    }
+
+    if (reduxProfile?.prescriptionHistory?.length) {
+      setPrescriptionHistory(reduxProfile.prescriptionHistory);
+      setPrescriptionLoading(false);
+    }
+
+    if (!fastFound) {
+      try {
+        const stored = sessionStorage.getItem("appointmentDetails");
+        if (stored) {
+          const storedAppt = JSON.parse(stored);
+          if (storedAppt && (String(storedAppt.patient) === String(patientId) || String(storedAppt.id) === String(patientId))) {
+            setSelectedPatient(storedAppt);
+            setLoading(false);
+            fastFound = true;
+          }
         }
+      } catch (err) {
+        console.error("Failed to load patient from sessionStorage:", err);
       }
-    } catch (err) {
-      console.error("Failed to load patient from sessionStorage:", err);
     }
 
     if (!fastFound && Array.isArray(reduxPatients) && reduxPatients.length > 0) {

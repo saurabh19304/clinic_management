@@ -4,16 +4,27 @@
  * from firing duplicate HTTP calls to the same endpoint simultaneously.
  */
 import axios from "axios";
+import { store } from "../redux/store";
+import { setProfileCache, invalidateProfileCache } from "../redux/features/patientProfileSlice";
 
 const patientCache = new Map();
 const pendingPatientRequests = new Map();
 
 /**
  * Fetch patient profile by ID with in-flight deduplication & 60s caching.
+ * Synchronizes with Redux store for global zero-latency retrieval.
  */
 export const getPatientCached = async (patientId) => {
   if (!patientId) return null;
   const key = String(patientId);
+
+  // Check Redux store first
+  try {
+    const reduxProfile = store.getState().patientProfile?.cachedProfiles?.[key];
+    if (reduxProfile?.details && reduxProfile?.lastFetched && Date.now() - reduxProfile.lastFetched < 60000) {
+      return reduxProfile.details;
+    }
+  } catch (_) {}
 
   // Return cached data if fresh (within 60 seconds)
   if (patientCache.has(key)) {
@@ -33,6 +44,9 @@ export const getPatientCached = async (patientId) => {
     .then((res) => {
       const data = res.data || null;
       patientCache.set(key, { data, timestamp: Date.now() });
+      try {
+        store.dispatch(setProfileCache({ patientId: key, data: { details: data } }));
+      } catch (_) {}
       return data;
     })
     .catch((err) => {
@@ -65,6 +79,14 @@ export const getPrescriptionHistoryCached = async (patientId, params = {}) => {
   const paramStr = paramKeys.length > 0 ? JSON.stringify(sortedParamObj) : '';
   const key = `${patientId}${paramStr ? `-${paramStr}` : ''}`;
 
+  // Check Redux store first
+  try {
+    const reduxProfile = store.getState().patientProfile?.cachedProfiles?.[String(patientId)];
+    if (!forceRefresh && reduxProfile?.prescriptionHistory && reduxProfile?.lastFetched && Date.now() - reduxProfile.lastFetched < 60000) {
+      return reduxProfile.prescriptionHistory;
+    }
+  } catch (_) {}
+
   if (!forceRefresh && presHistoryCache.has(key)) {
     const cached = presHistoryCache.get(key);
     if (Date.now() - cached.timestamp < 60000 && cached.data) {
@@ -95,6 +117,9 @@ export const getPrescriptionHistoryCached = async (patientId, params = {}) => {
       // Single fast page response without multiple sequential round-trips
 
       presHistoryCache.set(key, { data: allItems, timestamp: Date.now() });
+      try {
+        store.dispatch(setProfileCache({ patientId: String(patientId), data: { prescriptionHistory: allItems } }));
+      } catch (_) {}
 
       // Cache array items in sessionStorage for instant retrieval
       try {
@@ -170,14 +195,22 @@ export const invalidateAppointmentCache = () => {
 };
 
 /**
+/**
  * API 5 — Update appointment status / mark under review (§5 · PATCH)
  * URL: PATCH /apiV1/patient-appointments/{id}/status/
- * Allowed status: cancelled, completed, delayed, in_consultation, in_queue
+ * Backend allowed status enum: cancelled, completed, delayed, in_consultation, in_queue
+ * If status is 'review', backend expects is_under_review: true.
  */
 export const updateAppointmentStatus = async (id, payload = {}) => {
   if (!id) throw new Error("Appointment ID is required");
   const cleanPayload = {};
-  if (payload.status !== undefined) cleanPayload.status = payload.status;
+  if (payload.status !== undefined) {
+    if (payload.status === "review" || payload.status === "under_review") {
+      cleanPayload.is_under_review = true;
+    } else {
+      cleanPayload.status = payload.status;
+    }
+  }
   if (payload.is_under_review !== undefined) cleanPayload.is_under_review = Boolean(payload.is_under_review);
   if (payload.review_reason !== undefined) cleanPayload.review_reason = payload.review_reason;
 
@@ -196,12 +229,19 @@ export const updateAppointmentStatus = async (id, payload = {}) => {
 /**
  * API 4 — Get patient queue (§5 · GET)
  * Returns the doctor's eQueue for a date range with review patients sorted to the top.
+ * Backend requires: doctor, date_gte, date_lte.
  */
 export const getPatientQueue = async (params = {}) => {
   const queryParams = { ...params };
-  if (queryParams.doctor && !queryParams.doctor_id) {
-    queryParams.doctor_id = queryParams.doctor;
+  const doctor = queryParams.doctor || queryParams.doctor_id;
+  if (doctor) {
+    queryParams.doctor = doctor;
+    delete queryParams.doctor_id;
   }
+  const today = new Date().toISOString().split("T")[0];
+  if (!queryParams.date_gte) queryParams.date_gte = today;
+  if (!queryParams.date_lte) queryParams.date_lte = today;
+
   const res = await axios.get('/apiV1/patient-appointments/queue/', { params: queryParams });
   return res.data;
 };
@@ -212,6 +252,9 @@ export const invalidatePatientCache = (patientId) => {
   if (!patientId) return;
   const key = String(patientId);
   patientCache.delete(key);
+  try {
+    store.dispatch(invalidateProfileCache(key));
+  } catch (_) {}
   try {
     sessionStorage.removeItem(`patient_prescriptions_cache_${key}`);
   } catch (_) {}

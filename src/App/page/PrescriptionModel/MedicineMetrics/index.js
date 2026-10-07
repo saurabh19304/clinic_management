@@ -2689,6 +2689,7 @@ const renderDeletableOption = (
               ...item,
               title: cleanTitle,
               value: cleanTitle,
+              confidence_score: item?.confidence_score ?? 0.95,
             };
           });
         const seen = new Set();

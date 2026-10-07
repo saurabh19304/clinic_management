@@ -9,6 +9,12 @@ const VALID_BACKEND_SETTING_TYPES = new Set([
   "route_of_administration",
   "dosage_frequency",
   "instruction",
+  "duration_type",
+  "duration",
+  "quantity",
+  "unit",
+  "type",
+  "internal_notes",
 ]);
 
 const getLocalCustomSettingsKey = (docId, type) =>

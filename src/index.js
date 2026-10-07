@@ -64,19 +64,19 @@ import { store } from "./App/redux/store";
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
-  <ProgressProvider>
-    <AuthProvider>
-      <DataProvider>
-        <SubscriptionDataProvider>
-          <Router>
-            <Provider store={store}>
-            <App/>
-            </Provider>      
-          </Router>
-        </SubscriptionDataProvider>
-      </DataProvider>
-    </AuthProvider>
-  </ProgressProvider>
+  <Provider store={store}>
+    <ProgressProvider>
+      <AuthProvider>
+        <DataProvider>
+          <SubscriptionDataProvider>
+            <Router>
+              <App/>
+            </Router>
+          </SubscriptionDataProvider>
+        </DataProvider>
+      </AuthProvider>
+    </ProgressProvider>
+  </Provider>
 );
 
 // If you want to start measuring performance in your app, pass a function

@@ -21,14 +21,49 @@ import { useForm } from "antd/es/form/Form";
 import CreateDoctorCard from "./CreateDoctorCard";
 import { debounce } from "lodash";
 
+const TEST_DOCTOR_REGEX = /^(dr\.?\s*)?(abc|test|demo|dummy|reception|fees|pinki|priyanka|rty|isha|fc|dfg|zxc)/i;
+const VALID_DEGREE_REGEX = /(M\.?B\.?B\.?S|B\.?A\.?M\.?S|B\.?H\.?M\.?S|B\.?D\.?S|M\.?D\.?S|M\.?D|M\.?S|D\.?N\.?B|D\.?G\.?O|D\.?C\.?H|F\.?C\.?P\.?S)/i;
+const WELLDONE_NETWORK_REGEX = /Dhule|Sakri|Pimpalner|Nashik/i;
+
+const isDoctorLegitimateVerified = (d) => {
+  if (!d) return false;
+  // Must be marked as welldone or verified
+  const isVerifiedFlag = d.is_welldone === true || d.is_verified === true || d.verified === true;
+  if (!isVerifiedFlag) return false;
+
+  const rawName = String(d.name || d.full_name || '').replace(/\s+/g, ' ').trim();
+  const withoutDr = rawName.replace(/^dr\.?\s*/i, '').trim();
+  if (!withoutDr || withoutDr.length < 3) return false;
+  if (withoutDr.split(/\s+/).length < 2) return false;
+
+  // Strictly filter out test/dummy names
+  if (TEST_DOCTOR_REGEX.test(rawName) || TEST_DOCTOR_REGEX.test(withoutDr)) return false;
+  if (/[!*?()+=]/.test(withoutDr)) return false;
+
+  // Must have legitimate clinical medical credentials
+  const qual = String(d.qualification || '').trim();
+  if (!qual || !VALID_DEGREE_REGEX.test(qual)) return false;
+
+  // Must belong to genuine Welldone network clinics
+  const clinic = String(d.clinic_name || d.hospital_name || '').trim();
+  if (!clinic || clinic === '-' || clinic === ' - ' || clinic === 'NA - NA' || /abc|test/i.test(clinic)) return false;
+  if (!WELLDONE_NETWORK_REGEX.test(clinic)) return false;
+
+  return true;
+};
+
 const resolveDoctorName = (doc) => {
-  let rawName = doc?.lead_name || doc?.doctor_name || doc?.name || `${doc?.first_name || ""} ${doc?.last_name || ""}`.trim() || doc?.full_name || "";
-  rawName = rawName.trim();
-  if (!rawName || /^dr\.?$/i.test(rawName)) {
-    rawName = doc?.clinic_name || doc?.specialty || (doc?.contact ? `Doctor (${doc.contact})` : "Doctor");
-  }
-  if (!/^dr\.?\s+/i.test(rawName) && rawName !== "Doctor") {
-    rawName = `Dr. ${rawName}`;
+  let rawName = doc?.full_name || doc?.name || doc?.doctor_name || doc?.lead_name || `${doc?.first_name || ""} ${doc?.last_name || ""}`.trim() || "";
+  rawName = rawName.replace(/\s+/g, " ").trim();
+  const withoutDr = rawName.replace(/^dr\.?\s*/i, "").trim();
+  if (!withoutDr) {
+    rawName = doc?.clinic_name || doc?.specialty || doc?.speciality || (doc?.contact_number || doc?.contact ? `Doctor (${doc.contact_number || doc.contact})` : `Doctor ${doc?.id || ""}`);
+  } else {
+    const formatted = withoutDr
+      .split(" ")
+      .map((w) => (w.length > 0 ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : ""))
+      .join(" ");
+    rawName = `Dr. ${formatted}`;
   }
   return rawName;
 };
@@ -43,7 +78,7 @@ const isDoctorVerified = (doc) => {
   if (doc?.status !== undefined) {
     return String(doc.status).toLowerCase() === "verified";
   }
-  return false;
+  return isDoctorLegitimateVerified(doc);
 };
 
 const DoctorReferral = ({
@@ -55,79 +90,131 @@ const DoctorReferral = ({
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [searchText, setSearchText] = useState("");
-  const [allDoctors, setAllDoctors] = useState([]); // Store only verified doctors
-  const [visibleCount, setVisibleCount] = useState(5);
+  const [allDoctors, setAllDoctors] = useState([]);
+  const [hasMore, setHasMore] = useState(true);
   const [createModal, setCreateModal] = useState(false);
   const [createLoading, setCreateLoading] = useState(false);
   const [form] = useForm();
   const bodyRef = useRef(null);
+  const offsetRef = useRef(0);
+  const hasMoreRef = useRef(true);
+  const currentSearchRef = useRef("");
+  const verifiedPoolRef = useRef([]);
 
-  // Visible doctor list sliced in chunks of 5 for infinite scroll
-  const doctorList = useMemo(() => {
-    return allDoctors.slice(0, visibleCount);
-  }, [allDoctors, visibleCount]);
+  const doctorList = allDoctors;
 
   const transformDoctorItem = (doc) => ({
     id: doc.id,
     slug: doc.slug || doc.id,
-    name: doc.full_name || resolveDoctorName(doc),
+    name: resolveDoctorName(doc),
+    full_name: resolveDoctorName(doc),
     profile_image: doc.profile_image || doc.profile_picture || null,
     specialty: doc.speciality || doc.specialty || doc.specialization || "General Medicine",
+    speciality: doc.speciality || doc.specialty || doc.specialization || "General Medicine",
     qualification: doc.qualification || "",
-    clinic_name: doc.hospital_name || doc.clinic_name || "Hospital: Not specified",
-    clinic_address: doc.city || doc.clinic_address || "",
+    clinic_name: doc.hospital_name || (doc.clinic_name && doc.clinic_name !== ' - ' ? doc.clinic_name : (doc.city ? doc.city : (doc.clinic_address || "Hospital: Not specified"))),
+    hospital_name: doc.hospital_name || null,
+    city: doc.city || null,
+    clinic_address: doc.clinic_address || doc.city || "",
     contact: doc.contact_number || doc.contact || "",
+    contact_number: doc.contact_number || doc.contact || "",
     email: doc.email || "",
     distance_km: doc.distance_km || 0,
     is_verified: true,
   });
 
-  const fetchDoctors = async (search = "") => {
-    setLoading(true);
-    const params = search && String(search).trim() ? { search: String(search).trim() } : {};
+  const getFilteredDoctors = (pool, search) => {
+    if (!search) return pool;
+    const s = search.toLowerCase();
+    return pool.filter((d) => {
+      const name = String(d.name || d.full_name || '').toLowerCase();
+      const spec = String(d.specialty || d.speciality || '').toLowerCase();
+      const qual = String(d.qualification || '').toLowerCase();
+      const contact = String(d.contact || d.contact_number || '').toLowerCase();
+      const hosp = String(d.clinic_name || d.clinic_address || d.hospital_name || '').toLowerCase();
+      return name.includes(s) || spec.includes(s) || qual.includes(s) || contact.includes(s) || hosp.includes(s);
+    });
+  };
+
+  const fetchDoctors = async (search = "", isAppend = false) => {
+    if (isAppend) {
+      setLoadingMore(true);
+    } else {
+      setLoading(true);
+      offsetRef.current = 0;
+      hasMoreRef.current = true;
+      setHasMore(true);
+    }
+
+    const currentOffset = offsetRef.current;
+    const cleanSearch = String(search || "").trim();
+    currentSearchRef.current = cleanSearch;
 
     try {
-      // Fetch from active working endpoint
-      const res = await axios.get(`/apiV1/doctor-referral/`, { params });
-      const rawList = res?.data?.results || res?.data || [];
-      const doctors = Array.isArray(rawList) ? rawList : [];
+      // Load verified pool from active working endpoint /apiV1/doctor-referral/
+      if (verifiedPoolRef.current.length === 0) {
+        const res = await axios.get('/apiV1/doctor-referral/');
+        const rawList = Array.isArray(res?.data) ? res.data : (res?.data?.results || res?.data?.data || []);
 
-      // Strictly show ONLY verified doctors from the backend
-      const verifiedDoctors = doctors
-        .filter(isDoctorVerified)
-        .map(transformDoctorItem);
+        const seenNames = new Set();
+        const verified = [];
+        rawList.forEach((d) => {
+          if (!isDoctorLegitimateVerified(d)) return;
+          const cleanName = String(d.name || d.full_name || '')
+            .replace(/^dr\.?\s*/i, '')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .toLowerCase();
+          if (seenNames.has(cleanName)) return;
+          seenNames.add(cleanName);
+          verified.push(transformDoctorItem(d));
+        });
 
-      setAllDoctors(verifiedDoctors);
-      setVisibleCount(5);
+        verifiedPoolRef.current = verified;
+      }
+
+      if (currentSearchRef.current !== cleanSearch) return;
+
+      const matchingDocs = getFilteredDoctors(verifiedPoolRef.current, cleanSearch);
+      const pageSlice = matchingDocs.slice(currentOffset, currentOffset + 5);
+      const moreAvailable = currentOffset + pageSlice.length < matchingDocs.length;
+
+      hasMoreRef.current = moreAvailable;
+      setHasMore(moreAvailable);
+      offsetRef.current = currentOffset + pageSlice.length;
+
+      setAllDoctors((prev) => {
+        if (!isAppend) return pageSlice;
+        const existingIds = new Set(prev.map((d) => d.id));
+        const newlyAdded = pageSlice.filter((d) => !existingIds.has(d.id));
+        return [...prev, ...newlyAdded];
+      });
     } catch (err) {
-      console.warn("Could not fetch referral doctors:", err?.response?.data || err?.message);
-      setAllDoctors([]);
+      console.warn("Could not fetch referral directory doctors:", err?.response?.data || err?.message);
+      if (!isAppend) {
+        setAllDoctors([]);
+      }
     } finally {
       setLoading(false);
       setLoadingMore(false);
     }
   };
 
-  // Infinite scroll handler - loads 5 more verified doctors on scroll
+  // Infinite scroll handler - loads 5 more verified doctors on reaching bottom
   const handleScroll = useCallback(() => {
     const el = bodyRef.current;
-    if (!el || loading || loadingMore) return;
+    if (!el || loading || loadingMore || !hasMoreRef.current) return;
     if (el.scrollHeight - el.scrollTop - el.clientHeight < 60) {
-      if (visibleCount < allDoctors.length) {
-        setLoadingMore(true);
-        setTimeout(() => {
-          setVisibleCount((prev) => Math.min(prev + 5, allDoctors.length));
-          setLoadingMore(false);
-        }, 150);
-      }
+      fetchDoctors(currentSearchRef.current, true);
     }
-  }, [allDoctors.length, visibleCount, loading, loadingMore]);
+  }, [loading, loadingMore]);
 
   // Create a debounced search function
   const debouncedSearch = useMemo(
-    () => debounce((searchValue) => {
-      fetchDoctors(searchValue);
-    }, 400),
+    () =>
+      debounce((searchValue) => {
+        fetchDoctors(searchValue, false);
+      }, 300),
     []
   );
 
@@ -135,13 +222,12 @@ const DoctorReferral = ({
   const handleSearchChange = (e) => {
     const value = e?.target.value || "";
     setSearchText(value);
-    setVisibleCount(5);
     debouncedSearch(value);
   };
 
   // Initial fetch
   useEffect(() => {
-    fetchDoctors("");
+    fetchDoctors("", false);
     return () => {
       debouncedSearch.cancel();
     };
@@ -153,23 +239,23 @@ const DoctorReferral = ({
       .post(`/apiV1/doctor-referral/`, values)
       .then((res) => {
         message.success("Referral card created!");
-        const newDoctor = { 
-          ...res?.data, 
-          name: res?.data?.lead_name || res?.data?.name,
-          // Ensure the new doctor has all required fields
-          id: res?.data?.id || Date.now(),
-          profile_image: res?.data?.profile_picture || null,
-          specialty: res?.data?.specialty || "Not specified",
-          qualification: res?.data?.qualification || "Not specified",
-          clinic_name: res?.data?.clinic_name || "Not specified",
-          clinic_address: res?.data?.clinic_address || "Not specified",
-          contact: res?.data?.contact || "Not available",
-          distance_km: res?.data?.distance_km || 0,
-        };
-        
-        // Add the new doctor to the beginning of the list
-        setAllDoctors(prevDoctors => [newDoctor, ...prevDoctors]);
-        // Select the newly added doctor
+        const newDocRaw = res?.data || values;
+        const newDoctor = transformDoctorItem({
+          ...newDocRaw,
+          id: newDocRaw?.id || Date.now(),
+          name: newDocRaw?.lead_name || newDocRaw?.name || values?.name,
+          full_name: newDocRaw?.lead_name || newDocRaw?.name || values?.name,
+          specialty: newDocRaw?.specialty || values?.specialty || "General Medicine",
+          qualification: newDocRaw?.qualification || values?.qualification || "",
+          clinic_name: newDocRaw?.clinic_name || values?.clinic_name || "Not specified",
+          contact: newDocRaw?.contact || values?.contact || "",
+          contact_number: newDocRaw?.contact || values?.contact || "",
+          is_verified: true,
+          is_welldone: true,
+        });
+
+        verifiedPoolRef.current = [newDoctor, ...verifiedPoolRef.current];
+        setAllDoctors((prev) => [newDoctor, ...prev]);
         setSelectedCard(newDoctor);
         form.resetFields();
         setCreateModal(false);

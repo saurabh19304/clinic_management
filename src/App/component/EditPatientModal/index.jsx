@@ -3209,7 +3209,7 @@ const EditPatientModal = ({
         onCancel={onClose}
         footer={null}
         centered
-        width={590}
+        width={640}
         className="edit-patient-modal"
         maskClosable={false}
         destroyOnClose={false}
@@ -3277,52 +3277,110 @@ const EditPatientModal = ({
             </div>
 
             <div className="edit-patient-body">
-              {/* Full name + DOB + Age */}
-              <div className="edit-row edit-row-top">
+              {/* Name Fields: Prefix + First Name + Middle Name + Last Name */}
+              <div className="edit-row edit-row-name">
                 <Form.Item
-                  label={<span>Full name <b>*</b></span>}
-                  className="edit-item edit-full-name-item"
+                  name="prefix"
+                  label="Title"
+                  className="edit-item edit-prefix-item"
                 >
-                  <div className="edit-full-name-wrap">
-                    <Form.Item name="prefix" noStyle>
-                      <Select
-                        placeholder="Mr"
-                        allowClear
-                        className="edit-prefix-select"
-                      >
-                        {patientPrefixes?.map(({ label, value }) => (
-                          <Select.Option key={value} value={value}>
-                            {label}
-                          </Select.Option>
-                        ))}
-                      </Select>
-                    </Form.Item>
+                  <Select
+                    placeholder="Title"
+                    allowClear
+                    className="edit-prefix-select"
+                  >
+                    {patientPrefixes?.map(({ label, value }) => (
+                      <Select.Option key={value} value={value}>
+                        {label}
+                      </Select.Option>
+                    ))}
+                  </Select>
+                </Form.Item>
 
-                    <Form.Item
-                      name="first_name"
-                      noStyle
-                      rules={[
-                        {
-                          required: true,
-                          message: 'Full name is required!',
-                        },
-                        {
-                          pattern: /^[\p{L}\p{M}\s.'-]+$/u,
-                          message:
-                            'Only letters, spaces, and special characters are allowed!',
-                        },
-                      ]}
-                    >
-                      <Input
-                        className="edit-input edit-name-input"
-                        placeholder="e.g John doe"
-                        onChange={(e) =>
-                          handleNameChange(e, 'first_name')
-                        }
-                        suffix={<UserOutlined />}
-                      />
-                    </Form.Item>
-                  </div>
+                <Form.Item
+                  name="first_name"
+                  label={<span>First Name <b>*</b></span>}
+                  rules={[
+                    {
+                      required: true,
+                      message: 'First name is required!',
+                    },
+                    {
+                      pattern: /^[\p{L}\p{M}\s.'-]+$/u,
+                      message:
+                        'Only letters, spaces, and special characters are allowed!',
+                    },
+                  ]}
+                  className="edit-item"
+                >
+                  <Input
+                    className="edit-input edit-name-input"
+                    placeholder="First Name"
+                    onChange={(e) =>
+                      handleNameChange(e, 'first_name')
+                    }
+                    suffix={<UserOutlined />}
+                  />
+                </Form.Item>
+
+                <Form.Item
+                  name="middle_name"
+                  label="Middle Name"
+                  rules={[
+                    {
+                      pattern: /^[\p{L}\p{M}\s.'-]+$/u,
+                      message:
+                        'Only letters, spaces, and special characters are allowed!',
+                    },
+                  ]}
+                  className="edit-item"
+                >
+                  <Input
+                    className="edit-input edit-name-input"
+                    placeholder="Middle Name"
+                    onChange={(e) =>
+                      handleNameChange(e, 'middle_name')
+                    }
+                    suffix={<UserOutlined />}
+                  />
+                </Form.Item>
+
+                <Form.Item
+                  name="last_name"
+                  label="Last Name"
+                  rules={[
+                    {
+                      pattern: /^[\p{L}\p{M}\s.'-]+$/u,
+                      message:
+                        'Only letters, spaces, and special characters are allowed!',
+                    },
+                  ]}
+                  className="edit-item"
+                >
+                  <Input
+                    className="edit-input edit-name-input"
+                    placeholder="Last Name"
+                    onChange={(e) =>
+                      handleNameChange(e, 'last_name')
+                    }
+                    suffix={<UserOutlined />}
+                  />
+                </Form.Item>
+              </div>
+
+              {/* Demographics: Gender + DOB + Age */}
+              <div className="edit-row edit-row-demographics">
+                <Form.Item
+                  name="gender"
+                  label={<span>Gender <b>*</b></span>}
+                  rules={[{ required: true, message: 'Gender is required!' }]}
+                  className="edit-item"
+                >
+                  <Select placeholder="Select Gender" className="edit-select">
+                    <Select.Option value="male">Male</Select.Option>
+                    <Select.Option value="female">Female</Select.Option>
+                    <Select.Option value="others">Others</Select.Option>
+                  </Select>
                 </Form.Item>
 
                 <Form.Item
@@ -3342,7 +3400,7 @@ const EditPatientModal = ({
 
                 <Form.Item
                   name="age"
-                  label=" "
+                  label="Age"
                   className="edit-item edit-age-item"
                 >
                   {isAgeReadOnly ? (
@@ -3350,12 +3408,12 @@ const EditPatientModal = ({
                       className="edit-input edit-age-input"
                       readOnly
                       value={ageDisplay}
-                      placeholder="age"
+                      placeholder="Age"
                     />
                   ) : (
                     <Input
                       className="edit-input edit-age-input"
-                      placeholder="age"
+                      placeholder="Age"
                       value={ageDisplay === '0' ? '' : ageDisplay}
                       onChange={(e) => {
                         const value = e.target.value;
@@ -3474,16 +3532,7 @@ const EditPatientModal = ({
                 </Form.Item>
               </div>
 
-              {/* Existing fields are preserved for API/print data */}
-              <Form.Item name="middle_name" hidden>
-                <Input />
-              </Form.Item>
-              <Form.Item name="last_name" hidden>
-                <Input />
-              </Form.Item>
-              <Form.Item name="gender" hidden>
-                <Input />
-              </Form.Item>
+
             </div>
 
             <div className="edit-patient-footer">
@@ -3816,6 +3865,16 @@ const EditPatientModal = ({
           gap: 16px;
         }
 
+        .edit-row-name {
+          grid-template-columns: 68px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.2fr);
+          gap: 10px;
+        }
+
+        .edit-row-demographics {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 68px;
+          gap: 16px;
+        }
+
         .edit-row-top {
           grid-template-columns: minmax(0, 1fr) 157px 38px;
         }
@@ -3874,6 +3933,27 @@ const EditPatientModal = ({
         .edit-prefix-select .ant-select-selection-placeholder {
           line-height: 32px !important;
           font-size: 14px !important;
+        }
+
+        .edit-select {
+          width: 100% !important;
+          height: 38px !important;
+        }
+
+        .edit-select .ant-select-selector {
+          height: 38px !important;
+          min-height: 34px !important;
+          border: 1px solid #d8e5ef !important;
+          border-radius: 7px !important;
+          padding: 0 10px !important;
+          box-shadow: none !important;
+          display: flex !important;
+          align-items: center !important;
+        }
+
+        .edit-select .ant-select-selection-item {
+          font-size: 14px !important;
+          color: #42576a !important;
         }
 
         .edit-input {
