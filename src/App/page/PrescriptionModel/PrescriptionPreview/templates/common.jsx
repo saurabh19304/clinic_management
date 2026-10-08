@@ -673,13 +673,14 @@ export const RxBottomSection = ({
     <div
       className="rx-bottom-section"
       style={{
-        marginTop: "24px",
-        marginBottom: "16px",
-        paddingTop: "6px",
+        marginTop: "10px",
+        marginBottom: "8px",
+        paddingTop: "2px",
         display: "flex",
         flexDirection: "column",
-        gap: "14px",
-        pageBreakInside: "avoid",
+        gap: "8px",
+        pageBreakInside: "auto",
+        breakInside: "auto",
         width: "100%",
       }}
     >
@@ -690,7 +691,7 @@ export const RxBottomSection = ({
             width: "100%",
             display: "flex",
             flexDirection: "column",
-            gap: "3px",
+            gap: "2px",
             fontSize: fs(10.5),
             color: "#1e293b",
           }}
@@ -701,16 +702,16 @@ export const RxBottomSection = ({
               borderCollapse: "collapse",
               border: "none",
               fontSize: fs(10.5),
-              lineHeight: 1.45,
+              lineHeight: 1.4,
             }}
           >
             <tbody>
               {/* 1. Investigation */}
               {investigationsText && (
-                <tr style={{ verticalAlign: "top" }}>
+                <tr style={{ verticalAlign: "top", pageBreakInside: "avoid", breakInside: "avoid" }}>
                   <td
                     style={{
-                      padding: "3px 14px 3px 0",
+                      padding: "2px 14px 2px 0",
                       fontWeight: 700,
                       color: "#374151",
                       whiteSpace: "nowrap",
@@ -721,7 +722,7 @@ export const RxBottomSection = ({
                   >
                     {getRxHeader("INVESTIGATION", getRxHeader("INVESTIGATIONS", "INVESTIGATION", language), language)}:
                   </td>
-                  <td style={{ padding: "3px 0", color: "#000000", fontWeight: 500, border: "none" }}>
+                  <td style={{ padding: "2px 0", color: "#000000", fontWeight: 500, border: "none" }}>
                     {investigationsText}
                   </td>
                 </tr>
@@ -729,10 +730,10 @@ export const RxBottomSection = ({
 
               {/* 2. Next Visit (Follow Up) */}
               {resolvedFollowup && (
-                <tr style={{ verticalAlign: "top" }}>
+                <tr style={{ verticalAlign: "top", pageBreakInside: "avoid", breakInside: "avoid" }}>
                   <td
                     style={{
-                      padding: "3px 14px 3px 0",
+                      padding: "2px 14px 2px 0",
                       fontWeight: 700,
                       color: "#374151",
                       whiteSpace: "nowrap",
@@ -743,7 +744,7 @@ export const RxBottomSection = ({
                   >
                     {getRxHeader("NEXT VISIT", "NEXT VISIT", language)}:
                   </td>
-                  <td style={{ padding: "3px 0", fontWeight: 600, color: "#000000", border: "none" }}>
+                  <td style={{ padding: "2px 0", fontWeight: 600, color: "#000000", border: "none" }}>
                     {resolvedFollowup}
                   </td>
                 </tr>
@@ -751,10 +752,10 @@ export const RxBottomSection = ({
 
               {/* 3. Advice */}
               {adviceText && (
-                <tr style={{ verticalAlign: "top" }}>
+                <tr style={{ verticalAlign: "top", pageBreakInside: "avoid", breakInside: "avoid" }}>
                   <td
                     style={{
-                      padding: "3px 14px 3px 0",
+                      padding: "2px 14px 2px 0",
                       fontWeight: 700,
                       color: "#374151",
                       whiteSpace: "nowrap",
@@ -765,7 +766,7 @@ export const RxBottomSection = ({
                   >
                     {getRxHeader("ADVICE", "ADVICE", language)}:
                   </td>
-                  <td style={{ padding: "3px 0", color: "#000000", fontWeight: 400, border: "none" }}>
+                  <td style={{ padding: "2px 0", color: "#000000", fontWeight: 400, border: "none" }}>
                     {adviceText}
                   </td>
                 </tr>
@@ -773,10 +774,10 @@ export const RxBottomSection = ({
 
               {/* 4. Instructions */}
               {instructionText && (
-                <tr style={{ verticalAlign: "top" }}>
+                <tr style={{ verticalAlign: "top", pageBreakInside: "avoid", breakInside: "avoid" }}>
                   <td
                     style={{
-                      padding: "3px 14px 3px 0",
+                      padding: "2px 14px 2px 0",
                       fontWeight: 700,
                       color: "#374151",
                       whiteSpace: "nowrap",
@@ -787,7 +788,7 @@ export const RxBottomSection = ({
                   >
                     {getRxHeader("INSTRUCTIONS", "INSTRUCTIONS", language)}:
                   </td>
-                  <td style={{ padding: "3px 0", color: "#000000", fontWeight: 400, border: "none" }}>
+                  <td style={{ padding: "2px 0", color: "#000000", fontWeight: 400, border: "none" }}>
                     {instructionText}
                   </td>
                 </tr>
@@ -795,10 +796,10 @@ export const RxBottomSection = ({
 
               {/* 5. Diagnostic Tests */}
               {resolvedDiagTests && (
-                <tr style={{ verticalAlign: "top" }}>
+                <tr style={{ verticalAlign: "top", pageBreakInside: "avoid", breakInside: "avoid" }}>
                   <td
                     style={{
-                      padding: "3px 14px 3px 0",
+                      padding: "2px 14px 2px 0",
                       fontWeight: 700,
                       color: "#374151",
                       whiteSpace: "nowrap",
@@ -809,7 +810,7 @@ export const RxBottomSection = ({
                   >
                     {getRxHeader("DIAGNOSTIC TEST", getRxHeader("DIAGNOSTIC TESTS", "DIAGNOSTIC TEST", language), language)}:
                   </td>
-                  <td style={{ padding: "3px 0", color: "#000000", fontWeight: 400, border: "none" }}>
+                  <td style={{ padding: "2px 0", color: "#000000", fontWeight: 400, border: "none" }}>
                     {resolvedDiagTests}
                   </td>
                 </tr>
@@ -821,13 +822,16 @@ export const RxBottomSection = ({
 
       {/* Bottom: QR Code on Left and Signature on Right below all content */}
       <div
+        className="rx-bottom-signature"
         style={{
           display: "flex",
           justifyContent: "space-between",
           alignItems: "flex-end",
           width: "100%",
-          marginTop: hasNotes ? "38px" : "34px",
-          paddingTop: "18px",
+          marginTop: hasNotes ? "12px" : "8px",
+          paddingTop: "4px",
+          pageBreakInside: "avoid",
+          breakInside: "avoid",
         }}
       >
         {/* Left side: QR Code */}

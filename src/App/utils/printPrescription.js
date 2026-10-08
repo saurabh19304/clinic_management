@@ -210,6 +210,14 @@ function printPrescription({
           page-break-inside: avoid !important;
           break-inside: avoid !important;
         }
+        .rx-bottom-section {
+          page-break-inside: auto !important;
+          break-inside: auto !important;
+        }
+        .rx-bottom-signature {
+          page-break-inside: avoid !important;
+          break-inside: avoid !important;
+        }
         .container {
           width: 100%;
           font-family: 'Inter', sans-serif;

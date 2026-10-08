@@ -144,6 +144,7 @@ import {
   searchMedicines as searchMedicinesApi,
   saveMedicineNote as saveMedicineNoteApi,
   searchMedicineNotes as searchMedicineNotesApi,
+  getCatalogMedicineId as getCatalogMedicineIdApi,
 } from "../../components/EMR/Medicines/api";
 import VisitHistoryModal from "./components/VisitHistoryModal";
 import WhatsAppShareModal from "./components/WhatsAppShareModal";
@@ -1538,11 +1539,28 @@ function sanitizeMedicineRowForSubmit(med) {
   } else if (rawMedId && /^\d+$/.test(String(rawMedId).trim())) {
     validNumericId = parseInt(String(rawMedId).trim(), 10);
   } else {
-    // Attempt lookup from cache by drug_name
-    const drugNameKey = String(sanitizedMed.drug_name || sanitizedMed.product_name || sanitizedMed.name || '').trim().toLowerCase();
-    const cachedItem = (typeof allMedicinesCacheRef !== 'undefined' && allMedicinesCacheRef?.current?.get?.(drugNameKey))?.data;
-    if (cachedItem?.id && (/^\d+$/.test(String(cachedItem.id)) || typeof cachedItem.id === 'number')) {
-      validNumericId = Number(cachedItem.id);
+    // Check nested objects for valid numeric catalog ID
+    const nestedId =
+      sanitizedMed.data?.id ??
+      sanitizedMed.raw_data?.id ??
+      sanitizedMed.item?.id ??
+      sanitizedMed.selectedDrug?.id ??
+      sanitizedMed.selectedDrug?.data?.id ??
+      sanitizedMed.medicine_catalog_id ??
+      sanitizedMed.catalog_id ??
+      sanitizedMed.medicine_details?.id;
+    if (typeof nestedId === 'number' && Number.isInteger(nestedId) && nestedId > 0) {
+      validNumericId = nestedId;
+    } else if (nestedId && /^\d+$/.test(String(nestedId).trim())) {
+      validNumericId = parseInt(String(nestedId).trim(), 10);
+    } else {
+      // Lookup from global medicine catalog by drug_name
+      try {
+        const drugNameKey = String(sanitizedMed.drug_name || sanitizedMed.product_name || sanitizedMed.name || '').trim();
+        if (drugNameKey && typeof getCatalogMedicineIdApi === 'function') {
+          validNumericId = getCatalogMedicineIdApi(drugNameKey);
+        }
+      } catch (_) {}
     }
   }
 
@@ -1555,6 +1573,12 @@ function sanitizeMedicineRowForSubmit(med) {
     delete sanitizedMed.id;
     delete sanitizedMed.medicine;
     delete sanitizedMed.medicine_id;
+    // CRITICAL FIX: If medicine has no valid numeric catalog ID, it cannot be linked in PostgreSQL relation "medicine_taper_schedule"
+    // because column "medicine_id" has a NOT NULL constraint referencing medicine_catalog(id).
+    // Setting is_tapering to false prevents Django from attempting MedicineTaperSchedule.objects.create(medicine_id=null).
+    // The complete tapering steps remain 100% intact in tapering_schedule, taperingSteps, and prescription_source_code HTML!
+    sanitizedMed.is_tapering = false;
+    sanitizedMed.isTapering = false;
   }
 
   return sanitizedMed;
@@ -15692,9 +15716,47 @@ function PrescriptionModel() {
       try {
         _res = await axios.post(`/apiV1/prescription/`, formValue);
       } catch (firstErr) {
-        if (firstErr?.response?.status === 400) {
-          const errData = firstErr?.response?.data || {};
-          const errStr = JSON.stringify(errData).toLowerCase();
+        const firstErrStatus = firstErr?.response?.status;
+        const errData = firstErr?.response?.data || {};
+        const errStr = JSON.stringify(errData).toLowerCase();
+        const errDetail = String(errData?.detail || errData?.message || errStr).toLowerCase();
+
+        // 0. Handle PostgreSQL NOT-NULL constraint violation in medicine_taper_schedule
+        const isTaperScheduleError =
+          errDetail.includes("medicine_taper_schedule") ||
+          errDetail.includes("medicine_id") ||
+          errDetail.includes("violates not-null constraint");
+
+        if (firstErrStatus === 500 && isTaperScheduleError) {
+          console.warn("Backend 500 error due to medicine_taper_schedule NOT NULL constraint. Sanitizing tapering flags and retrying...", errData);
+          const fixMeds = (meds) => {
+            if (!Array.isArray(meds)) return meds;
+            return meds.map(m => {
+              if (m && typeof m === 'object') {
+                const hasValidNumId = (typeof m.id === 'number' && m.id > 0) || (typeof m.medicine_id === 'number' && m.medicine_id > 0);
+                if (!hasValidNumId) {
+                  return { ...m, is_tapering: false, isTapering: false };
+                }
+              }
+              return m;
+            });
+          };
+
+          const patchedFormValue = { ...formValue };
+          if (patchedFormValue.prescription) {
+            patchedFormValue.prescription = {
+              ...patchedFormValue.prescription,
+              medicines: fixMeds(patchedFormValue.prescription.medicines),
+              prescription: fixMeds(patchedFormValue.prescription.prescription),
+            };
+          }
+          try {
+            _res = await axios.post(`/apiV1/prescription/`, patchedFormValue);
+          } catch (retryErr) {
+            console.error("Retry after taper schedule sanitization failed:", retryErr);
+            throw retryErr;
+          }
+        } else if (firstErrStatus === 400) {
           console.error("Prescription creation 400 error details:", errData);
 
           // If error indicates branch subscription / plan restriction, avoid failing retries

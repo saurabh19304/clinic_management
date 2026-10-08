@@ -424,7 +424,21 @@ function formatAndDeduplicateMeds(items: any[]): any[] {
 }
 
 // Global catalog of all loaded medicines across all searches for instant filtering
-const globalMedicineCatalog = new Map<string, any>();
+export const globalMedicineCatalog = new Map<string, any>();
+
+export function getCatalogMedicineId(drugName: string): number | null {
+  if (!drugName || typeof drugName !== 'string') return null;
+  const clean = drugName.trim().toLowerCase();
+  for (const [key, item] of globalMedicineCatalog.entries()) {
+    const medName = String(item.product_name || item.drug_name || item.label || item.name || '').trim().toLowerCase();
+    if (medName === clean || key.startsWith(clean) || clean.startsWith(medName)) {
+      const id = item.id ?? item.data?.id ?? item.medicine_id;
+      if (typeof id === 'number' && Number.isInteger(id) && id > 0) return id;
+      if (id && /^\d+$/.test(String(id).trim())) return parseInt(String(id).trim(), 10);
+    }
+  }
+  return null;
+}
 
 // Active search query tracking to discard stale responses without red canceled requests in DevTools
 let activeSearchQuery = '';
