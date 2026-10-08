@@ -10,6 +10,9 @@ import {
   isSame,
 } from '../../../utils/timeProvider';
 import axios from 'axios';
+import { invalidateAppointmentCache } from '../../../services/patientCache';
+import { invalidatePatientListCache } from '../../../redux/features/patientListSlice';
+import { store } from '../../../redux/store';
 import {
   Avatar,
   Button,
@@ -1025,9 +1028,16 @@ export default function AppointmentForm({
 
       axios
         .post(`/apiV1/book-slot-appointment/`, slotPayload)
-        .then(() => {
+        .then((res) => {
           message.success('Slot Appointment Booked Successfully!');
           form.resetFields();
+          invalidateAppointmentCache();
+          try {
+            store.dispatch(invalidatePatientListCache());
+          } catch (_) {}
+          try {
+            window.dispatchEvent(new CustomEvent('appointment_created', { detail: res?.data }));
+          } catch (_) {}
           closeAfterSuccess();
           const newAppointmentCounter = appointmentCounter + 1;
           dataValue.dispatch({
@@ -1079,9 +1089,16 @@ export default function AppointmentForm({
 
       axios
         .post(`apiV1/appointment/`, payload)
-        .then(() => {
+        .then((res) => {
           message.success('Appointment Booked Successfully!');
           form.resetFields();
+          invalidateAppointmentCache();
+          try {
+            store.dispatch(invalidatePatientListCache());
+          } catch (_) {}
+          try {
+            window.dispatchEvent(new CustomEvent('appointment_created', { detail: res?.data }));
+          } catch (_) {}
           closeAfterSuccess();
           const newAppointmentCounter = appointmentCounter + 1;
           dataValue.dispatch({

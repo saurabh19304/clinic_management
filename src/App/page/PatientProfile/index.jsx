@@ -421,6 +421,24 @@ function PatientProfile() {
     }
   }, [location.search]);
 
+  useEffect(() => {
+    const handleCreated = () => {
+      const searchParams = new URLSearchParams(window.location.search);
+      const urlPatientId = searchParams.get("patientId");
+      const urlTab = searchParams.get("selectedTab") ?? "All";
+      if (urlPatientId) {
+        lastLoadedPatientIdRef.current = null;
+        fetchPatientFromQueue(urlPatientId, urlTab);
+      }
+    };
+    window.addEventListener("appointment_created", handleCreated);
+    window.addEventListener("patient_created", handleCreated);
+    return () => {
+      window.removeEventListener("appointment_created", handleCreated);
+      window.removeEventListener("patient_created", handleCreated);
+    };
+  }, []);
+
   function fetchPatientFromQueue(patientId, tab) {
     // Fast-path: check if patient details are already in Redux cachedProfiles, sessionStorage, or Redux patient list
     let fastFound = false;
@@ -499,7 +517,7 @@ function PatientProfile() {
         const isGenerated = (e) => {
           if (e.is_prescription_generated) return true;
           if (e.id && localStorage.getItem(`prescription_submitted_appt_${e.id}`)) return true;
-          if (e.patient && localStorage.getItem(`prescription_submitted_${e.patient}`)) return true;
+          if (e.patient && (localStorage.getItem(`prescription_submitted_${e.patient}`) || localStorage.getItem(`prescription_submitted_at_${e.patient}`))) return true;
           return false;
         };
         const inQueue = [

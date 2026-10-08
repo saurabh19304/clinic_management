@@ -67,7 +67,7 @@ export const Template4 = ({
       className="template4-rx-container rx-container"
       style={{
         width: isPrint ? "100%" : isA5 ? "148mm" : "210mm",
-        minHeight: isA5 ? "210mm" : "297mm",
+        minHeight: isPrint ? "auto" : isA5 ? "210mm" : "297mm",
         maxWidth: "100%",
         backgroundColor: "#fff",
         margin: isPrint ? "0" : "0 auto",
@@ -643,6 +643,7 @@ export const Template4 = ({
       </div>
 
       <RxFooter
+        isPrint={isPrint}
         hasUploadedFooter={hasUploadedFooter}
         footerImage={footerImage}
         useFooterHeight={useFooterHeight}

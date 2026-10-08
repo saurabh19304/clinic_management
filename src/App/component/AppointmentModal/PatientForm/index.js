@@ -41,6 +41,9 @@ import PatientMergePanel from '../PatientMergePanel';
 import { useData } from '../../../../context/data-context';
 import { useAuth } from '../../../../context/auth-context';
 import axios from 'axios';
+import { invalidateAppointmentCache } from '../../../services/patientCache';
+import { invalidatePatientListCache } from '../../../redux/features/patientListSlice';
+import { store } from '../../../redux/store';
 import dayjs from 'dayjs';
 import { patientPrefixes } from '../../../utils/constants';
 import { set } from 'lodash';
@@ -352,6 +355,13 @@ export default function PatientForm({
       .then((res) => {
         setPatientDetails(res?.data);
         formRef.resetFields();
+        invalidateAppointmentCache();
+        try {
+          store.dispatch(invalidatePatientListCache());
+        } catch (_) {}
+        try {
+          window.dispatchEvent(new CustomEvent('patient_created', { detail: res?.data }));
+        } catch (_) {}
         // handleNext();
       })
       .catch((err) => {

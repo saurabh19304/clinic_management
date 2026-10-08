@@ -89,13 +89,18 @@ export const isPatientUnderReview = (patient) => {
 
 export const hasPrescriptionDraft = (patient) => {
   if (!patient) return false;
+  if (patient.is_prescription_generated) return false;
+  const pId = patient?.patient || patient?.id || patient?.patient_id;
+  const apptId = patient?.id || patient?.appointment_id || patient?.appointment;
+  if (typeof localStorage !== "undefined") {
+    if (apptId && localStorage.getItem(`prescription_submitted_appt_${apptId}`)) return false;
+    if (pId && (localStorage.getItem(`prescription_submitted_${pId}`) || localStorage.getItem(`prescription_submitted_at_${pId}`))) return false;
+  }
   // Primary: Backend explicit field (§5)
   if (patient.has_prescription_draft !== undefined && patient.has_prescription_draft !== null) {
     if (Boolean(patient.has_prescription_draft)) return true;
   }
   if (typeof localStorage === "undefined") return false;
-  const pId = patient?.patient || patient?.id || patient?.patient_id;
-  const apptId = patient?.id || patient?.appointment_id || patient?.appointment;
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
@@ -346,15 +351,15 @@ const PatientGrid = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchInput, setSearchInput] = useState("");
 
-  const fetchQueue = (params = {}) => {
+  const fetchQueue = (params = {}, forceRefresh = false) => {
     setQueueLoading(true);
-    getAppointmentsCached(params)
+    getAppointmentsCached(params, forceRefresh)
       .then((data) => {
         setQueueData(data);
         const isGenerated = (e) => {
           if (e.is_prescription_generated) return true;
           if (e.id && localStorage.getItem(`prescription_submitted_appt_${e.id}`)) return true;
-          if (e.patient && localStorage.getItem(`prescription_submitted_${e.patient}`)) return true;
+          if (e.patient && (localStorage.getItem(`prescription_submitted_${e.patient}`) || localStorage.getItem(`prescription_submitted_at_${e.patient}`))) return true;
           return false;
         };
 
@@ -386,9 +391,26 @@ const PatientGrid = () => {
     const handleReviewUpdated = () => {
       setInQueue((prev) => [...prev].sort((a, b) => (isPatientUnderReview(b) ? 1 : 0) - (isPatientUnderReview(a) ? 1 : 0)));
     };
+    const handleQueueRefresh = () => {
+      if (selectedDate) {
+        fetchQueue({
+          date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
+          date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
+          doctor: selectedDoctor,
+        }, true);
+      }
+    };
     window.addEventListener("review_patients_updated", handleReviewUpdated);
-    return () => window.removeEventListener("review_patients_updated", handleReviewUpdated);
-  }, []);
+    window.addEventListener("appointment_created", handleQueueRefresh);
+    window.addEventListener("patient_created", handleQueueRefresh);
+    window.addEventListener("prescription_submitted", handleQueueRefresh);
+    return () => {
+      window.removeEventListener("review_patients_updated", handleReviewUpdated);
+      window.removeEventListener("appointment_created", handleQueueRefresh);
+      window.removeEventListener("patient_created", handleQueueRefresh);
+      window.removeEventListener("prescription_submitted", handleQueueRefresh);
+    };
+  }, [selectedDate, selectedDoctor]);
 
   useEffect(() => {
     if (selectedDate) {

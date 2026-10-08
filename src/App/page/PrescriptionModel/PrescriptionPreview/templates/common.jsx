@@ -889,6 +889,7 @@ export const RxBottomSection = ({
 };
 
 export const RxFooter = ({
+  isPrint,
   hasUploadedFooter,
   footerImage,
   useFooterHeight,
@@ -906,17 +907,20 @@ export const RxFooter = ({
     ? `${resolvedFooterH}cm`
     : (bottomMargin && bottomMargin > 0 ? `${bottomMargin}cm` : "48px");
 
-  // If toggle is OFF (showFooterDetails === false) -> show light gray box in the footer
+  // If toggle is OFF (showFooterDetails === false) -> show light gray box in the footer (skip in print if no bottom margin)
   if (showFooterDetails === false) {
+    if (isPrint && !useFooterHeight && !(bottomMargin > 0)) {
+      return null;
+    }
     return (
       <div
         className="rx-footer-placeholder-box"
         style={{
           width: "100%",
-          height: footerBoxH,
-          minHeight: footerBoxH,
-          backgroundColor: "#F1F5F9",
-          border: "1px dashed #CBD5E1",
+          height: isPrint && !useFooterHeight && !(bottomMargin > 0) ? 0 : footerBoxH,
+          minHeight: isPrint && !useFooterHeight && !(bottomMargin > 0) ? 0 : footerBoxH,
+          backgroundColor: isPrint ? "transparent" : "#F1F5F9",
+          border: isPrint ? "none" : "1px dashed #CBD5E1",
           borderRadius: "4px",
           boxSizing: "border-box",
           marginTop: "auto",
@@ -930,15 +934,18 @@ export const RxFooter = ({
   const hasAnyFooterData = Boolean(clinicNote || clinicAddress || clinicPhone);
 
   if (!hasImage && !hasAnyFooterData) {
+    if (isPrint && !useFooterHeight && !(bottomMargin > 0)) {
+      return null;
+    }
     return (
       <div
         className="rx-footer-placeholder-box"
         style={{
           width: "100%",
-          height: footerBoxH,
-          minHeight: footerBoxH,
-          backgroundColor: "#F1F5F9",
-          border: "1px dashed #CBD5E1",
+          height: isPrint && !useFooterHeight && !(bottomMargin > 0) ? 0 : footerBoxH,
+          minHeight: isPrint && !useFooterHeight && !(bottomMargin > 0) ? 0 : footerBoxH,
+          backgroundColor: isPrint ? "transparent" : "#F1F5F9",
+          border: isPrint ? "none" : "1px dashed #CBD5E1",
           borderRadius: "4px",
           boxSizing: "border-box",
           marginTop: "auto",

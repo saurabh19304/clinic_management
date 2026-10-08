@@ -153,7 +153,7 @@ export const getPrescriptionHistoryCached = async (patientId, params = {}) => {
 const appointmentCache = new Map();
 const pendingAppointmentRequests = new Map();
 
-export const getAppointmentsCached = async (params = {}) => {
+export const getAppointmentsCached = async (params = {}, forceRefresh = false) => {
   const paramKeys = Object.keys(params).sort();
   const sortedParamObj = {};
   paramKeys.forEach(k => {
@@ -161,14 +161,14 @@ export const getAppointmentsCached = async (params = {}) => {
   });
   const key = JSON.stringify(sortedParamObj);
 
-  if (appointmentCache.has(key)) {
+  if (!forceRefresh && appointmentCache.has(key)) {
     const cached = appointmentCache.get(key);
     if (Date.now() - cached.timestamp < 30000 && cached.data) {
       return cached.data;
     }
   }
 
-  if (pendingAppointmentRequests.has(key)) {
+  if (!forceRefresh && pendingAppointmentRequests.has(key)) {
     return pendingAppointmentRequests.get(key);
   }
 
@@ -192,6 +192,7 @@ export const getAppointmentsCached = async (params = {}) => {
 
 export const invalidateAppointmentCache = () => {
   appointmentCache.clear();
+  pendingAppointmentRequests.clear();
 };
 
 /**

@@ -179,7 +179,7 @@ function printPrescription({
           width: 100% !important;
           max-width: 100% !important;
           min-width: 100% !important;
-          min-height: 297mm !important;
+          min-height: auto !important;
           margin: 0 !important;
           border: none !important;
           box-shadow: none !important;
@@ -187,6 +187,11 @@ function printPrescription({
           -webkit-print-color-adjust: exact !important;
           print-color-adjust: exact !important;
           box-sizing: border-box !important;
+        }
+        .rx-footer-placeholder-box {
+          display: none !important;
+          height: 0 !important;
+          min-height: 0 !important;
         }
         .classic-rx-container {
           width: 100% !important;

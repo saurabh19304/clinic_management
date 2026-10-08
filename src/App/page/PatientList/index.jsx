@@ -301,6 +301,20 @@ const [exportScope, setExportScope] = useState("csv");
   ]);
 
   useEffect(() => {
+    const handlePatientOrApptCreated = () => {
+      dispatch(invalidatePatientListCache());
+      const params = getSearchParams(pageData.page, pageData.page_size);
+      fetchPatientList(params, true);
+    };
+    window.addEventListener("appointment_created", handlePatientOrApptCreated);
+    window.addEventListener("patient_created", handlePatientOrApptCreated);
+    return () => {
+      window.removeEventListener("appointment_created", handlePatientOrApptCreated);
+      window.removeEventListener("patient_created", handlePatientOrApptCreated);
+    };
+  }, [dispatch, getSearchParams, pageData.page, pageData.page_size, fetchPatientList]);
+
+  useEffect(() => {
     const refreshPatientList = () => {
       const newKey =
         localStorage.getItem("abhaStatusSync") || "";

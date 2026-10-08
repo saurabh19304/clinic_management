@@ -15914,12 +15914,13 @@ function PrescriptionModel() {
       if (currentPid) {
         const submitTs = Date.now().toString();
         localStorage.setItem(`prescription_submitted_${currentPid}`, submitTs);
+        localStorage.setItem(`prescription_submitted_at_${currentPid}`, submitTs);
         if (currentApptId) {
           localStorage.setItem(`prescription_submitted_${currentPid}_${currentApptId}`, submitTs);
-          localStorage.setItem(`prescription_submitted_appt_${currentApptId}`, "true");
+          localStorage.setItem(`prescription_submitted_appt_${currentApptId}`, submitTs);
         }
         if (effectiveAppointmentId) {
-          localStorage.setItem(`prescription_submitted_appt_${effectiveAppointmentId}`, "true");
+          localStorage.setItem(`prescription_submitted_appt_${effectiveAppointmentId}`, submitTs);
         }
         if (currentDocId) {
           localStorage.removeItem(`prescription-draft-${currentDocId}-${currentPid}-${currentApptId || 'no-appointment'}`);
@@ -15931,7 +15932,7 @@ function PrescriptionModel() {
         try {
           for (let i = localStorage.length - 1; i >= 0; i--) {
             const k = localStorage.key(i);
-            if (k && k.startsWith("prescription-draft-") && (k.includes(`-${currentPid}-`) || k.endsWith(`-${currentPid}`))) {
+            if (k && k.startsWith("prescription-draft-") && (k.includes(`-${currentPid}-`) || k.endsWith(`-${currentPid}`) || k.includes(`patient-${currentPid}`))) {
               localStorage.removeItem(k);
             }
           }
@@ -16147,8 +16148,10 @@ function PrescriptionModel() {
         }
         if (currentPid) {
           try {
-            localStorage.setItem(`prescription_submitted_${currentPid}`, "true");
-            localStorage.setItem(`patient_last_case_reset_${currentPid}`, Date.now().toString());
+            const nowTs = Date.now().toString();
+            localStorage.setItem(`prescription_submitted_${currentPid}`, nowTs);
+            localStorage.setItem(`prescription_submitted_at_${currentPid}`, nowTs);
+            localStorage.setItem(`patient_last_case_reset_${currentPid}`, nowTs);
           } catch (_) {}
         }
         isPrescriptionSubmittedRef.current = true;

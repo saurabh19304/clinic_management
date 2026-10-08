@@ -863,6 +863,9 @@
 
   .rx-header-placeholder-box,
   .rx-footer-placeholder-box {
+    display: none !important;
+    height: 0 !important;
+    min-height: 0 !important;
     background: transparent !important;
     border: none !important;
     color: transparent !important;
