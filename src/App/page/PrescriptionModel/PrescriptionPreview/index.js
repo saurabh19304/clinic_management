@@ -1767,7 +1767,91 @@ function PrescriptionPreview({
       : Number(settings?.watermarkIntensity ?? 50);
     const effSignature = signature || settings?.signature || doctor?.signature || null;
 
-    // 1. Dual Doctors Resolution matching Figma design
+    // 0.1 Figma Translation Dictionary supporting selected language
+    const tFigma = (text) => {
+      const lang = String(language || "en").toLowerCase();
+      if (!lang || lang === "en" || !text) return text;
+      const dict = {
+        mr: {
+          "PATIENT NAME": "रुग्णाचे नाव",
+          "AGE / GENDER": "वय / लिंग",
+          "ADDRESS": "पत्ता",
+          "Date": "तारीख",
+          "NO.": "क्र.",
+          "Vaccination name": "लसीचे नाव",
+          "Dosage": "डोस",
+          "Date Administered": "दिलेली तारीख",
+          "Site": "जागा",
+          "Batch no": "बॅच क्र.",
+          "NEXT VACCINE": "पुढील लस",
+          "NEXT VISIT": "पुढील भेट",
+          "DUE DATE": "देय तारीख",
+          "DOCTOR SIGNATURE": "डॉक्टरांची स्वाक्षरी",
+          "Scheduled vaccination": "नियोजित लसीकरण",
+          "REASON FOR VISIT": "भेटीचे कारण",
+          "DIAGNOSIS": "निदान",
+          "SUMMARY": "सारांश",
+          "Reg No": "नोंदणी क्र.",
+          "REFERRED BY": "रेफरल",
+          "Routine Immunization": "नियमित लसीकरण",
+          "Immunization record updated": "लसीकरण नोंद अद्यतनित",
+          "No administered vaccines recorded on chart for this patient": "या रुग्णासाठी चार्टवर कोणत्याही दिलेल्या लस नोंदवलेल्या नाहीत",
+        },
+        hi: {
+          "PATIENT NAME": "मरीज का नाम",
+          "AGE / GENDER": "उम्र / लिंग",
+          "ADDRESS": "पता",
+          "Date": "दिनांक",
+          "NO.": "क्र.",
+          "Vaccination name": "टीके का नाम",
+          "Dosage": "खुराक",
+          "Date Administered": "दी गई तिथि",
+          "Site": "स्थान",
+          "Batch no": "बैच नं.",
+          "NEXT VACCINE": "अगला टीका",
+          "NEXT VISIT": "अगली मुलाकात",
+          "DUE DATE": "अपेक्षित तिथि",
+          "DOCTOR SIGNATURE": "डॉक्टर के हस्ताक्षर",
+          "Scheduled vaccination": "अनुसूचित टीकाकरण",
+          "REASON FOR VISIT": "परामर्श का कारण",
+          "DIAGNOSIS": "निदान",
+          "SUMMARY": "सारांश",
+          "Reg No": "पंजीकरण नं.",
+          "REFERRED BY": "रेफरल",
+          "Routine Immunization": "नियमित टीकाकरण",
+          "Immunization record updated": "टीकाकरण रिकॉर्ड अपडेट किया गया",
+          "No administered vaccines recorded on chart for this patient": "इस मरीज के चार्ट पर कोई दी गई वैक्सीन दर्ज नहीं है",
+        },
+        gu: {
+          "PATIENT NAME": "દર્દીનું નામ",
+          "AGE / GENDER": "ઉંમર / જાતિ",
+          "ADDRESS": "સરનામું",
+          "Date": "તારીખ",
+          "NO.": "ક્ર.",
+          "Vaccination name": "રસીનું નામ",
+          "Dosage": "ડોઝ",
+          "Date Administered": "આપેલ તારીખ",
+          "Site": "જગ્યા",
+          "Batch no": "બેચ નં.",
+          "NEXT VACCINE": "આગામી રસી",
+          "NEXT VISIT": "આગામી મુલાકાત",
+          "DUE DATE": "નિયત તારીખ",
+          "DOCTOR SIGNATURE": "ડોક્ટરની સહી",
+          "Scheduled vaccination": "નિયત રસીકરણ",
+          "REASON FOR VISIT": "મુલાકાતનું કારણ",
+          "DIAGNOSIS": "નિદાન",
+          "SUMMARY": "સારાંશ",
+          "Reg No": "નોંધણી નં.",
+          "REFERRED BY": "રેફરલ",
+          "Routine Immunization": "નિયમિત રસીકરણ",
+          "Immunization record updated": "રસીકરણ રેકોર્ડ અપડેટ કર્યો",
+          "No administered vaccines recorded on chart for this patient": "આ દર્દી માટે ચાર્ટ પર કોઈ આપેલ રસી નોંધાયેલ નથી",
+        },
+      };
+      return dict[lang]?.[text] || text;
+    };
+
+    // 1. Dual Doctors Resolution matching clinic doctors
     const primaryDoc = (doctorsList && doctorsList.length > 0) ? doctorsList[0] : doctor;
     const secondaryDoc = (doctorsList && doctorsList.length > 1)
       ? doctorsList[1]
@@ -1777,28 +1861,31 @@ function PrescriptionPreview({
       ? (String(primaryDoc.name).trim().startsWith("Dr.") ? String(primaryDoc.name).trim() : `Dr. ${String(primaryDoc.name).trim()}`)
       : ([primaryDoc?.first_name, primaryDoc?.middle_name, primaryDoc?.last_name].filter(Boolean).length > 0
           ? `Dr. ${[primaryDoc?.first_name, primaryDoc?.middle_name, primaryDoc?.last_name].filter(Boolean).join(" ")}`
-          : "Dr. S.I. Lilhal Abhiinay Darvade");
+          : (doctor?.name ? (doctor.name.startsWith("Dr.") ? doctor.name : `Dr. ${doctor.name}`) : "Doctor"));
 
-    const pDocQual = primaryDoc?.qualifications || "P.G. Dip. in Counseling Psychology · CCICN (Child Nutrition)";
-    const pDocReg = primaryDoc?.registration_number || primaryDoc?.reg_no
-      ? `CCH, BAMS · Reg. No. ${primaryDoc.registration_number || primaryDoc.reg_no}`
-      : "CCH, BAMS · Reg. No. I-62985-A";
-    const pDocSpec = primaryDoc?.specialization
-      ? String(primaryDoc.specialization).toUpperCase()
-      : "NEONATAL & PEDIATRIC SPECIALIST";
+    const pDocQual = primaryDoc?.qualifications || primaryDoc?.qualification || doctor?.qualifications || doctor?.qualification || "";
+    const pDocReg = primaryDoc?.registration_number || primaryDoc?.reg_no || doctor?.registration_number || doctor?.reg_no
+      ? `Reg. No. ${primaryDoc?.registration_number || primaryDoc?.reg_no || doctor?.registration_number || doctor?.reg_no}`
+      : "";
+    const pDocSpec = primaryDoc?.specialization || doctor?.specialization
+      ? String(primaryDoc?.specialization || doctor?.specialization).toUpperCase()
+      : (isVaccination ? "IMMUNIZATION & PEDIATRICS" : "");
 
-    // Secondary doctor
-    const sDocName = secondaryDoc?.name
-      ? (String(secondaryDoc.name).trim().startsWith("Dr.") ? String(secondaryDoc.name).trim() : `Dr. ${String(secondaryDoc.name).trim()}`)
-      : ([secondaryDoc?.first_name, secondaryDoc?.middle_name, secondaryDoc?.last_name].filter(Boolean).length > 0
-          ? `Dr. ${[secondaryDoc?.first_name, secondaryDoc?.middle_name, secondaryDoc?.last_name].filter(Boolean).join(" ")}`
-          : "Dr. Abhinay Bhaskar Darvade");
-    const sDocQual1 = secondaryDoc?.qualifications || "MB, DNB · Deenanath Mangeshkar Hospital, Pune";
-    const sDocQual2 = "MNAMS (Delhi) · DCH (Mumbai)";
-    const sDocQual3 = secondaryDoc?.specialization || "PG Dip. Counseling Psychology";
+    // Secondary doctor only if explicitly configured in clinic branch
+    const hasSecondaryDoc = Boolean(
+      secondaryDoc &&
+      (secondaryDoc.name || secondaryDoc.first_name) &&
+      !String(secondaryDoc.name || "").includes("Abhinay Bhaskar Darvade")
+    );
+    const sDocName = hasSecondaryDoc
+      ? (secondaryDoc?.name
+          ? (String(secondaryDoc.name).trim().startsWith("Dr.") ? String(secondaryDoc.name).trim() : `Dr. ${String(secondaryDoc.name).trim()}`)
+          : `Dr. ${[secondaryDoc?.first_name, secondaryDoc?.middle_name, secondaryDoc?.last_name].filter(Boolean).join(" ")}`)
+      : null;
+    const sDocQual1 = secondaryDoc?.qualifications || secondaryDoc?.qualification || "";
     const sDocReg = secondaryDoc?.registration_number || secondaryDoc?.reg_no
       ? `Reg. No. ${secondaryDoc.registration_number || secondaryDoc.reg_no}`
-      : "Reg. No. 2006/02/050";
+      : "";
 
     // 2. Patient Details
     const fPatientName = [
@@ -1807,10 +1894,34 @@ function PrescriptionPreview({
       patient?.middle_name || patient?.patient__middle_name || '',
       patient?.last_name || patient?.patient__last_name || ''
     ].filter(Boolean).join(' ').trim() || patient?.name || patient?.patient_name || (isVaccination ? 'Patient' : '');
-    const ageVal = (patient?.age != null && String(patient?.age).trim() !== '') ? `${String(patient.age).split('.')[0]} Years` : (patient?.patient__age != null && String(patient?.patient__age).trim() !== '' ? `${String(patient.patient__age).split('.')[0]} Years` : (patient?.age_months ? `${patient.age_months} Months` : (patient?.dob ? calculateAge(patient.dob) : '')));
+
+    const ageVal = (() => {
+      if (patient?.dob && dayjs(patient.dob).isValid()) {
+        return calculateAge(patient.dob);
+      }
+      if (patient?.age != null && String(patient?.age).trim() !== '') {
+        const num = parseFloat(patient.age);
+        if (!isNaN(num) && num < 1) {
+          const months = Math.round(num * 12);
+          return `${months} ${months === 1 ? 'Month' : 'Months'}`;
+        }
+        return `${String(patient.age).split('.')[0]} Years`;
+      }
+      if (patient?.patient__age != null && String(patient?.patient__age).trim() !== '') {
+        const num = parseFloat(patient.patient__age);
+        if (!isNaN(num) && num < 1) {
+          const months = Math.round(num * 12);
+          return `${months} ${months === 1 ? 'Month' : 'Months'}`;
+        }
+        return `${String(patient.patient__age).split('.')[0]} Years`;
+      }
+      if (patient?.age_months) return `${patient.age_months} Months`;
+      return '-';
+    })();
+
     const rawGenderVal = patient?.gender || patient?.patient__gender || '';
     const genderVal = rawGenderVal ? (String(rawGenderVal).charAt(0).toUpperCase() + String(rawGenderVal).slice(1).toLowerCase()) : '';
-    const ageGenderDisplay = [ageVal, genderVal].filter(Boolean).join(' / ') || '-';
+    const ageGenderDisplay = [ageVal !== '-' ? ageVal : '', genderVal].filter(Boolean).join(' / ') || '-';
     const addressDisplay = patient?.address || patient?.patient__address || [patient?.area, patient?.city, patient?.state, patient?.pincode].filter(Boolean).join(", ") || '-';
     const referredByDisplay = vitalSigns?.referred_by || patient?.referred_by || '';
 
@@ -1843,11 +1954,13 @@ function PrescriptionPreview({
     const fSummary = summary || (isVaccination && prescription?.length > 0 ? `Administration of ${prescription[0].vaccineName || prescription[0].drug_name} (${prescription[0].doseName || prescription[0].durationNumber || 'Dose'})` : (isVaccination ? "Immunization record updated" : ""));
 
     // 6. Signoff doctor info
-    const resolvedDocFullName = doctor?.name || ([doctor?.first_name, doctor?.middle_name, doctor?.last_name].filter(Boolean).length > 0
-      ? `DR. ${[doctor?.first_name, doctor?.middle_name, doctor?.last_name].filter(Boolean).join(" ").toUpperCase()}`
-      : (doctor?.doctor_name ? (doctor.doctor_name.toUpperCase().startsWith("DR.") ? doctor.doctor_name.toUpperCase() : `DR. ${doctor.doctor_name.toUpperCase()}`) : ""));
-    const signoffDocName = resolvedDocFullName || (isVaccination ? "DOCTOR" : "DR. ABC Nandre");
-    const signoffDocReg = doctor?.registration_number || doctor?.reg_no || "";
+    const resolvedDocFullName = doctor?.name
+      ? (doctor.name.toUpperCase().startsWith("DR.") ? doctor.name.toUpperCase() : `DR. ${doctor.name.toUpperCase()}`)
+      : ([doctor?.first_name, doctor?.middle_name, doctor?.last_name].filter(Boolean).length > 0
+        ? `DR. ${[doctor?.first_name, doctor?.middle_name, doctor?.last_name].filter(Boolean).join(" ").toUpperCase()}`
+        : (pDocName ? pDocName.toUpperCase() : "DOCTOR"));
+    const signoffDocName = resolvedDocFullName || "DOCTOR";
+    const signoffDocReg = doctor?.registration_number || doctor?.reg_no || pDocReg || "";
 
     // 7. Clinic Address & Contact
     const cAddress = clinicDetails?.owner_details_address?.address || clinicDetails?.address || "";
@@ -1929,52 +2042,58 @@ function PrescriptionPreview({
               }}
             >
               {/* Left Doctor */}
-              <div style={{ flex: 1, maxWidth: '48%' }}>
+              <div style={{ flex: 1, maxWidth: hasSecondaryDoc ? '48%' : '100%' }}>
                 <div style={{ fontWeight: 700, fontSize: fFs(15.5), letterSpacing: '0.2px', color: '#FFFFFF' }}>
                   {pDocName}
                 </div>
-                <div style={{ fontSize: fFs(11), color: '#CBD5E1', marginTop: '3px', fontWeight: 500, lineHeight: 1.3 }}>
-                  {pDocQual}
-                </div>
-                <div style={{ fontSize: fFs(10.5), color: '#94A3B8', marginTop: '2px', lineHeight: 1.3 }}>
-                  {pDocReg}
-                </div>
-                <div
-                  style={{
-                    display: 'inline-block',
-                    marginTop: '8px',
-                    background: '#FF2D20',
-                    color: '#FFFFFF',
-                    fontSize: fFs(9.5),
-                    fontWeight: 700,
-                    letterSpacing: '0.6px',
-                    padding: '3px 12px',
-                    borderRadius: '12px',
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  {pDocSpec}
-                </div>
+                {pDocQual && (
+                  <div style={{ fontSize: fFs(11), color: '#CBD5E1', marginTop: '3px', fontWeight: 500, lineHeight: 1.3 }}>
+                    {pDocQual}
+                  </div>
+                )}
+                {pDocReg && (
+                  <div style={{ fontSize: fFs(10.5), color: '#94A3B8', marginTop: '2px', lineHeight: 1.3 }}>
+                    {pDocReg}
+                  </div>
+                )}
+                {pDocSpec && (
+                  <div
+                    style={{
+                      display: 'inline-block',
+                      marginTop: '8px',
+                      background: '#FF2D20',
+                      color: '#FFFFFF',
+                      fontSize: fFs(9.5),
+                      fontWeight: 700,
+                      letterSpacing: '0.6px',
+                      padding: '3px 12px',
+                      borderRadius: '12px',
+                      textTransform: 'uppercase',
+                    }}
+                  >
+                    {pDocSpec}
+                  </div>
+                )}
               </div>
 
               {/* Right Doctor */}
-              <div style={{ flex: 1, maxWidth: '48%', textAlign: 'right' }}>
-                <div style={{ fontWeight: 700, fontSize: fFs(15.5), letterSpacing: '0.2px', color: '#FFFFFF' }}>
-                  {sDocName}
+              {hasSecondaryDoc && sDocName && (
+                <div style={{ flex: 1, maxWidth: '48%', textAlign: 'right' }}>
+                  <div style={{ fontWeight: 700, fontSize: fFs(15.5), letterSpacing: '0.2px', color: '#FFFFFF' }}>
+                    {sDocName}
+                  </div>
+                  {sDocQual1 && (
+                    <div style={{ fontSize: fFs(11), color: '#CBD5E1', marginTop: '3px', fontWeight: 500, lineHeight: 1.3 }}>
+                      {sDocQual1}
+                    </div>
+                  )}
+                  {sDocReg && (
+                    <div style={{ fontSize: fFs(10.5), color: '#94A3B8', marginTop: '2px', lineHeight: 1.3 }}>
+                      {sDocReg}
+                    </div>
+                  )}
                 </div>
-                <div style={{ fontSize: fFs(11), color: '#CBD5E1', marginTop: '3px', fontWeight: 500, lineHeight: 1.3 }}>
-                  {sDocQual1}
-                </div>
-                <div style={{ fontSize: fFs(11), color: '#CBD5E1', marginTop: '2px', lineHeight: 1.3 }}>
-                  {sDocQual2}
-                </div>
-                <div style={{ fontSize: fFs(10.5), color: '#CBD5E1', marginTop: '2px', lineHeight: 1.3 }}>
-                  {sDocQual3}
-                </div>
-                <div style={{ fontSize: fFs(10.5), color: '#94A3B8', marginTop: '2px', lineHeight: 1.3 }}>
-                  {sDocReg}
-                </div>
-              </div>
+              )}
             </div>
           )}
 
@@ -1998,7 +2117,7 @@ function PrescriptionPreview({
               }}
             >
               <div style={{ fontWeight: 700, fontSize: fFs(15), color: '#0F172A', marginBottom: '6px' }}>
-                Date - {dateDisplay}
+                {tFigma("Date")} - {dateDisplay}
               </div>
               <div style={{ margin: '4px 0', minHeight: '36px', display: 'flex', alignItems: 'center' }}>
                 {barcodeDataUrl ? (
@@ -2032,26 +2151,26 @@ function PrescriptionPreview({
               }}
             >
               <div style={{ padding: '8px 14px', borderRight: '1px solid #DCE3EB', borderBottom: '1px solid #DCE3EB' }}>
-                <div style={{ fontWeight: 700, color: '#64748B', fontSize: fFs(10), letterSpacing: '0.5px' }}>PATIENT NAME</div>
+                <div style={{ fontWeight: 700, color: '#64748B', fontSize: fFs(10), letterSpacing: '0.5px' }}>{tFigma("PATIENT NAME")}</div>
                 <div style={{ fontWeight: 700, color: '#0F172A', fontSize: fFs(13), marginTop: '3px' }}>{fPatientName}</div>
               </div>
               <div style={{ padding: '8px 14px', borderBottom: '1px solid #DCE3EB' }}>
-                <div style={{ fontWeight: 700, color: '#64748B', fontSize: fFs(10), letterSpacing: '0.5px' }}>AGE / GENDER</div>
+                <div style={{ fontWeight: 700, color: '#64748B', fontSize: fFs(10), letterSpacing: '0.5px' }}>{tFigma("AGE / GENDER")}</div>
                 <div style={{ fontWeight: 600, color: '#0F172A', fontSize: fFs(13), marginTop: '3px' }}>{ageGenderDisplay}</div>
               </div>
               {isVaccination ? (
                 <div style={{ padding: '8px 14px', gridColumn: 'span 2' }}>
-                  <div style={{ fontWeight: 700, color: '#64748B', fontSize: fFs(10), letterSpacing: '0.5px' }}>ADDRESS</div>
+                  <div style={{ fontWeight: 700, color: '#64748B', fontSize: fFs(10), letterSpacing: '0.5px' }}>{tFigma("ADDRESS")}</div>
                   <div style={{ fontWeight: 500, color: '#0F172A', fontSize: fFs(12), marginTop: '3px' }}>{addressDisplay}</div>
                 </div>
               ) : (
                 <>
                   <div style={{ padding: '8px 14px', borderRight: '1px solid #DCE3EB' }}>
-                    <div style={{ fontWeight: 700, color: '#64748B', fontSize: fFs(10), letterSpacing: '0.5px' }}>ADDRESS</div>
+                    <div style={{ fontWeight: 700, color: '#64748B', fontSize: fFs(10), letterSpacing: '0.5px' }}>{tFigma("ADDRESS")}</div>
                     <div style={{ fontWeight: 500, color: '#0F172A', fontSize: fFs(12), marginTop: '3px' }}>{addressDisplay}</div>
                   </div>
                   <div style={{ padding: '8px 14px' }}>
-                    <div style={{ fontWeight: 700, color: '#64748B', fontSize: fFs(10), letterSpacing: '0.5px' }}>REFERRED BY</div>
+                    <div style={{ fontWeight: 700, color: '#64748B', fontSize: fFs(10), letterSpacing: '0.5px' }}>{tFigma("REFERRED BY")}</div>
                     <div style={{ fontWeight: 600, color: '#0F172A', fontSize: fFs(12.5), marginTop: '3px' }}>{referredByDisplay || '—'}</div>
                   </div>
                 </>
@@ -2108,10 +2227,10 @@ function PrescriptionPreview({
               >
                 <div>
                   <div style={{ fontSize: fFs(10), fontWeight: 700, color: '#64748B', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
-                    REASON FOR VISIT
+                    {tFigma('REASON FOR VISIT')}
                   </div>
                   <div style={{ fontSize: fFs(12.5), color: '#0F172A', fontWeight: 600, marginTop: '3px' }}>
-                    {fReason}
+                    {tFigma(fReason)}
                   </div>
                 </div>
               </div>
@@ -2128,26 +2247,26 @@ function PrescriptionPreview({
             >
               <div>
                 <div style={{ fontSize: fFs(10), fontWeight: 700, color: '#64748B', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
-                  REASON FOR VISIT
+                  {tFigma('REASON FOR VISIT')}
                 </div>
                 <div style={{ fontSize: fFs(12.5), color: '#0F172A', fontWeight: 600, marginTop: '3px' }}>
-                  {fReason}
+                  {tFigma(fReason)}
                 </div>
               </div>
               <div>
                 <div style={{ fontSize: fFs(10), fontWeight: 700, color: '#64748B', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
-                  DIAGNOSIS
+                  {tFigma('DIAGNOSIS')}
                 </div>
                 <div style={{ fontSize: fFs(12.5), color: '#0F172A', fontWeight: 600, marginTop: '3px' }}>
-                  {fDiagnosis}
+                  {tFigma(fDiagnosis)}
                 </div>
               </div>
               <div>
                 <div style={{ fontSize: fFs(10), fontWeight: 700, color: '#64748B', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
-                  SUMMARY
+                  {tFigma('SUMMARY')}
                 </div>
                 <div style={{ fontSize: fFs(12.5), color: '#0F172A', fontWeight: 500, marginTop: '3px' }}>
-                  {fSummary}
+                  {tFigma(fSummary)}
                 </div>
               </div>
             </div>
@@ -2205,11 +2324,12 @@ function PrescriptionPreview({
                       letterSpacing: '0.2px',
                     }}
                   >
-                    <div style={{ width: '50px' }}>NO.</div>
-                    <div style={{ flex: 2.5 }}>Vaccination name</div>
-                    <div style={{ flex: 1.5 }}>Dosage</div>
-                    <div style={{ flex: 1.2 }}>Site</div>
-                    <div style={{ flex: 1.2, textAlign: 'right' }}>Batch no</div>
+                    <div style={{ width: '45px' }}>{tFigma('NO.')}</div>
+                    <div style={{ flex: 2.2 }}>{tFigma('Vaccination name')}</div>
+                    <div style={{ flex: 1.2 }}>{tFigma('Dosage')}</div>
+                    <div style={{ flex: 1.5 }}>{tFigma('Date Administered')}</div>
+                    <div style={{ flex: 1.2 }}>{tFigma('Site')}</div>
+                    <div style={{ flex: 1.2, textAlign: 'right' }}>{tFigma('Batch no')}</div>
                   </div>
 
                   {/* Rows */}
@@ -2226,14 +2346,17 @@ function PrescriptionPreview({
                           color: '#0F172A',
                         }}
                       >
-                        <div style={{ width: '50px', fontWeight: 700, color: '#0F172A' }}>
+                        <div style={{ width: '45px', fontWeight: 700, color: '#0F172A' }}>
                           {idx + 1}
                         </div>
-                        <div style={{ flex: 2.5, fontWeight: 600, color: '#0F172A' }}>
-                          {item.drug_name || item.vaccineName || '-'}
+                        <div style={{ flex: 2.2, fontWeight: 600, color: '#0F172A' }}>
+                          {item.drug_name || item.vaccineName || item.product_name || '-'}
+                        </div>
+                        <div style={{ flex: 1.2, color: '#0F172A', fontWeight: 500 }}>
+                          {item.durationNumber || item.doseName || item.dosage || '-'}
                         </div>
                         <div style={{ flex: 1.5, color: '#0F172A', fontWeight: 500 }}>
-                          {item.durationNumber || item.doseName || '-'}
+                          {item.administeredOn || item.date || item.administered_on || '-'}
                         </div>
                         <div style={{ flex: 1.2, color: '#0F172A' }}>
                           {item.siteFormatted || item.Intake || item.site || '-'}
@@ -2256,7 +2379,7 @@ function PrescriptionPreview({
                         fontStyle: 'italic',
                       }}
                     >
-                      No administered vaccines recorded on chart for this patient
+                      {tFigma('No administered vaccines recorded on chart for this patient')}
                     </div>
                   )}
                 </>
@@ -2363,15 +2486,15 @@ function PrescriptionPreview({
             <div>
               <div style={{ width: '120px', height: '1.5px', background: '#CBD5E1', marginBottom: '10px' }} />
               <div style={{ display: 'flex', gap: '10px', fontSize: fFs(12), marginBottom: '6px' }}>
-                <span style={{ fontWeight: 700, color: '#64748B', minWidth: '105px' }}>NEXT VISIT</span>
+                <span style={{ fontWeight: 700, color: '#64748B', minWidth: '105px' }}>{tFigma('NEXT VISIT')}</span>
                 <span style={{ color: '#0F172A', fontWeight: 700 }}>{nextVisit || revisit || "Sunday, 12 May 2026"}</span>
               </div>
               <div style={{ display: 'flex', gap: '10px', fontSize: fFs(12), marginBottom: '6px' }}>
-                <span style={{ fontWeight: 700, color: '#64748B', minWidth: '105px' }}>DUE DATE</span>
+                <span style={{ fontWeight: 700, color: '#64748B', minWidth: '105px' }}>{tFigma('DUE DATE')}</span>
                 <span style={{ color: '#0F172A', fontWeight: 700 }}>{dueDate || "01 August 2026"}</span>
               </div>
               <div style={{ display: 'flex', gap: '10px', fontSize: fFs(12) }}>
-                <span style={{ fontWeight: 700, color: '#64748B', minWidth: '105px' }}>NEXT VACCINE</span>
+                <span style={{ fontWeight: 700, color: '#64748B', minWidth: '105px' }}>{tFigma('NEXT VACCINE')}</span>
                 <span style={{ color: '#0F172A', fontWeight: 700 }}>{nextVaccine || "HB-3 (3rd Dose)"}</span>
               </div>
             </div>
@@ -2387,9 +2510,11 @@ function PrescriptionPreview({
                 <div style={{ fontWeight: 700, color: '#0F172A', fontSize: fFs(15), textTransform: 'uppercase' }}>
                   {signoffDocName}
                 </div>
-                <div style={{ fontSize: fFs(12), color: '#64748B', marginTop: '2px' }}>
-                  (Reg No : {signoffDocReg})
-                </div>
+                {signoffDocReg && (
+                  <div style={{ fontSize: fFs(12), color: '#64748B', marginTop: '2px' }}>
+                    ({tFigma('Reg No')} : {signoffDocReg})
+                  </div>
+                )}
               </div>
               <div style={{ border: '1px solid #CBD5E1', borderRadius: '4px', padding: '4px', background: '#FFFFFF', display: 'flex' }}>
                 <QRCodeSVG value={qrValue || "https://welldonehealth.in"} size={76} level="M" />

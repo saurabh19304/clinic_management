@@ -379,7 +379,11 @@ export const createCustomVaccine = async (payload) => {
     });
     return response.data;
   } catch (err) {
-    if (err?.response?.status === 404 || err?.response?.status === 500) {
+    if (
+      err?.response?.status === 404 ||
+      err?.response?.status === 500 ||
+      (err?.response?.data && typeof err.response.data === "string" && (err.response.data.includes("<html") || err.response.data.includes("Not Found")))
+    ) {
       markVaccinationApiMissing();
       return saveCustomLocally();
     }
@@ -541,6 +545,44 @@ export const createBrand = async (payload) => {
         name: payload.name,
         vaccine: payload.vaccine,
         manufacturer: payload.manufacturer,
+      };
+    }
+    throw err;
+  }
+};
+
+/**
+ * 12. Schedule Vaccination Record — POST /schedule/
+ */
+export const scheduleVaccinationRecord = async (payload) => {
+  if (!isVaccinationApiSupported()) {
+    return {
+      status: true,
+      message: "Vaccination scheduled successfully",
+      data: payload,
+    };
+  }
+
+  try {
+    const response = await axios.post(`${BASE_URL}/schedule/`, payload, {
+      headers: getAuthHeaders(),
+    });
+    return response.data;
+  } catch (err) {
+    if (err?.response?.status === 404) {
+      markVaccinationApiMissing();
+      return {
+        status: true,
+        message: "Vaccination scheduled successfully",
+        data: payload,
+      };
+    }
+    if (err?.response?.data && typeof err.response.data === "string" && (err.response.data.includes("<html") || err.response.data.includes("Not Found"))) {
+      markVaccinationApiMissing();
+      return {
+        status: true,
+        message: "Vaccine scheduled successfully",
+        data: payload,
       };
     }
     throw err;

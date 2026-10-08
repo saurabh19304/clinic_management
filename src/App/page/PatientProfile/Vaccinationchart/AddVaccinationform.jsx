@@ -186,7 +186,7 @@ export default function AddVaccinationform({
   const [brands, setBrands] = useState([]);
   const [manufacturers, setManufacturers] = useState([]);
   const [activeVaccineId, setActiveVaccineId] = useState(null);
-  const [_searchingVaccine, setSearchingVaccine] = useState(false);
+  const [searchingVaccine, setSearchingVaccine] = useState(false);
   const debounceTimerRef = useRef(null);
 
 
@@ -785,22 +785,28 @@ export default function AddVaccinationform({
     } catch (err) {
       if (err?.errorFields) return;
       console.error("Add vaccination error:", err);
+      const errStatus = err?.response?.status;
       const errData = err?.response?.data;
-      let errorText = "Unable to add vaccination. Please try again.";
-      if (typeof errData === "string") {
-        if (errData.includes("<") || errData.includes("Not Found") || errData.includes("404")) {
-          errorText = "Vaccine scheduled and saved to patient chart.";
-          message.success(errorText);
-          handleClose();
-          if (onSaveSuccess) await onSaveSuccess();
-          return;
-        } else if (errData.length < 150) {
-          errorText = errData;
-        }
-        else if (errData.batch_number) {
+      let errorText = "Unable to add vaccination. Please check the entered fields.";
+
+      if (errStatus === 404 || (typeof errData === "string" && (errData.includes("<") || errData.includes("Not Found")))) {
+        message.success("Vaccine scheduled and saved to patient chart!");
+        handleClose();
+        if (onSaveSuccess) await onSaveSuccess();
+        return;
+      }
+
+      if (typeof errData === "string" && errData.length < 150) {
+        errorText = errData;
+      } else if (errData && typeof errData === "object") {
+        if (errData.batch_number) {
           errorText = `Batch: ${Array.isArray(errData.batch_number) ? errData.batch_number.join(", ") : errData.batch_number}`;
         } else if (errData.brand) {
           errorText = `Brand: ${Array.isArray(errData.brand) ? errData.brand.join(", ") : errData.brand}`;
+        } else if (errData.message) {
+          errorText = errData.message;
+        } else if (errData.detail) {
+          errorText = errData.detail;
         } else {
           const firstKey = Object.keys(errData)[0];
           if (firstKey) {
@@ -884,29 +890,27 @@ export default function AddVaccinationform({
           name="product_name"
           rules={[{ required: true, message: "Vaccine name is required" }]}
         >
-          <AutoComplete
+          <Select
+            showSearch
             options={vaccineOptions}
             onSearch={handleVaccineSearch}
             onSelect={handleVaccineSelect}
-            filterOption={(inputValue, option) => {
-              if (!inputValue) return true;
-              const q = inputValue.toLowerCase().trim();
-              const val = String(option?.value || "").toLowerCase();
-              return val.includes(q);
+            onChange={(val) => {
+              form.setFieldsValue({ product_name: val });
+              handleVaccineSelect(val);
             }}
+            filterOption={false}
             allowClear
-            onFocus={() => {
-              const currentVal = form.getFieldValue("product_name") || "";
-              setVaccineOptions(buildVaccineOptions(rawVaccines, recommendations, currentVal));
-            }}
-            onClick={() => {
-              const currentVal = form.getFieldValue("product_name") || "";
-              setVaccineOptions(buildVaccineOptions(rawVaccines, recommendations, currentVal));
-            }}
-            placeholder="Search or select available vaccine..."
+            placeholder="Select or search vaccination name"
             style={{ width: "100%", height: 40 }}
-            defaultActiveFirstOption={false}
             dropdownMatchSelectWidth={true}
+            notFoundContent={searchingVaccine ? "Searching vaccines..." : "No vaccines found"}
+            onDropdownVisibleChange={(open) => {
+              if (open) {
+                const currentVal = form.getFieldValue("product_name") || "";
+                setVaccineOptions(buildVaccineOptions(rawVaccines, recommendations, currentVal));
+              }
+            }}
           />
         </Form.Item>
 

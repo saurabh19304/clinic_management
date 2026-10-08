@@ -2919,7 +2919,11 @@ function PatientDetails({
               <Button
                 className="pd-link-btn"
                 block
-                onClick={() => navigate(`/patient-profile/details/vaccination?patientId=${patientId}`)}
+                onClick={() => {
+                  const targetPid = patientId || details?.patient || details?.id;
+                  const apptParam = appointmentId ? `&appointmentId=${appointmentId}` : "";
+                  navigate(`/patient-profile/details/vaccination?patientId=${targetPid}${apptParam}`);
+                }}
               >
                 Go to Vaccination Chart <RightOutlined style={{ fontSize: 10 }} />
               </Button>

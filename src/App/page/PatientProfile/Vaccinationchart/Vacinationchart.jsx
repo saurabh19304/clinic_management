@@ -116,39 +116,51 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
       const rawName = parts.length > 0 ? parts.join(" ") : (currUserData.name || "");
       if (rawName) return rawName.startsWith("Dr.") ? rawName : `Dr. ${rawName}`;
     }
-    // 2. Prop doctor name if valid (and not dummy Yash Chopra)
-    if (propDoctorName && propDoctorName !== "Dr. Yash Chopra") {
+    // 2. Prop doctor name if valid
+    if (propDoctorName && !propDoctorName.toLowerCase().includes("yash chopra")) {
       return propDoctorName.startsWith("Dr.") ? propDoctorName : `Dr. ${propDoctorName}`;
     }
-    // 3. Stored/selected doctor from clinic
-    if (storedData?.selectedDoctorName && storedData.selectedDoctorName !== "Dr. Yash Chopra") {
-      return storedData.selectedDoctorName.startsWith("Dr.") ? storedData.selectedDoctorName : `Dr. ${storedData.selectedDoctorName}`;
-    }
-    if (storedData?.selectedDoctorDetails?.name) {
-      const n = storedData.selectedDoctorDetails.name;
-      return n.startsWith("Dr.") ? n : `Dr. ${n}`;
-    }
-    if (storedData?.doctorDetails?.name) {
-      const n = storedData.doctorDetails.name;
-      return n.startsWith("Dr.") ? n : `Dr. ${n}`;
-    }
-    // 4. Resolved doctor
-    if (resolvedDoctor) {
-      if (resolvedDoctor.name) return resolvedDoctor.name.startsWith("Dr.") ? resolvedDoctor.name : `Dr. ${resolvedDoctor.name}`;
-      const parts = [resolvedDoctor.prefix, resolvedDoctor.first_name, resolvedDoctor.middle_name, resolvedDoctor.last_name].filter(Boolean);
+    // 3. Stored/selected doctor from clinic (from Topbar doctor selector)
+    const activeDoc = storedData?.selectedDoctorDetails || storedData?.doctorDetails || resolvedDoctor;
+    if (activeDoc) {
+      if (activeDoc.name && !activeDoc.name.toLowerCase().includes("yash chopra")) {
+        return activeDoc.name.startsWith("Dr.") ? activeDoc.name : `Dr. ${activeDoc.name}`;
+      }
+      const parts = [activeDoc.prefix, activeDoc.first_name, activeDoc.middle_name, activeDoc.last_name].filter(Boolean);
       if (parts.length > 0) {
         const n = parts.join(" ");
         return n.startsWith("Dr.") ? n : `Dr. ${n}`;
       }
     }
-    // 5. Fallback to currUserData
+    if (storedData?.selectedDoctorName && !storedData.selectedDoctorName.toLowerCase().includes("yash chopra")) {
+      return storedData.selectedDoctorName.startsWith("Dr.") ? storedData.selectedDoctorName : `Dr. ${storedData.selectedDoctorName}`;
+    }
+    // 4. Fallback to logged-in user
     if (currUserData) {
       const parts = [currUserData.prefix, currUserData.first_name, currUserData.middle_name, currUserData.last_name].filter(Boolean);
       const rawName = parts.length > 0 ? parts.join(" ") : (currUserData.name || "");
       if (rawName) return rawName.startsWith("Dr.") ? rawName : `Dr. ${rawName}`;
     }
-    return "";
+    return "Doctor";
   }, [isDoctorUser, currUserData, propDoctorName, storedData, resolvedDoctor]);
+
+  // Hide Add Appointment & Create ABHA buttons while on Vaccination Chart
+  useEffect(() => {
+    const styleEl = document.createElement("style");
+    styleEl.id = "hide-topbar-actions-in-vaccination";
+    styleEl.innerHTML = `
+      .add-appointment-btn,
+      .abha-link,
+      [href="/abha"] {
+        display: none !important;
+      }
+    `;
+    document.head.appendChild(styleEl);
+    return () => {
+      const el = document.getElementById("hide-topbar-actions-in-vaccination");
+      if (el) el.remove();
+    };
+  }, []);
 
   // Chart data state
   const [loading, setLoading] = useState(false);
@@ -184,8 +196,30 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
   const [loadingRecs, setLoadingRecs] = useState(false);
   const [selectedRec, setSelectedRec] = useState(null);
 
-  // Prescription / Print Preview state
-  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  // Prescription / Print Preview state synchronized with URL and session across refresh
+  const [isPreviewOpen, setIsPreviewOpen] = useState(() => {
+    const searchP = new URLSearchParams(window.location.search);
+    const urlPreview = searchP.get("preview") === "true";
+    const sessionPreview = sessionStorage.getItem(`vac_preview_open_${effectivePatientId}`) === "true";
+    return urlPreview || sessionPreview;
+  });
+
+  const togglePreview = (open) => {
+    setIsPreviewOpen(open);
+    if (effectivePatientId) {
+      if (open) {
+        sessionStorage.setItem(`vac_preview_open_${effectivePatientId}`, "true");
+        const currentUrl = new URL(window.location.href);
+        currentUrl.searchParams.set("preview", "true");
+        window.history.replaceState({}, "", currentUrl.toString());
+      } else {
+        sessionStorage.removeItem(`vac_preview_open_${effectivePatientId}`);
+        const currentUrl = new URL(window.location.href);
+        currentUrl.searchParams.delete("preview");
+        window.history.replaceState({}, "", currentUrl.toString());
+      }
+    }
+  };
   const selectedDoctorDetails = storedData?.selectedDoctorDetails;
   const selectedBranchDetails = storedData?.selectedBranchDetails;
   const settings = storedData?.settings;
@@ -309,50 +343,55 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
     if (!effectivePatientId) return null;
     try {
       let p = null;
-      // 1. Check local session/store first for immediate display and fallback
+      // 1. Check local session/store only if strictly matching this patient
       try {
         const storedAppt = sessionStorage.getItem("appointmentDetails");
         if (storedAppt) {
           const parsed = JSON.parse(storedAppt);
           if (
-            String(parsed?.patient) === String(effectivePatientId) ||
-            String(parsed?.id) === String(effectivePatientId) ||
-            !parsed?.patient
+            (parsed?.patient && String(parsed.patient) === String(effectivePatientId)) ||
+            (parsed?.id && String(parsed.id) === String(effectivePatientId))
           ) {
             p = parsed;
           }
         }
       } catch (_) {}
       if (!p) {
-        p = storedData?.selectedPatientDetails || storedData?.patientDetails || null;
+        const sDetails = storedData?.selectedPatientDetails || storedData?.patientDetails;
+        if (sDetails && (String(sDetails.patient) === String(effectivePatientId) || String(sDetails.id) === String(effectivePatientId))) {
+          p = sDetails;
+        }
       }
 
-      // 2. Fetch fresh details from cache or API
+      // 2. Fetch fresh details from cache and patient endpoint
       let apiData = null;
       try {
         apiData = await getPatientCached(effectivePatientId);
-      } catch (e) {
-        try {
-          const res = await axios.get(`/apiV1/patient/${effectivePatientId}/`);
-          apiData = res.data;
-        } catch (_) {}
-      }
+      } catch (e) {}
+
+      try {
+        const res = await axios.get(`/apiV1/patient/${effectivePatientId}/`);
+        if (res?.data) {
+          apiData = { ...(apiData || {}), ...res.data };
+        }
+      } catch (_) {}
+
       if (apiData) {
-        p = { ...p, ...apiData };
+        p = { ...(p || {}), ...apiData };
       }
 
       if (p) {
         const firstName = p?.first_name || p?.patient__first_name || p?.patient_details?.first_name || "";
         const lastName = p?.last_name || p?.patient__last_name || p?.patient_details?.last_name || "";
-        const gender = p?.gender || p?.patient__gender || p?.patient_details?.gender || "";
+        const rawGender = p?.gender || p?.patient__gender || p?.patient_details?.gender || "";
+        const gender = rawGender ? (rawGender.charAt(0).toUpperCase() + rawGender.slice(1).toLowerCase()) : "";
         const rawDob = p?.dob || p?.patient__dob || p?.patient_details?.dob || null;
         const rawAge = p?.age ?? p?.patient__age ?? p?.patient_details?.age;
-        const resolvedAge =
-          rawAge !== undefined && rawAge !== null && rawAge !== ""
+        const resolvedAge = rawDob
+          ? calculateAge(rawDob)
+          : (rawAge !== undefined && rawAge !== null && rawAge !== ""
             ? (String(rawAge).includes(".") ? Math.floor(parseFloat(rawAge)) : rawAge)
-            : rawDob
-            ? calculateAge(rawDob)
-            : "";
+            : "");
         const fullAddress =
           p?.address ||
           p?.patient__address ||
@@ -1049,7 +1088,7 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
         settings: rxSettings,
       });
       message.success("Prescription / Vaccination certificate sent to print!");
-      setIsPreviewOpen(false);
+      togglePreview(false);
     } catch (err) {
       console.error(err);
       window.print();
@@ -1102,8 +1141,8 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
           hideSaveTemplate={true}
           currentStep={3}
           setCurrentStep={() => {}}
-          editAgain={() => setIsPreviewOpen(false)}
-          onClose={() => setIsPreviewOpen(false)}
+          editAgain={() => togglePreview(false)}
+          onClose={() => togglePreview(false)}
           onSubmit={handlePrintSubmitAndPrint}
           handlePrintAndSave={handlePrintSubmitAndPrint}
           onPrint={handlePrintSubmitAndPrint}
@@ -1127,7 +1166,7 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
         onSelectStatusFilter={handleApplyFilter}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
-        onPrintPreview={() => setIsPreviewOpen(true)}
+        onPrintPreview={() => togglePreview(true)}
         onAddVaccination={() => setIsAddDrawerOpen(true)}
         filterContent={filterContent}
         isFilterOpen={isFilterOpen}

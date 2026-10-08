@@ -23,11 +23,13 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
   const navigate = useNavigate();
   const location = useLocation();
 
+  const pathStr = (location?.pathname || window.location.pathname || "").toLowerCase();
+  const searchStr = (location?.search || window.location.search || "").toLowerCase();
   const isVaccinationOrCaseStudy =
-    location.pathname.includes('/vaccination') ||
-    location.pathname.includes('/prescription') ||
-    location.pathname.includes('/patient-profile/details') ||
-    location.search.includes('vaccination');
+    pathStr.includes('/vaccination') ||
+    pathStr.includes('/prescription') ||
+    pathStr.includes('/patient-profile/details') ||
+    searchStr.includes('vaccination');
 
   const calculateSubscriptionRemainingTime= () => {
     const remainingTime = getSubscriptionRemainingDays();
