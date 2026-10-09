@@ -2237,7 +2237,7 @@ function PatientDetails({
                 gap: "18px",
               }}
             >
-              {/* LEFT SUB-COLUMN: Buttons (Open Draft, Last Case follow up, Vaccination Chart) */}
+              {/* LEFT SUB-COLUMN: Buttons (Open Draft, Last Case follow up, Vaccination Chart, Dental Chart) */}
               <div
                 className="pd-hero-buttons-col"
                 style={{
@@ -2306,6 +2306,44 @@ function PatientDetails({
                     Last Case follow up
                   </Button>
                 )}
+
+                <Button
+                  className="pd-btn pd-btn--outline"
+                  style={{
+                    height: "44px",
+                    borderRadius: "10px",
+                    fontWeight: 600,
+                    fontSize: "13.5px",
+                    color: "#0284c7",
+                    borderColor: "#0284c7",
+                    backgroundColor: "#fff",
+                  }}
+                  block
+                  onClick={() => {
+                    const targetPid = patientId || details?.patient || details?.id;
+                    const apptParam = appointmentId ? `&appointmentId=${appointmentId}` : "";
+                    navigate(`/patient-profile/details/vaccination?patientId=${targetPid}${apptParam}`);
+                  }}
+                >
+                  Vaccination Chart
+                </Button>
+
+                <Button
+                  className="pd-btn pd-btn--outline"
+                  style={{
+                    height: "44px",
+                    borderRadius: "10px",
+                    fontWeight: 600,
+                    fontSize: "13.5px",
+                    color: "#0F9D78",
+                    borderColor: "#0F9D78",
+                    backgroundColor: "#fff",
+                  }}
+                  block
+                  onClick={() => navigate(DENTAL_CHART_ROUTE(patientId || details?.patient || details?.id))}
+                >
+                  Dental Chart
+                </Button>
               </div>
 
               {/* RIGHT SUB-COLUMN: Check last record */}
