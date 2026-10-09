@@ -974,13 +974,13 @@ const VisitHistoryModal = ({
       <div className="diagnosis-list">
         {diagnosis.map((d, index) => (
           <Text key={index} className="diagnosis-item">
-            {typeof d === "object"
-              ? d?.label ||
-                d?.name ||
-                d?.symptomes ||
-                d?.diagnosis ||
-                JSON.stringify(d)
-              : d}
+            {typeof d === "object" && d !== null
+              ? (typeof d.label === "string" ? d.label :
+                 typeof d.name === "string" ? d.name :
+                 typeof d.symptomes === "string" ? d.symptomes :
+                 typeof d.diagnosis === "string" ? d.diagnosis :
+                 (typeof d.diagnosis === "object" && d.diagnosis !== null ? (d.diagnosis.diagnosis || d.diagnosis.name || d.diagnosis.label || JSON.stringify(d.diagnosis)) : JSON.stringify(d)))
+              : String(d || "")}
           </Text>
         ))}
       </div>

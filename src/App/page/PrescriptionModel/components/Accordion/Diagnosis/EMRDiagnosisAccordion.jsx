@@ -192,7 +192,9 @@ const EMRDiagnosisAccordion = forwardRef(({
     <div className="diagnosis-collapsed-content">
       <div className="diagnosis-collapsed-chips">
         {selectedDiagnosis?.map((item, index) => {
-          const label = item?.diagnosis || item?.symptomes || item?.name || item?.label || (typeof item === 'string' ? item : '') || '';
+          const label = typeof item === 'object' && item !== null
+            ? (typeof item.diagnosis === 'string' ? item.diagnosis : (typeof item.symptomes === 'string' ? item.symptomes : (typeof item.name === 'string' ? item.name : (typeof item.label === 'string' ? item.label : (typeof item.diagnosis === 'object' && item.diagnosis !== null ? (item.diagnosis.diagnosis || item.diagnosis.name || item.diagnosis.label || '') : '')))))
+            : String(item || '');
           return (
             <span
               key={index}
@@ -250,7 +252,9 @@ const EMRDiagnosisAccordion = forwardRef(({
             <div className="diagnosis-chips-container">
               <div className="diagnosis-chips-row">
                 {selectedDiagnosis?.map((item, index) => {
-                  const label = item?.diagnosis || item?.symptomes || item?.name || item?.label || (typeof item === 'string' ? item : '') || '';
+                  const label = typeof item === 'object' && item !== null
+                    ? (typeof item.diagnosis === 'string' ? item.diagnosis : (typeof item.symptomes === 'string' ? item.symptomes : (typeof item.name === 'string' ? item.name : (typeof item.label === 'string' ? item.label : (typeof item.diagnosis === 'object' && item.diagnosis !== null ? (item.diagnosis.diagnosis || item.diagnosis.name || item.diagnosis.label || '') : '')))))
+                    : String(item || '');
                   return (
                     <span
                       key={`selected-${index}`}

@@ -955,6 +955,7 @@ function MedicineMetrics({
   });
   const [recommendationsLoading, setRecommendationsLoading] = useState(false);
   const [recommendationsOpen, setRecommendationsOpen] = useState(false);
+  const [suggestionsStripDismissed, setSuggestionsStripDismissed] = useState(false);
   const [appliedRecommendationId, setAppliedRecommendationId] = useState(
     medicine?.dosage_recommendation_id || null,
   );
@@ -1726,6 +1727,7 @@ function MedicineMetrics({
           }
 
           setDosageRecommendations(recs);
+          setSuggestionsStripDismissed(false);
 
           // Store in isolated medicine store for THIS medicine row only if valid suggestions exist
           const hasRealData =
@@ -3123,6 +3125,167 @@ const renderDeletableOption = (
       )}
     </div>
   );
+
+  const renderSuggestionsStrip = () => {
+    if (suggestionsStripDismissed) return null;
+    const hasRecs = Array.isArray(dosageRecommendations) && dosageRecommendations.length > 0;
+    const drugName = medicine?.drug_name || medicine?.name || "this medicine";
+
+    if (!recommendationsLoading && !hasRecs) return null;
+
+    return (
+      <div
+        className="med-suggestions-strip"
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "8px",
+          padding: "6px 14px 6px 42px",
+          backgroundColor: "#F0FDF4",
+          borderBottom: "1px solid #BBF7D0",
+          borderLeft: "3px solid #16A34A",
+          fontSize: "12px",
+          lineHeight: "1.4",
+          minHeight: "36px",
+          boxSizing: "border-box",
+          flexWrap: "wrap",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
+          <BulbOutlined style={{ color: "#16A34A", fontSize: "13px" }} />
+          <span style={{ fontWeight: 600, color: "#166534", fontSize: "11.5px" }}>
+            ML Suggested Dosage:
+          </span>
+        </div>
+
+        {recommendationsLoading ? (
+          <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "#15803D", fontSize: "11px" }}>
+            <Spin size="small" />
+            <span>Fetching ML dosage suggestions for {drugName}...</span>
+          </div>
+        ) : (
+          <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap", flex: 1, minWidth: 0 }}>
+            {dosageRecommendations.slice(0, 3).map((rec, rIdx) => {
+              const isApplied =
+                appliedRecommendationId === rec.id ||
+                (medicine?.frequency &&
+                  String(medicine.frequency).trim() === String(rec.frequency).trim() &&
+                  (!rec.instructions || String(medicine.Intake || "").trim() === String(rec.instructions).trim()));
+
+              const confScore =
+                rec.confidence_percent ??
+                (rec.confidence_score ? Math.round(Number(rec.confidence_score) > 1 ? Number(rec.confidence_score) : Number(rec.confidence_score) * 100) : (rec.match_score || null));
+
+              const summaryParts = [
+                rec.dosage_form || rec.type,
+                rec.frequency,
+                rec.instructions,
+                rec.duration ? `${rec.duration} ${formatDurationLabel(rec.duration_type) || rec.duration_type || "Day(s)"}` : null,
+              ].filter(Boolean);
+
+              return (
+                <button
+                  type="button"
+                  key={rec.id || `sugg-chip-${rIdx}`}
+                  className={`med-sugg-chip ${isApplied ? "med-sugg-chip--applied" : ""}`}
+                  onClick={() => applyRecommendation(rec)}
+                  title="Click to apply this complete suggestion"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    padding: "3px 10px",
+                    borderRadius: "6px",
+                    border: isApplied ? "1.5px solid #16A34A" : "1px solid #86EFAC",
+                    backgroundColor: isApplied ? "#DCFCE7" : "#FFFFFF",
+                    color: isApplied ? "#14532D" : "#166534",
+                    fontSize: "11.5px",
+                    fontWeight: isApplied ? 600 : 500,
+                    cursor: "pointer",
+                    boxShadow: isApplied ? "0 1px 3px rgba(22, 163, 74, 0.2)" : "0 1px 2px rgba(0, 0, 0, 0.04)",
+                    transition: "all 0.15s ease",
+                  }}
+                >
+                  {isApplied ? (
+                    <CheckCircleFilled style={{ color: "#16A34A", fontSize: "12px" }} />
+                  ) : (
+                    <span style={{ color: "#15803D", fontSize: "10.5px", fontWeight: 700 }}>#{rIdx + 1}</span>
+                  )}
+                  <span>{summaryParts.join(" · ")}</span>
+                  {confScore != null && (
+                    <Tag
+                      color="green"
+                      style={{
+                        margin: 0,
+                        fontSize: "10px",
+                        padding: "0 4px",
+                        lineHeight: "14px",
+                        fontWeight: 600,
+                        borderRadius: "4px",
+                        color: "#166534",
+                        background: isApplied ? "#BBF7D0" : "#DCFCE7",
+                        border: "1px solid #86EFAC",
+                      }}
+                    >
+                      {confScore}%
+                    </Tag>
+                  )}
+                </button>
+              );
+            })}
+
+            {dosageRecommendations.length > 3 && (
+              <Popover
+                content={recommendationsPopoverContent}
+                title={
+                  <span style={{ fontSize: 13, fontWeight: 600 }}>
+                    All Suggested Dosages ({dosageRecommendations.length})
+                  </span>
+                }
+                trigger="click"
+                placement="bottomLeft"
+              >
+                <button
+                  type="button"
+                  style={{
+                    border: "1px dashed #86EFAC",
+                    background: "#FFFFFF",
+                    color: "#166534",
+                    fontSize: "11px",
+                    fontWeight: 500,
+                    borderRadius: "6px",
+                    padding: "3px 8px",
+                    cursor: "pointer",
+                  }}
+                >
+                  +{dosageRecommendations.length - 3} more
+                </button>
+              </Popover>
+            )}
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={() => setSuggestionsStripDismissed(true)}
+          title="Dismiss suggestions bar"
+          style={{
+            border: "none",
+            background: "transparent",
+            color: "#6B7280",
+            cursor: "pointer",
+            fontSize: "12px",
+            padding: "2px 4px",
+            marginLeft: "auto",
+            display: "flex",
+            alignItems: "center",
+          }}
+        >
+          ✕
+        </button>
+      </div>
+    );
+  };
 
   // Helper function to calculate score for Type (dosage_form) dropdown
   // Helper function to calculate score for Type (dosage_form) dropdown
@@ -5603,12 +5766,22 @@ const renderDeletableOption = (
   };
   return (
     <div
-      className={`med-row${isDragOver ? " med-row--drag-over" : ""}`}
+      className="med-row-group"
       style={{
-        gridTemplateColumns,
+        display: "flex",
+        flexDirection: "column",
         width: `${tableMinWidth}px`,
         minWidth: `${tableMinWidth}px`,
+        position: "relative",
       }}
+    >
+      <div
+        className={`med-row${isDragOver ? " med-row--drag-over" : ""}`}
+        style={{
+          gridTemplateColumns,
+          width: `${tableMinWidth}px`,
+          minWidth: `${tableMinWidth}px`,
+        }}
       draggable
       onDragStart={(e) => {
         e.dataTransfer.effectAllowed = "move";
@@ -5837,6 +6010,7 @@ const renderDeletableOption = (
                       className="med-suggestions-badge"
                       role="button"
                       tabIndex={0}
+                      onClick={() => setSuggestionsStripDismissed(false)}
                       style={{
                         display: "inline-flex",
                         alignItems: "center",
@@ -5989,6 +6163,8 @@ const renderDeletableOption = (
             </div>
           </React.Fragment>
         ))}
+      </div>
+      {renderSuggestionsStrip()}
     </div>
   );
 }

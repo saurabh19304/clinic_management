@@ -612,6 +612,18 @@ const EMRMedicinesAccordion = forwardRef(({
     }
   };
 
+  // Auto-load recommendations for all medicines that have a drug name
+  React.useEffect(() => {
+    if (Array.isArray(medicines)) {
+      medicines.forEach((med, idx) => {
+        const drugName = med?.name || med?.medicine || med?.drug_name || "";
+        if (drugName && drugName.trim() && !recsByRow[idx] && !rowRequestIdsRef.current[idx]) {
+          loadRecommendations(idx, drugName);
+        }
+      });
+    }
+  }, [medicines, recsByRow, loadRecommendations]);
+
   const applyRecommendation = (index, rec) => {
     // Populate every field this recommendation has data for. The doctor
     // can still edit anything afterward — nothing here is locked.
@@ -1147,6 +1159,92 @@ const EMRMedicinesAccordion = forwardRef(({
                     </button>
                   </div>
                 </div>
+
+                {/* Inline 1-click ML suggestion strip */}
+                {rowRec?.loading ? (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 12px 6px 36px', background: '#F0FDF4', borderLeft: '3px solid #16A34A', fontSize: 11, color: '#15803D' }}>
+                    <Spin size="small" />
+                    <span>Fetching ML dosage suggestions for {medicine.name || 'drug'}...</span>
+                  </div>
+                ) : rowRec?.recommendations?.length > 0 ? (
+                  <div
+                    className="medicines-suggestions-strip"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      padding: '4px 12px 6px 36px',
+                      background: '#F0FDF4',
+                      borderBottom: '1px solid #BBF7D0',
+                      borderLeft: '3px solid #16A34A',
+                      fontSize: 12,
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
+                      <ThunderboltOutlined style={{ color: '#16A34A', fontSize: 13 }} />
+                      <span style={{ fontWeight: 600, color: '#166534', fontSize: 11.5 }}>ML Suggested Dosage:</span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', flex: 1 }}>
+                      {rowRec.recommendations.slice(0, 3).map((rec, rIdx) => {
+                        const isApplied =
+                          medicine.dosage_recommendation_id === rec.id ||
+                          (medicine.dosage_frequency && String(medicine.dosage_frequency).trim() === String(rec.frequency).trim());
+                        const confScore = rec.confidence_percent ?? (rec.confidence_score ? Math.round(Number(rec.confidence_score) > 1 ? Number(rec.confidence_score) : Number(rec.confidence_score) * 100) : (rec.match_score || null));
+                        const summary = [rec.dosage_form, rec.frequency, rec.instructions, rec.duration ? `${rec.duration} ${rec.duration_type || 'Day(s)'}` : null].filter(Boolean).join(' · ');
+
+                        return (
+                          <button
+                            type="button"
+                            key={rec.id || rIdx}
+                            onClick={() => applyRecommendation(index, rec)}
+                            title="Click to apply ML dosage suggestion"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 5,
+                              padding: '2px 8px',
+                              borderRadius: 6,
+                              border: isApplied ? '1.5px solid #16A34A' : '1px solid #86EFAC',
+                              backgroundColor: isApplied ? '#DCFCE7' : '#FFFFFF',
+                              color: isApplied ? '#14532D' : '#166534',
+                              fontSize: 11.5,
+                              fontWeight: isApplied ? 600 : 500,
+                              cursor: 'pointer',
+                              boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
+                            }}
+                          >
+                            {isApplied ? <CheckCircleFilled style={{ color: '#16A34A', fontSize: 11 }} /> : <span style={{ fontWeight: 700, fontSize: 10.5 }}>#{rIdx + 1}</span>}
+                            <span>{summary}</span>
+                            {confScore != null && (
+                              <Tag color="green" style={{ margin: 0, fontSize: 10, padding: '0 4px', lineHeight: '14px', fontWeight: 600, borderRadius: 4, color: '#166534', background: isApplied ? '#BBF7D0' : '#DCFCE7', border: '1px solid #86EFAC' }}>
+                                {confScore}%
+                              </Tag>
+                            )}
+                          </button>
+                        );
+                      })}
+                      {rowRec.recommendations.length > 3 && (
+                        <button
+                          type="button"
+                          onClick={() => setOpenRecIndex(openRecIndex === index ? null : index)}
+                          style={{
+                            border: '1px dashed #86EFAC',
+                            background: '#FFFFFF',
+                            color: '#166534',
+                            fontSize: 11,
+                            fontWeight: 500,
+                            borderRadius: 6,
+                            padding: '2px 8px',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          +{rowRec.recommendations.length - 3} more
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ) : null}
 
                 {showPanel && (
                   <div className="medicines-dosage-recs-panel">

@@ -1965,22 +1965,52 @@ function PatientDetails({
   /* --------------------------- vaccination summary -------------------------- */
 
   const vaccinationItems = useMemo(() => {
+    const resolveItemName = (raw) => {
+      if (!raw) return "Vaccine";
+      if (typeof raw === "string") return raw.trim() || "Vaccine";
+      if (typeof raw === "object" && raw !== null) {
+        const str = raw.name || raw.vaccine_name || raw.diagnosis || raw.label || raw.title || raw.symptomes;
+        if (typeof str === "string") return str.trim() || "Vaccine";
+        if (typeof str === "object" && str !== null) {
+          return resolveItemName(str);
+        }
+      }
+      return String(raw || "Vaccine");
+    };
+
     if (patientVaccinationSummary?.lastVaccinated || patientVaccinationSummary?.nextDue) {
       const items = [];
       if (patientVaccinationSummary.lastVaccinated) {
-        items.push(patientVaccinationSummary.lastVaccinated);
+        const lv = patientVaccinationSummary.lastVaccinated;
+        items.push({
+          ...lv,
+          name: resolveItemName(lv?.name || lv?.vaccine_name || lv),
+        });
       }
       if (patientVaccinationSummary.nextDue) {
-        items.push(patientVaccinationSummary.nextDue);
+        const nd = patientVaccinationSummary.nextDue;
+        items.push({
+          ...nd,
+          name: resolveItemName(nd?.name || nd?.vaccine_name || nd),
+        });
       }
       return items;
     }
 
     const latest = prescriptionHistory?.[0];
     if (!latest) return [];
+
+    const rawDx =
+      latest?.prescription?.diagnosis?.[0] ||
+      latest?.prescription?.diagnosis_data?.[0] ||
+      latest?.diagnosis?.[0] ||
+      latest?.diagnosis_data?.[0];
+
+    const visitName = resolveItemName(rawDx) === "Vaccine" ? "General Visit" : resolveItemName(rawDx);
+
     const items = [
       {
-        name: latest?.prescription?.diagnosis?.[0] || "General Visit",
+        name: visitName,
         date: latest.created_at,
         status: "completed",
       },
@@ -2237,7 +2267,7 @@ function PatientDetails({
                 gap: "18px",
               }}
             >
-              {/* LEFT SUB-COLUMN: Buttons (Open Draft, Last Case follow up, Vaccination Chart, Dental Chart) */}
+              {/* LEFT SUB-COLUMN: Buttons (Open Draft, Last Case follow up, Dental Chart) */}
               <div
                 className="pd-hero-buttons-col"
                 style={{
@@ -2307,26 +2337,6 @@ function PatientDetails({
                   </Button>
                 )}
 
-                <Button
-                  className="pd-btn pd-btn--outline"
-                  style={{
-                    height: "44px",
-                    borderRadius: "10px",
-                    fontWeight: 600,
-                    fontSize: "13.5px",
-                    color: "#0284c7",
-                    borderColor: "#0284c7",
-                    backgroundColor: "#fff",
-                  }}
-                  block
-                  onClick={() => {
-                    const targetPid = patientId || details?.patient || details?.id;
-                    const apptParam = appointmentId ? `&appointmentId=${appointmentId}` : "";
-                    navigate(`/patient-profile/details/vaccination?patientId=${targetPid}${apptParam}`);
-                  }}
-                >
-                  Vaccination Chart
-                </Button>
 
                 <Button
                   className="pd-btn pd-btn--outline"
@@ -2505,7 +2515,19 @@ function PatientDetails({
                               if (typeof rawDx === "string") return rawDx.trim() || "General Consultation";
                               if (Array.isArray(rawDx) && rawDx.length > 0) {
                                 const formatted = rawDx
-                                  .map(d => typeof d === "object" && d !== null ? (d.diagnosis || d.symptomes || d.name || d.label || d.value || d.diagnosis_name || "") : String(d || "").trim())
+                                  .map(d => {
+                                    if (!d) return "";
+                                    if (typeof d === "string") return d.trim();
+                                    if (typeof d === "object" && d !== null) {
+                                      const v = d.diagnosis || d.symptomes || d.name || d.label || d.value || d.diagnosis_name || "";
+                                      if (typeof v === "string") return v.trim();
+                                      if (typeof v === "object" && v !== null) {
+                                        return String(v.diagnosis || v.name || v.label || "").trim();
+                                      }
+                                      return String(v || "").trim();
+                                    }
+                                    return String(d || "").trim();
+                                  })
                                   .filter(Boolean)
                                   .join(", ");
                                 return formatted || "General Consultation";
@@ -2977,7 +2999,7 @@ function PatientDetails({
                       {vaccinesDone} of {vaccinesTotal} doses complete
                     </div>
                     <div className="pd-vax-sub">
-                      {nextDue ? `Next due: ${nextDue.name || "Vaccine"} (${dayjs(nextDue.date).isValid() ? dayjs(nextDue.date).format("DD MMM YYYY") : nextDue.date})` : "No upcoming visit scheduled"}
+                      {nextDue ? `Next due: ${typeof nextDue?.name === "object" && nextDue?.name !== null ? (nextDue.name.name || nextDue.name.diagnosis || "Vaccine") : (nextDue?.name || "Vaccine")} (${dayjs(nextDue?.date).isValid() ? dayjs(nextDue?.date).format("DD MMM YYYY") : (nextDue?.date || "")})` : "No upcoming visit scheduled"}
                     </div>
                   </div>
                 </div>
@@ -2986,7 +3008,11 @@ function PatientDetails({
                   {vaccinationItems.map((item, idx) => (
                     <div key={idx} className={`pd-timeline-item ${item.status === "upcoming" ? "pd-timeline-item--upcoming" : ""}`}>
                       <div style={{ minWidth: 0 }}>
-                        <div className="pd-timeline-name">{item.name}</div>
+                        <div className="pd-timeline-name">
+                          {typeof item?.name === "object" && item?.name !== null
+                            ? (item.name.diagnosis || item.name.name || item.name.label || "General Visit")
+                            : String(item?.name || "General Visit")}
+                        </div>
                         <div className="pd-timeline-date">{dayjs(item.date).isValid() ? dayjs(item.date).format("DD MMM YYYY") : item.date}</div>
                       </div>
                       <span className={`pd-pill ${item.status === "upcoming" ? "pd-pill--upcoming" : "pd-pill--done"}`}>

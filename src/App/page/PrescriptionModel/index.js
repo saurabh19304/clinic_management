@@ -24066,7 +24066,13 @@ function PrescriptionModel() {
                                       <div className="emr-visit-card-content" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '12px', paddingBottom: '4px' }}>
                                         {((Array.isArray(visit.diagnosis_data) && visit.diagnosis_data.length > 0) ? visit.diagnosis_data : (visit.diagnosis || [])).map((diag, i) => (
                                           <Typography.Text key={i} style={{ fontSize: '14px', color: '#01549A', background: '#F8FAFC', padding: '4px 10px', borderRadius: '6px', border: '1px solid #F1F5F9' }}>
-                                            {typeof diag === 'object' ? (diag?.name || diag?.label || diag?.symptomes || diag?.diagnosis || JSON.stringify(diag)) : diag}
+                                            {typeof diag === 'object' && diag !== null
+                                              ? (typeof diag.name === 'string' ? diag.name :
+                                                 typeof diag.label === 'string' ? diag.label :
+                                                 typeof diag.symptomes === 'string' ? diag.symptomes :
+                                                 typeof diag.diagnosis === 'string' ? diag.diagnosis :
+                                                 (typeof diag.diagnosis === 'object' && diag.diagnosis !== null ? (diag.diagnosis.diagnosis || diag.diagnosis.name || diag.diagnosis.label || JSON.stringify(diag.diagnosis)) : JSON.stringify(diag)))
+                                              : String(diag || '')}
                                           </Typography.Text>
                                         ))}
                                       </div>
