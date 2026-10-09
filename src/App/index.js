@@ -37,6 +37,15 @@ import {
   saveRxSettingsLocally,
   loadRxSettingsLocally,
 } from "./utils/rxSettingsStorage";
+import {
+  initialVaccinationChartSettings,
+  loadVaccinationChartSettingsLocally,
+} from "./utils/vaccinationChartSettingsStorage";
+import {
+  initialGrowthChartSettings,
+  loadGrowthChartSettingsLocally,
+} from "./utils/growthChartSettingsStorage";
+
 
 const DoctorProfile = lazy(() => import("./page/Profile"));
 
@@ -286,6 +295,18 @@ const routes = [
     path: "/config/prescription",
     exact: true,
     Component: lazy(() => import("./page/Config/PrescriptionNew")),
+    roles: [1, 4, 7, 8],
+  },
+  {
+    path: "/config/vaccination-chart",
+    exact: true,
+    Component: lazy(() => import("./page/Config/VaccinationChartSettings")),
+    roles: [1, 4, 7, 8],
+  },
+  {
+    path: "/config/growth-chart",
+    exact: true,
+    Component: lazy(() => import("./page/Config/GrowthChartSettings")),
     roles: [1, 4, 7, 8],
   },
   {

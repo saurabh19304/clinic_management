@@ -25,6 +25,10 @@ import {
   saveRxSettingsLocally,
   loadRxSettingsLocally,
 } from "../../../utils/rxSettingsStorage";
+import {
+  loadVaccinationChartSettingsLocally,
+  fetchVaccinationChartSettingsApi,
+} from "../../../utils/vaccinationChartSettingsStorage";
 
 import {
   DEFAULT_AGE_MILESTONES,
@@ -262,6 +266,35 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
         })
         .catch((err) => console.log("Master settings fetch error in Vacinationchart:", err));
     }
+  }, [effectiveDoctorId]);
+
+  // Dedicated Vaccination Chart Settings
+  const [vacSettings, setVacSettings] = useState(() => {
+    try {
+      if (typeof loadVaccinationChartSettingsLocally === "function") {
+        return loadVaccinationChartSettingsLocally(effectiveDoctorId);
+      }
+    } catch (e) {}
+    return {};
+  });
+
+  useEffect(() => {
+    try {
+      if (typeof fetchVaccinationChartSettingsApi === "function") {
+        fetchVaccinationChartSettingsApi(effectiveDoctorId).then((loaded) => {
+          if (loaded) setVacSettings(loaded);
+        });
+      }
+    } catch (e) {}
+
+
+    const handleSettingsUpdated = (e) => {
+      if (e.detail?.settings) {
+        setVacSettings(e.detail.settings);
+      }
+    };
+    window.addEventListener("vaccinationChartSettingsUpdated", handleSettingsUpdated);
+    return () => window.removeEventListener("vaccinationChartSettingsUpdated", handleSettingsUpdated);
   }, [effectiveDoctorId]);
 
   // Guided Tour auto-trigger for first-time doctor: only opens after chart data is loaded
@@ -757,14 +790,18 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
 
   // Real-time search filter across vaccine rows
   const displayedRows = useMemo(() => {
-    if (!searchQuery.trim()) return vaccineRows;
+    let rows = vaccineRows;
+    if (vacSettings?.showOptionalVaccines === false) {
+      rows = rows.filter((r) => !r.is_optional && !r.optional);
+    }
+    if (!searchQuery.trim()) return rows;
     const q = searchQuery.toLowerCase().trim();
-    return vaccineRows.filter(
+    return rows.filter(
       (r) =>
         r.name?.toLowerCase().includes(q) ||
         r.short_name?.toLowerCase().includes(q)
     );
-  }, [vaccineRows, searchQuery]);
+  }, [vaccineRows, searchQuery, vacSettings?.showOptionalVaccines]);
 
   // Build Table Columns matching design
   const columns = useMemo(() => {
@@ -1085,7 +1122,7 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
         date: dayjs().format("DD/MM/YYYY"),
         selectedDoctorDetails: primaryDoctor,
         selectedBranchDetails: selectedBranchDetails || {},
-        settings: rxSettings,
+        settings: { ...rxSettings, ...vacSettings },
       });
       message.success("Prescription / Vaccination certificate sent to print!");
       togglePreview(false);
@@ -1137,7 +1174,7 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
           doctorsList={branchDoctors}
           secondDoctor={branchDoctors?.[1] || null}
           clinicDetails={selectedBranchDetails || {}}
-          settings={rxSettings}
+          settings={{ ...rxSettings, ...vacSettings }}
           hideSaveTemplate={true}
           currentStep={3}
           setCurrentStep={() => {}}

@@ -19,6 +19,10 @@ import { calculateBMI } from '../../../utils/calculateBMI';
 import { getPatientCached } from '../../../services/patientCache';
 import { cleanDoctorId } from '../../../utils/rxSettingsStorage';
 import { useData } from '../../../../context/data-context';
+import {
+  loadGrowthChartSettingsLocally,
+  fetchGrowthChartSettingsApi,
+} from '../../../utils/growthChartSettingsStorage';
 
 const GrowthChartModule = () => {
   const location = useLocation();
@@ -64,9 +68,37 @@ const GrowthChartModule = () => {
     localStorage.getItem('selectedDoctor');
   const effectiveDoctorId = cleanDoctorId(rawDoctorId) || 'default_doc';
 
+  const [growthChartSettings, setGrowthChartSettings] = useState(() => {
+    try {
+      if (typeof loadGrowthChartSettingsLocally === "function") {
+        return loadGrowthChartSettingsLocally(effectiveDoctorId);
+      }
+    } catch (e) {}
+    return {};
+  });
+
+  useEffect(() => {
+    try {
+      if (typeof fetchGrowthChartSettingsApi === "function") {
+        fetchGrowthChartSettingsApi(effectiveDoctorId).then((loaded) => {
+          if (loaded) setGrowthChartSettings(loaded);
+        });
+      }
+    } catch (e) {}
+
+    const handleSettingsUpdated = (e) => {
+      if (e.detail?.settings) {
+        setGrowthChartSettings(e.detail.settings);
+      }
+    };
+    window.addEventListener("growthChartSettingsUpdated", handleSettingsUpdated);
+    return () => window.removeEventListener("growthChartSettingsUpdated", handleSettingsUpdated);
+  }, [effectiveDoctorId]);
+
   // Guided Tour auto-trigger for first-time doctor: only opens after chart data is loaded
   useEffect(() => {
     if (!effectiveDoctorId || !dataLoaded) return;
+
     try {
       const tourKey = `has_seen_growth_chart_tour_${effectiveDoctorId}`;
       const hasSeen = localStorage.getItem(tourKey);
@@ -621,9 +653,13 @@ const GrowthChartModule = () => {
     }
   }, [storedData?.selectedDoctor, resolvedDoctor?.id]);
 
+
   const resolvedSettings = useMemo(() => {
-    return localSettings || storedData?.settings || null;
-  }, [localSettings, storedData?.settings]);
+    return {
+      ...(localSettings || storedData?.settings || {}),
+      ...(growthChartSettings || {}),
+    };
+  }, [localSettings, storedData?.settings, growthChartSettings]);
 
   if (printPreviewOpen) {
     return (
@@ -694,12 +730,13 @@ const GrowthChartModule = () => {
             patientGender={patient?.gender || 'male'}
             resolvedAgeMonths={resolvedAgeMonths}
             weight={weight}
-            weightUnit={weightUnit}
+            weightUnit={growthChartSettings?.primaryWeightUnit || weightUnit}
             height={height}
-            heightUnit={heightUnit}
+            heightUnit={growthChartSettings?.primaryHeightUnit || heightUnit}
             ofc={ofc}
             ofcUnit={ofcUnit}
             indicators={indicators}
+            growthChartSettings={growthChartSettings}
           />
         </div>
       )}

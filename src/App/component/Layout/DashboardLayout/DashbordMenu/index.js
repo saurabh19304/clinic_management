@@ -225,6 +225,20 @@ export const settingsMenu = [
     key: 13,
   },
   {
+    icon: <SidebarIcon icon="ph:shield-plus" />,
+    label: "Vaccination Settings",
+    route: "/config/vaccination-chart",
+    roles: [4, 7],
+    key: 13.1,
+  },
+  {
+    icon: <SidebarIcon icon="ph:chart-line-up" />,
+    label: "Growth Chart Settings",
+    route: "/config/growth-chart",
+    roles: [4, 7],
+    key: 13.2,
+  },
+  {
     icon: <SidebarIcon icon="ph:pill" />,
     label: "Medicine Settings",
     route: "/config/medicine",
