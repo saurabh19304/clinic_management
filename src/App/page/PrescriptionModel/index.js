@@ -3419,261 +3419,669 @@ function PrescriptionModel() {
     }
   };
 
-  const handleCopyVisitAll = (visitData) => {
+  const handleCopyVisitAll = async (visitData) => {
     if (!visitData) return;
-    const rawObj = visitData.raw || visitData;
-    let pBlob = rawObj.rawPrescriptionBlob || rawObj.prescription_data || rawObj.prescription || {};
-    if (typeof pBlob === 'string') {
-      try { pBlob = JSON.parse(pBlob); } catch (e) { pBlob = {}; }
-    }
-    const v = parsePrescriptionToVisit(rawObj) || visitData;
+    try {
+      // 1. Resolve full details if this was triggered from a lightweight list/card
+      let fullData = visitData;
+      const vId = visitData.id || visitData.raw?.id;
+      const isRealServerId =
+        vId &&
+        !String(vId).startsWith('visit_') &&
+        !String(vId).startsWith('local_') &&
+        !String(vId).startsWith('draft_') &&
+        !isNaN(Number(vId));
 
-    isPrescriptionSubmittedRef.current = false;
+      const hasAnySectionData =
+        (Array.isArray(visitData.medicines) && visitData.medicines.length > 0) ||
+        (Array.isArray(visitData.complaints) && visitData.complaints.length > 0) ||
+        (Array.isArray(visitData.investigations) && visitData.investigations.length > 0) ||
+        (Array.isArray(visitData.diagnosis) && visitData.diagnosis.length > 0) ||
+        (Array.isArray(visitData.raw?.medicines) && visitData.raw.medicines.length > 0) ||
+        (Array.isArray(visitData.raw?.prescription) && visitData.raw.prescription.length > 0) ||
+        (Array.isArray(visitData.raw?.medicine_details) && visitData.raw.medicine_details.length > 0) ||
+        (Array.isArray(visitData.raw?.investigations) && visitData.raw.investigations.length > 0);
 
-    // 1. Medical History
-    const rawMedHistory = v.medical_history || visitData.medical_history || pBlob.medical_history || rawObj.medical_history;
-    if (rawMedHistory) {
-      const parsed = parseMedicalHistoryItems(rawMedHistory);
-      if (parsed.length > 0) {
-        const items = parsed.map((m, idx) => ({ label: m, name: m, id: `med-${idx}-${Date.now()}`, category_id: null }));
-        setSelectedMedicalHistoryMostUsed(items);
-        setSavedMedicalHistoryMostUsed(items);
-      }
-    }
-
-    // 2. Vitals - only today's vitals should come in last case followup/copy; otherwise keep vitals empty
-    const rxDate = visitData?.submitted_at || visitData?.date || visitData?.created_at || v?.submitted_at || v?.date || v?.created_at || rawObj?.submitted_at || rawObj?.date || rawObj?.created_at || pBlob?.date;
-    const isToday = rxDate && dayjs(rxDate).isValid() && dayjs(rxDate).isSame(dayjs(), 'day');
-
-    const emptyVitals = {
-      weight: "", weight_unit: "kg", high_bp: "", low_bp: "", temperature: "", temperature_unit: "°F",
-      pulse: "", respiratory_rate: "", height: "", height_unit: "cm", menstrual: "", glucose_level: "",
-      blood_group: "", referred_by: "", allergy: "", spo2: "", bp_unit: "mmHg", bp_position: "",
-      head_circumference: "", waist: "", hip: "", head_circumference_unit: "cm", waist_unit: "cm", hip_unit: "cm",
-      bmi: "", bsa: "", waist_hip: "", quicki: "", child: "", meld: "", egfr: "", lmp: null, edo: null,
-      medical_history_hindi: "", clinical_examination: "", diet_preferences: "", activity_level: "", notes: "",
-    };
-
-    if (isToday) {
-      const rawVitals = visitData.vitals || v.vitals || rawObj.vital_sign || rawObj.vitals || pBlob.vital_sign || pBlob.vitals || {};
-      let parsedVitals = rawVitals;
-      if (typeof parsedVitals === 'string') {
-        try { parsedVitals = JSON.parse(parsedVitals); } catch (e) { parsedVitals = {}; }
-      }
-      if (Array.isArray(parsedVitals)) parsedVitals = parsedVitals[0] || {};
-      if (parsedVitals && typeof parsedVitals === 'object' && Object.keys(parsedVitals).length > 0) {
-        const newVitals = { ...emptyVitals };
-        Object.keys(parsedVitals).forEach(key => {
-          const val = parsedVitals[key];
-          if (val !== null && val !== undefined && val !== '') {
-            newVitals[key] = val;
-          }
-        });
-        setVitalSign(newVitals);
+      if (isRealServerId && !hasAnySectionData) {
         try {
-          vitalsForm?.setFieldsValue?.(newVitals);
-        } catch (_e) {}
+          const res = await axios.get(`/apiV1/prescription/${vId}/`);
+          const fetchedRx = Array.isArray(res?.data?.results)
+            ? res.data.results[0]
+            : (Array.isArray(res?.data) ? res.data[0] : res?.data);
+          if (fetchedRx) {
+            fullData = { ...visitData, ...fetchedRx, raw: fetchedRx };
+          }
+        } catch (_fetchErr) {
+          console.warn("Could not fetch full prescription details, proceeding with available data:", _fetchErr);
+        }
       }
-    } else {
-      // Past day visit: strictly do NOT copy past vitals.
-      setVitalSign(emptyVitals);
-      try {
-        vitalsForm?.setFieldsValue?.(emptyVitals);
-        vitalsForm?.resetFields?.();
-      } catch (_e) {}
-    }
 
-    // 3. Complaints / Symptoms
-    const rawComplaints = pBlob.symptoms_data || pBlob.symptom_with_severity || v.complaints || visitData.complaints || rawObj.complaints || rawObj.symptoms || [];
-    if (Array.isArray(rawComplaints) && rawComplaints.length > 0) {
-      setSelectedSymptoms(rawComplaints.map((c, idx) => {
-        if (c && typeof c === 'object') {
-          return {
-            id: c.id || `complaint-${idx}-${Date.now()}`,
-            symptomes: c.symptomes || c.symptom_name || c.label || c.name || '',
-            label: c.label || c.symptomes || c.symptom_name || c.name || '',
-            name: c.name || c.symptomes || c.symptom_name || c.label || '',
-            ...c
-          };
-        }
-        return { symptomes: String(c).trim(), label: String(c).trim(), name: String(c).trim(), id: `complaint-${idx}-${Date.now()}` };
-      }).filter(item => item.symptomes));
-    }
-    if (pBlob.symptom_severity_data) {
-      setSymptomSeverityData(pBlob.symptom_severity_data);
-    }
+      const rawObj = fullData.raw || fullData;
+      let pBlob = rawObj.rawPrescriptionBlob || rawObj.prescription_data || rawObj.prescription || {};
+      if (typeof pBlob === 'string') {
+        try { pBlob = JSON.parse(pBlob); } catch (_e) { pBlob = {}; }
+      }
+      const arrayPrescription = Array.isArray(pBlob) ? pBlob : (Array.isArray(rawObj.prescription) ? rawObj.prescription : null);
+      if (Array.isArray(pBlob)) {
+        pBlob = rawObj.rawPrescriptionBlob || rawObj.prescription_data || {};
+      }
 
-    // 4. Findings
-    const rawFindings = pBlob.findings || v.findings || visitData.findings || rawObj.findings || rawObj.observations || [];
-    if (Array.isArray(rawFindings) && rawFindings.length > 0) {
-      const fItems = rawFindings.map(f => typeof f === 'object' && f !== null ? (f.label || f.name || f.value || f.finding || '') : String(f || '').trim()).filter(Boolean);
-      setFindings(fItems);
-      setFindingsTagList(fItems);
-    }
+      const v = parsePrescriptionToVisit(rawObj) || fullData;
+      isPrescriptionSubmittedRef.current = false;
 
-    // 5. Diagnosis - prioritize diagnosis_data (contains real backend IDs)
-    const rawDiagnosis =
-      rawObj.diagnosis_data ||
-      pBlob.diagnosis_data ||
-      v.diagnosis_data ||
-      visitData.diagnosis_data ||
-      pBlob.diagnosis ||
-      v.diagnosis ||
-      visitData.diagnosis ||
-      rawObj.diagnosis ||
-      [];
-    if (Array.isArray(rawDiagnosis) && rawDiagnosis.length > 0) {
-      setSelectedDiagnosis(rawDiagnosis.map((d, idx) => {
-        if (d && typeof d === 'object') {
-          return {
-            id: d.id || `diagnosis-${idx}-${Date.now()}`,
-            symptomes: d.symptomes || d.diagnosis || d.name || d.label || '',
-            label: d.label || d.name || d.diagnosis || d.symptomes || '',
-            name: d.name || d.label || d.diagnosis || d.symptomes || '',
-            ...d
-          };
-        }
-        return { symptomes: String(d).trim(), label: String(d).trim(), name: String(d).trim(), id: `diagnosis-${idx}-${Date.now()}` };
-      }).filter(item => item.symptomes));
-    }
-
-    // 6. Medicines (Prescription) - ensure valid unique ids and track ids
-    let rawMeds =
-      pBlob.medicine_details ||
-      pBlob.prescription ||
-      pBlob.medicines ||
-      v.medicines ||
-      visitData.medicines ||
-      rawObj.medicines ||
-      rawObj.medicine_details ||
-      rawObj.prescription ||
-      [];
-    if (!Array.isArray(rawMeds) && typeof rawMeds === 'object' && rawMeds !== null) {
-      rawMeds = rawMeds.prescription || rawMeds.medicines || rawMeds.medicine_details || [];
-    }
-    const medsList = Array.isArray(rawMeds) ? rawMeds : [];
-    if (medsList.length > 0) {
-      const mapped = mapVisitMedicinesToPrescription(medsList).map((m, idx) => ({
-        ...m,
-        id: m.id || m.medicine_id || `med-copy-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
-        _autoSelectedOnce: true,
-      }));
-      setPrescription(mapped);
-      setPrescriptionIds(mapped.map(m => m.id).filter(Boolean));
-    }
-
-    // 7. Investigations
-    const rawInv = pBlob.investigations || v.investigations || visitData.investigations || rawObj.investigations || [];
-    const invList = Array.isArray(rawInv) ? rawInv : [];
-    if (invList.length > 0) {
-      const mappedInv = invList.map(inv => {
-        const param = inv.parameter || inv.name || inv.label || '';
-        let u = inv.unit || inv.units || '';
-        let rr = inv.ref_range || inv.reference_range || '';
-        if ((!u || !rr) && param) {
-          const def = getDoctorInvestigationDefaultFromStorage(param, currentDocId);
-          if (def) {
-            if (!u && def.unit) u = def.unit;
-            if (!rr && (def.ref_range || def.refRange)) rr = def.ref_range || def.refRange;
+      // Helper: returns the first non-empty array among candidates (prevents [] short-circuit bug)
+      const firstArr = (...candidates) => {
+        for (const c of candidates) {
+          if (Array.isArray(c) && c.length > 0) return c;
+          if (typeof c === 'string' && c.trim().startsWith('[') && c.trim().endsWith(']')) {
+            try {
+              const parsed = JSON.parse(c);
+              if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+            } catch (_) {}
           }
         }
-        return {
-          id: inv.id || generateId(),
-          parameter: param,
-          result: '',
-          unit: u,
-          ref_range: rr,
-          isNewParameter: false,
-          backendId: inv.backendId || null,
+        return null;
+      };
+
+      // ── 1. Medical History ──────────────────────────────────────────────────
+      try {
+        const rawMedHistory = firstArr(
+          fullData.medical_history,
+          visitData.medical_history,
+          rawObj.medical_history,
+          pBlob.medical_history,
+          pBlob.medicalHistory,
+          rawObj.medicalHistory,
+          rawObj.past_medical_history,
+          pBlob.past_medical_history,
+          v?.medical_history,
+        ) || (
+          fullData.medical_history || visitData.medical_history || rawObj.medical_history || pBlob.medical_history || rawObj.past_medical_history
+        );
+
+        if (rawMedHistory) {
+          const parsed = parseMedicalHistoryItems(rawMedHistory);
+          if (parsed.length > 0) {
+            const items = parsed.map((m, idx) => ({
+              label: m,
+              name: m,
+              id: `med-${idx}-${Date.now()}`,
+              category_id: null,
+            }));
+            setSelectedMedicalHistoryMostUsed(items);
+            setSavedMedicalHistoryMostUsed(items);
+          }
+        }
+      } catch (e) {
+        console.warn("Error copying medical history:", e);
+      }
+
+      // ── 2. Vitals ───────────────────────────────────────────────────────────
+      // When user clicks Copy All, all sections including vitals must be copied as they are into the prescription page
+      try {
+        const emptyVitals = {
+          weight: "", weight_unit: "kg", high_bp: "", low_bp: "", temperature: "", temperature_unit: "°F",
+          pulse: "", respiratory_rate: "", height: "", height_unit: "cm", menstrual: "", glucose_level: "",
+          blood_group: "", referred_by: "", allergy: "", spo2: "", bp_unit: "mmHg", bp_position: "",
+          head_circumference: "", waist: "", hip: "", head_circumference_unit: "cm", waist_unit: "cm", hip_unit: "cm",
+          bmi: "", bsa: "", waist_hip: "", quicki: "", child: "", meld: "", egfr: "", lmp: null, edo: null,
+          medical_history_hindi: "", clinical_examination: "", diet_preferences: "", activity_level: "", notes: "",
         };
-      }).filter(inv => inv.parameter);
-      if (mappedInv.length > 0) {
-        setInvestigations(mappedInv);
+
+        let rawVitals =
+          fullData.vitals ||
+          visitData.vitals ||
+          v?.vitals ||
+          pBlob.vital_sign ||
+          rawObj.vital_sign ||
+          visitData.vital_sign ||
+          pBlob.vitals ||
+          rawObj.vitals ||
+          pBlob.vital_signs ||
+          rawObj.vital_signs ||
+          pBlob.vital_signs_data ||
+          rawObj.vital_signs_data ||
+          rawObj.prescription?.vital_sign ||
+          rawObj.prescription?.vitals ||
+          pBlob.prescription?.vital_sign ||
+          pBlob.prescription?.vitals;
+
+        if (typeof rawVitals === 'string') {
+          try { rawVitals = JSON.parse(rawVitals); } catch (_e) { rawVitals = null; }
+        }
+        if (Array.isArray(rawVitals)) {
+          rawVitals = rawVitals[0] || null;
+        }
+
+        if (rawVitals && typeof rawVitals === 'object') {
+          const parsedVitals = { ...rawVitals };
+          // Alias normalizations
+          if (!parsedVitals.pulse && (parsedVitals.heart_rate || parsedVitals.hr)) {
+            parsedVitals.pulse = parsedVitals.heart_rate || parsedVitals.hr;
+          }
+          if (!parsedVitals.temperature && parsedVitals.temp) {
+            parsedVitals.temperature = parsedVitals.temp;
+          }
+          if (!parsedVitals.respiratory_rate && (parsedVitals.rr || parsedVitals.respiration_rate)) {
+            parsedVitals.respiratory_rate = parsedVitals.rr || parsedVitals.respiration_rate;
+          }
+          if (!parsedVitals.spo2 && (parsedVitals.oxygen_saturation || parsedVitals.sp_o2)) {
+            parsedVitals.spo2 = parsedVitals.oxygen_saturation || parsedVitals.sp_o2;
+          }
+          if (!parsedVitals.glucose_level && (parsedVitals.blood_glucose || parsedVitals.glucose)) {
+            parsedVitals.glucose_level = parsedVitals.blood_glucose || parsedVitals.glucose;
+          }
+          if (parsedVitals.bp && (!parsedVitals.high_bp || !parsedVitals.low_bp)) {
+            const bpParts = String(parsedVitals.bp).split('/');
+            if (bpParts[0] && !parsedVitals.high_bp) parsedVitals.high_bp = bpParts[0].trim();
+            if (bpParts[1] && !parsedVitals.low_bp) parsedVitals.low_bp = bpParts[1].trim();
+          }
+
+          const hasClinicalVitals = Boolean(
+            (parsedVitals.weight && String(parsedVitals.weight).trim()) ||
+            (parsedVitals.height && String(parsedVitals.height).trim()) ||
+            (parsedVitals.temperature && String(parsedVitals.temperature).trim()) ||
+            (parsedVitals.pulse && String(parsedVitals.pulse).trim()) ||
+            (parsedVitals.high_bp && String(parsedVitals.high_bp).trim()) ||
+            (parsedVitals.low_bp && String(parsedVitals.low_bp).trim()) ||
+            (parsedVitals.bp && String(parsedVitals.bp).trim()) ||
+            (parsedVitals.spo2 && String(parsedVitals.spo2).trim()) ||
+            (parsedVitals.respiratory_rate && String(parsedVitals.respiratory_rate).trim()) ||
+            (parsedVitals.glucose_level && String(parsedVitals.glucose_level).trim()) ||
+            (parsedVitals.head_circumference && String(parsedVitals.head_circumference).trim()) ||
+            (parsedVitals.waist && String(parsedVitals.waist).trim()) ||
+            (parsedVitals.hip && String(parsedVitals.hip).trim()) ||
+            (parsedVitals.bmi && String(parsedVitals.bmi).trim()) ||
+            (parsedVitals.bsa && String(parsedVitals.bsa).trim()) ||
+            (parsedVitals.quicki && String(parsedVitals.quicki).trim()) ||
+            (parsedVitals.child && String(parsedVitals.child).trim()) ||
+            (parsedVitals.child_pugh && String(parsedVitals.child_pugh).trim()) ||
+            (parsedVitals.meld && String(parsedVitals.meld).trim()) ||
+            (parsedVitals.egfr && String(parsedVitals.egfr).trim()) ||
+            (parsedVitals.lmp && String(parsedVitals.lmp).trim()) ||
+            (parsedVitals.edo && String(parsedVitals.edo).trim()) ||
+            (parsedVitals.menstrual && String(parsedVitals.menstrual).trim()) ||
+            (parsedVitals.notes && String(parsedVitals.notes).trim()) ||
+            (parsedVitals.clinical_examination && String(parsedVitals.clinical_examination).trim())
+          );
+
+          if (hasClinicalVitals) {
+            const merged = { ...emptyVitals };
+            Object.keys(parsedVitals).forEach(k => {
+              const val = parsedVitals[k];
+              if (val !== undefined && val !== null && val !== '') {
+                merged[k] = val;
+              }
+            });
+            setVitalSign(merged);
+            try { vitalsForm?.setFieldsValue?.(merged); } catch (_e) {}
+          }
+        }
+      } catch (e) {
+        console.warn("Error copying vitals:", e);
       }
-    }
 
-    // 8. Advice
-    const rawAdvice = pBlob.advice || v.advice || visitData.advice || rawObj.advice || [];
-    if (Array.isArray(rawAdvice) ? rawAdvice.length > 0 : rawAdvice) {
-      setAdvice(Array.isArray(rawAdvice) ? rawAdvice : [rawAdvice]);
-    }
+      // ── 3. Complaints / Symptoms ───────────────────────────────────────────
+      try {
+        const rawComplaints = firstArr(
+          fullData.complaints,
+          visitData.complaints,
+          pBlob.symptoms_data,
+          pBlob.symptom_with_severity,
+          pBlob.symptoms_json,
+          pBlob.selected_complaints,
+          rawObj.symptoms_data,
+          rawObj.symptom_with_severity,
+          rawObj.symptoms_json,
+          rawObj.selected_complaints,
+          rawObj.complaints,
+          pBlob.complaints,
+          pBlob.symptoms,
+          rawObj.symptoms,
+          visitData.symptoms,
+          v?.complaints,
+        ) || (typeof pBlob.complaints === 'string' && pBlob.complaints.trim() ? pBlob.complaints.split(',').map(s => s.trim()).filter(Boolean) : null)
+          || (typeof rawObj.complaints === 'string' && rawObj.complaints.trim() ? rawObj.complaints.split(',').map(s => s.trim()).filter(Boolean) : null);
 
-    // 9. Instructions
-    const rawInst = pBlob.instruction || pBlob.instructions || v.instructions || visitData.instructions || rawObj.instructions || rawObj.instruction || [];
-    if (Array.isArray(rawInst) ? rawInst.length > 0 : rawInst) {
-      setInstruction(Array.isArray(rawInst) ? rawInst : [rawInst]);
-    }
+        if (Array.isArray(rawComplaints) && rawComplaints.length > 0) {
+          const mappedSymptoms = rawComplaints.map((c, idx) => {
+            if (!c) return null;
+            if (typeof c === 'string') {
+              const t = c.trim();
+              return t ? { id: `complaint-${idx}-${Date.now()}`, symptomes: t, label: t, name: t } : null;
+            }
+            const sName = c.symptomes || c.symptom_name || c.symptoms || c.label || c.name || c.value || '';
+            if (!String(sName).trim()) return null;
+            return {
+              id: c.id || `complaint-${idx}-${Date.now()}`,
+              symptomes: String(sName).trim(),
+              label: String(sName).trim(),
+              name: String(sName).trim(),
+              ...c,
+            };
+          }).filter(Boolean);
 
-    // 10. Diagnostics / Lab tests
-    const rawTests = pBlob.lab_test_data || pBlob.lab_test || v.tests_for_next_visit || visitData.tests_for_next_visit || rawObj.tests_for_next_visit || rawObj.lab_test || [];
-    if (Array.isArray(rawTests) && rawTests.length > 0) {
-      setLabTest(rawTests.map((t, idx) => typeof t === 'object' ? t : { label: String(t).trim(), name: String(t).trim(), id: `test-${idx}-${Date.now()}` }));
-    }
+          if (mappedSymptoms.length > 0) {
+            setSelectedSymptoms(mappedSymptoms);
+          }
+        }
 
-    // 11. Follow-up & Revisit
-    const followupVal = pBlob.followup_note || v.followup_note || rawObj.followup_note;
-    if (followupVal !== undefined) {
-      setFollowupNote(followupVal || "");
-    }
-    const fDate = pBlob.next_follow_up || v.follow_up_date || v.next_follow_up_date || v.revisit || rawObj.follow_up_date || rawObj.next_follow_up;
-    if (fDate) {
-      let parsedDate = null;
-      if (typeof fDate === 'string' && fDate.includes('On ')) {
-        const match = fDate.match(/On\s+(\d+\s+\w+\s+\d+)/);
-        if (match) parsedDate = dayjs(match[1]);
+        const sevData = pBlob.symptom_severity_data || rawObj.symptom_severity_data || visitData.symptom_severity_data || fullData.symptom_severity_data;
+        if (sevData && typeof sevData === 'object') {
+          setSymptomSeverityData(sevData);
+        }
+      } catch (e) {
+        console.warn("Error copying complaints:", e);
       }
-      if (!parsedDate || !parsedDate.isValid()) {
-        parsedDate = dayjs(fDate);
+
+      // ── 4. Findings ────────────────────────────────────────────────────────
+      try {
+        const rawFindings = firstArr(
+          fullData.findings,
+          visitData.findings,
+          pBlob.findings_data,
+          pBlob.findings,
+          rawObj.findings_data,
+          rawObj.findings,
+          pBlob.observations,
+          rawObj.observations,
+          visitData.observations,
+          v?.findings,
+        ) || (typeof pBlob.findings === 'string' && pBlob.findings.trim() ? pBlob.findings.split(',').map(s => s.trim()).filter(Boolean) : null)
+          || (typeof rawObj.findings === 'string' && rawObj.findings.trim() ? rawObj.findings.split(',').map(s => s.trim()).filter(Boolean) : null);
+
+        if (Array.isArray(rawFindings) && rawFindings.length > 0) {
+          const fItems = rawFindings
+            .map(f => (typeof f === 'object' && f !== null ? (f.label || f.name || f.value || f.finding || f.findings || '') : String(f || '')).trim())
+            .filter(Boolean);
+          if (fItems.length > 0) {
+            setFindings(fItems);
+            setFindingsTagList(fItems);
+          }
+        }
+      } catch (e) {
+        console.warn("Error copying findings:", e);
       }
-      if (parsedDate && parsedDate.isValid()) {
-        setSelectedDate(parsedDate);
-        setSelectedFollowUp(-1);
+
+      // ── 5. Diagnosis ───────────────────────────────────────────────────────
+      try {
+        const rawDiag = firstArr(
+          fullData.diagnosis_data,
+          visitData.diagnosis_data,
+          rawObj.diagnosis_data,
+          pBlob.diagnosis_data,
+          fullData.diagnosis,
+          visitData.diagnosis,
+          pBlob.diagnosis_names,
+          pBlob.selected_diagnoses,
+          rawObj.diagnosis_names,
+          rawObj.selected_diagnoses,
+          pBlob.diagnoses,
+          rawObj.diagnoses,
+          pBlob.diagnosis,
+          rawObj.diagnosis,
+          v?.diagnosis,
+        ) || (typeof pBlob.diagnosis === 'string' && pBlob.diagnosis.trim() ? pBlob.diagnosis.split(',').map(s => s.trim()).filter(Boolean) : null)
+          || (typeof rawObj.diagnosis === 'string' && rawObj.diagnosis.trim() ? rawObj.diagnosis.split(',').map(s => s.trim()).filter(Boolean) : null);
+
+        if (Array.isArray(rawDiag) && rawDiag.length > 0) {
+          const mappedDiag = rawDiag.map((d, idx) => {
+            if (!d) return null;
+            if (typeof d === 'string') {
+              const t = d.trim();
+              return t ? { id: `diagnosis-${idx}-${Date.now()}`, diagnosis: t, symptomes: t, label: t, name: t } : null;
+            }
+            const dName = d.diagnosis || d.name || d.label || d.symptomes || d.value || '';
+            if (!String(dName).trim()) return null;
+            return {
+              id: d.id || `diagnosis-${idx}-${Date.now()}`,
+              symptomes: String(dName).trim(),
+              label: String(dName).trim(),
+              name: String(dName).trim(),
+              diagnosis: String(dName).trim(),
+              ...d,
+            };
+          }).filter(Boolean);
+
+          if (mappedDiag.length > 0) {
+            setSelectedDiagnosis(mappedDiag);
+          }
+        }
+      } catch (e) {
+        console.warn("Error copying diagnosis:", e);
       }
-    }
 
-    // 12. Medicinal note - prioritize top-level medicinal_note returned by backend endpoints
-    const medNoteVal =
-      rawObj.medicinal_note ||
-      v.medicinal_note ||
-      rawObj.notes ||
-      v.notes ||
-      pBlob.medicinal_note ||
-      pBlob.medicinalNote ||
-      pBlob.medical_note ||
-      pBlob.internal_notes ||
-      pBlob.medicine_json?.notes ||
-      v.medicinalNote ||
-      v.medical_note ||
-      v.internal_notes ||
-      v.medicine_note ||
-      v.medicine_notes ||
-      v.medicine_json?.notes ||
-      rawObj.medicinalNote ||
-      rawObj.medical_note ||
-      rawObj.internal_notes;
-    if (medNoteVal !== undefined && medNoteVal !== null) {
-      setMedicinalNote({ note: typeof medNoteVal === 'object' ? (medNoteVal.note || '') : String(medNoteVal), show: Boolean(medNoteVal) });
-    }
+      // ── 6. Medicines (Prescription) ────────────────────────────────────────
+      try {
+        let rawMeds = firstArr(
+          fullData.medicines,
+          visitData.medicines,
+          pBlob.medicine_details,
+          pBlob.medicine_data,
+          pBlob.medicines,
+          rawObj.medicine_details,
+          rawObj.medicine_data,
+          rawObj.medicines,
+          pBlob.prescription,
+          rawObj.prescription,
+          visitData.prescription,
+          arrayPrescription,
+          v?.medicines,
+        );
 
-    // 13. Summary
-    const tSummary = extractSummaryString(pBlob.summary || pBlob.summary_text || pBlob.ml_summary || v.summary || v.summary_text || v.ml_summary || rawObj.summary);
-    if (tSummary) {
-      setSummaryText(tSummary);
-    }
+        if (!rawMeds && typeof pBlob.medicine_details === 'object' && pBlob.medicine_details !== null && !Array.isArray(pBlob.medicine_details)) {
+          rawMeds = Object.values(pBlob.medicine_details);
+        }
+        if (!rawMeds && typeof rawObj.medicine_details === 'object' && rawObj.medicine_details !== null && !Array.isArray(rawObj.medicine_details)) {
+          rawMeds = Object.values(rawObj.medicine_details);
+        }
 
-    // Close modal if open
-    setVisitHistoryModalOpen(false);
-
-    // Smoothly scroll user up to the prescription editor so they can see all copied data immediately
-    setTimeout(() => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      const mainContainer = document.querySelector('.main-content-scroll') || document.querySelector('.prescription-model-scroll-container') || document.querySelector('.layout-content');
-      if (mainContainer) {
-        mainContainer.scrollTo({ top: 0, behavior: 'smooth' });
+        const medsList = Array.isArray(rawMeds) ? rawMeds : [];
+        if (medsList.length > 0) {
+          const mapped = mapVisitMedicinesToPrescription(medsList).map((m, idx) => ({
+            ...m,
+            id: m.id || m.medicine_id || `med-copy-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
+            _autoSelectedOnce: true,
+            _isCopied: true,
+            isCopied: true,
+            _userModified: {
+              type: true,
+              frequency: true,
+              Intake: true,
+              duration: true,
+              durationType: true,
+              durationNumber: true,
+              route_of_administration: true,
+              quantity: true,
+            },
+          }));
+          setPrescription(mapped);
+          setPrescriptionIds(mapped.map(m => m.id).filter(Boolean));
+        }
+      } catch (e) {
+        console.warn("Error copying medicines:", e);
       }
-    }, 50);
 
-    message.success("All visit details copied to prescription successfully!");
+      // ── 7. Investigations ──────────────────────────────────────────────────
+      try {
+        const rawInv = firstArr(
+          fullData.investigations,
+          visitData.investigations,
+          pBlob.investigations,
+          rawObj.investigations,
+          pBlob.investigation,
+          rawObj.investigation,
+          pBlob.investigation_data,
+          rawObj.investigation_data,
+          visitData.investigation,
+          pBlob.prescription?.investigations,
+          rawObj.prescription?.investigations,
+          v?.investigations,
+        );
+
+        const invList = Array.isArray(rawInv) ? rawInv : [];
+        if (invList.length > 0) {
+          const mappedInv = invList.map(inv => {
+            const parsed = parseInvestigationGroupItem(inv);
+            const param = parsed.parameter || inv.parameter || inv.name || inv.label || (typeof inv === 'string' ? inv : '');
+            if (!param || typeof param !== 'string' || !param.trim()) return null;
+
+            let u = parsed.unit || inv.unit || inv.units || '';
+            let rr = parsed.ref_range || inv.ref_range || inv.reference_range || inv.refRange || '';
+            const resVal = parsed.result !== undefined && parsed.result !== null ? parsed.result : (inv.result !== undefined ? inv.result : inv.value || '');
+            const pastRes = parsed.past_result || inv.past_result || '';
+            const dateVal = parsed.date || inv.date || '';
+
+            if ((!u || !rr) && param) {
+              const def = getDoctorInvestigationDefaultFromStorage(param.trim(), currentDocId || selectedDoctor || doctorId);
+              if (def) {
+                if (!u && def.unit) u = def.unit;
+                if (!rr && (def.ref_range || def.refRange)) rr = def.ref_range || def.refRange;
+              }
+            }
+
+            return {
+              id: inv.id || generateId(),
+              parameter: param.trim(),
+              result: resVal || '',
+              unit: u,
+              ref_range: rr,
+              reference_range: rr,
+              past_result: pastRes,
+              date: dateVal,
+              isNewParameter: false,
+              backendId: inv.backendId || null,
+            };
+          }).filter(Boolean);
+
+          if (mappedInv.length > 0) {
+            setInvestigations([
+              ...mappedInv,
+              { id: generateId(), parameter: '', result: '', unit: '', ref_range: '', isNewParameter: true, backendId: null },
+            ]);
+          }
+        }
+      } catch (e) {
+        console.warn("Error copying investigations:", e);
+      }
+
+      // ── 8. Advice ──────────────────────────────────────────────────────────
+      try {
+        const rawAdvice = firstArr(
+          fullData.advice,
+          visitData.advice,
+          pBlob.advice_list,
+          rawObj.advice_list,
+          visitData.advice_list,
+          pBlob.advice,
+          rawObj.advice,
+          v?.advice,
+        ) || (() => {
+          const a = pBlob.advice || rawObj.advice || visitData.advice || fullData.advice;
+          if (!a) return null;
+          if (Array.isArray(a)) return a.length > 0 ? a : null;
+          if (typeof a === 'string' && a.trim()) return a.split(',').map(s => s.trim()).filter(Boolean);
+          return null;
+        })();
+
+        if (rawAdvice && rawAdvice.length > 0) {
+          const cleanAdvice = rawAdvice
+            .map(a => (typeof a === 'string' ? a.trim() : (a?.label || a?.name || a?.advice || '').trim()))
+            .filter(Boolean);
+          if (cleanAdvice.length > 0) {
+            setAdvice(cleanAdvice);
+          }
+        }
+      } catch (e) {
+        console.warn("Error copying advice:", e);
+      }
+
+      // ── 9. Instructions ────────────────────────────────────────────────────
+      try {
+        const rawInst = firstArr(
+          fullData.instructions,
+          visitData.instructions,
+          pBlob.instruction_list,
+          rawObj.instruction_list,
+          visitData.instruction_list,
+          pBlob.instruction,
+          pBlob.instructions,
+          rawObj.instructions,
+          rawObj.instruction,
+          v?.instructions,
+        ) || (() => {
+          const inst =
+            pBlob.instruction ||
+            pBlob.instructions ||
+            rawObj.instructions ||
+            rawObj.instruction ||
+            visitData.instructions ||
+            visitData.instruction ||
+            fullData.instructions;
+          if (!inst) return null;
+          if (Array.isArray(inst)) return inst.length > 0 ? inst : null;
+          if (typeof inst === 'string' && inst.trim()) return inst.split(',').map(s => s.trim()).filter(Boolean);
+          return null;
+        })();
+
+        if (rawInst && rawInst.length > 0) {
+          const cleanInst = rawInst
+            .map(i => (typeof i === 'string' ? i.trim() : (i?.label || i?.name || i?.instruction || '').trim()))
+            .filter(Boolean);
+          if (cleanInst.length > 0) {
+            setInstruction(cleanInst);
+          }
+        }
+      } catch (e) {
+        console.warn("Error copying instructions:", e);
+      }
+
+      // ── 10. Diagnostics / Lab tests ────────────────────────────────────────
+      try {
+        const rawTests = firstArr(
+          fullData.tests_for_next_visit,
+          visitData.tests_for_next_visit,
+          pBlob.lab_test_data,
+          pBlob.diagnostics_data,
+          rawObj.lab_test_data,
+          rawObj.diagnostics_data,
+          visitData.lab_test_data,
+          pBlob.tests_for_next_visit,
+          rawObj.tests_for_next_visit,
+          pBlob.lab_test,
+          rawObj.lab_test,
+          visitData.lab_test,
+          v?.tests_for_next_visit,
+        );
+
+        if (Array.isArray(rawTests) && rawTests.length > 0) {
+          const mappedTests = rawTests
+            .map((t, idx) =>
+              typeof t === 'object' && t !== null
+                ? t
+                : { label: String(t).trim(), name: String(t).trim(), id: `test-${idx}-${Date.now()}` }
+            )
+            .filter(t => t.name || t.label);
+          if (mappedTests.length > 0) {
+            setLabTest(mappedTests);
+          }
+        }
+      } catch (e) {
+        console.warn("Error copying lab tests:", e);
+      }
+
+      // ── 11. Follow-up & Revisit ────────────────────────────────────────────
+      try {
+        const followupVal =
+          pBlob.followup_note ||
+          v?.followup_note ||
+          rawObj.followup_note ||
+          visitData.followup_note ||
+          fullData.followup_note;
+        if (followupVal !== undefined && followupVal !== null) {
+          setFollowupNote(String(followupVal));
+        }
+
+        const fDate =
+          pBlob.next_follow_up ||
+          v?.follow_up_date ||
+          v?.next_follow_up_date ||
+          v?.revisit ||
+          rawObj.follow_up_date ||
+          rawObj.next_follow_up ||
+          visitData.follow_up_date ||
+          fullData.follow_up_date;
+
+        if (fDate) {
+          let parsedDate = null;
+          if (typeof fDate === 'string' && fDate.includes('On ')) {
+            const match = fDate.match(/On\s+(\d+\s+\w+\s+\d+)/);
+            if (match) parsedDate = dayjs(match[1]);
+          }
+          if (!parsedDate || !parsedDate.isValid()) {
+            parsedDate = dayjs(fDate);
+          }
+          if (parsedDate && parsedDate.isValid()) {
+            setSelectedDate(parsedDate);
+            setSelectedFollowUp(-1);
+          }
+        }
+      } catch (e) {
+        console.warn("Error copying follow up:", e);
+      }
+
+      // ── 12. Medicinal note ─────────────────────────────────────────────────
+      try {
+        const medNoteVal =
+          rawObj.medicinal_note ||
+          v?.medicinal_note ||
+          rawObj.notes ||
+          v?.notes ||
+          pBlob.medicinal_note ||
+          pBlob.medicinalNote ||
+          pBlob.medical_note ||
+          pBlob.internal_notes ||
+          pBlob.medicine_json?.notes ||
+          v?.medicinalNote ||
+          v?.medical_note ||
+          v?.internal_notes ||
+          v?.medicine_note ||
+          v?.medicine_notes ||
+          v?.medicine_json?.notes ||
+          rawObj.medicinalNote ||
+          rawObj.medical_note ||
+          rawObj.internal_notes ||
+          visitData.medicinal_note ||
+          fullData.medicinal_note;
+
+        if (medNoteVal !== undefined && medNoteVal !== null) {
+          const noteStr = typeof medNoteVal === 'object' ? (medNoteVal.note || '') : String(medNoteVal);
+          setMedicinalNote({ note: noteStr, show: Boolean(noteStr.trim()) });
+        }
+      } catch (e) {
+        console.warn("Error copying medicinal note:", e);
+      }
+
+      // ── 13. Summary ────────────────────────────────────────────────────────
+      try {
+        const tSummary = extractSummaryString(
+          pBlob.summary ||
+          pBlob.summary_text ||
+          pBlob.ml_summary ||
+          v?.summary ||
+          v?.summary_text ||
+          v?.ml_summary ||
+          rawObj.summary ||
+          visitData.summary ||
+          fullData.summary
+        );
+        if (tSummary) {
+          setSummaryText(tSummary);
+        }
+      } catch (e) {
+        console.warn("Error copying summary:", e);
+      }
+
+      // Close modal if open
+      setVisitHistoryModalOpen(false);
+
+      // Smoothly scroll user up to the prescription editor so they can see all copied data immediately
+      setTimeout(() => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        const mainContainer =
+          document.querySelector('.main-content-scroll') ||
+          document.querySelector('.prescription-model-scroll-container') ||
+          document.querySelector('.layout-content');
+        if (mainContainer) {
+          mainContainer.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }, 50);
+
+      message.success("All visit details copied to prescription successfully!");
+    } catch (globalErr) {
+      console.error("handleCopyVisitAll unexpected error:", globalErr);
+      message.error("Failed to copy all visit details");
+    }
   };
 
 

@@ -78,24 +78,34 @@ const fetchDosageRecommendations = async (params) => {
     };
 
     try {
-      const response = await axios.post("/apiV1/medicines/predict-usage/", postPayload, { headers });
+      const response = await axios.post("/apiV1/dosage/", postPayload, { headers });
       isMedicinesDosageApiSupported = true;
       return response.data;
     } catch (postErr) {
       try {
         const response2 = await axios.post(
-          "/apiV1/predict-drug-usage/",
-          { drug_name: params.medicine, age: params.age, weight: params.weight },
+          "/apiV1/medicines/predict-usage/",
+          postPayload,
           { headers }
         );
         isMedicinesDosageApiSupported = true;
         return response2.data;
       } catch (err2) {
-        if (err2?.response?.status === 404) {
-          isMedicinesDosageApiSupported = false;
-          lastMedicinesDosage404Time = Date.now();
+        try {
+          const response3 = await axios.post(
+            "/apiV1/predict-drug-usage/",
+            { drug_name: params.medicine, age: params.age, weight: params.weight },
+            { headers }
+          );
+          isMedicinesDosageApiSupported = true;
+          return response3.data;
+        } catch (err3) {
+          if (err3?.response?.status === 404) {
+            isMedicinesDosageApiSupported = false;
+            lastMedicinesDosage404Time = Date.now();
+          }
+          return {};
         }
-        return {};
       }
     }
   } catch (error) {
@@ -121,12 +131,30 @@ const DEFAULT_INSTRUCTION_OPTIONS = [
   { value: 'as_directed', label: 'As Directed' },
 ];
 
+const normalizeFrequencyForMatch = (s) =>
+  String(s || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[\s\u2010-\u2015\u2212_–—\-]+/g, '');
+
+const extractOptionConfidence = (item) => {
+  if (item == null) return null;
+  if (typeof item === 'number') {
+    return item > 0 && item <= 1 ? Math.round(item * 100) : Math.round(item);
+  }
+  const raw = item.confidence_percent ?? item.display_confidence_percent ?? item.observed_confidence_percent ?? item.confidence ?? item.display_confidence ?? item.observed_confidence ?? item.confidence_score;
+  if (raw == null || raw === '') return null;
+  const num = Number(raw);
+  if (isNaN(num) || num <= 0) return null;
+  return num > 0 && num <= 1 ? Math.round(num * 100) : Math.round(num);
+};
+
 const renderOptionLabel = (val, confidence, searchVal = '', isSelected = false) => {
   let pct = null;
   if (confidence !== undefined && confidence !== null && !isNaN(confidence) && Number(confidence) > 0) {
     const num = Number(confidence);
-    const normalized = num <= 1 ? num * 100 : num;
-    pct = normalized.toFixed(2);
+    const normalized = num <= 1 ? Math.round(num * 100) : Math.round(num);
+    pct = normalized;
   }
   return (
     <div
@@ -151,7 +179,7 @@ const renderOptionLabel = (val, confidence, searchVal = '', isSelected = false) 
         )}
         <HighlightedText text={String(val || '')} highlight={searchVal} />
       </span>
-      {pct && (
+      {pct != null && (
         <Tag
           color="green"
           style={{
@@ -174,47 +202,87 @@ const renderOptionLabel = (val, confidence, searchVal = '', isSelected = false) 
   );
 };
 
-const toOptionList = (items = []) => items.map((item) => {
-  if (typeof item === 'object' && item !== null) {
-    const val = item.value || item.title || item.label;
-    const conf = item.confidence_percent ?? item.confidence ?? item.confidence_score ?? null;
-    return {
+const buildGenericOptions = (staticList = [], suggestions = [], defaultOptions = [], normalizeFn = (s) => String(s || '').toLowerCase().trim().replace(/[\s_-]+/g, '')) => {
+  const suggMap = new Map();
+  if (Array.isArray(suggestions)) {
+    suggestions.forEach((s) => {
+      const sVal = typeof s === 'object' && s !== null ? (s.value || s.label || s.title) : s;
+      const key = normalizeFn(sVal);
+      if (key && !suggMap.has(key)) {
+        suggMap.set(key, s);
+      }
+    });
+  }
+
+  const rawList = [...(Array.isArray(staticList) ? staticList : []), ...defaultOptions];
+  const seen = new Set();
+  const result = [];
+
+  rawList.forEach((item) => {
+    const val = typeof item === 'object' && item !== null ? (item.value || item.title || item.label) : item;
+    if (!val) return;
+    const normKey = normalizeFn(val);
+    if (!normKey || seen.has(normKey)) return;
+    seen.add(normKey);
+
+    let conf = null;
+    const matched = suggMap.get(normKey);
+    if (matched) {
+      conf = extractOptionConfidence(matched);
+    } else if (typeof item === 'object' && item !== null) {
+      conf = extractOptionConfidence(item);
+    }
+
+    result.push({
       value: val,
       label: renderOptionLabel(val, conf),
       confidence: conf,
-    };
-  }
-  return { value: item, label: renderOptionLabel(item, null), confidence: null };
-});
-
-const mergeOptionLists = (apiValues = [], defaults = []) => {
-  const seen = new Set();
-  const merged = [];
-  [...apiValues, ...defaults].forEach((item) => {
-    const val = typeof item === 'object' && item !== null ? (item.value || item.title || item.label) : item;
-    if (val && !seen.has(String(val).toLowerCase().trim())) {
-      seen.add(String(val).toLowerCase().trim());
-      merged.push(item);
-    }
+    });
   });
-  return toOptionList(merged);
+
+  if (Array.isArray(suggestions)) {
+    suggestions.forEach((s) => {
+      const val = typeof s === 'object' && s !== null ? (s.label || s.value || s.title) : s;
+      if (!val) return;
+      const normKey = normalizeFn(val);
+      if (!normKey || seen.has(normKey)) return;
+      seen.add(normKey);
+
+      const conf = extractOptionConfidence(s);
+      result.push({
+        value: val,
+        label: renderOptionLabel(val, conf),
+        confidence: conf,
+      });
+    });
+  }
+
+  return result.sort((a, b) => {
+    const cA = a.confidence ?? -1;
+    const cB = b.confidence ?? -1;
+    return cB - cA;
+  });
 };
 
 const buildTypeOptions = (rowRec) =>
-  mergeOptionLists(
-    rowRec?.options?.available_dosage_forms || rowRec?.mlData?.dosage_form_suggestions || [],
+  buildGenericOptions(
+    rowRec?.options?.available_dosage_forms || [],
+    rowRec?.mlData?.suggestions?.type || rowRec?.mlData?.suggestions?.dosage_form || rowRec?.mlData?.dosage_form_suggestions || rowRec?.mlData?.dosage_evidence?.dosage_form?.suggestions || [],
     DEFAULT_TYPE_OPTIONS
   );
 
 const buildFrequencyOptions = (rowRec) =>
-  mergeOptionLists(
-    rowRec?.options?.available_frequencies || rowRec?.mlData?.frequency_suggestions || [],
-    DEFAULT_FREQUENCY_OPTIONS
+  buildGenericOptions(
+    rowRec?.options?.available_frequencies || [],
+    rowRec?.mlData?.suggestions?.frequency || rowRec?.mlData?.dosage_evidence?.frequency?.suggestions || rowRec?.mlData?.frequency_suggestions || [],
+    DEFAULT_FREQUENCY_OPTIONS,
+    normalizeFrequencyForMatch
   );
 
 const buildRouteOptions = (rowRec) =>
-  mergeOptionLists(
-    rowRec?.options?.available_routes || rowRec?.mlData?.route_suggestions || [],
+  buildGenericOptions(
+    rowRec?.options?.available_routes || [],
+    rowRec?.mlData?.suggestions?.route || rowRec?.mlData?.route_suggestions || rowRec?.mlData?.dosage_evidence?.route_of_administration?.suggestions || [],
     DEFAULT_ROUTE_OPTIONS
   );
 
@@ -224,14 +292,15 @@ const buildStrengthOptions = (rowRec) => {
   return apiStrengths.map((s) => ({
     value: typeof s === 'object' ? s.value : s,
     label: typeof s === 'object'
-      ? (s.display || renderOptionLabel(`${s.value}${s.unit ? ` ${s.unit}` : ''}`, s.confidence))
+      ? (s.display || renderOptionLabel(`${s.value}${s.unit ? ` ${s.unit}` : ''}`, extractOptionConfidence(s)))
       : String(s),
   }));
 };
 
 const buildInstructionOptions = (rowRec) =>
-  mergeOptionLists(
-    rowRec?.options?.available_instructions || rowRec?.mlData?.instructions_suggestions || [],
+  buildGenericOptions(
+    rowRec?.options?.available_instructions || [],
+    rowRec?.mlData?.suggestions?.instruction || rowRec?.mlData?.suggestions?.instructions || rowRec?.mlData?.instructions_suggestions || rowRec?.mlData?.dosage_evidence?.instructions?.suggestions || [],
     DEFAULT_INSTRUCTION_OPTIONS
   );
 
@@ -554,19 +623,23 @@ const EMRMedicinesAccordion = forwardRef(({
     }
 
     // Remember this recommendation's confidence so it can be shown next to
-    // the frequency field, since frequency is the field the doctor edits most.
+    // the frequency field only for this single currently-selected value.
+    const selectedConf = rec.frequency_confidence ?? rec.confidence_percent ?? rec.confidence_score;
     setConfidenceByRow((prev) => ({
       ...prev,
-      [index]: { confidence_score: rec.confidence_score, match_score: rec.match_score },
+      [index]: {
+        confidence_score: selectedConf != null ? (selectedConf > 1 ? selectedConf / 100 : selectedConf) : null,
+        confidence_percent: selectedConf != null ? (selectedConf <= 1 ? selectedConf * 100 : selectedConf) : null,
+        match_score: rec.match_score,
+      },
     }));
 
     message.success(`Applied recommendation for ${recsByRow[index]?.medicine || 'medicine'}`);
     setOpenRecIndex(null);
   };
 
-  // Doctor changed frequency by hand (typed or re-picked) after a
-  // recommendation was applied — the confidence score no longer describes
-  // their edited value, so clear the badge for that row.
+  // Doctor changed frequency by hand (typed or re-picked) — update the badge
+  // to reflect the confidence of the newly-chosen value, or clear it if it has no history.
   const handleFrequencyChange = (index, val) => {
     const limitedVal = (val || '').slice(0, 15);
     onMedicineChange(index, 'dosage_frequency', limitedVal);
@@ -574,12 +647,37 @@ const EMRMedicinesAccordion = forwardRef(({
     if (docId && limitedVal) {
       recordDoctorOptionUsage(docId, 'frequency', limitedVal);
     }
-    setConfidenceByRow((prev) => {
-      if (!prev[index]) return prev;
-      const next = { ...prev };
-      delete next[index];
-      return next;
-    });
+    const rowRec = recsByRow[index];
+    const suggestions =
+      rowRec?.mlData?.suggestions?.frequency ||
+      rowRec?.mlData?.dosage_evidence?.frequency?.suggestions ||
+      rowRec?.mlData?.frequency_suggestions ||
+      [];
+    const normVal = normalizeFrequencyForMatch(limitedVal);
+    const matched = Array.isArray(suggestions)
+      ? suggestions.find((s) => {
+          const sVal = typeof s === 'object' && s !== null ? (s.value || s.label) : s;
+          return normalizeFrequencyForMatch(sVal) === normVal;
+        })
+      : null;
+    const conf = matched ? extractOptionConfidence(matched) : null;
+    if (conf != null) {
+      setConfidenceByRow((prev) => ({
+        ...prev,
+        [index]: {
+          confidence_score: conf > 1 ? conf / 100 : conf,
+          confidence_percent: conf <= 1 ? conf * 100 : conf,
+          match_score: prev[index]?.match_score,
+        },
+      }));
+    } else {
+      setConfidenceByRow((prev) => {
+        if (!prev[index]) return prev;
+        const next = { ...prev };
+        delete next[index];
+        return next;
+      });
+    }
   };
 
   const enrichedSearchOptions = React.useMemo(() => {

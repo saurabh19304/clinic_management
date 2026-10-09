@@ -45,8 +45,8 @@ export const normalizeOptionKey = (category, val) => {
   const cat = String(category || "").toLowerCase();
 
   if (cat.includes("freq") || cat.includes("dosage")) {
-    const clean = str.replace(/[\s_—–-]+/g, "");
-    if (clean === "0011" || clean === "0011") return "0-0-1-1";
+    const clean = str.replace(/[\s\u2010-\u2015\u2212_–—\-]+/g, "");
+    if (clean === "0011") return "0-0-1-1";
     if (clean === "100") return "1-0-0";
     if (clean === "010") return "0-1-0";
     if (clean === "001") return "0-0-1";
@@ -64,7 +64,7 @@ export const normalizeOptionKey = (category, val) => {
     if (clean === "hs" || clean === "bedtime" || clean === "atnight") return "hs";
     if (clean === "sos" || clean === "prn" || clean === "asneeded") return "sos";
     if (clean === "stat") return "stat";
-    return str.replace(/\s*[-–—]\s*/g, "-").replace(/\s+/g, " ");
+    return str.replace(/\s*[\u2010-\u2015\u2212–—\-]\s*/g, "-").replace(/\s+/g, " ");
   }
 
   if (cat.includes("instruct") || cat.includes("intake")) {
@@ -355,39 +355,34 @@ export const recordDoctorOptionUsage = (doctorId, category, val, drugName = null
  * - 10+ doctor uses: 97 - 99%
  */
 export const calculateDoctorConfidenceScore = (doctorId, category, val, fallbackBaseScore = null, drugName = null) => {
-  if (val === null || val === undefined) return 0;
+  if (val === null || val === undefined) return null;
   const catKey = normalizeStoreCategoryKey(category);
   const normVal = normalizeOptionKey(catKey, val);
-  if (!normVal) return 0;
+  if (!normVal) return null;
 
-  // 1. Drug-specific doctor usage
-  let count = getDoctorOptionUsageCount(doctorId, catKey, normVal, drugName);
-
-  // 2. If 0 drug-specific usage, check doctor's general usage for this category across all drugs
-  if (count === 0 && drugName) {
-    count = getDoctorOptionUsageCount(doctorId, catKey, normVal, null);
-  }
-
-  if (count > 0) {
-    if (count === 1) return 70;
-    if (count === 2) return 76;
-    if (count === 3) return 82;
-    if (count === 4) return 88;
-    if (count === 5) return 92;
-    if (count < 10) return Math.min(96, 92 + (count - 5));
-    return Math.min(99, 96 + Math.floor((count - 10) / 3));
-  }
-
-  // 3. If backend/ML provided a confidence score for this drug, preserve and return it directly
+  // 1. If backend/ML provided a confidence score for this drug/option, preserve and return it directly
   if (fallbackBaseScore != null && Number(fallbackBaseScore) > 0) {
     const raw = Number(fallbackBaseScore);
-    const pct = Math.round(raw > 1 ? raw : raw * 100);
-    return Math.max(1, Math.min(99, pct));
+    const pct = raw <= 1 && raw > 0 ? raw * 100 : raw;
+    return Math.max(1, Math.min(99, Math.round(pct)));
   }
 
-  // 4. Clinical baseline: recognized common options receive 38%, other options receive 25-30%
-  const isCommon = isCommonStandardOption(catKey, normVal);
-  return isCommon ? 38 : 25;
+  // 2. Drug-specific doctor usage (only when explicitly recorded for this exact medicine)
+  if (drugName) {
+    const drugCount = getDoctorOptionUsageCount(doctorId, catKey, normVal, drugName);
+    if (drugCount > 0) {
+      if (drugCount === 1) return 70;
+      if (drugCount === 2) return 76;
+      if (drugCount === 3) return 82;
+      if (drugCount === 4) return 88;
+      if (drugCount === 5) return 92;
+      if (drugCount < 10) return Math.min(96, 92 + (drugCount - 5));
+      return Math.min(99, 96 + Math.floor((drugCount - 10) / 3));
+    }
+  }
+
+  // 3. Options with no history / no backend evidence show no badge (do NOT assign any fallback)
+  return null;
 };
 
 /**
