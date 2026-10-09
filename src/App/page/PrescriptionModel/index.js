@@ -10503,38 +10503,31 @@ function PrescriptionModel() {
       baselineLoaded = true;
     } else if (source === 'auto') {
       let localDraft = null;
-      // 1. Try loading from localStorage first across all key tiers (most recent, fastest)
-      let raw = draftStorageKey ? localStorage.getItem(draftStorageKey) : null;
-      if (!raw && doctorId && patientId && appointmentIdForDraft) {
-        raw = localStorage.getItem(`prescription-draft-${doctorId}-${patientId}-${appointmentIdForDraft}`);
-      }
-      if (!raw && doctorId && patientId) {
+      // 1. Try loading from localStorage strictly scoped to this appointment (or walk-in)
+      let raw = null;
+      if (appointmentIdForDraft) {
+        raw = draftStorageKey ? localStorage.getItem(draftStorageKey) : null;
+      } else if (doctorId && patientId) {
         raw = localStorage.getItem(`prescription-draft-${doctorId}-${patientId}-no-appointment`);
       }
-      if (!raw && patientId) {
-        raw = localStorage.getItem(`prescription-draft-patient-${patientId}`);
-      }
-      if (!raw && patientId) {
-        try {
-          for (let i = 0; i < localStorage.length; i++) {
-            const k = localStorage.key(i);
-            if (k && k.startsWith('prescription-draft-') && (k.includes(`-${patientId}-`) || k.endsWith(`-${patientId}`))) {
-              const item = localStorage.getItem(k);
-              if (item) {
-                raw = item;
-                break;
-              }
-            }
-          }
-        } catch (_) {}
-      }
+
       if (raw) {
         try {
-          localDraft = JSON.parse(raw);
-          console.info('[Draft] load -> local draft found (localStorage)', localDraft);
-          hydrateFromDraft(localDraft);
-          draftLoadedRef.current = true;
-          baselineLoaded = true;
+          const parsedDraft = JSON.parse(raw);
+          const savedAt = parsedDraft?.savedAt || parsedDraft?.timestamp || parsedDraft?.updatedAt;
+          const isToday = savedAt && moment(savedAt).isValid() && moment(savedAt).isSame(moment(), 'day');
+          if (isToday) {
+            localDraft = parsedDraft;
+            console.info('[Draft] load -> local draft found (localStorage)', localDraft);
+            hydrateFromDraft(localDraft);
+            draftLoadedRef.current = true;
+            baselineLoaded = true;
+          } else {
+            console.info('[Draft] load -> local draft is from a previous day, ignoring');
+            if (draftStorageKey) {
+              try { localStorage.removeItem(draftStorageKey); } catch (_) {}
+            }
+          }
         } catch (e) {
           console.warn('[Draft] failed to parse local draft:', e);
         }

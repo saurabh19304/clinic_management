@@ -96,27 +96,38 @@ export const hasPrescriptionDraft = (patient) => {
     if (apptId && localStorage.getItem(`prescription_submitted_appt_${apptId}`)) return false;
     if (pId && (localStorage.getItem(`prescription_submitted_${pId}`) || localStorage.getItem(`prescription_submitted_at_${pId}`))) return false;
   }
-  // Primary: Backend explicit field (§5)
-  if (patient.has_prescription_draft !== undefined && patient.has_prescription_draft !== null) {
-    if (Boolean(patient.has_prescription_draft)) return true;
-  }
   if (typeof localStorage === "undefined") return false;
+
+  // Check localStorage drafts scoped strictly to this appointment (or walk-in)
   try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key && key.startsWith("prescription-draft-")) {
-        if (pId && (key.includes(`-${pId}-`) || key.endsWith(`-${pId}`))) {
-          const val = localStorage.getItem(key);
-          if (val && val !== "{}" && val !== "null") return true;
+    const doctorId = localStorage.getItem("doctor_id") || localStorage.getItem("selectedDoctor");
+    let localDraftRaw = null;
+    if (apptId && doctorId && pId) {
+      localDraftRaw = localStorage.getItem(`prescription-draft-${doctorId}-${pId}-${apptId}`);
+    } else if (pId && doctorId) {
+      localDraftRaw = localStorage.getItem(`prescription-draft-${doctorId}-${pId}-no-appointment`);
+    }
+
+    if (localDraftRaw && localDraftRaw !== "{}" && localDraftRaw !== "null") {
+      try {
+        const parsed = JSON.parse(localDraftRaw);
+        const savedAt = parsed?.savedAt || parsed?.timestamp || parsed?.updatedAt;
+        if (savedAt && dayjs(savedAt).isValid() && dayjs(savedAt).isSame(dayjs(), "day")) {
+          // Check if it has actual draft content
+          const hasContent = Boolean(
+            (Array.isArray(parsed?.prescription) && parsed.prescription.length > 0) ||
+            (Array.isArray(parsed?.medicines) && parsed.medicines.length > 0) ||
+            (Array.isArray(parsed?.medicine_details) && parsed.medicine_details.length > 0) ||
+            (Array.isArray(parsed?.symptoms) && parsed.symptoms.length > 0) ||
+            (Array.isArray(parsed?.diagnosis) && parsed.diagnosis.length > 0)
+          );
+          if (hasContent) return true;
         }
-        if (apptId && key.endsWith(`-${apptId}`)) {
-          const val = localStorage.getItem(key);
-          if (val && val !== "{}" && val !== "null") return true;
-        }
-      }
+      } catch (_) {}
     }
   } catch (_e) {}
-  return Boolean(patient?.has_draft || patient?.is_draft || patient?.prescription_draft);
+
+  return false;
 };
 
 const PatientCard = ({ patient, onClick, index, searchQuery = "" }) => {

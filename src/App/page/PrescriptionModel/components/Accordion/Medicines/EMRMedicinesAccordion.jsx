@@ -37,7 +37,13 @@ import { recordDoctorOptionUsage } from "../../../../../utils/doctorUsageConfide
 // ---------------------------------------------------------------------------
 
 export const getAuthToken = () => {
-  return localStorage.getItem("authToken") || localStorage.getItem("jwt_token") || localStorage.getItem("token") || "";
+  const cookieToken = typeof document !== 'undefined'
+    ? document.cookie.replace(/(?:(?:^|.*;\s*)token\s*=\s*([^;]*).*$)|^.*$/, "$1")
+    : "";
+  const localStorageToken = typeof localStorage !== 'undefined'
+    ? (localStorage.getItem("authToken") || localStorage.getItem("jwt_token") || localStorage.getItem("token") || "")
+    : "";
+  return (cookieToken || localStorageToken || "").trim();
 };
 
 export const getAuthHeaders = () => {
@@ -60,6 +66,7 @@ const fetchDosageRecommendations = async (params) => {
   if (!shouldAttempt) return {};
 
   try {
+    const cleanDrug = String(params.medicine || "").replace(/\s+\d+.*$/, '').replace(/[\(\[].*?[\)\]]/g, '').trim();
     const postPayload = {
       composition: params.composition || params.medicine,
       patient_id: params.patient_id,
@@ -68,6 +75,9 @@ const fetchDosageRecommendations = async (params) => {
       appointment_id: params.appointment_id,
       selected_fields: params.selected_fields || {},
       medicine: params.medicine,
+      drug_name: params.medicine,
+      product_name: params.medicine,
+      clean_drug_name: cleanDrug || undefined,
       age: params.age,
       weight: params.weight,
     };
@@ -83,28 +93,38 @@ const fetchDosageRecommendations = async (params) => {
       return response.data;
     } catch (postErr) {
       try {
-        const response2 = await axios.post(
-          "/apiV1/medicines/predict-usage/",
+        const responseMl = await axios.post(
+          "/apiV1/ml/dosage/",
           postPayload,
           { headers }
         );
         isMedicinesDosageApiSupported = true;
-        return response2.data;
-      } catch (err2) {
+        return responseMl.data;
+      } catch (errMl) {
         try {
-          const response3 = await axios.post(
-            "/apiV1/predict-drug-usage/",
-            { drug_name: params.medicine, age: params.age, weight: params.weight },
+          const response2 = await axios.post(
+            "/apiV1/medicines/predict-usage/",
+            postPayload,
             { headers }
           );
           isMedicinesDosageApiSupported = true;
-          return response3.data;
-        } catch (err3) {
-          if (err3?.response?.status === 404) {
-            isMedicinesDosageApiSupported = false;
-            lastMedicinesDosage404Time = Date.now();
+          return response2.data;
+        } catch (err2) {
+          try {
+            const response3 = await axios.post(
+              "/apiV1/predict-drug-usage/",
+              { drug_name: params.medicine, age: params.age, weight: params.weight },
+              { headers }
+            );
+            isMedicinesDosageApiSupported = true;
+            return response3.data;
+          } catch (err3) {
+            if (err3?.response?.status === 404) {
+              isMedicinesDosageApiSupported = false;
+              lastMedicinesDosage404Time = Date.now();
+            }
+            return {};
           }
-          return {};
         }
       }
     }

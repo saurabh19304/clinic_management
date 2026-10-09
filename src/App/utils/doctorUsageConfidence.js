@@ -356,9 +356,6 @@ export const recordDoctorOptionUsage = (doctorId, category, val, drugName = null
  */
 export const calculateDoctorConfidenceScore = (doctorId, category, val, fallbackBaseScore = null, drugName = null) => {
   if (val === null || val === undefined) return null;
-  const catKey = normalizeStoreCategoryKey(category);
-  const normVal = normalizeOptionKey(catKey, val);
-  if (!normVal) return null;
 
   // 1. If backend/ML provided a confidence score for this drug/option, preserve and return it directly
   if (fallbackBaseScore != null && Number(fallbackBaseScore) > 0) {
@@ -366,6 +363,10 @@ export const calculateDoctorConfidenceScore = (doctorId, category, val, fallback
     const pct = raw <= 1 && raw > 0 ? raw * 100 : raw;
     return Math.max(1, Math.min(99, Math.round(pct)));
   }
+
+  const catKey = normalizeStoreCategoryKey(category);
+  const normVal = normalizeOptionKey(catKey, val);
+  if (!normVal) return null;
 
   // 2. Drug-specific doctor usage (only when explicitly recorded for this exact medicine)
   if (drugName) {
@@ -381,7 +382,17 @@ export const calculateDoctorConfidenceScore = (doctorId, category, val, fallback
     }
   }
 
-  // 3. Options with no history / no backend evidence show no badge (do NOT assign any fallback)
+  // 3. Fallback: check general doctor usage across all drugs for this doctor
+  const genCount = getDoctorOptionUsageCount(doctorId, catKey, normVal, null);
+  if (genCount > 0) {
+    if (genCount === 1) return 65;
+    if (genCount === 2) return 72;
+    if (genCount === 3) return 78;
+    if (genCount === 4) return 84;
+    return Math.min(95, 84 + genCount);
+  }
+
+  // 4. Options with no history / no backend evidence show no badge
   return null;
 };
 

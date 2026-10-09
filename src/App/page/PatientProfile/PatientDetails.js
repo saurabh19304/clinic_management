@@ -1013,30 +1013,13 @@ function PatientDetails({
   let localDraftRaw = null;
   if (patientId) {
     if (doctorId && appointmentId) {
+      // Scoped strictly to this specific appointment
       localDraftRaw = localStorage.getItem(`prescription-draft-${doctorId}-${patientId}-${appointmentId}`);
-    }
-    if (!localDraftRaw && doctorId) {
+    } else if (doctorId) {
+      // Walk-in consultation without appointment
       localDraftRaw = localStorage.getItem(`prescription-draft-${doctorId}-${patientId}-no-appointment`);
     }
-    if (!localDraftRaw) {
-      localDraftRaw = localStorage.getItem(`prescription-draft-patient-${patientId}`);
-    }
-    if (!localDraftRaw) {
-      try {
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
-          if (k && k.startsWith("prescription-draft-") && (k.includes(`-${patientId}-`) || k.endsWith(`-${patientId}`))) {
-            const raw = localStorage.getItem(k);
-            if (raw) {
-              localDraftRaw = raw;
-              break;
-            }
-          }
-        }
-      } catch (_) {}
-    }
   }
-  const hasLocalDraft = Boolean(localDraftRaw);
 
   const rawSubVal = typeof localStorage !== 'undefined'
     ? (localStorage.getItem(`prescription_submitted_${patientId}`) ||
@@ -1060,11 +1043,28 @@ function PatientDetails({
     try {
       const parsed = JSON.parse(localDraftRaw);
       draftSavedAt = parsed?.savedAt || parsed?.timestamp || parsed?.updatedAt || 0;
+
+      // Draft must be from TODAY: on a new day or first prescription of day, old drafts are stale
+      const isDraftToday = Boolean(
+        draftSavedAt &&
+        dayjs(draftSavedAt).isValid() &&
+        dayjs(draftSavedAt).isSame(dayjs(), 'day')
+      );
+
       // If draft was saved before or at submission timestamp (or latest prescription in history), it's already submitted
       const isLocallySubmitted = (submittedTs && draftSavedAt && Number(draftSavedAt) <= (submittedTs + 10000)) ||
                                  (latestRxTime && draftSavedAt && Number(draftSavedAt) <= (latestRxTime + 120000));
-      if (isLocallySubmitted) {
+      if (isLocallySubmitted || !isDraftToday) {
         hasDraftContent = false;
+        // Clean up stale or submitted local draft
+        try {
+          if (appointmentId && doctorId) {
+            localStorage.removeItem(`prescription-draft-${doctorId}-${patientId}-${appointmentId}`);
+          }
+          if (doctorId) {
+            localStorage.removeItem(`prescription-draft-${doctorId}-${patientId}-no-appointment`);
+          }
+        } catch (_) {}
       } else {
         hasDraftContent = Boolean(
           (Array.isArray(parsed?.prescription) && parsed.prescription.length > 0) ||
@@ -1082,7 +1082,6 @@ function PatientDetails({
           (Array.isArray(parsed?.selected_diagnoses) && parsed.selected_diagnoses.length > 0) ||
           (Array.isArray(parsed?.investigations) && parsed.investigations.length > 0) ||
           (Array.isArray(parsed?.investigation_json) && parsed.investigation_json.length > 0) ||
-          (Array.isArray(parsed?.medical_history) && parsed.medical_history.length > 0) ||
           (parsed?.vital_sign && Object.values(parsed.vital_sign).some(v => v !== "" && v !== null && v !== undefined)) ||
           (parsed?.summary && String(parsed.summary).trim() !== "") ||
           (parsed?.medical_note && String(parsed.medical_note).trim() !== "") ||
@@ -1095,6 +1094,13 @@ function PatientDetails({
     }
   }
 
+  const isDraftToday = Boolean(
+    draftSavedAt &&
+    dayjs(draftSavedAt).isValid() &&
+    dayjs(draftSavedAt).isSame(dayjs(), 'day')
+  );
+  const hasLocalDraft = Boolean(localDraftRaw && hasDraftContent && isDraftToday);
+
   const [remoteDraftExists, setRemoteDraftExists] = useState(false);
   useEffect(() => {
     let isCancelled = false;
@@ -1102,13 +1108,33 @@ function PatientDetails({
       getPrescriptionDraft(doctorId, patientId, appointmentId)
         .then((draft) => {
           if (!isCancelled && draft) {
+            // Validate appointment match if an appointment is active
+            const draftApptId = resolveNumericId(draft?.appointment || draft?.appointment_id || draft?.appointment_number);
+            if (appointmentId && draftApptId && draftApptId !== appointmentId) {
+              setRemoteDraftExists(false);
+              return;
+            }
+            if (appointmentId && !draftApptId) {
+              setRemoteDraftExists(false);
+              return;
+            }
+
             const draftTs = draft?.updated_at ? new Date(draft.updated_at).getTime() : (draft?.savedAt || draft?.timestamp || 0);
+            const isRemoteToday = Boolean(
+              draftTs &&
+              dayjs(draftTs).isValid() &&
+              dayjs(draftTs).isSame(dayjs(), 'day')
+            );
+            if (!isRemoteToday) {
+              setRemoteDraftExists(false);
+              return;
+            }
+
             const isSubmitted = (submittedTs && draftTs && draftTs <= (submittedTs + 10000)) ||
                                 (latestRxTime && draftTs && draftTs <= (latestRxTime + 120000)) ||
                                 (submittedTs > 0 && draftTs === 0);
             if (isSubmitted) {
               setRemoteDraftExists(false);
-              // Clean up stale local draft storage so it does not persist across reloads
               try {
                 if (appointmentId) {
                   localStorage.removeItem(`prescription-draft-${doctorId}-${patientId}-${appointmentId}`);
@@ -1118,19 +1144,41 @@ function PatientDetails({
               } catch (_) {}
               return;
             }
+
+            // Check for actual prescription content
+            const rawMeds = draft?.medicine_details || draft?.medicine_json || draft?.prescription || draft?.medicines || draft?.medicine_data;
+            const hasMeds = Array.isArray(rawMeds) && rawMeds.length > 0;
+            const hasSymptoms = (Array.isArray(draft?.symptoms) && draft.symptoms.length > 0) ||
+                                (Array.isArray(draft?.symptoms_json) && draft.symptoms_json.length > 0);
+            const hasDiagnosis = (Array.isArray(draft?.diagnosis) && draft.diagnosis.length > 0) ||
+                                 (Array.isArray(draft?.diagnoses) && draft.diagnoses.length > 0);
+            const hasInv = (Array.isArray(draft?.investigations) && draft.investigations.length > 0) ||
+                           (Array.isArray(draft?.investigation_json) && draft.investigation_json.length > 0);
+            const hasNotes = Boolean(draft?.summary || draft?.advice || draft?.instruction || draft?.medical_note);
+
+            if (!hasMeds && !hasSymptoms && !hasDiagnosis && !hasInv && !hasNotes) {
+              setRemoteDraftExists(false);
+              return;
+            }
+
             setRemoteDraftExists(true);
-            // Re-hydrate localStorage only for genuine active drafts
             try {
               const draftStr = JSON.stringify(draft);
               if (appointmentId) {
                 localStorage.setItem(`prescription-draft-${doctorId}-${patientId}-${appointmentId}`, draftStr);
+              } else {
+                localStorage.setItem(`prescription-draft-${doctorId}-${patientId}-no-appointment`, draftStr);
               }
-              localStorage.setItem(`prescription-draft-${doctorId}-${patientId}-no-appointment`, draftStr);
-              localStorage.setItem(`prescription-draft-patient-${patientId}`, draftStr);
             } catch (_) {}
+          } else if (!isCancelled) {
+            setRemoteDraftExists(false);
           }
         })
-        .catch(() => {});
+        .catch(() => {
+          if (!isCancelled) setRemoteDraftExists(false);
+        });
+    } else {
+      setRemoteDraftExists(false);
     }
     return () => {
       isCancelled = true;
@@ -1142,9 +1190,8 @@ function PatientDetails({
     (latestRxTime && (!draftSavedAt || Number(draftSavedAt) <= (latestRxTime + 120000)))
   );
   const hasDraft = !isPostSubmitClean && Boolean(
-    (hasLocalDraft && hasDraftContent) ||
-    remoteDraftExists ||
-    (!latestRxTime && (Boolean(details?.has_prescription_draft) || Boolean(details?.has_draft)))
+    hasLocalDraft ||
+    remoteDraftExists
   );
 
   const allFiles = [...(fileHistory || []), ...(extraFileList || [])];
@@ -1424,7 +1471,7 @@ function PatientDetails({
       return;
     }
 
-    if (!details?.is_paid || isPostSubmitClean) {
+    if (!details?.is_paid) {
       setPaymentModal(true);
       setSkipOption({
         skip: true,

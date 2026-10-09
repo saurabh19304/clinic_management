@@ -1,4 +1,5 @@
 import axios from 'axios';
+import dayjs from 'dayjs';
 
 const DRAFT_BASE = '/apiV1/prescription-draft/';
 
@@ -231,16 +232,8 @@ export async function getPrescriptionDraft(doctor, patient, appointment) {
       let res = await axios.get(DRAFT_BASE, { params });
       let data = res.data;
 
-      // Fallback: If querying with appointment returned nothing, query by doctor & patient
-      if ((!data || (Array.isArray(data) && data.length === 0) || (data.results && data.results.length === 0)) && params.appointment) {
-        try {
-          const fallbackRes = await axios.get(DRAFT_BASE, { params: { doctor: params.doctor, patient: params.patient } });
-          if (fallbackRes.data && ((Array.isArray(fallbackRes.data) && fallbackRes.data.length > 0) || (fallbackRes.data.results && fallbackRes.data.results.length > 0) || fallbackRes.data.id)) {
-            data = fallbackRes.data;
-          }
-        } catch (_) {}
-      }
-
+      // If querying with appointment returned nothing, DO NOT query without appointment.
+      // An appointment without a draft must return null so a fresh case study starts.
       if (!data) return null;
 
       const selectBestDraft = (list) => {
@@ -249,7 +242,7 @@ export async function getPrescriptionDraft(doctor, patient, appointment) {
           const match = list.find(item =>
             resolveNumericId(item.appointment || item.appointment_id || item.appointment_number) === params.appointment
           );
-          if (match) return match;
+          return match || null;
         }
         return [...list].sort((a, b) => {
           const timeA = new Date(a.updated_at || a.created_at || a.timestamp || a.savedAt || 0).getTime();
@@ -315,6 +308,22 @@ export async function getPrescriptionDraft(doctor, patient, appointment) {
         result.savedAt = result.savedAt || result.timestamp || new Date(result.updated_at || result.created_at || Date.now()).getTime();
         result.timestamp = result.savedAt;
         result.updatedAt = result.savedAt;
+      }
+
+      if (result) {
+        // Enforce appointment matching if an appointment was requested
+        if (params.appointment) {
+          const resAppt = resolveNumericId(result.appointment || result.appointment_id || result.appointment_number);
+          if (resAppt && resAppt !== params.appointment) {
+            return null;
+          }
+        }
+
+        // Enforce same-day check: drafts from previous days are stale and must not leak into a new day
+        const draftTs = result.updated_at ? new Date(result.updated_at).getTime() : (result.savedAt || result.timestamp || 0);
+        if (draftTs && dayjs(draftTs).isValid() && !dayjs(draftTs).isSame(dayjs(), 'day')) {
+          return null;
+        }
       }
 
       return result;
