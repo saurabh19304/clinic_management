@@ -10,6 +10,13 @@ export const initialGrowthChartSettings = {
   pageSize: "A4",
   orientation: "portrait", // "portrait" | "landscape"
   fontSize: 14,
+  fontFamily: "Inter, sans-serif",
+  lineHeight: 1.45,
+  tableDensity: "normal", // "compact" | "normal" | "spacious"
+  accentColor: "#0284C7",
+  tableStriping: true,
+  tableHeaderStyle: "filled", // "filled" | "outline"
+  borderRadius: 8,
   topMargin: 0.5,
   bottomMargin: 0.5,
   leftMargin: 1.0,
@@ -47,11 +54,17 @@ export const initialGrowthChartSettings = {
   footerImage: null,
   useCustomWatermark: true,
   watermarkIntensity: 25,
+  watermarkType: "logo",
+  watermarkText: "GROWTH RECORD",
+  watermarkAngle: "diagonal",
 
-  // Doctor Signature
+  // Doctor Signature & Verification
   signature: null,
   showDoctorSignature: true,
   doctorDesignation: "Consultant Pediatrician",
+  showQrCode: true,
+  clinicalNotes: "Normal pediatric growth velocity observed. Continued balanced dietary intake recommended.",
+  showNextVisitReminder: true,
 };
 
 const GROWTH_SETTINGS_BASE_URL = "/apiV1/growth-chart-settings";
@@ -119,6 +132,14 @@ export function normalizeGrowthSettings(backendData) {
     pageSize: backendData.page_size || backendData.pageSize || "A4",
     orientation: backendData.orientation || "portrait",
     fontSize: Number(backendData.font_size ?? backendData.fontSize ?? 14),
+    fontFamily: backendData.font_family || backendData.fontFamily || "Inter, sans-serif",
+    lineHeight: Number(backendData.line_height ?? backendData.lineHeight ?? 1.45),
+    tableDensity: backendData.table_density || backendData.tableDensity || "normal",
+    accentColor: backendData.accent_color || backendData.accentColor || "#0284C7",
+    tableStriping: backendData.table_striping ?? backendData.tableStriping ?? true,
+    tableHeaderStyle: backendData.table_header_style || backendData.tableHeaderStyle || "filled",
+    borderRadius: Number(backendData.border_radius ?? backendData.borderRadius ?? 8),
+
     topMargin: Number(backendData.top_margin ?? backendData.topMargin ?? 0.5),
     bottomMargin: Number(backendData.bottom_margin ?? backendData.bottomMargin ?? 0.5),
     leftMargin: Number(backendData.left_margin ?? backendData.leftMargin ?? 1.0),
@@ -139,6 +160,8 @@ export function normalizeGrowthSettings(backendData) {
     showGrowthVelocity: backendData.show_growth_velocity ?? backendData.showGrowthVelocity ?? true,
     showNutritionalClassification: backendData.show_nutritional_classification ?? backendData.showNutritionalClassification ?? true,
     showDoctorAdviceBox: backendData.show_doctor_advice_box ?? backendData.showDoctorAdviceBox ?? true,
+    clinicalNotes: backendData.clinical_notes || backendData.clinicalNotes || "Normal pediatric growth velocity observed. Continued balanced dietary intake recommended.",
+    showNextVisitReminder: backendData.show_next_visit_reminder ?? backendData.showNextVisitReminder ?? true,
     showPatientBarcode: backendData.show_patient_barcode ?? backendData.showPatientBarcode ?? true,
     showPercentileGridLines: backendData.show_percentile_grid_lines ?? backendData.showPercentileGridLines ?? true,
 
@@ -152,6 +175,9 @@ export function normalizeGrowthSettings(backendData) {
     footerImage: backendData.footer_image || backendData.footerImage || null,
     useCustomWatermark: backendData.use_custom_watermark ?? backendData.useCustomWatermark ?? true,
     watermarkIntensity: Number(backendData.watermark_intensity ?? backendData.watermarkIntensity ?? 25),
+    watermarkType: backendData.watermark_type || backendData.watermarkType || "logo",
+    watermarkText: backendData.watermark_text || backendData.watermarkText || "GROWTH RECORD",
+    watermarkAngle: backendData.watermark_angle || backendData.watermarkAngle || "diagonal",
 
     signature: backendData.signature || null,
     showDoctorSignature: backendData.show_doctor_signature ?? backendData.showDoctorSignature ?? true,
@@ -190,7 +216,6 @@ export async function saveGrowthChartSettingsApi(settings, doctorId) {
   // 1. Immediately persist locally
   saveGrowthChartSettingsLocally(settings, cleanId);
 
-
   if (!cleanId) {
     return { success: true, message: "Settings saved locally", data: settings };
   }
@@ -205,6 +230,14 @@ export async function saveGrowthChartSettingsApi(settings, doctorId) {
   formData.append("page_size", settings.pageSize || "A4");
   formData.append("orientation", settings.orientation || "portrait");
   formData.append("font_size", Number(settings.fontSize) || 14);
+  formData.append("font_family", settings.fontFamily || "Inter, sans-serif");
+  formData.append("line_height", Number(settings.lineHeight) || 1.45);
+  formData.append("table_density", settings.tableDensity || "normal");
+  formData.append("accent_color", settings.accentColor || "#0284C7");
+  formData.append("table_striping", String(settings.tableStriping ?? true));
+  formData.append("table_header_style", settings.tableHeaderStyle || "filled");
+  formData.append("border_radius", Number(settings.borderRadius) || 8);
+
   formData.append("top_margin", Number(settings.topMargin) || 0.5);
   formData.append("bottom_margin", Number(settings.bottomMargin) || 0.5);
   formData.append("left_margin", Number(settings.leftMargin) || 1.0);
@@ -225,6 +258,8 @@ export async function saveGrowthChartSettingsApi(settings, doctorId) {
   formData.append("show_growth_velocity", String(settings.showGrowthVelocity));
   formData.append("show_nutritional_classification", String(settings.showNutritionalClassification));
   formData.append("show_doctor_advice_box", String(settings.showDoctorAdviceBox));
+  formData.append("clinical_notes", settings.clinicalNotes || "");
+  formData.append("show_next_visit_reminder", String(settings.showNextVisitReminder ?? true));
   formData.append("show_patient_barcode", String(settings.showPatientBarcode));
   formData.append("show_percentile_grid_lines", String(settings.showPercentileGridLines));
 
@@ -236,6 +271,9 @@ export async function saveGrowthChartSettingsApi(settings, doctorId) {
   formData.append("use_footer_height", String(settings.useFooterHeight));
   formData.append("use_custom_watermark", String(settings.useCustomWatermark));
   formData.append("watermark_intensity", Number(settings.watermarkIntensity) || 25);
+  formData.append("watermark_type", settings.watermarkType || "logo");
+  formData.append("watermark_text", settings.watermarkText || "GROWTH RECORD");
+  formData.append("watermark_angle", settings.watermarkAngle || "diagonal");
 
   formData.append("show_doctor_signature", String(settings.showDoctorSignature));
   formData.append("doctor_designation", settings.doctorDesignation || "Consultant Pediatrician");

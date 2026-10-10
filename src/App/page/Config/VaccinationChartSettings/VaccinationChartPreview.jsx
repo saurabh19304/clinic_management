@@ -28,6 +28,20 @@ export default function VaccinationChartPreview({
     footerImage = null,
     useCustomWatermark = true,
     watermarkIntensity = 25,
+    fontFamily = "Inter, sans-serif",
+    lineHeight = 1.4,
+    tableDensity = "normal",
+    accentColor = "#4F46E5",
+    tableStriping = true,
+    tableHeaderStyle = "filled",
+    borderRadius = 8,
+    watermarkType = "logo",
+    watermarkText = "WELLDONE CLINIC",
+    watermarkAngle = "diagonal",
+    doctorDesignation = "Consultant Pediatrician",
+    qrCodeLabel = "Scan to verify digital record",
+    parentInstructions = "Please bring this card on every immunization visit. Report any adverse reactions promptly.",
+    showNextVisitReminder = true,
     showDoctorSignature = true,
     showQrCode = true,
     signature = null,
@@ -79,6 +93,15 @@ export default function VaccinationChartPreview({
     }
   }, [scheduleStandard]);
 
+  const cellPadding =
+    tableDensity === "compact"
+      ? "3px 6px"
+      : tableDensity === "spacious"
+      ? "9px 12px"
+      : "6px 8px";
+
+  const themeColor = accentColor || "#4F46E5";
+
   const headerImageUrl = headerImage
     ? typeof headerImage === "string"
       ? headerImage
@@ -114,12 +137,12 @@ export default function VaccinationChartPreview({
         backgroundColor: "#FFFFFF",
         color: "#1E293B",
         boxShadow: "0 10px 30px rgba(0, 0, 0, 0.08)",
-        borderRadius: 8,
+        borderRadius: borderRadius ?? 8,
         position: "relative",
         boxSizing: "border-box",
-        fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+        fontFamily: fontFamily || "'Inter', sans-serif",
         fontSize: `${fontSize}px`,
-        lineHeight: 1.4,
+        lineHeight: lineHeight || 1.4,
         overflow: "hidden",
       }}
     >
@@ -130,15 +153,33 @@ export default function VaccinationChartPreview({
             position: "absolute",
             top: "50%",
             left: "50%",
-            transform: "translate(-50%, -50%)",
+            transform: watermarkAngle === "diagonal" ? "translate(-50%, -50%) rotate(-35deg)" : "translate(-50%, -50%)",
             opacity: (Number(watermarkIntensity) || 25) / 100,
             pointerEvents: "none",
             zIndex: 1,
-            width: "55%",
-            maxWidth: 360,
+            width: "80%",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
           }}
         >
-          <img src={defaultWatermark} alt="Watermark" style={{ width: "100%", height: "auto" }} />
+          {watermarkType === "text" ? (
+            <div
+              style={{
+                fontSize: isLandscape ? 48 : 40,
+                fontWeight: 900,
+                color: "#64748B",
+                letterSpacing: "0.2em",
+                textTransform: "uppercase",
+                whiteSpace: "nowrap",
+                userSelect: "none",
+              }}
+            >
+              {watermarkText || "WELLDONE CLINIC"}
+            </div>
+          ) : (
+            <img src={defaultWatermark} alt="Watermark" style={{ width: "55%", maxWidth: 360, height: "auto" }} />
+          )}
         </div>
       )}
 
@@ -556,6 +597,48 @@ export default function VaccinationChartPreview({
           </div>
         )}
 
+        {/* Next Scheduled Visit Reminder Banner */}
+        {showNextVisitReminder && (
+          <div
+            style={{
+              marginTop: 10,
+              padding: "7px 12px",
+              borderRadius: 6,
+              backgroundColor: "#FEF3C7",
+              border: "1px solid #FDE68A",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              fontSize: fontSize - 2,
+              color: "#92400E",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 600 }}>
+              <span>📅 Next Scheduled Vaccination:</span>
+              <span style={{ textDecoration: "underline", fontWeight: 700 }}>15 Nov 2026 (At 9 Months - Measles & MMR-1)</span>
+            </div>
+            <span style={{ fontSize: fontSize - 3, fontWeight: 500 }}>Due in 24 days</span>
+          </div>
+        )}
+
+        {/* Parent Advisory / Clinical Instructions */}
+        {parentInstructions && (
+          <div
+            style={{
+              marginTop: 8,
+              padding: "6px 10px",
+              borderRadius: 6,
+              backgroundColor: "#F8FAFC",
+              border: "1px dashed #CBD5E1",
+              fontSize: fontSize - 3,
+              color: "#475569",
+              lineHeight: 1.4,
+            }}
+          >
+            <strong style={{ color: "#1E293B" }}>Parent Advisory:</strong> {parentInstructions}
+          </div>
+        )}
+
         {/* Doctor Verification & Sign-off Footer */}
         <div
           style={{
@@ -575,7 +658,7 @@ export default function VaccinationChartPreview({
                 level="M"
               />
               <div style={{ fontSize: fontSize - 4, color: "#64748B", maxWidth: 170 }}>
-                Scan to verify digital vaccination certificate and authentic clinic batch records.
+                {qrCodeLabel || "Scan to verify digital vaccination certificate and authentic clinic batch records."}
               </div>
             </div>
           ) : (
@@ -603,7 +686,7 @@ export default function VaccinationChartPreview({
                 {doctor.name}
               </div>
               <div style={{ fontSize: fontSize - 3, color: "#64748B" }}>
-                Pediatrician / Authorized Signatory
+                {doctorDesignation || "Pediatrician / Authorized Signatory"}
               </div>
             </div>
           )}

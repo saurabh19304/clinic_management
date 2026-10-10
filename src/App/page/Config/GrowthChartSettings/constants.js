@@ -64,3 +64,31 @@ export const languages = [
   { label: "ಕನ್ನಡ (Kannada)", value: "kn" },
   { label: "বাংলা (Bengali)", value: "bn" },
 ];
+
+export const fontFamilies = [
+  { label: "Inter (Modern Medical)", value: "Inter, sans-serif" },
+  { label: "Roboto (Clean Standard)", value: "Roboto, sans-serif" },
+  { label: "Open Sans (Friendly Clinic)", value: "'Open Sans', sans-serif" },
+  { label: "Poppins (Contemporary)", value: "'Poppins', sans-serif" },
+  { label: "Lato (Balanced Clean)", value: "'Lato', sans-serif" },
+  { label: "Arial (Crisp Universal)", value: "Arial, Helvetica, sans-serif" },
+  { label: "Times New Roman (Formal)", value: "'Times New Roman', Times, serif" },
+  { label: "Georgia (Classic Serif)", value: "Georgia, serif" },
+];
+
+export const accentColors = [
+  { label: "Pediatric Ocean", value: "#0284C7" },
+  { label: "Indigo Modern", value: "#4F46E5" },
+  { label: "Classic Navy", value: "#003893" },
+  { label: "Teal Mint", value: "#0D9488" },
+  { label: "Emerald Care", value: "#15803D" },
+  { label: "Berry Violet", value: "#7C3AED" },
+  { label: "Rose Medical", value: "#E11D48" },
+  { label: "Slate Charcoal", value: "#334155" },
+];
+
+export const tableDensityOptions = [
+  { label: "Compact", value: "compact", desc: "Fits more rows per page" },
+  { label: "Normal", value: "normal", desc: "Balanced clinical spacing" },
+  { label: "Spacious", value: "spacious", desc: "Relaxed high-legibility" },
+];

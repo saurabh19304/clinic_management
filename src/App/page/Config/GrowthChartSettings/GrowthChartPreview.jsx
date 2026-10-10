@@ -41,6 +41,18 @@ export default function GrowthChartPreview({
     footerImage = null,
     useCustomWatermark = true,
     watermarkIntensity = 25,
+    fontFamily = "Inter, sans-serif",
+    lineHeight = 1.45,
+    tableDensity = "normal",
+    accentColor = "#0284C7",
+    tableStriping = true,
+    tableHeaderStyle = "filled",
+    borderRadius = 8,
+    watermarkType = "logo",
+    watermarkText = "GROWTH RECORD",
+    watermarkAngle = "diagonal",
+    clinicalNotes = "Normal pediatric growth velocity observed. Continued balanced dietary intake recommended.",
+    showNextVisitReminder = true,
     signature = null,
     showDoctorSignature = true,
     doctorDesignation = "Consultant Pediatrician",
@@ -71,6 +83,15 @@ export default function GrowthChartPreview({
         return "WHO Child Growth Standards (0-5 Years)";
     }
   }, [growthStandard]);
+
+  const cellPadding =
+    tableDensity === "compact"
+      ? "4px 6px"
+      : tableDensity === "spacious"
+      ? "10px 14px"
+      : "7px 10px";
+
+  const themeColor = accentColor || "#0284C7";
 
   // Unit conversion helpers
   const displayWeight = (kg) => {
@@ -126,12 +147,12 @@ export default function GrowthChartPreview({
         backgroundColor: "#FFFFFF",
         color: "#1E293B",
         boxShadow: "0 10px 30px rgba(0, 0, 0, 0.08)",
-        borderRadius: 8,
+        borderRadius: borderRadius ?? 8,
         position: "relative",
         boxSizing: "border-box",
-        fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+        fontFamily: fontFamily || "'Inter', sans-serif",
         fontSize: `${fontSize}px`,
-        lineHeight: 1.45,
+        lineHeight: lineHeight || 1.45,
         overflow: "hidden",
       }}
     >
@@ -142,15 +163,33 @@ export default function GrowthChartPreview({
             position: "absolute",
             top: "50%",
             left: "50%",
-            transform: "translate(-50%, -50%)",
+            transform: watermarkAngle === "diagonal" ? "translate(-50%, -50%) rotate(-35deg)" : "translate(-50%, -50%)",
             opacity: (Number(watermarkIntensity) || 25) / 100,
             pointerEvents: "none",
             zIndex: 1,
-            width: "50%",
-            maxWidth: 340,
+            width: "80%",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
           }}
         >
-          <img src={defaultWatermark} alt="Watermark" style={{ width: "100%", height: "auto" }} />
+          {watermarkType === "text" ? (
+            <div
+              style={{
+                fontSize: isLandscape ? 48 : 40,
+                fontWeight: 900,
+                color: "#64748B",
+                letterSpacing: "0.2em",
+                textTransform: "uppercase",
+                whiteSpace: "nowrap",
+                userSelect: "none",
+              }}
+            >
+              {watermarkText || "GROWTH RECORD"}
+            </div>
+          ) : (
+            <img src={defaultWatermark} alt="Watermark" style={{ width: "50%", maxWidth: 340, height: "auto" }} />
+          )}
         </div>
       )}
 
@@ -467,7 +506,7 @@ export default function GrowthChartPreview({
         {/* Historical Measurements Table */}
         {showMeasurementsTable && (
           <div style={{ marginBottom: 16 }}>
-            <div style={{ fontWeight: 700, color: "#0369A1", marginBottom: 6, fontSize: fontSize }}>
+            <div style={{ fontWeight: 700, color: themeColor, marginBottom: 6, fontSize: fontSize }}>
               Anthropometric Measurements History
             </div>
             <table
@@ -478,15 +517,15 @@ export default function GrowthChartPreview({
               }}
             >
               <thead>
-                <tr style={{ background: "#0284C7", color: "#FFFFFF" }}>
-                  <th style={{ padding: "7px 10px", textAlign: "left" }}>Visit Date</th>
-                  <th style={{ padding: "7px 8px", textAlign: "center" }}>Age (Months)</th>
-                  <th style={{ padding: "7px 8px", textAlign: "center" }}>Weight</th>
-                  <th style={{ padding: "7px 8px", textAlign: "center" }}>Height / Length</th>
-                  <th style={{ padding: "7px 8px", textAlign: "center" }}>BMI</th>
-                  <th style={{ padding: "7px 8px", textAlign: "center" }}>Head Circ. (OFC)</th>
-                  <th style={{ padding: "7px 8px", textAlign: "center" }}>Nutritional Status</th>
-                  <th style={{ padding: "7px 10px", textAlign: "left" }}>Clinical Remarks</th>
+                <tr style={{ background: tableHeaderStyle === "filled" ? themeColor : "#F8FAFC", color: tableHeaderStyle === "filled" ? "#FFFFFF" : "#1E293B", borderBottom: `2px solid ${themeColor}` }}>
+                  <th style={{ padding: cellPadding, textAlign: "left" }}>Visit Date</th>
+                  <th style={{ padding: cellPadding, textAlign: "center" }}>Age (Months)</th>
+                  <th style={{ padding: cellPadding, textAlign: "center" }}>Weight</th>
+                  <th style={{ padding: cellPadding, textAlign: "center" }}>Height / Length</th>
+                  <th style={{ padding: cellPadding, textAlign: "center" }}>BMI</th>
+                  <th style={{ padding: cellPadding, textAlign: "center" }}>Head Circ. (OFC)</th>
+                  <th style={{ padding: cellPadding, textAlign: "center" }}>Nutritional Status</th>
+                  <th style={{ padding: cellPadding, textAlign: "left" }}>Clinical Remarks</th>
                 </tr>
               </thead>
               <tbody>
@@ -494,26 +533,26 @@ export default function GrowthChartPreview({
                   <tr
                     key={idx}
                     style={{
-                      background: idx % 2 === 0 ? "#FFFFFF" : "#F8FAFC",
+                      background: tableStriping && idx % 2 === 1 ? "#F8FAFC" : "#FFFFFF",
                       borderBottom: "1px solid #E2E8F0",
                     }}
                   >
-                    <td style={{ padding: "7px 10px", fontWeight: 600, color: "#0F172A" }}>
+                    <td style={{ padding: cellPadding, fontWeight: 600, color: "#0F172A" }}>
                       {r.date}
                     </td>
-                    <td style={{ padding: "7px 8px", textAlign: "center", color: "#475569" }}>
+                    <td style={{ padding: cellPadding, textAlign: "center", color: "#475569" }}>
                       {r.ageMonths} mo
                     </td>
-                    <td style={{ padding: "7px 8px", textAlign: "center", fontWeight: 700, color: "#0369A1" }}>
+                    <td style={{ padding: cellPadding, textAlign: "center", fontWeight: 700, color: themeColor }}>
                       {displayWeight(r.weight)}
                     </td>
-                    <td style={{ padding: "7px 8px", textAlign: "center", fontWeight: 600 }}>
+                    <td style={{ padding: cellPadding, textAlign: "center", fontWeight: 600 }}>
                       {displayHeight(r.height)}
                     </td>
-                    <td style={{ padding: "7px 8px", textAlign: "center" }}>
+                    <td style={{ padding: cellPadding, textAlign: "center" }}>
                       {r.bmi} kg/m²
                     </td>
-                    <td style={{ padding: "7px 8px", textAlign: "center" }}>
+                    <td style={{ padding: cellPadding, textAlign: "center" }}>
                       {r.ofc} cm
                     </td>
                     <td style={{ padding: "7px 8px", textAlign: "center" }}>
@@ -586,11 +625,40 @@ export default function GrowthChartPreview({
             <div style={{ fontWeight: 700, color: "#854D0E", marginBottom: 4 }}>
               Pediatrician Advice & Developmental Guidance
             </div>
+            {clinicalNotes && (
+              <div style={{ marginBottom: 6, color: "#713F12", fontWeight: 500 }}>
+                {clinicalNotes}
+              </div>
+            )}
             <ul style={{ margin: 0, paddingLeft: 18, color: "#713F12" }}>
               {advice.map((item, i) => (
                 <li key={i} style={{ marginBottom: 2 }}>{item}</li>
               ))}
             </ul>
+          </div>
+        )}
+
+        {/* Next Growth Follow-Up Reminder */}
+        {showNextVisitReminder && (
+          <div
+            style={{
+              padding: "7px 12px",
+              borderRadius: 6,
+              backgroundColor: "#F0F9FF",
+              border: "1px solid #BAE6FD",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              fontSize: fontSize - 2,
+              color: "#0369A1",
+              marginBottom: 10,
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 600 }}>
+              <span>📏 Next Growth & Velocity Assessment:</span>
+              <span style={{ textDecoration: "underline", fontWeight: 700 }}>20 Dec 2026 (At 12 Months Milestone)</span>
+            </div>
+            <span style={{ fontSize: fontSize - 3, fontWeight: 500 }}>Follow-up in 60 days</span>
           </div>
         )}
 

@@ -18,6 +18,9 @@ import {
   weightUnits,
   heightUnits,
   languages,
+  fontFamilies,
+  accentColors,
+  tableDensityOptions,
 } from "./constants";
 
 export default function ConfigForm({ settings = {}, handleChangeSettings }) {
@@ -30,24 +33,37 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
     pageSize = "A4",
     orientation = "portrait",
     fontSize = 14,
+    fontFamily = "Inter, sans-serif",
+    lineHeight = 1.45,
+    tableDensity = "normal",
+    accentColor = "#0284C7",
+    tableStriping = true,
+    tableHeaderStyle = "filled",
+    borderRadius = 8,
     topMargin = 0.5,
     bottomMargin = 0.5,
     leftMargin = 1.0,
     rightMargin = 1.0,
+
     primaryWeightUnit = "kg",
     primaryHeightUnit = "cm",
     showUnitConversions = true,
+
     showWeightForAge = true,
     showHeightForAge = true,
     showBmiForAge = true,
     showHeadCircumferenceForAge = true,
     showWeightForHeight = true,
+
     showMeasurementsTable = true,
     showGrowthVelocity = true,
     showNutritionalClassification = true,
     showDoctorAdviceBox = true,
+    clinicalNotes = "Normal pediatric growth velocity observed. Continued balanced dietary intake recommended.",
+    showNextVisitReminder = true,
     showPatientBarcode = true,
     showPercentileGridLines = true,
+
     showHeaderDetails = true,
     showFooterDetails = true,
     headerHeight = 0,
@@ -58,11 +74,35 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
     footerImage = null,
     useCustomWatermark = true,
     watermarkIntensity = 25,
+    watermarkType = "logo",
+    watermarkText = "GROWTH RECORD",
+    watermarkAngle = "diagonal",
+
     signature = null,
     showDoctorSignature = true,
     doctorDesignation = "Consultant Pediatrician",
+    showQrCode = true,
     communicationLanguage = "en",
   } = settings;
+
+  const setMarginPreset = (preset) => {
+    if (preset === "narrow") {
+      handleChangeSettings("topMargin", 0.4);
+      handleChangeSettings("bottomMargin", 0.4);
+      handleChangeSettings("leftMargin", 0.6);
+      handleChangeSettings("rightMargin", 0.6);
+    } else if (preset === "normal") {
+      handleChangeSettings("topMargin", 0.6);
+      handleChangeSettings("bottomMargin", 0.6);
+      handleChangeSettings("leftMargin", 1.0);
+      handleChangeSettings("rightMargin", 1.0);
+    } else if (preset === "wide") {
+      handleChangeSettings("topMargin", 1.0);
+      handleChangeSettings("bottomMargin", 1.0);
+      handleChangeSettings("leftMargin", 1.4);
+      handleChangeSettings("rightMargin", 1.4);
+    }
+  };
 
   return (
     <div className="growth-config-form-wrapper">
@@ -71,6 +111,7 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
         <div className="growth-pill-tabs">
           {[
             { key: "layout", label: "Layout", icon: "ph:layout" },
+            { key: "typography", label: "Font & Style", icon: "ph:text-aa" },
             { key: "curves", label: "Curves", icon: "ph:chart-line-up" },
             { key: "content", label: "Content", icon: "ph:article" },
             { key: "branding", label: "Branding", icon: "ph:pen-nib" },
@@ -81,7 +122,7 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
               className={`growth-pill-tab ${activeTab === tab.key ? "active" : ""}`}
               onClick={() => setActiveTab(tab.key)}
             >
-              <Icon icon={tab.icon} width={15} />
+              <Icon icon={tab.icon} width={14} />
               <span>{tab.label}</span>
             </button>
           ))}
@@ -89,7 +130,7 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
       </div>
 
       <div className="growth-form-scrollable">
-        {/* ================= TAB 1: LAYOUT & TEMPLATES ================= */}
+        {/* ================= TAB 1: LAYOUT & STANDARDS ================= */}
         {activeTab === "layout" && (
           <div style={{ display: "flex", flexDirection: "column" }}>
             {/* 1. Template Selection */}
@@ -99,7 +140,7 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
                   <span className="growth-card-icon">
                     <Icon icon="ph:squares-four" width={16} />
                   </span>
-                  Report Template Layout
+                  Growth Chart Report Template
                 </span>
                 <span style={{ fontSize: 11, color: "#64748B" }}>4 Formats Available</span>
               </div>
@@ -131,53 +172,81 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
               </div>
             </div>
 
-            {/* 2. Standard & Curves Notation */}
+            {/* 2. Growth Standard */}
             <div className="growth-config-card">
               <div className="growth-card-header">
                 <span className="growth-card-title">
                   <span className="growth-card-icon">
-                    <Icon icon="ph:certificate" width={16} />
+                    <Icon icon="ph:trophy" width={16} />
                   </span>
-                  Reference Standard & Notation
+                  Clinical Reference Standard
                 </span>
               </div>
 
-              <div style={{ marginBottom: 12 }}>
-                <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 4 }}>
-                  Pediatric Growth Reference
-                </label>
-                <Select
-                  value={growthStandard}
-                  onChange={(val) => handleChangeSettings("growthStandard", val)}
-                  style={{ width: "100%" }}
-                  options={growthStandards.map((g) => ({
-                    value: g.value,
-                    label: `${g.label} (${g.value.toUpperCase()})`,
-                  }))}
-                />
-              </div>
-
-              <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 4 }}>
-                  Curve Plot Notation
-                </label>
-                <Select
-                  value={percentileMode}
-                  onChange={(val) => handleChangeSettings("percentileMode", val)}
-                  style={{ width: "100%" }}
-                  options={percentileModes}
-                />
-              </div>
+              <Radio.Group
+                value={growthStandard}
+                onChange={(e) => handleChangeSettings("growthStandard", e.target.value)}
+                style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}
+              >
+                {growthStandards.map((std) => (
+                  <div
+                    key={std.value}
+                    style={{
+                      border: "1px solid",
+                      borderColor: growthStandard === std.value ? "#38BDF8" : "#E2E8F0",
+                      backgroundColor: growthStandard === std.value ? "#F0F9FF" : "#FFFFFF",
+                      borderRadius: 8,
+                      padding: "10px 12px",
+                      cursor: "pointer",
+                      transition: "all 0.15s ease",
+                    }}
+                    onClick={() => handleChangeSettings("growthStandard", std.value)}
+                  >
+                    <Radio value={std.value} style={{ width: "100%" }}>
+                      <span style={{ fontWeight: 600, fontSize: 13, color: "#1E293B" }}>
+                        {std.label}
+                      </span>
+                      <div style={{ fontSize: 11, color: "#64748B", marginTop: 2, paddingLeft: 24 }}>
+                        {std.description}
+                      </div>
+                    </Radio>
+                  </div>
+                ))}
+              </Radio.Group>
             </div>
 
-            {/* 3. Paper Setup & Margins */}
+            {/* 3. Percentiles vs Z-Scores */}
+            <div className="growth-config-card">
+              <div className="growth-card-header">
+                <span className="growth-card-title">
+                  <span className="growth-card-icon">
+                    <Icon icon="ph:presentation-chart" width={16} />
+                  </span>
+                  Statistical Representation
+                </span>
+              </div>
+
+              <Radio.Group
+                value={percentileMode}
+                onChange={(e) => handleChangeSettings("percentileMode", e.target.value)}
+                style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}
+              >
+                {percentileModes.map((pm) => (
+                  <Radio key={pm.value} value={pm.value} style={{ fontSize: 12, color: "#334155" }}>
+                    {pm.label}
+                  </Radio>
+                ))}
+              </Radio.Group>
+            </div>
+
+            {/* 4. Page Setup & Margins */}
             <div className="growth-config-card">
               <div className="growth-card-header">
                 <span className="growth-card-title">
                   <span className="growth-card-icon">
                     <Icon icon="ph:file-text" width={16} />
                   </span>
-                  Page Setup & Dimensions
+                  Page Setup & Print Dimensions
                 </span>
               </div>
 
@@ -212,29 +281,37 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
                 </Col>
               </Row>
 
-              {/* Font Size */}
-              <div style={{ marginBottom: 14 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                  <label style={{ fontSize: 12, fontWeight: 600, color: "#334155" }}>
-                    Base Print Font Size
-                  </label>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: "#0284C7" }}>
-                    {fontSize}px
-                  </span>
-                </div>
-                <Slider
-                  min={10}
-                  max={18}
-                  value={fontSize}
-                  onChange={(v) => handleChangeSettings("fontSize", v)}
-                />
-              </div>
-
               {/* Margins */}
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 6 }}>
-                  Print Margins (cm)
-                </label>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "#334155" }}>
+                    Print Margins (cm)
+                  </label>
+                  <div style={{ display: "flex", gap: 4 }}>
+                    <button
+                      type="button"
+                      style={{ fontSize: 10, padding: "2px 6px", borderRadius: 4, border: "1px solid #CBD5E1", background: "#F8FAFC", cursor: "pointer" }}
+                      onClick={() => setMarginPreset("narrow")}
+                    >
+                      Narrow
+                    </button>
+                    <button
+                      type="button"
+                      style={{ fontSize: 10, padding: "2px 6px", borderRadius: 4, border: "1px solid #CBD5E1", background: "#F8FAFC", cursor: "pointer" }}
+                      onClick={() => setMarginPreset("normal")}
+                    >
+                      Normal
+                    </button>
+                    <button
+                      type="button"
+                      style={{ fontSize: 10, padding: "2px 6px", borderRadius: 4, border: "1px solid #CBD5E1", background: "#F8FAFC", cursor: "pointer" }}
+                      onClick={() => setMarginPreset("wide")}
+                    >
+                      Wide
+                    </button>
+                  </div>
+                </div>
+
                 <Row gutter={8}>
                   <Col span={6}>
                     <div style={{ fontSize: 11, color: "#64748B", marginBottom: 2 }}>Top</div>
@@ -290,17 +367,257 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
           </div>
         )}
 
-        {/* ================= TAB 2: CURVES & UNITS ================= */}
-        {activeTab === "curves" && (
+        {/* ================= TAB 2: TYPOGRAPHY & STYLING ================= */}
+        {activeTab === "typography" && (
           <div style={{ display: "flex", flexDirection: "column" }}>
-            {/* 1. Units of Measure */}
+            {/* Font Family Selection */}
             <div className="growth-config-card">
               <div className="growth-card-header">
                 <span className="growth-card-title">
                   <span className="growth-card-icon">
-                    <Icon icon="ph:ruler" width={16} />
+                    <Icon icon="ph:text-t" width={16} />
                   </span>
-                  Primary Clinical Units
+                  Font Family & Typeface
+                </span>
+                <span style={{ fontSize: 11, color: "#64748B" }}>8 Medical Typefaces</span>
+              </div>
+
+              <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 6 }}>
+                Primary Typography
+              </label>
+              <Select
+                value={fontFamily}
+                onChange={(val) => handleChangeSettings("fontFamily", val)}
+                options={fontFamilies}
+                style={{ width: "100%" }}
+                size="large"
+              />
+
+              {/* Live Typeface Preview Box */}
+              <div
+                className="growth-font-preview-box"
+                style={{ fontFamily: fontFamily }}
+              >
+                <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 2, color: accentColor }}>
+                  Aa Bb Cc - WHO Growth Percentiles 2026
+                </div>
+                <div style={{ fontSize: 12, color: "#475569" }}>
+                  The quick brown fox jumps over the lazy dog (1234567890). Pediatric anthropometry and z-score progression.
+                </div>
+              </div>
+            </div>
+
+            {/* Font Size & Line Height */}
+            <div className="growth-config-card">
+              <div className="growth-card-header">
+                <span className="growth-card-title">
+                  <span className="growth-card-icon">
+                    <Icon icon="ph:text-aa" width={16} />
+                  </span>
+                  Font Size & Sizing Controls
+                </span>
+                <span style={{ fontSize: 12, fontWeight: 700, color: accentColor }}>
+                  {fontSize}px
+                </span>
+              </div>
+
+              {/* Quick Presets */}
+              <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
+                {[
+                  { label: "Compact (11px)", size: 11 },
+                  { label: "Standard (13px)", size: 13 },
+                  { label: "Large (15px)", size: 15 },
+                ].map((preset) => (
+                  <button
+                    key={preset.size}
+                    type="button"
+                    style={{
+                      flex: 1,
+                      padding: "6px 4px",
+                      fontSize: 11,
+                      fontWeight: fontSize === preset.size ? 600 : 500,
+                      borderRadius: 6,
+                      border: fontSize === preset.size ? `1px solid ${accentColor}` : "1px solid #CBD5E1",
+                      background: fontSize === preset.size ? "#F0F9FF" : "#FFFFFF",
+                      color: fontSize === preset.size ? accentColor : "#475569",
+                      cursor: "pointer",
+                    }}
+                    onClick={() => handleChangeSettings("fontSize", preset.size)}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Slider & InputNumber */}
+              <Row gutter={12} align="middle">
+                <Col span={18}>
+                  <Slider
+                    min={9}
+                    max={18}
+                    value={fontSize}
+                    onChange={(v) => handleChangeSettings("fontSize", v)}
+                  />
+                </Col>
+                <Col span={6}>
+                  <InputNumber
+                    min={9}
+                    max={18}
+                    value={fontSize}
+                    onChange={(v) => handleChangeSettings("fontSize", v ?? 14)}
+                    style={{ width: "100%" }}
+                    addonAfter="px"
+                  />
+                </Col>
+              </Row>
+
+              {/* Line Height Selector */}
+              <div style={{ marginTop: 12 }}>
+                <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 6 }}>
+                  Line Spacing & Height
+                </label>
+                <Radio.Group
+                  value={lineHeight}
+                  onChange={(e) => handleChangeSettings("lineHeight", e.target.value)}
+                  buttonStyle="solid"
+                  style={{ width: "100%", display: "flex" }}
+                >
+                  <Radio.Button value={1.25} style={{ flex: 1, textAlign: "center" }}>Tight (1.25)</Radio.Button>
+                  <Radio.Button value={1.45} style={{ flex: 1, textAlign: "center" }}>Standard (1.45)</Radio.Button>
+                  <Radio.Button value={1.65} style={{ flex: 1, textAlign: "center" }}>Relaxed (1.65)</Radio.Button>
+                </Radio.Group>
+              </div>
+            </div>
+
+            {/* Accent Theme Color */}
+            <div className="growth-config-card">
+              <div className="growth-card-header">
+                <span className="growth-card-title">
+                  <span className="growth-card-icon">
+                    <Icon icon="ph:paint-brush" width={16} />
+                  </span>
+                  Accent Theme & Palette
+                </span>
+                <span
+                  style={{
+                    display: "inline-block",
+                    width: 14,
+                    height: 14,
+                    borderRadius: "50%",
+                    backgroundColor: accentColor,
+                    border: "1px solid #CBD5E1",
+                  }}
+                />
+              </div>
+
+              <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 4 }}>
+                Clinical Theme Accent
+              </label>
+              <div className="growth-color-swatches">
+                {accentColors.map((c) => (
+                  <button
+                    key={c.value}
+                    type="button"
+                    title={c.label}
+                    className={`growth-color-circle ${accentColor === c.value ? "active" : ""}`}
+                    style={{ backgroundColor: c.value }}
+                    onClick={() => handleChangeSettings("accentColor", c.value)}
+                  />
+                ))}
+              </div>
+
+              <div className="growth-custom-color-picker">
+                <input
+                  type="color"
+                  className="growth-custom-color-input"
+                  value={accentColor}
+                  onChange={(e) => handleChangeSettings("accentColor", e.target.value)}
+                />
+                <span style={{ fontSize: 12, color: "#475569" }}>
+                  Custom Hex: <strong style={{ color: "#0F172A" }}>{accentColor.toUpperCase()}</strong>
+                </span>
+              </div>
+            </div>
+
+            {/* Table Density & Striping */}
+            <div className="growth-config-card">
+              <div className="growth-card-header">
+                <span className="growth-card-title">
+                  <span className="growth-card-icon">
+                    <Icon icon="ph:table" width={16} />
+                  </span>
+                  Table Density & Row Format
+                </span>
+              </div>
+
+              <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 4 }}>
+                Row Spacing Density
+              </label>
+              <div className="growth-density-grid">
+                {tableDensityOptions.map((opt) => (
+                  <div
+                    key={opt.value}
+                    className={`growth-density-card ${tableDensity === opt.value ? "active" : ""}`}
+                    onClick={() => handleChangeSettings("tableDensity", opt.value)}
+                  >
+                    <div className="growth-density-title">{opt.label}</div>
+                    <div className="growth-density-sub">{opt.desc}</div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="growth-toggle-row" style={{ marginTop: 14 }}>
+                <div>
+                  <span className="growth-toggle-label">Zebra Striping</span>
+                  <span className="growth-toggle-desc">Alternating row background colors for easy reading</span>
+                </div>
+                <Switch
+                  checked={tableStriping}
+                  onChange={(c) => handleChangeSettings("tableStriping", c)}
+                />
+              </div>
+
+              <div className="growth-toggle-row">
+                <div>
+                  <span className="growth-toggle-label">Filled Table Header</span>
+                  <span className="growth-toggle-desc">Solid accent background for table headers vs outline</span>
+                </div>
+                <Switch
+                  checked={tableHeaderStyle === "filled"}
+                  onChange={(c) => handleChangeSettings("tableHeaderStyle", c ? "filled" : "outline")}
+                />
+              </div>
+
+              <div style={{ marginTop: 10 }}>
+                <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 4 }}>
+                  Corner Radius
+                </label>
+                <Radio.Group
+                  value={borderRadius}
+                  onChange={(e) => handleChangeSettings("borderRadius", e.target.value)}
+                  buttonStyle="solid"
+                  style={{ width: "100%", display: "flex" }}
+                >
+                  <Radio.Button value={0} style={{ flex: 1, textAlign: "center" }}>Square (0px)</Radio.Button>
+                  <Radio.Button value={4} style={{ flex: 1, textAlign: "center" }}>Minimal (4px)</Radio.Button>
+                  <Radio.Button value={8} style={{ flex: 1, textAlign: "center" }}>Rounded (8px)</Radio.Button>
+                </Radio.Group>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ================= TAB 3: CURVES & METRICS ================= */}
+        {activeTab === "curves" && (
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            {/* Units Setup */}
+            <div className="growth-config-card">
+              <div className="growth-card-header">
+                <span className="growth-card-title">
+                  <span className="growth-card-icon">
+                    <Icon icon="ph:scales" width={16} />
+                  </span>
+                  Clinical Measurement Units
                 </span>
               </div>
 
@@ -309,30 +626,42 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
                   <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 4 }}>
                     Weight Unit
                   </label>
-                  <Select
+                  <Radio.Group
                     value={primaryWeightUnit}
-                    onChange={(v) => handleChangeSettings("primaryWeightUnit", v)}
-                    options={weightUnits}
-                    style={{ width: "100%" }}
-                  />
+                    onChange={(e) => handleChangeSettings("primaryWeightUnit", e.target.value)}
+                    buttonStyle="solid"
+                    style={{ width: "100%", display: "flex" }}
+                  >
+                    {weightUnits.map((u) => (
+                      <Radio.Button key={u.value} value={u.value} style={{ flex: 1, textAlign: "center" }}>
+                        {u.value.toUpperCase()}
+                      </Radio.Button>
+                    ))}
+                  </Radio.Group>
                 </Col>
                 <Col span={12}>
                   <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 4 }}>
-                    Height / Length Unit
+                    Height Unit
                   </label>
-                  <Select
+                  <Radio.Group
                     value={primaryHeightUnit}
-                    onChange={(v) => handleChangeSettings("primaryHeightUnit", v)}
-                    options={heightUnits}
-                    style={{ width: "100%" }}
-                  />
+                    onChange={(e) => handleChangeSettings("primaryHeightUnit", e.target.value)}
+                    buttonStyle="solid"
+                    style={{ width: "100%", display: "flex" }}
+                  >
+                    {heightUnits.map((u) => (
+                      <Radio.Button key={u.value} value={u.value} style={{ flex: 1, textAlign: "center" }}>
+                        {u.value.toUpperCase()}
+                      </Radio.Button>
+                    ))}
+                  </Radio.Group>
                 </Col>
               </Row>
 
               <div className="growth-toggle-row">
                 <div>
                   <span className="growth-toggle-label">Dual Unit Conversions</span>
-                  <span className="growth-toggle-desc">Show both metric and imperial (e.g. 8.9 kg / 19.6 lbs)</span>
+                  <span className="growth-toggle-desc">Show both metric and imperial units (e.g. 10.4 kg / 22.9 lbs)</span>
                 </div>
                 <Switch
                   checked={showUnitConversions}
@@ -341,22 +670,22 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
               </div>
             </div>
 
-            {/* 2. Plotted Growth Curves */}
+            {/* Tracked Curves */}
             <div className="growth-config-card">
               <div className="growth-card-header">
                 <span className="growth-card-title">
                   <span className="growth-card-icon">
                     <Icon icon="ph:chart-line-up" width={16} />
                   </span>
-                  Plotted Growth Trajectories
+                  Tracked Anthropometric Curves
                 </span>
-                <span style={{ fontSize: 11, color: "#64748B" }}>Toggle curves on report</span>
+                <span style={{ fontSize: 11, color: "#64748B" }}>Select curves to display</span>
               </div>
 
               <div className="growth-toggle-row">
                 <div>
                   <span className="growth-toggle-label">Weight-for-Age (WFA)</span>
-                  <span className="growth-toggle-desc">Primary underweight and acute growth tracking</span>
+                  <span className="growth-toggle-desc">Underweight assessment curve</span>
                 </div>
                 <Switch
                   checked={showWeightForAge}
@@ -367,7 +696,7 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
               <div className="growth-toggle-row">
                 <div>
                   <span className="growth-toggle-label">Height/Length-for-Age (HFA)</span>
-                  <span className="growth-toggle-desc">Stunting and long-term linear growth index</span>
+                  <span className="growth-toggle-desc">Stunting / linear growth curve</span>
                 </div>
                 <Switch
                   checked={showHeightForAge}
@@ -378,7 +707,7 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
               <div className="growth-toggle-row">
                 <div>
                   <span className="growth-toggle-label">BMI-for-Age (BFA)</span>
-                  <span className="growth-toggle-desc">Overweight, obesity & thinness surveillance</span>
+                  <span className="growth-toggle-desc">Overweight, obesity & thinness tracking</span>
                 </div>
                 <Switch
                   checked={showBmiForAge}
@@ -388,8 +717,8 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
 
               <div className="growth-toggle-row">
                 <div>
-                  <span className="growth-toggle-label">Head Circumference (OFC-for-Age)</span>
-                  <span className="growth-toggle-desc">Microcephaly & brain development tracking</span>
+                  <span className="growth-toggle-label">Head Circumference-for-Age (HCFA)</span>
+                  <span className="growth-toggle-desc">Microcephaly & macrocephaly screening curve</span>
                 </div>
                 <Switch
                   checked={showHeadCircumferenceForAge}
@@ -399,46 +728,35 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
 
               <div className="growth-toggle-row">
                 <div>
-                  <span className="growth-toggle-label">Weight-for-Height (WFH / WFL)</span>
-                  <span className="growth-toggle-desc">Wasting and acute nutritional deficit index</span>
+                  <span className="growth-toggle-label">Weight-for-Height/Length (WFH)</span>
+                  <span className="growth-toggle-desc">Acute wasting & SAM screening curve</span>
                 </div>
                 <Switch
                   checked={showWeightForHeight}
                   onChange={(c) => handleChangeSettings("showWeightForHeight", c)}
                 />
               </div>
-
-              <div className="growth-toggle-row">
-                <div>
-                  <span className="growth-toggle-label">Percentile Grid Lines</span>
-                  <span className="growth-toggle-desc">Display subtle grid lines for reference percentiles</span>
-                </div>
-                <Switch
-                  checked={showPercentileGridLines}
-                  onChange={(c) => handleChangeSettings("showPercentileGridLines", c)}
-                />
-              </div>
             </div>
           </div>
         )}
 
-        {/* ================= TAB 3: CLINICAL CONTENT ================= */}
+        {/* ================= TAB 4: CLINICAL CONTENT & ADVICE ================= */}
         {activeTab === "content" && (
           <div style={{ display: "flex", flexDirection: "column" }}>
             <div className="growth-config-card">
               <div className="growth-card-header">
                 <span className="growth-card-title">
                   <span className="growth-card-icon">
-                    <Icon icon="ph:list-bullets" width={16} />
+                    <Icon icon="ph:article" width={16} />
                   </span>
-                  Clinical Sections & Summaries
+                  Report Sections & Visual Modules
                 </span>
               </div>
 
               <div className="growth-toggle-row">
                 <div>
-                  <span className="growth-toggle-label">Historical Measurements Table</span>
-                  <span className="growth-toggle-desc">Past visit table of weight, height, OFC & percentiles</span>
+                  <span className="growth-toggle-label">Measurements History Table</span>
+                  <span className="growth-toggle-desc">Tabulated visit logs with percentiles & z-scores</span>
                 </div>
                 <Switch
                   checked={showMeasurementsTable}
@@ -448,8 +766,8 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
 
               <div className="growth-toggle-row">
                 <div>
-                  <span className="growth-toggle-label">Growth Velocity Summary</span>
-                  <span className="growth-toggle-desc">Monthly gain rate and trajectory pace badge</span>
+                  <span className="growth-toggle-label">Growth Velocity Gauges</span>
+                  <span className="growth-toggle-desc">g/day and cm/month rate indicator meters</span>
                 </div>
                 <Switch
                   checked={showGrowthVelocity}
@@ -459,8 +777,8 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
 
               <div className="growth-toggle-row">
                 <div>
-                  <span className="growth-toggle-label">Nutritional Status Classification</span>
-                  <span className="growth-toggle-desc">Automated assessment box (Normal / Stunted / Wasted)</span>
+                  <span className="growth-toggle-label">Nutritional Classification Badges</span>
+                  <span className="growth-toggle-desc">WHO clinical classification (Normal / At Risk / Stunted)</span>
                 </div>
                 <Switch
                   checked={showNutritionalClassification}
@@ -470,8 +788,42 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
 
               <div className="growth-toggle-row">
                 <div>
-                  <span className="growth-toggle-label">Pediatric Advice & Guidance Notes</span>
-                  <span className="growth-toggle-desc">Dietary advice, feeding schedule, complementary feeds</span>
+                  <span className="growth-toggle-label">Patient UHID Barcode</span>
+                  <span className="growth-toggle-desc">Scannable hospital patient ID on top header</span>
+                </div>
+                <Switch
+                  checked={showPatientBarcode}
+                  onChange={(c) => handleChangeSettings("showPatientBarcode", c)}
+                />
+              </div>
+
+              <div className="growth-toggle-row">
+                <div>
+                  <span className="growth-toggle-label">Percentile Grid Lines</span>
+                  <span className="growth-toggle-desc">Subtle background grid lines on chart canvas</span>
+                </div>
+                <Switch
+                  checked={showPercentileGridLines}
+                  onChange={(c) => handleChangeSettings("showPercentileGridLines", c)}
+                />
+              </div>
+            </div>
+
+            {/* Doctor Advice & Next Follow-Up */}
+            <div className="growth-config-card">
+              <div className="growth-card-header">
+                <span className="growth-card-title">
+                  <span className="growth-card-icon">
+                    <Icon icon="ph:chats-teardrop" width={16} />
+                  </span>
+                  Clinical Advice & Follow-Up
+                </span>
+              </div>
+
+              <div className="growth-toggle-row">
+                <div>
+                  <span className="growth-toggle-label">Doctor Advice & Recommendations Box</span>
+                  <span className="growth-toggle-desc">Printed pediatric diet and growth counseling remarks</span>
                 </div>
                 <Switch
                   checked={showDoctorAdviceBox}
@@ -479,56 +831,52 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
                 />
               </div>
 
-              <div className="growth-toggle-row">
+              {showDoctorAdviceBox && (
+                <div style={{ marginTop: 10 }}>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 4 }}>
+                    Default Clinical Counseling Note
+                  </label>
+                  <Input.TextArea
+                    rows={3}
+                    value={clinicalNotes}
+                    onChange={(e) => handleChangeSettings("clinicalNotes", e.target.value)}
+                    placeholder="Enter default pediatric diet & growth advice..."
+                  />
+                </div>
+              )}
+
+              <div className="growth-toggle-row" style={{ marginTop: 12 }}>
                 <div>
-                  <span className="growth-toggle-label">Patient UHID / Barcode</span>
-                  <span className="growth-toggle-desc">Machine-readable hospital identifier barcode</span>
+                  <span className="growth-toggle-label">Next Growth Follow-Up Reminder</span>
+                  <span className="growth-toggle-desc">Displays upcoming anthropometry assessment due date</span>
                 </div>
                 <Switch
-                  checked={showPatientBarcode}
-                  onChange={(c) => handleChangeSettings("showPatientBarcode", c)}
+                  checked={showNextVisitReminder}
+                  onChange={(c) => handleChangeSettings("showNextVisitReminder", c)}
                 />
               </div>
-            </div>
-
-            {/* Language */}
-            <div className="growth-config-card">
-              <div className="growth-card-header">
-                <span className="growth-card-title">
-                  <span className="growth-card-icon">
-                    <Icon icon="ph:translate" width={16} />
-                  </span>
-                  Language & Terminology
-                </span>
-              </div>
-              <Select
-                value={communicationLanguage}
-                onChange={(val) => handleChangeSettings("communicationLanguage", val)}
-                options={languages}
-                style={{ width: "100%" }}
-              />
             </div>
           </div>
         )}
 
-        {/* ================= TAB 4: BRANDING & SIGNATURE ================= */}
+        {/* ================= TAB 5: BRANDING & LETTERHEAD ================= */}
         {activeTab === "branding" && (
           <div style={{ display: "flex", flexDirection: "column" }}>
-            {/* Header & Clinic Details */}
+            {/* Header Settings */}
             <div className="growth-config-card">
               <div className="growth-card-header">
                 <span className="growth-card-title">
                   <span className="growth-card-icon">
-                    <Icon icon="ph:image" width={16} />
+                    <Icon icon="ph:arrow-line-up" width={16} />
                   </span>
-                  Letterhead & Header
+                  Header & Letterhead
                 </span>
               </div>
 
               <div className="growth-toggle-row">
                 <div>
-                  <span className="growth-toggle-label">Show Clinic Header Details</span>
-                  <span className="growth-toggle-desc">Display clinic name, address, contact & registration</span>
+                  <span className="growth-toggle-label">Print Clinic & Doctor Details</span>
+                  <span className="growth-toggle-desc">Disable when printing on pre-printed letterhead</span>
                 </div>
                 <Switch
                   checked={showHeaderDetails}
@@ -538,8 +886,8 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
 
               <div className="growth-toggle-row">
                 <div>
-                  <span className="growth-toggle-label">Custom Header Height</span>
-                  <span className="growth-toggle-desc">Reserve space for pre-printed stationery letterhead</span>
+                  <span className="growth-toggle-label">Custom Header Spacing</span>
+                  <span className="growth-toggle-desc">Reserve space for physical letterhead banner</span>
                 </div>
                 <Switch
                   checked={useHeaderHeight}
@@ -548,14 +896,14 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
               </div>
 
               {useHeaderHeight && (
-                <div style={{ marginTop: 8, marginBottom: 12 }}>
+                <div style={{ marginTop: 10 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 2 }}>
-                    <span style={{ fontSize: 12, color: "#475569" }}>Header Blank Space:</span>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: "#0284C7" }}>{headerHeight} mm</span>
+                    <span style={{ fontSize: 12, color: "#475569" }}>Header Margin Height:</span>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: "#0284C7" }}>{headerHeight}px</span>
                   </div>
                   <Slider
                     min={0}
-                    max={120}
+                    max={200}
                     value={headerHeight}
                     onChange={(v) => handleChangeSettings("headerHeight", v)}
                   />
@@ -564,7 +912,7 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
 
               <div style={{ marginTop: 12 }}>
                 <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 4 }}>
-                  Header Image / Banner
+                  Header Banner / Logo Image
                 </label>
                 <UploadImage
                   value={headerImage}
@@ -574,21 +922,21 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
               </div>
             </div>
 
-            {/* Footer */}
+            {/* Footer Settings */}
             <div className="growth-config-card">
               <div className="growth-card-header">
                 <span className="growth-card-title">
                   <span className="growth-card-icon">
-                    <Icon icon="ph:browsers" width={16} />
+                    <Icon icon="ph:arrow-line-down" width={16} />
                   </span>
-                  Footer Letterhead
+                  Footer & Contact Info
                 </span>
               </div>
 
               <div className="growth-toggle-row">
                 <div>
-                  <span className="growth-toggle-label">Show Footer Notice</span>
-                  <span className="growth-toggle-desc">Emergency contacts & legal pediatric verification</span>
+                  <span className="growth-toggle-label">Print Clinic Contact Footer</span>
+                  <span className="growth-toggle-desc">Address, emergency phone and credentials</span>
                 </div>
                 <Switch
                   checked={showFooterDetails}
@@ -598,8 +946,8 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
 
               <div className="growth-toggle-row">
                 <div>
-                  <span className="growth-toggle-label">Custom Footer Height</span>
-                  <span className="growth-toggle-desc">Reserve blank space for pre-printed paper footer</span>
+                  <span className="growth-toggle-label">Custom Footer Spacing</span>
+                  <span className="growth-toggle-desc">Reserve bottom margin for printed stationery</span>
                 </div>
                 <Switch
                   checked={useFooterHeight}
@@ -608,10 +956,10 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
               </div>
 
               {useFooterHeight && (
-                <div style={{ marginTop: 8, marginBottom: 12 }}>
+                <div style={{ marginTop: 10 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 2 }}>
-                    <span style={{ fontSize: 12, color: "#475569" }}>Footer Blank Space:</span>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: "#0284C7" }}>{footerHeight} mm</span>
+                    <span style={{ fontSize: 12, color: "#475569" }}>Footer Height:</span>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: "#0284C7" }}>{footerHeight}px</span>
                   </div>
                   <Slider
                     min={0}
@@ -648,7 +996,7 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
               <div className="growth-toggle-row">
                 <div>
                   <span className="growth-toggle-label">Clinic Watermark</span>
-                  <span className="growth-toggle-desc">Security background watermark emblem</span>
+                  <span className="growth-toggle-desc">Security background watermark emblem or text</span>
                 </div>
                 <Switch
                   checked={useCustomWatermark}
@@ -657,29 +1005,72 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
               </div>
 
               {useCustomWatermark && (
-                <div style={{ marginTop: 8 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 2 }}>
-                    <span style={{ fontSize: 12, color: "#475569" }}>Watermark Opacity:</span>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: "#0284C7" }}>{watermarkIntensity}%</span>
+                <div style={{ marginTop: 10 }}>
+                  <Row gutter={8} style={{ marginBottom: 10 }}>
+                    <Col span={12}>
+                      <label style={{ fontSize: 11, color: "#64748B", display: "block", marginBottom: 4 }}>Watermark Type</label>
+                      <Radio.Group
+                        value={watermarkType}
+                        onChange={(e) => handleChangeSettings("watermarkType", e.target.value)}
+                        buttonStyle="solid"
+                        size="small"
+                        style={{ width: "100%", display: "flex" }}
+                      >
+                        <Radio.Button value="logo" style={{ flex: 1, textAlign: "center" }}>Logo</Radio.Button>
+                        <Radio.Button value="text" style={{ flex: 1, textAlign: "center" }}>Text</Radio.Button>
+                      </Radio.Group>
+                    </Col>
+                    <Col span={12}>
+                      <label style={{ fontSize: 11, color: "#64748B", display: "block", marginBottom: 4 }}>Angle</label>
+                      <Radio.Group
+                        value={watermarkAngle}
+                        onChange={(e) => handleChangeSettings("watermarkAngle", e.target.value)}
+                        buttonStyle="solid"
+                        size="small"
+                        style={{ width: "100%", display: "flex" }}
+                      >
+                        <Radio.Button value="diagonal" style={{ flex: 1, textAlign: "center" }}>Diagonal</Radio.Button>
+                        <Radio.Button value="horizontal" style={{ flex: 1, textAlign: "center" }}>Flat</Radio.Button>
+                      </Radio.Group>
+                    </Col>
+                  </Row>
+
+                  {watermarkType === "text" && (
+                    <div style={{ marginBottom: 10 }}>
+                      <label style={{ fontSize: 11, color: "#64748B", display: "block", marginBottom: 2 }}>Watermark Text</label>
+                      <Input
+                        value={watermarkText}
+                        onChange={(e) => handleChangeSettings("watermarkText", e.target.value)}
+                        placeholder="e.g., GROWTH RECORD"
+                        size="small"
+                      />
+                    </div>
+                  )}
+
+                  <div>
+                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 2 }}>
+                      <span style={{ fontSize: 12, color: "#475569" }}>Watermark Opacity:</span>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: "#0284C7" }}>{watermarkIntensity}%</span>
+                    </div>
+                    <Slider
+                      min={5}
+                      max={80}
+                      value={watermarkIntensity}
+                      onChange={(v) => handleChangeSettings("watermarkIntensity", v)}
+                    />
                   </div>
-                  <Slider
-                    min={5}
-                    max={80}
-                    value={watermarkIntensity}
-                    onChange={(v) => handleChangeSettings("watermarkIntensity", v)}
-                  />
                 </div>
               )}
             </div>
 
-            {/* Signature */}
+            {/* Signature & Designation */}
             <div className="growth-config-card">
               <div className="growth-card-header">
                 <span className="growth-card-title">
                   <span className="growth-card-icon">
                     <Icon icon="ph:signature" width={16} />
                   </span>
-                  Doctor Signature & Stamp
+                  Doctor Signature & Designation
                 </span>
               </div>
 
@@ -715,6 +1106,24 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
                   handleDeleteImage={() => handleChangeSettings("signature", null)}
                 />
               </div>
+            </div>
+
+            {/* Language */}
+            <div className="growth-config-card">
+              <div className="growth-card-header">
+                <span className="growth-card-title">
+                  <span className="growth-card-icon">
+                    <Icon icon="ph:translate" width={16} />
+                  </span>
+                  Language & Terminology
+                </span>
+              </div>
+              <Select
+                value={communicationLanguage}
+                onChange={(val) => handleChangeSettings("communicationLanguage", val)}
+                options={languages}
+                style={{ width: "100%" }}
+              />
             </div>
           </div>
         )}

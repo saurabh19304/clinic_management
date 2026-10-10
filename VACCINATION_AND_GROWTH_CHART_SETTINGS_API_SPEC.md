@@ -113,6 +113,13 @@ This document details the backend REST API endpoints, database schemas (Django O
 | `page_size` | String | `A4`, `Letter` | `A4` | Paper size |
 | `orientation` | String | `landscape`, `portrait` | `landscape` | Print orientation |
 | `font_size` | Integer | Min: 8, Max: 18 | `13` | Base typography font size in px |
+| `font_family` | String | `'Inter, sans-serif'`, `'Roboto, sans-serif'`, `'Poppins, sans-serif'`, etc. | `'Inter, sans-serif'` | Typeface family for the printed chart |
+| `line_height` | Float | 1.1 to 2.0 | `1.4` | Line height and text density scale |
+| `table_density` | String | `'compact'`, `'normal'`, `'spacious'` | `'normal'` | Row padding density |
+| `accent_color` | String | Hex color string (e.g. `"#4F46E5"`, `"#0284C7"`) | `"#4F46E5"` | Primary clinical accent color for headers & badges |
+| `table_striping` | Boolean | `true`, `false` | `true` | Alternating zebra row background colors |
+| `table_header_style` | String | `'filled'`, `'outline'` | `'filled'` | Solid accent background vs outline for table headers |
+| `border_radius` | Integer | 0, 4, 8 | `8` | Sheet corner radius in px |
 | `top_margin` | Float | Min: 0.0, Max: 5.0 | `0.8` | Margin in cm |
 | `bottom_margin` | Float | Min: 0.0, Max: 5.0 | `0.8` | Margin in cm |
 | `left_margin` | Float | Min: 0.0, Max: 5.0 | `1.0` | Margin in cm |
@@ -124,10 +131,17 @@ This document details the backend REST API endpoints, database schemas (Django O
 | `header_height` | Integer | 0 to 250 px | `0` | Reserved height for pre-printed letterhead |
 | `use_footer_height` | Boolean | `true`, `false` | `false` | Enable blank space for bottom pre-print |
 | `footer_height` | Integer | 0 to 200 px | `0` | Reserved bottom height |
-| `use_custom_watermark` | Boolean | `true`, `false` | `true` | Show clinic watermark logo in background |
+| `use_custom_watermark` | Boolean | `true`, `false` | `true` | Show clinic watermark in background |
 | `watermark_intensity` | Integer | 5 to 60 | `25` | Watermark opacity percentage |
+| `watermark_type` | String | `'logo'`, `'text'` | `'logo'` | Watermark format: logo emblem or custom text |
+| `watermark_text` | String | Max 100 chars | `'WELLDONE CLINIC'` | Custom security watermark text |
+| `watermark_angle` | String | `'diagonal'`, `'horizontal'` | `'diagonal'` | Watermark rotation angle |
 | `show_doctor_signature` | Boolean | `true`, `false` | `true` | Show doctor signature block |
+| `doctor_designation` | String | Max 150 chars | `'Consultant Pediatrician'` | Professional title under doctor signature |
 | `show_qr_code` | Boolean | `true`, `false` | `true` | Render verification QR code on printout |
+| `qr_code_label` | String | Max 150 chars | `'Scan to verify digital record'` | Helper caption under QR code |
+| `parent_instructions` | Text | Any length | Optional | Custom parent advisory / post-vaccine instructions |
+| `show_next_visit_reminder` | Boolean | `true`, `false` | `true` | Display next scheduled appointment reminder banner |
 | `show_brand_name` | Boolean | `true`, `false` | `true` | Display commercial vaccine brand column |
 | `show_batch_number` | Boolean | `true`, `false` | `true` | Display vaccine lot / batch number |
 | `show_given_by` | Boolean | `true`, `false` | `true` | Display nurse/doctor administrator name |
@@ -136,6 +150,7 @@ This document details the backend REST API endpoints, database schemas (Django O
 | `show_upcoming_alerts` | Boolean | `true`, `false` | `true` | Highlight overdue and upcoming dose badges |
 | `show_optional_vaccines` | Boolean | `true`, `false` | `true` | Show non-mandatory / high-risk vaccines |
 | `show_completed_dose_progress` | Boolean | `true`, `false` | `true` | Display overall completion progress bar |
+| `notify_overdue_days` | Integer | 7 to 30 | `15` | Days threshold before dose marked overdue |
 | `header_image` | File | Allowed: PNG, JPG, WEBP (< 5MB) | Optional | Custom letterhead header image |
 | `footer_image` | File | Allowed: PNG, JPG, WEBP (< 5MB) | Optional | Custom letterhead footer image |
 | `signature` | File | Allowed: PNG, JPG, WEBP (< 2MB) | Optional | Doctor scanned digital signature |
@@ -229,6 +244,13 @@ This document details the backend REST API endpoints, database schemas (Django O
 | `page_size` | String | `A4`, `Letter` | `A4` | Paper format |
 | `orientation` | String | `portrait`, `landscape` | `portrait` | Paper print orientation |
 | `font_size` | Integer | Min: 8, Max: 18 | `14` | Base font size in px |
+| `font_family` | String | `'Inter, sans-serif'`, `'Roboto, sans-serif'`, `'Poppins, sans-serif'`, etc. | `'Inter, sans-serif'` | Typeface family for the printed growth chart |
+| `line_height` | Float | 1.1 to 2.0 | `1.45` | Line height scale |
+| `table_density` | String | `'compact'`, `'normal'`, `'spacious'` | `'normal'` | Measurements table row padding density |
+| `accent_color` | String | Hex color string (e.g. `"#0284C7"`, `"#4F46E5"`) | `"#0284C7"` | Primary pediatric accent theme color |
+| `table_striping` | Boolean | `true`, `false` | `true` | Alternating zebra row background colors |
+| `table_header_style` | String | `'filled'`, `'outline'` | `'filled'` | Solid accent background vs outline for table headers |
+| `border_radius` | Integer | 0, 4, 8 | `8` | Sheet corner radius in px |
 | `top_margin` | Float | Min: 0.0, Max: 5.0 | `0.5` | Margin in cm |
 | `bottom_margin` | Float | Min: 0.0, Max: 5.0 | `0.5` | Margin in cm |
 | `left_margin` | Float | Min: 0.0, Max: 5.0 | `1.0` | Margin in cm |
@@ -245,9 +267,17 @@ This document details the backend REST API endpoints, database schemas (Django O
 | `show_growth_velocity` | Boolean | `true`, `false` | `true` | Display monthly weight/height gain rate |
 | `show_nutritional_classification` | Boolean | `true`, `false` | `true` | Display WHO Wasting & Stunting summary |
 | `show_doctor_advice_box` | Boolean | `true`, `false` | `true` | Display dietary and developmental guidance |
+| `clinical_notes` | Text | Any length | Optional | Default counseling advice note to parents |
+| `show_next_visit_reminder` | Boolean | `true`, `false` | `true` | Display next scheduled anthropometry follow-up |
 | `show_patient_barcode` | Boolean | `true`, `false` | `true` | Render machine-readable barcode / UHID |
+| `show_percentile_grid_lines` | Boolean | `true`, `false` | `true` | Subtle grid lines on growth plot curves |
 | `show_header_details` | Boolean | `true`, `false` | `true` | Show clinic & doctor header |
 | `show_footer_details` | Boolean | `true`, `false` | `true` | Show clinic address & contact |
+| `use_custom_watermark` | Boolean | `true`, `false` | `true` | Background watermark emblem or text |
+| `watermark_intensity` | Integer | 5 to 60 | `25` | Watermark opacity percentage |
+| `watermark_type` | String | `'logo'`, `'text'` | `'logo'` | Watermark format: logo emblem or custom text |
+| `watermark_text` | String | Max 100 chars | `'GROWTH RECORD'` | Custom security watermark text |
+| `watermark_angle` | String | `'diagonal'`, `'horizontal'` | `'diagonal'` | Watermark rotation angle |
 | `doctor_designation` | String | Max 150 chars | `Consultant Pediatrician` | Official professional title on printout |
 | `show_doctor_signature` | Boolean | `true`, `false` | `true` | Render signature block |
 | `header_image` | File | Allowed: PNG, JPG, WEBP (< 5MB) | Optional | Custom letterhead header image |
@@ -317,6 +347,14 @@ class VaccinationChartSetting(models.Model):
         default=13,
         validators=[MinValueValidator(8), MaxValueValidator(18)]
     )
+    font_family = models.CharField(max_length=60, default='Inter, sans-serif')
+    line_height = models.FloatField(default=1.4)
+    table_density = models.CharField(max_length=15, default='normal')  # compact, normal, spacious
+    accent_color = models.CharField(max_length=10, default='#4F46E5')
+    table_striping = models.BooleanField(default=True)
+    table_header_style = models.CharField(max_length=15, default='filled')  # filled, outline
+    border_radius = models.PositiveSmallIntegerField(default=8)
+
     top_margin = models.FloatField(default=0.8, validators=[MinValueValidator(0.0), MaxValueValidator(5.0)])
     bottom_margin = models.FloatField(default=0.8, validators=[MinValueValidator(0.0), MaxValueValidator(5.0)])
     left_margin = models.FloatField(default=1.0, validators=[MinValueValidator(0.0), MaxValueValidator(5.0)])
@@ -334,11 +372,18 @@ class VaccinationChartSetting(models.Model):
     footer_image = models.ImageField(upload_to='vaccination/footers/', null=True, blank=True)
     use_custom_watermark = models.BooleanField(default=True)
     watermark_intensity = models.PositiveSmallIntegerField(default=25)
+    watermark_type = models.CharField(max_length=10, default='logo')  # logo, text
+    watermark_text = models.CharField(max_length=100, default='WELLDONE CLINIC')
+    watermark_angle = models.CharField(max_length=15, default='diagonal')  # diagonal, horizontal
 
-    # Signature & Verification
+    # Signature, QR & Clinical Instructions
     signature = models.ImageField(upload_to='vaccination/signatures/', null=True, blank=True)
     show_doctor_signature = models.BooleanField(default=True)
+    doctor_designation = models.CharField(max_length=150, default='Consultant Pediatrician')
     show_qr_code = models.BooleanField(default=True)
+    qr_code_label = models.CharField(max_length=150, default='Scan to verify digital record')
+    parent_instructions = models.TextField(blank=True, default='Please bring this card on every immunization visit. Report any adverse reactions promptly.')
+    show_next_visit_reminder = models.BooleanField(default=True)
 
     # Column and Clinical Toggles
     show_brand_name = models.BooleanField(default=True)
@@ -379,6 +424,14 @@ class GrowthChartSetting(models.Model):
         default=14,
         validators=[MinValueValidator(8), MaxValueValidator(18)]
     )
+    font_family = models.CharField(max_length=60, default='Inter, sans-serif')
+    line_height = models.FloatField(default=1.45)
+    table_density = models.CharField(max_length=15, default='normal')  # compact, normal, spacious
+    accent_color = models.CharField(max_length=10, default='#0284C7')
+    table_striping = models.BooleanField(default=True)
+    table_header_style = models.CharField(max_length=15, default='filled')  # filled, outline
+    border_radius = models.PositiveSmallIntegerField(default=8)
+
     top_margin = models.FloatField(default=0.5, validators=[MinValueValidator(0.0), MaxValueValidator(5.0)])
     bottom_margin = models.FloatField(default=0.5, validators=[MinValueValidator(0.0), MaxValueValidator(5.0)])
     left_margin = models.FloatField(default=1.0, validators=[MinValueValidator(0.0), MaxValueValidator(5.0)])
@@ -402,6 +455,8 @@ class GrowthChartSetting(models.Model):
     show_growth_velocity = models.BooleanField(default=True)
     show_nutritional_classification = models.BooleanField(default=True)
     show_doctor_advice_box = models.BooleanField(default=True)
+    clinical_notes = models.TextField(blank=True, default='Normal pediatric growth velocity observed. Continued balanced dietary intake recommended.')
+    show_next_visit_reminder = models.BooleanField(default=True)
     show_patient_barcode = models.BooleanField(default=True)
     show_percentile_grid_lines = models.BooleanField(default=True)
 
@@ -416,6 +471,9 @@ class GrowthChartSetting(models.Model):
     footer_image = models.ImageField(upload_to='growth_chart/footers/', null=True, blank=True)
     use_custom_watermark = models.BooleanField(default=True)
     watermark_intensity = models.PositiveSmallIntegerField(default=25)
+    watermark_type = models.CharField(max_length=10, default='logo')  # logo, text
+    watermark_text = models.CharField(max_length=100, default='GROWTH RECORD')
+    watermark_angle = models.CharField(max_length=15, default='diagonal')  # diagonal, horizontal
 
     # Signature
     show_doctor_signature = models.BooleanField(default=True)

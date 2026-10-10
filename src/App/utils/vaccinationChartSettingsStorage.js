@@ -9,6 +9,13 @@ export const initialVaccinationChartSettings = {
   pageSize: "A4",
   orientation: "landscape", // "landscape" | "portrait"
   fontSize: 13,
+  fontFamily: "Inter, sans-serif",
+  lineHeight: 1.4,
+  tableDensity: "normal", // "compact" | "normal" | "spacious"
+  accentColor: "#4F46E5",
+  tableStriping: true,
+  tableHeaderStyle: "filled", // "filled" | "outline"
+  borderRadius: 8,
   topMargin: 0.8,
   bottomMargin: 0.8,
   leftMargin: 1.0,
@@ -26,11 +33,18 @@ export const initialVaccinationChartSettings = {
   footerImage: null,
   useCustomWatermark: true,
   watermarkIntensity: 25,
+  watermarkType: "logo", // "logo" | "text"
+  watermarkText: "WELLDONE CLINIC",
+  watermarkAngle: "diagonal", // "diagonal" | "horizontal"
 
   // Signature & Verification
   signature: null,
   showDoctorSignature: true,
+  doctorDesignation: "Consultant Pediatrician",
   showQrCode: true,
+  qrCodeLabel: "Scan to verify digital record",
+  parentInstructions: "Please bring this card on every immunization visit. Report any adverse reactions promptly.",
+  showNextVisitReminder: true,
 
   // Clinical Table & Display Preferences
   showBrandName: true,
@@ -112,6 +126,14 @@ export function normalizeVaccinationSettings(backendData) {
     pageSize: backendData.page_size || backendData.pageSize || "A4",
     orientation: backendData.orientation || "landscape",
     fontSize: Number(backendData.font_size ?? backendData.fontSize ?? 13),
+    fontFamily: backendData.font_family || backendData.fontFamily || "Inter, sans-serif",
+    lineHeight: Number(backendData.line_height ?? backendData.lineHeight ?? 1.4),
+    tableDensity: backendData.table_density || backendData.tableDensity || "normal",
+    accentColor: backendData.accent_color || backendData.accentColor || "#4F46E5",
+    tableStriping: backendData.table_striping ?? backendData.tableStriping ?? true,
+    tableHeaderStyle: backendData.table_header_style || backendData.tableHeaderStyle || "filled",
+    borderRadius: Number(backendData.border_radius ?? backendData.borderRadius ?? 8),
+
     topMargin: Number(backendData.top_margin ?? backendData.topMargin ?? 0.8),
     bottomMargin: Number(backendData.bottom_margin ?? backendData.bottomMargin ?? 0.8),
     leftMargin: Number(backendData.left_margin ?? backendData.leftMargin ?? 1.0),
@@ -128,10 +150,17 @@ export function normalizeVaccinationSettings(backendData) {
     footerImage: backendData.footer_image || backendData.footerImage || null,
     useCustomWatermark: backendData.use_custom_watermark ?? backendData.useCustomWatermark ?? true,
     watermarkIntensity: Number(backendData.watermark_intensity ?? backendData.watermarkIntensity ?? 25),
+    watermarkType: backendData.watermark_type || backendData.watermarkType || "logo",
+    watermarkText: backendData.watermark_text || backendData.watermarkText || "WELLDONE CLINIC",
+    watermarkAngle: backendData.watermark_angle || backendData.watermarkAngle || "diagonal",
 
     signature: backendData.signature || null,
     showDoctorSignature: backendData.show_doctor_signature ?? backendData.showDoctorSignature ?? true,
+    doctorDesignation: backendData.doctor_designation || backendData.doctorDesignation || "Consultant Pediatrician",
     showQrCode: backendData.show_qr_code ?? backendData.showQrCode ?? true,
+    qrCodeLabel: backendData.qr_code_label || backendData.qrCodeLabel || "Scan to verify digital record",
+    parentInstructions: backendData.parent_instructions || backendData.parentInstructions || "Please bring this card on every immunization visit. Report any adverse reactions promptly.",
+    showNextVisitReminder: backendData.show_next_visit_reminder ?? backendData.showNextVisitReminder ?? true,
 
     showBrandName: backendData.show_brand_name ?? backendData.showBrandName ?? true,
     showBatchNumber: backendData.show_batch_number ?? backendData.showBatchNumber ?? true,
@@ -178,7 +207,6 @@ export async function saveVaccinationChartSettingsApi(settings, doctorId) {
   // 1. Immediately persist locally
   saveVaccinationChartSettingsLocally(settings, cleanId);
 
-
   if (!cleanId) {
     return { success: true, message: "Settings saved locally", data: settings };
   }
@@ -192,6 +220,14 @@ export async function saveVaccinationChartSettingsApi(settings, doctorId) {
   formData.append("page_size", settings.pageSize || "A4");
   formData.append("orientation", settings.orientation || "landscape");
   formData.append("font_size", Number(settings.fontSize) || 13);
+  formData.append("font_family", settings.fontFamily || "Inter, sans-serif");
+  formData.append("line_height", Number(settings.lineHeight) || 1.4);
+  formData.append("table_density", settings.tableDensity || "normal");
+  formData.append("accent_color", settings.accentColor || "#4F46E5");
+  formData.append("table_striping", String(settings.tableStriping ?? true));
+  formData.append("table_header_style", settings.tableHeaderStyle || "filled");
+  formData.append("border_radius", Number(settings.borderRadius) || 8);
+
   formData.append("top_margin", Number(settings.topMargin) || 0.8);
   formData.append("bottom_margin", Number(settings.bottomMargin) || 0.8);
   formData.append("left_margin", Number(settings.leftMargin) || 1.0);
@@ -206,9 +242,16 @@ export async function saveVaccinationChartSettingsApi(settings, doctorId) {
   formData.append("use_footer_height", String(settings.useFooterHeight));
   formData.append("use_custom_watermark", String(settings.useCustomWatermark));
   formData.append("watermark_intensity", Number(settings.watermarkIntensity) || 25);
+  formData.append("watermark_type", settings.watermarkType || "logo");
+  formData.append("watermark_text", settings.watermarkText || "WELLDONE CLINIC");
+  formData.append("watermark_angle", settings.watermarkAngle || "diagonal");
 
   formData.append("show_doctor_signature", String(settings.showDoctorSignature));
+  formData.append("doctor_designation", settings.doctorDesignation || "Consultant Pediatrician");
   formData.append("show_qr_code", String(settings.showQrCode));
+  formData.append("qr_code_label", settings.qrCodeLabel || "Scan to verify digital record");
+  formData.append("parent_instructions", settings.parentInstructions || "");
+  formData.append("show_next_visit_reminder", String(settings.showNextVisitReminder ?? true));
 
   formData.append("show_brand_name", String(settings.showBrandName));
   formData.append("show_batch_number", String(settings.showBatchNumber));

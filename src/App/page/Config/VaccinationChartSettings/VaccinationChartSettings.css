@@ -97,15 +97,27 @@
   border-right: 1px solid #E2E8F0;
   display: flex;
   flex-direction: column;
+  height: 100%;
+  min-height: 0;
   overflow: hidden;
   z-index: 10;
   box-shadow: 2px 0 8px rgba(0, 0, 0, 0.02);
+}
+
+.vac-config-form-wrapper {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .vac-form-nav {
   padding: 12px 16px 10px 16px;
   background-color: #FFFFFF;
   border-bottom: 1px solid #F1F5F9;
+  flex-shrink: 0;
 }
 
 .vac-pill-tabs {
@@ -115,6 +127,7 @@
   border-radius: 9px;
   gap: 4px;
   width: 100%;
+  overflow-x: auto;
 }
 
 .vac-pill-tab {
@@ -127,13 +140,14 @@
   border: none;
   background: transparent;
   border-radius: 7px;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 500;
   color: #64748B;
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   user-select: none;
   outline: none;
+  white-space: nowrap;
 }
 
 .vac-pill-tab:hover {
@@ -148,20 +162,22 @@
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
-
 .vac-form-scrollable {
-  flex: 1;
-  overflow-y: auto;
-  padding: 16px 20px 40px 20px;
+  flex: 1 1 0%;
+  min-height: 0;
+  height: 100%;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  padding: 16px 20px 80px 20px;
 }
 
 /* Custom Sleek Scrollbar */
 .vac-form-scrollable::-webkit-scrollbar {
-  width: 6px;
+  width: 7px;
 }
 
 .vac-form-scrollable::-webkit-scrollbar-track {
-  background: transparent;
+  background: #F8FAFC;
 }
 
 .vac-form-scrollable::-webkit-scrollbar-thumb {
@@ -211,6 +227,126 @@
   color: #4F46E5;
   display: flex;
   align-items: center;
+}
+
+/* Color Palette Swatches */
+.vac-color-swatches {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.vac-color-circle {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 0 0 1px #CBD5E1;
+  cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  outline: none;
+}
+
+.vac-color-circle:hover {
+  transform: scale(1.15);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+.vac-color-circle.active {
+  box-shadow: 0 0 0 2.5px #0F172A, 0 3px 8px rgba(0, 0, 0, 0.2);
+  transform: scale(1.12);
+}
+
+.vac-color-circle.active::after {
+  content: '✓';
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.vac-custom-color-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 6px 10px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+}
+
+.vac-custom-color-input {
+  width: 32px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  background: transparent;
+}
+
+/* Font Family Preview Box */
+.vac-font-preview-box {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: #1E293B;
+  transition: all 0.2s ease;
+}
+
+/* Density Segment Cards */
+.vac-density-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.vac-density-card {
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  padding: 8px 6px;
+  text-align: center;
+  cursor: pointer;
+  background: #FFFFFF;
+  transition: all 0.18s ease;
+}
+
+.vac-density-card:hover {
+  border-color: #CBD5E1;
+  background: #F8FAFC;
+}
+
+.vac-density-card.active {
+  border-color: #4F46E5;
+  background: #EEF2FF;
+  box-shadow: 0 0 0 1px #4F46E5;
+}
+
+.vac-density-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #0F172A;
+}
+
+.vac-density-card.active .vac-density-title {
+  color: #4338CA;
+}
+
+.vac-density-sub {
+  font-size: 10px;
+  color: #64748B;
+  margin-top: 2px;
 }
 
 /* Template Selection Cards (2x2 Grid) */

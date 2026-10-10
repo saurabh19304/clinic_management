@@ -210,19 +210,31 @@ export default function GrowthChartSettings() {
             <div className="growth-header-chips">
               <span className="growth-chip active">
                 <Icon icon="ph:squares-four" width={13} />
-                {settings.template.toUpperCase()}
+                {settings.template?.toUpperCase()}
               </span>
               <span className="growth-chip">
                 <Icon icon="ph:certificate" width={13} />
-                {settings.growthStandard.toUpperCase()} Standard
+                {settings.growthStandard?.toUpperCase()} Standard
               </span>
               <span className="growth-chip">
                 <Icon icon="ph:file" width={13} />
-                {settings.pageSize} • {settings.orientation.toUpperCase()}
+                {settings.pageSize} • {settings.orientation?.toUpperCase()}
               </span>
               <span className="growth-chip">
-                <Icon icon="ph:scales" width={13} />
-                {settings.primaryWeightUnit.toUpperCase()} / {settings.primaryHeightUnit.toUpperCase()}
+                <Icon icon="ph:text-aa" width={13} />
+                {settings.fontFamily?.split(",")[0]?.replace(/['"]/g, "") || "Inter"} • {settings.fontSize}px
+              </span>
+              <span className="growth-chip">
+                <span
+                  style={{
+                    display: "inline-block",
+                    width: 8,
+                    height: 8,
+                    borderRadius: "50%",
+                    backgroundColor: settings.accentColor || "#0284C7",
+                  }}
+                />
+                {(settings.tableDensity || "normal").toUpperCase()}
               </span>
             </div>
           </div>

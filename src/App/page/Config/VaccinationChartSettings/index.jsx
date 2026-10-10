@@ -211,19 +211,31 @@ export default function VaccinationChartSettings() {
             <div className="vac-header-chips">
               <span className="vac-chip active">
                 <Icon icon="ph:squares-four" width={13} />
-                {settings.template.toUpperCase()}
+                {settings.template?.toUpperCase()}
               </span>
               <span className="vac-chip">
                 <Icon icon="ph:shield-check" width={13} />
-                {settings.scheduleStandard.toUpperCase()} Protocol
+                {settings.scheduleStandard?.toUpperCase()} Protocol
               </span>
               <span className="vac-chip">
                 <Icon icon="ph:file" width={13} />
-                {settings.pageSize} • {settings.orientation.toUpperCase()}
+                {settings.pageSize} • {settings.orientation?.toUpperCase()}
               </span>
               <span className="vac-chip">
                 <Icon icon="ph:text-aa" width={13} />
-                {settings.fontSize}px Base Font
+                {settings.fontFamily?.split(",")[0]?.replace(/['"]/g, "") || "Inter"} • {settings.fontSize}px
+              </span>
+              <span className="vac-chip">
+                <span
+                  style={{
+                    display: "inline-block",
+                    width: 8,
+                    height: 8,
+                    borderRadius: "50%",
+                    backgroundColor: settings.accentColor || "#4F46E5",
+                  }}
+                />
+                {(settings.tableDensity || "normal").toUpperCase()}
               </span>
             </div>
           </div>
