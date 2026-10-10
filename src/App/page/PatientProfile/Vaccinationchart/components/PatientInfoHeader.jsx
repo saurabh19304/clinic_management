@@ -451,29 +451,24 @@ export default function PatientInfoHeader({
         }
         .print-preview-btn {
           transition: all 0.2s ease !important;
+          background: #F8FAFC !important;
+          border-color: #CBD5E1 !important;
+          color: #0F172A !important;
         }
         .print-preview-btn:hover {
           transform: translateY(-1px);
-          background: #27272A !important;
-          box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15) !important;
+          background: #E2E8F0 !important;
+          border-color: #94A3B8 !important;
+          color: #0F172A !important;
+          box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
+        }
+        .print-preview-btn:hover span,
+        .print-preview-btn:hover svg {
+          color: #0F172A !important;
         }
         .print-preview-btn:active {
           transform: translateY(1px) scale(0.98) !important;
-        }
-        .print-preview-btn::after {
-          content: "";
-          position: absolute;
-          top: -50%;
-          left: -80%;
-          width: 45%;
-          height: 200%;
-          background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.3) 50%, rgba(255,255,255,0) 100%);
-          transform: rotate(25deg);
-          pointer-events: none;
-        }
-        .print-preview-btn:hover::after {
-          left: 140%;
-          transition: left 0.65s cubic-bezier(0.4, 0, 0.2, 1);
+          background: #CBD5E1 !important;
         }
       `}</style>
     </div>

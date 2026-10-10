@@ -164,8 +164,19 @@ const GrowthChartModule = () => {
     if (id) {
       setPatientId(id);
     }
-    if (location.state?.patientDetails) {
-      const pd = location.state.patientDetails;
+    let sp = null;
+    try {
+      const stored = sessionStorage.getItem('patientData');
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (parsed && (!id || String(parsed?.id) === String(id) || String(parsed?.patient) === String(id))) {
+          sp = parsed;
+        }
+      }
+    } catch (_) {}
+
+    const pd = location.state?.patientDetails || sp;
+    if (pd) {
       setPatient({
         ...pd,
         id: id || pd.patient || pd.id,
@@ -174,6 +185,10 @@ const GrowthChartModule = () => {
         age: pd.age ? `${pd.age} yrs` : '',
         dob: pd.dob || null,
         blood_group: pd.blood_group || '',
+        uhid: pd.uhid || pd.patient_uhid || pd.patient__uhid || '',
+        patient_uhid: pd.patient_uhid || pd.uhid || pd.patient__uhid || '',
+        abha_number: pd.abha_number || pd.patient__abha_number || pd.abha || '',
+        abha: pd.abha || pd.patient__abha || pd.abha_number || '',
       });
     }
   }, [location.search, location.state]);
@@ -237,6 +252,10 @@ const GrowthChartModule = () => {
             age: resolvedAge,
             dob: resolvedDob,
             blood_group: resolvedBloodGroup,
+            uhid: pd.uhid || pd.patient_uhid || pd.patient__uhid || prev.uhid,
+            patient_uhid: pd.patient_uhid || pd.uhid || pd.patient__uhid || prev.patient_uhid,
+            abha_number: pd.abha_number || pd.patient__abha_number || pd.abha || prev.abha_number,
+            abha: pd.abha || pd.patient__abha || pd.abha_number || prev.abha,
           }));
 
           if (pd.height && !height) setHeight(String(pd.height));

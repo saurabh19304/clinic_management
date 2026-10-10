@@ -42,7 +42,7 @@ const calculateDetailedAge = (dob, targetDate = dayjs()) => {
 
 // Format barcode digits into display groups matching Prescription Preview standard
 const formatBarcodeDisplay = (raw) => {
-  if (!raw) return '20-2677-4646-4428';
+  if (!raw) return '—';
   return formatUhidStandard(raw) || String(raw);
 };
 

@@ -21,25 +21,60 @@ export function formatUhidStandard(val) {
 }
 
 export function resolvePatientBarcodeRaw(patient) {
-  if (!patient) return '';
+  let p = patient;
+  // If patient has no barcode/uhid/abha, fallback to active sessionStorage patientData
+  if (
+    !p ||
+    (!p.uhid &&
+      !p.patient_uhid &&
+      !p.patient__uhid &&
+      !p.abha_number &&
+      !p.abha &&
+      !p.patient__abha_number &&
+      !p.patient__abha)
+  ) {
+    try {
+      if (typeof window !== 'undefined' && window.sessionStorage) {
+        const stored = sessionStorage.getItem('patientData');
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (parsed && typeof parsed === 'object') {
+            p = { ...parsed, ...(p || {}) };
+          }
+        }
+        if (!p?.uhid && !p?.abha_number && !p?.abha) {
+          const storedAppt = sessionStorage.getItem('appointmentDetails');
+          if (storedAppt) {
+            const parsedAppt = JSON.parse(storedAppt);
+            if (parsedAppt && typeof parsedAppt === 'object') {
+              p = { ...parsedAppt, ...(p || {}) };
+            }
+          }
+        }
+      }
+    } catch (_) {}
+  }
+  if (!p) return '';
   const raw =
-    patient.uhid ||
-    patient.patient_uhid ||
-    patient.patient__uhid ||
-    patient.patient?.uhid ||
-    patient.patient?.patient_uhid ||
-    patient.patient?.patient__uhid ||
-    patient.details?.uhid ||
-    patient.details?.patient_uhid ||
-    patient.details?.patient__uhid ||
-    patient.appointment?.uhid ||
-    patient.appointment?.patient?.uhid ||
-    patient.appointment?.patient_uhid ||
-    patient.appointment__uhid ||
-    patient.abha_number ||
-    patient.abha ||
-    patient.appointment_number ||
-    patient.appointment__appointment_number ||
+    p.uhid ||
+    p.patient_uhid ||
+    p.patient__uhid ||
+    p.patient?.uhid ||
+    p.patient?.patient_uhid ||
+    p.patient?.patient__uhid ||
+    p.details?.uhid ||
+    p.details?.patient_uhid ||
+    p.details?.patient__uhid ||
+    p.appointment?.uhid ||
+    p.appointment?.patient?.uhid ||
+    p.appointment?.patient_uhid ||
+    p.appointment__uhid ||
+    p.abha_number ||
+    p.abha ||
+    p.patient__abha_number ||
+    p.patient__abha ||
+    p.appointment_number ||
+    p.appointment__appointment_number ||
     '';
   if (!raw) return '';
   const cleaned = String(raw).replace(/\s/g, '').trim();

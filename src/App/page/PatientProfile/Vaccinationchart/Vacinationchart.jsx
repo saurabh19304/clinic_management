@@ -379,6 +379,20 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
       let p = null;
       // 1. Check local session/store only if strictly matching this patient
       try {
+        const storedPd = sessionStorage.getItem("patientData");
+        if (storedPd) {
+          const parsed = JSON.parse(storedPd);
+          if (
+            (parsed?.id && String(parsed.id) === String(effectivePatientId)) ||
+            (parsed?.patient && String(parsed.patient) === String(effectivePatientId)) ||
+            !effectivePatientId
+          ) {
+            p = parsed;
+          }
+        }
+      } catch (_) {}
+
+      try {
         const storedAppt = sessionStorage.getItem("appointmentDetails");
         if (storedAppt) {
           const parsed = JSON.parse(storedAppt);
@@ -386,7 +400,7 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
             (parsed?.patient && String(parsed.patient) === String(effectivePatientId)) ||
             (parsed?.id && String(parsed.id) === String(effectivePatientId))
           ) {
-            p = parsed;
+            p = { ...(p || {}), ...parsed };
           }
         }
       } catch (_) {}
@@ -441,6 +455,7 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
           "";
 
         setPatientData({
+          ...p,
           first_name: firstName,
           last_name: lastName,
           gender: gender,
@@ -450,6 +465,10 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
           address: fullAddress,
           blood_group: p?.blood_group || p?.patient__blood_group || "",
           appointment_number: p?.appointment_number || p?.appointment_id || "",
+          uhid: p?.uhid || p?.patient_uhid || p?.patient__uhid || p?.details?.uhid || "",
+          patient_uhid: p?.patient_uhid || p?.uhid || p?.patient__uhid || "",
+          abha_number: p?.abha_number || p?.patient__abha_number || p?.abha || "",
+          abha: p?.abha || p?.patient__abha || p?.abha_number || "",
           height: p?.height || "",
           height_unit: p?.height_unit || "cm",
           weight: p?.weight || "",
@@ -599,9 +618,14 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
       if (res.patient) {
         setPatientData((prev) => ({
           ...prev,
+          ...res.patient,
           first_name: res.patient.name ? res.patient.name.split(" ")[0] : prev.first_name,
           last_name: res.patient.name ? res.patient.name.split(" ").slice(1).join(" ") : prev.last_name,
           dob: effectiveDob || prev.dob,
+          uhid: res.patient.uhid || prev.uhid,
+          patient_uhid: res.patient.patient_uhid || res.patient.uhid || prev.patient_uhid,
+          abha_number: res.patient.abha_number || prev.abha_number,
+          abha: res.patient.abha || prev.abha,
         }));
       }
 
