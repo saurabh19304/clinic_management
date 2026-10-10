@@ -232,7 +232,7 @@ export default function VaccinationChartSettings() {
                     width: 8,
                     height: 8,
                     borderRadius: "50%",
-                    backgroundColor: settings.accentColor || "#4F46E5",
+                    backgroundColor: settings.accentColor || "#18181B",
                   }}
                 />
                 {(settings.tableDensity || "normal").toUpperCase()}
@@ -244,12 +244,12 @@ export default function VaccinationChartSettings() {
         {/* View Mode & Actions */}
         <Space size="middle" wrap>
           {hasChanges && (
-            <Button icon={<UndoOutlined />} onClick={handleDiscard}>
+            <Button icon={<UndoOutlined />} onClick={handleDiscard} style={{ borderRadius: 6 }}>
               Discard
             </Button>
           )}
 
-          <Button icon={<PrinterOutlined />} onClick={handleTestPrint}>
+          <Button icon={<PrinterOutlined />} onClick={handleTestPrint} style={{ borderRadius: 6 }}>
             Print Test Chart
           </Button>
 
@@ -261,8 +261,9 @@ export default function VaccinationChartSettings() {
             onClick={handleSave}
             style={{
               minWidth: 135,
-              background: hasChanges ? "#4F46E5" : undefined,
-              borderColor: hasChanges ? "#4F46E5" : undefined,
+              borderRadius: 6,
+              background: hasChanges ? "#18181B" : undefined,
+              borderColor: hasChanges ? "#18181B" : undefined,
             }}
           >
             Save Settings

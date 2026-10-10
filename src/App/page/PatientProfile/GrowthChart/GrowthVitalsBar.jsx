@@ -63,7 +63,7 @@ const GrowthVitalsBar = ({
     <div
       style={{
         backgroundColor: '#FFFFFF',
-        borderRadius: 12,
+        borderRadius: 8,
         padding: '14px 24px',
         boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)',
         border: '1px solid #E2E8F0',
@@ -75,6 +75,44 @@ const GrowthVitalsBar = ({
         gap: 16,
       }}
     >
+      <style>{`
+        .vitals-input-field {
+          border-radius: 6px 0 0 6px !important;
+          height: 34px !important;
+          border-color: #CBD5E1 !important;
+          font-weight: 600 !important;
+          font-size: 14px !important;
+          color: #1E293B !important;
+          text-align: center !important;
+          background-color: #FFFFFF !important;
+        }
+        .vitals-input-field:hover {
+          border-color: #94A3B8 !important;
+        }
+        .vitals-input-field:focus, .vitals-input-field.ant-input-focused {
+          border-color: #64748B !important;
+          box-shadow: none !important;
+        }
+        .vitals-unit-select .ant-select-selector {
+          border-radius: 0 6px 6px 0 !important;
+          border-left: none !important;
+          border-color: #CBD5E1 !important;
+          background-color: #F8FAFC !important;
+          height: 34px !important;
+          display: flex !important;
+          align-items: center !important;
+          box-shadow: none !important;
+          font-weight: 500 !important;
+          padding: 0 8px !important;
+        }
+        .vitals-unit-select:hover .ant-select-selector {
+          border-color: #94A3B8 !important;
+        }
+        .vitals-unit-select.ant-select-focused .ant-select-selector {
+          border-color: #64748B !important;
+          box-shadow: none !important;
+        }
+      `}</style>
       <div
         style={{
           display: 'flex',
@@ -85,7 +123,7 @@ const GrowthVitalsBar = ({
       >
         {/* 1. Height Item (Editable Input) */}
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-          <div style={{ color: '#0284C7', display: 'flex', alignItems: 'center', marginTop: 7 }}>
+          <div style={{ color: '#475569', display: 'flex', alignItems: 'center', marginTop: 7 }}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="7 8 12 3 17 8" />
               <polyline points="7 16 12 21 17 16" />
@@ -100,6 +138,7 @@ const GrowthVitalsBar = ({
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', alignItems: 'center' }}>
               <Input
+                className="vitals-input-field"
                 type="number"
                 min={heightLimits.min}
                 max={heightLimits.max}
@@ -108,21 +147,15 @@ const GrowthVitalsBar = ({
                 onChange={(e) => onHeightChange && onHeightChange(e.target.value)}
                 placeholder="e.g. 75"
                 style={{
-                  width: 72,
-                  height: 34,
-                  borderTopRightRadius: 0,
-                  borderBottomRightRadius: 0,
+                  width: 76,
                   borderColor: heightError ? '#EF4444' : '#CBD5E1',
-                  fontWeight: 600,
-                  fontSize: 14,
-                  color: '#1E293B',
-                  textAlign: 'center',
                 }}
               />
               <Select
+                className="vitals-unit-select"
                 value={heightUnit}
                 onChange={(val) => onHeightUnitChange && onHeightUnitChange(val)}
-                style={{ width: 72 }}
+                style={{ width: 68 }}
                 dropdownMatchSelectWidth={false}
               >
                 <Option value="cm">cm</Option>
@@ -140,7 +173,7 @@ const GrowthVitalsBar = ({
 
         {/* 2. Weight Item (Editable Input) */}
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-          <div style={{ color: '#0284C7', display: 'flex', alignItems: 'center', marginTop: 7 }}>
+          <div style={{ color: '#475569', display: 'flex', alignItems: 'center', marginTop: 7 }}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <rect x="2" y="7" width="20" height="14" rx="2" />
               <path d="M12 7v4" />
@@ -156,6 +189,7 @@ const GrowthVitalsBar = ({
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', alignItems: 'center' }}>
               <Input
+                className="vitals-input-field"
                 type="number"
                 min={weightLimits.min}
                 max={weightLimits.max}
@@ -164,21 +198,15 @@ const GrowthVitalsBar = ({
                 onChange={(e) => onWeightChange && onWeightChange(e.target.value)}
                 placeholder="e.g. 9.5"
                 style={{
-                  width: 72,
-                  height: 34,
-                  borderTopRightRadius: 0,
-                  borderBottomRightRadius: 0,
+                  width: 76,
                   borderColor: weightError ? '#EF4444' : '#CBD5E1',
-                  fontWeight: 600,
-                  fontSize: 14,
-                  color: '#1E293B',
-                  textAlign: 'center',
                 }}
               />
               <Select
+                className="vitals-unit-select"
                 value={weightUnit}
                 onChange={(val) => onWeightUnitChange && onWeightUnitChange(val)}
-                style={{ width: 72 }}
+                style={{ width: 68 }}
                 dropdownMatchSelectWidth={false}
               >
                 <Option value="Kg">Kg</Option>
@@ -195,7 +223,7 @@ const GrowthVitalsBar = ({
 
         {/* 3. BMI Item (Calculated Display / Read-only) */}
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-          <div style={{ color: '#6366F1', display: 'flex', alignItems: 'center', marginTop: 7 }}>
+          <div style={{ color: '#475569', display: 'flex', alignItems: 'center', marginTop: 7 }}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 2a6 6 0 0 0-6 6c0 2.2 1.2 4.2 3 5.3V18a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-4.7c1.8-1.1 3-3.1 3-5.3a6 6 0 0 0-6-6z" />
               <path d="M9 10h6" />
@@ -207,7 +235,7 @@ const GrowthVitalsBar = ({
               <span style={{ fontSize: 14, fontWeight: 700, color: '#0F172A', fontFamily: 'Inter, system-ui, sans-serif' }}>
                 BMI
               </span>
-              <span style={{ fontSize: 11, color: '#64748B', fontWeight: 500, backgroundColor: '#F1F5F9', padding: '1px 5px', borderRadius: 4 }}>
+              <span style={{ fontSize: 11, color: '#64748B', fontWeight: 500, backgroundColor: '#F1F5F9', border: '1px solid #E2E8F0', padding: '1px 6px', borderRadius: 6 }}>
                 Calculated
               </span>
             </div>
@@ -218,12 +246,13 @@ const GrowthVitalsBar = ({
               height: 34,
               padding: '0 12px',
               backgroundColor: '#F8FAFC',
-              border: '1px solid #E2E8F0',
+              border: '1px solid #CBD5E1',
               borderRadius: 6,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               minWidth: 80,
+              boxSizing: 'border-box',
             }}
             title="Auto-calculated from Height and Weight or retrieved from backend vitals"
           >
@@ -238,7 +267,7 @@ const GrowthVitalsBar = ({
 
         {/* 4. OFC Item (Head Circumference - Editable Input) */}
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-          <div style={{ color: '#0284C7', display: 'flex', alignItems: 'center', marginTop: 7 }}>
+          <div style={{ color: '#475569', display: 'flex', alignItems: 'center', marginTop: 7 }}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 3a6 6 0 0 0-6 6c0 2.5 1.5 4.8 3.8 5.7L9 21h6l-.8-6.3A6 6 0 0 0 18 9a6 6 0 0 0-6-6z" />
             </svg>
@@ -251,6 +280,7 @@ const GrowthVitalsBar = ({
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', alignItems: 'center' }}>
               <Input
+                className="vitals-input-field"
                 type="number"
                 min={ofcLimits.min}
                 max={ofcLimits.max}
@@ -259,21 +289,15 @@ const GrowthVitalsBar = ({
                 onChange={(e) => onOfcChange && onOfcChange(e.target.value)}
                 placeholder="e.g. 35.0"
                 style={{
-                  width: 72,
-                  height: 34,
-                  borderTopRightRadius: 0,
-                  borderBottomRightRadius: 0,
+                  width: 76,
                   borderColor: ofcError ? '#EF4444' : '#CBD5E1',
-                  fontWeight: 600,
-                  fontSize: 14,
-                  color: '#1E293B',
-                  textAlign: 'center',
                 }}
               />
               <Select
+                className="vitals-unit-select"
                 value={ofcUnit}
                 onChange={(val) => onOfcUnitChange && onOfcUnitChange(val)}
-                style={{ width: 72 }}
+                style={{ width: 68 }}
                 dropdownMatchSelectWidth={false}
               >
                 <Option value="cm">cm</Option>
@@ -292,39 +316,39 @@ const GrowthVitalsBar = ({
       {/* Action Button: Styled as "Update" */}
       <div style={{ alignSelf: 'center' }}>
         <Button
-          type="primary"
+          type="default"
           onClick={onSaveVitals}
           loading={saving}
           icon={saving ? <LoadingOutlined /> : null}
           style={{
-            height: '40px',
-            padding: '8px 28px',
-            borderRadius: '10px',
-            background: 'linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)',
-            fontFamily: 'Roboto, Inter, sans-serif',
+            height: '38px',
+            padding: '8px 24px',
+            borderRadius: '6px',
+            background: '#F8FAFC',
+            fontFamily: 'Inter, system-ui, sans-serif',
             fontWeight: 600,
-            fontSize: '15px',
+            fontSize: '14px',
             lineHeight: '100%',
             letterSpacing: '-0.01em',
-            color: '#FFFFFF',
+            color: '#0F172A',
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
-            border: 'none',
+            border: '1px solid #CBD5E1',
             cursor: saving ? 'not-allowed' : 'pointer',
-            boxShadow: '0 2px 6px rgba(0, 78, 144, 0.25)',
+            boxShadow: 'none',
             transition: 'all 0.2s ease',
           }}
           onMouseEnter={(e) => {
             if (!saving) {
-              e.currentTarget.style.background = 'linear-gradient(202.72deg, #005bb0 14.76%, #003d73 103.57%, #005bb0 192.39%)';
-              e.currentTarget.style.boxShadow = '0 4px 12px rgba(0, 108, 199, 0.4)';
+              e.currentTarget.style.background = '#E2E8F0';
+              e.currentTarget.style.borderColor = '#94A3B8';
             }
           }}
           onMouseLeave={(e) => {
             if (!saving) {
-              e.currentTarget.style.background = 'linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)';
-              e.currentTarget.style.boxShadow = '0 2px 6px rgba(0, 78, 144, 0.25)';
+              e.currentTarget.style.background = '#F8FAFC';
+              e.currentTarget.style.borderColor = '#CBD5E1';
             }
           }}
         >

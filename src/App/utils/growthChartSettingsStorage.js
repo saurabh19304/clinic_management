@@ -13,7 +13,7 @@ export const initialGrowthChartSettings = {
   fontFamily: "Inter, sans-serif",
   lineHeight: 1.45,
   tableDensity: "normal", // "compact" | "normal" | "spacious"
-  accentColor: "#0284C7",
+  accentColor: "#18181B",
   tableStriping: true,
   tableHeaderStyle: "filled", // "filled" | "outline"
   borderRadius: 8,

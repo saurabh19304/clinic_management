@@ -77,14 +77,14 @@ export const fontFamilies = [
 ];
 
 export const accentColors = [
-  { label: "Pediatric Ocean", value: "#0284C7" },
-  { label: "Indigo Modern", value: "#4F46E5" },
-  { label: "Classic Navy", value: "#003893" },
-  { label: "Teal Mint", value: "#0D9488" },
-  { label: "Emerald Care", value: "#15803D" },
-  { label: "Berry Violet", value: "#7C3AED" },
-  { label: "Rose Medical", value: "#E11D48" },
-  { label: "Slate Charcoal", value: "#334155" },
+  { label: "Charcoal Dark", value: "#18181B" },
+  { label: "Slate Deep", value: "#334155" },
+  { label: "Teal Forest", value: "#0F766E" },
+  { label: "Emerald Clinical", value: "#059669" },
+  { label: "Warm Bronze", value: "#78350F" },
+  { label: "Berry Plum", value: "#701A75" },
+  { label: "Rose Medical", value: "#9F1239" },
+  { label: "Zinc Neutral", value: "#52525B" },
 ];
 
 export const tableDensityOptions = [

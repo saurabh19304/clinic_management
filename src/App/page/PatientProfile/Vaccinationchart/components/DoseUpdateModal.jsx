@@ -390,7 +390,7 @@ export default function DoseUpdateModal({
       onCancel={onClose}
       title={
         <div style={{ paddingBottom: 6 }}>
-          <div style={{ fontSize: 18, fontWeight: 700, color: "#003893" }}>
+          <div style={{ fontSize: 18, fontWeight: 700, color: "#0F172A" }}>
             {vaccineName}
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
@@ -398,7 +398,7 @@ export default function DoseUpdateModal({
               {dose.dose_name || dose.label || `Dose ${dose.sequence || 1}`}
             </span>
             {dose.due_date && (
-              <Tag color="blue" style={{ fontSize: 12 }}>
+              <Tag style={{ fontSize: 12, borderRadius: 6 }}>
                 Due: {dayjs(dose.due_date).format("DD MMM YYYY")}
               </Tag>
             )}
@@ -406,19 +406,30 @@ export default function DoseUpdateModal({
         </div>
       }
       footer={[
-        <Button key="cancel" onClick={onClose} disabled={loading}>
+        <Button key="cancel" onClick={onClose} disabled={loading} style={{ borderRadius: 6 }}>
           Cancel
         </Button>,
         <Button
           key="submit"
-          type="primary"
+          type="default"
           loading={loading}
           onClick={handleSubmit}
           style={{
-            background: "#003893",
-            borderColor: "#003893",
+            background: "#F8FAFC",
+            borderColor: "#CBD5E1",
+            color: "#0F172A",
+            borderRadius: 6,
             fontWeight: 600,
             padding: "0 22px",
+            boxShadow: "none",
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.background = "#E2E8F0";
+            e.currentTarget.style.borderColor = "#94A3B8";
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.background = "#F8FAFC";
+            e.currentTarget.style.borderColor = "#CBD5E1";
           }}
         >
           {selectedStatus === "vaccinated" ? "Save Vaccination" : "Update Status"}

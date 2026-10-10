@@ -12,7 +12,7 @@ export const initialVaccinationChartSettings = {
   fontFamily: "Inter, sans-serif",
   lineHeight: 1.4,
   tableDensity: "normal", // "compact" | "normal" | "spacious"
-  accentColor: "#4F46E5",
+  accentColor: "#18181B",
   tableStriping: true,
   tableHeaderStyle: "filled", // "filled" | "outline"
   borderRadius: 8,

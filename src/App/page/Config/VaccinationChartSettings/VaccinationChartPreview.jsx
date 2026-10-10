@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import defaultWatermark from "../../../assest/images/default_watermark.svg";
 import logo from "../../../assest/images/welldone.png";
+import { resolvePatientBarcodeRaw, formatUhidStandard } from "../../../utils/prescriptionBarcode";
 
 export default function VaccinationChartPreview({
   settings = {},
@@ -31,7 +32,7 @@ export default function VaccinationChartPreview({
     fontFamily = "Inter, sans-serif",
     lineHeight = 1.4,
     tableDensity = "normal",
-    accentColor = "#4F46E5",
+    accentColor = "#0F172A",
     tableStriping = true,
     tableHeaderStyle = "filled",
     borderRadius = 8,
@@ -100,7 +101,7 @@ export default function VaccinationChartPreview({
       ? "9px 12px"
       : "6px 8px";
 
-  const themeColor = accentColor || "#4F46E5";
+  const themeColor = accentColor || "#18181B";
 
   const headerImageUrl = headerImage
     ? typeof headerImage === "string"
@@ -199,7 +200,7 @@ export default function VaccinationChartPreview({
         {showHeaderDetails && (
           <header
             style={{
-              borderBottom: "2px solid #0052CC",
+              borderBottom: "2px solid #CBD5E1",
               paddingBottom: 14,
               marginBottom: 16,
               height: useHeaderHeight && headerHeight > 0 ? `${headerHeight}px` : "auto",
@@ -221,7 +222,7 @@ export default function VaccinationChartPreview({
                         margin: 0,
                         fontSize: fontSize + 5,
                         fontWeight: 800,
-                        color: "#003893",
+                        color: "#0F172A",
                         letterSpacing: "-0.01em",
                       }}
                     >
@@ -253,18 +254,18 @@ export default function VaccinationChartPreview({
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
-            background: "linear-gradient(90deg, #EFF6FF 0%, #F8FAFC 100%)",
-            border: "1px solid #BFDBFE",
+            background: "#F8FAFC",
+            border: "1px solid #E4E4E7",
             borderRadius: 8,
             padding: "8px 16px",
             marginBottom: 14,
           }}
         >
           <div>
-            <div style={{ fontSize: fontSize + 3, fontWeight: 800, color: "#003893", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+            <div style={{ fontSize: fontSize + 3, fontWeight: 800, color: "#0F172A", textTransform: "uppercase", letterSpacing: "0.04em" }}>
               Official Pediatric Immunization Record
             </div>
-            <div style={{ fontSize: fontSize - 2, color: "#2563EB", fontWeight: 600 }}>
+            <div style={{ fontSize: fontSize - 2, color: "#52525B", fontWeight: 600 }}>
               Standards: {standardBadge}
             </div>
           </div>
@@ -289,7 +290,7 @@ export default function VaccinationChartPreview({
                     style={{
                       width: `${progressPercent}%`,
                       height: "100%",
-                      background: "linear-gradient(90deg, #10B981, #059669)",
+                      background: "#059669",
                       borderRadius: 99,
                     }}
                   />
@@ -318,8 +319,16 @@ export default function VaccinationChartPreview({
             <strong style={{ color: "#0F172A" }}>{patient.name}</strong>
           </div>
           <div>
-            <span style={{ color: "#64748B", fontWeight: 500 }}>UHID / Reg:</span>{" "}
-            <strong style={{ color: "#0F172A" }}>{patient.uhid}</strong>
+            <span style={{ color: "#64748B", fontWeight: 500 }}>ABHA / UHID:</span>{" "}
+            <strong style={{ color: "#0F172A" }}>
+              {formatUhidStandard(
+                resolvePatientBarcodeRaw(patient) ||
+                  patient.uhid ||
+                  patient.patient_uhid ||
+                  patient.abha_number ||
+                  patient.abha
+              ) || patient.uhid || "—"}
+            </strong>
           </div>
           <div>
             <span style={{ color: "#64748B", fontWeight: 500 }}>Date of Birth:</span>{" "}
@@ -355,7 +364,7 @@ export default function VaccinationChartPreview({
                 <div
                   key={idx}
                   style={{
-                    border: `1.5px solid ${isDone ? "#A7F3D0" : "#BFDBFE"}`,
+                    border: `1px solid ${isDone ? "#86EFAC" : "#E4E4E7"}`,
                     background: isDone ? "#F0FDF4" : "#FFFFFF",
                     borderRadius: 8,
                     padding: 10,
@@ -365,7 +374,7 @@ export default function VaccinationChartPreview({
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 6 }}>
                     <div>
-                      <div style={{ fontWeight: 800, color: isDone ? "#065F46" : "#1E40AF", fontSize: fontSize }}>
+                      <div style={{ fontWeight: 800, color: isDone ? "#065F46" : "#18181B", fontSize: fontSize }}>
                         {d.vaccine}
                       </div>
                       <div style={{ fontSize: fontSize - 3, color: "#64748B" }}>
@@ -376,9 +385,9 @@ export default function VaccinationChartPreview({
                       style={{
                         fontSize: fontSize - 4,
                         padding: "2px 7px",
-                        borderRadius: 12,
+                        borderRadius: 6,
                         fontWeight: 700,
-                        background: isDone ? "#10B981" : "#3B82F6",
+                        background: isDone ? "#059669" : "#52525B",
                         color: "#FFFFFF",
                       }}
                     >
@@ -414,7 +423,7 @@ export default function VaccinationChartPreview({
           /* TEMPLATE 3: Official Immunization Certificate Layout */
           <div
             style={{
-              border: "3px double #003893",
+              border: "2px solid #18181B",
               borderRadius: 8,
               padding: 16,
               background: "#FFFFFF",
@@ -422,7 +431,7 @@ export default function VaccinationChartPreview({
             }}
           >
             <div style={{ textAlign: "center", marginBottom: 14 }}>
-              <div style={{ fontSize: fontSize + 4, fontWeight: 800, color: "#003893", textTransform: "uppercase" }}>
+              <div style={{ fontSize: fontSize + 4, fontWeight: 800, color: "#18181B", textTransform: "uppercase" }}>
                 Pediatric Certificate of Vaccination
               </div>
               <div style={{ fontSize: fontSize - 2, color: "#64748B" }}>
@@ -432,14 +441,14 @@ export default function VaccinationChartPreview({
 
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: fontSize - 1 }}>
               <thead>
-                <tr style={{ background: "#003893", color: "#FFFFFF" }}>
-                  <th style={{ padding: "8px 10px", textAlign: "left", border: "1px solid #002B7A" }}>Vaccine Name</th>
-                  <th style={{ padding: "8px 10px", textAlign: "center", border: "1px solid #002B7A" }}>Dose / Stage</th>
-                  <th style={{ padding: "8px 10px", textAlign: "center", border: "1px solid #002B7A" }}>Date Given</th>
-                  {showBrandName && <th style={{ padding: "8px 10px", textAlign: "left", border: "1px solid #002B7A" }}>Brand Name</th>}
-                  {showBatchNumber && <th style={{ padding: "8px 10px", textAlign: "left", border: "1px solid #002B7A" }}>Batch Number</th>}
-                  {showGivenBy && <th style={{ padding: "8px 10px", textAlign: "left", border: "1px solid #002B7A" }}>Administered By</th>}
-                  <th style={{ padding: "8px 10px", textAlign: "center", border: "1px solid #002B7A" }}>Verified Status</th>
+                <tr style={{ background: "#18181B", color: "#FFFFFF" }}>
+                  <th style={{ padding: "8px 10px", textAlign: "left", border: "1px solid #27272A" }}>Vaccine Name</th>
+                  <th style={{ padding: "8px 10px", textAlign: "center", border: "1px solid #27272A" }}>Dose / Stage</th>
+                  <th style={{ padding: "8px 10px", textAlign: "center", border: "1px solid #27272A" }}>Date Given</th>
+                  {showBrandName && <th style={{ padding: "8px 10px", textAlign: "left", border: "1px solid #27272A" }}>Brand Name</th>}
+                  {showBatchNumber && <th style={{ padding: "8px 10px", textAlign: "left", border: "1px solid #27272A" }}>Batch Number</th>}
+                  {showGivenBy && <th style={{ padding: "8px 10px", textAlign: "left", border: "1px solid #27272A" }}>Administered By</th>}
+                  <th style={{ padding: "8px 10px", textAlign: "center", border: "1px solid #27272A" }}>Verified Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -503,7 +512,11 @@ export default function VaccinationChartPreview({
               }}
             >
               <thead>
-                <tr style={{ background: "#004E90", color: "#FFFFFF" }}>
+                <tr style={{
+                  background: tableHeaderStyle === "outline" ? "#FFFFFF" : (themeColor || "#18181B"),
+                  color: tableHeaderStyle === "outline" ? "#18181B" : "#FFFFFF",
+                  borderBottom: tableHeaderStyle === "outline" ? "2px solid #18181B" : undefined,
+                }}>
                   <th style={{ padding: "8px 10px", textAlign: "left", width: "16%" }}>Vaccine</th>
                   <th style={{ padding: "8px 8px", textAlign: "center", width: "11%" }}>Milestone</th>
                   <th style={{ padding: "8px 8px", textAlign: "center", width: "10%" }}>Status</th>
@@ -526,7 +539,7 @@ export default function VaccinationChartPreview({
                         borderBottom: "1px solid #E2E8F0",
                       }}
                     >
-                      <td style={{ padding: "7px 10px", fontWeight: 700, color: "#003893" }}>
+                      <td style={{ padding: "7px 10px", fontWeight: 700, color: "#18181B" }}>
                         {d.vaccine}
                         <div style={{ fontSize: fontSize - 4, color: "#64748B", fontWeight: 400 }}>
                           {d.doseName}
@@ -535,10 +548,10 @@ export default function VaccinationChartPreview({
                       <td style={{ padding: "7px 8px", textAlign: "center" }}>
                         <span
                           style={{
-                            background: "#EFF6FF",
-                            color: "#1E40AF",
+                            background: "#F4F4F5",
+                            color: "#27272A",
                             padding: "2px 6px",
-                            borderRadius: 4,
+                            borderRadius: 6,
                             fontWeight: 600,
                             fontSize: fontSize - 3,
                           }}

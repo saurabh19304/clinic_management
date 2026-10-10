@@ -16,7 +16,7 @@ import {
   calculateGrowthStats,
   calculateAgeInMonths,
 } from './whoGrowthStandards';
-import { resolvePatientBarcodeRaw } from '../../../utils/prescriptionBarcode';
+import { resolvePatientBarcodeRaw, formatUhidStandard } from '../../../utils/prescriptionBarcode';
 import defaultWatermark from '../../../assest/images/default_watermark.svg';
 
 // Helper to calculate exact age in Months and Days
@@ -40,14 +40,10 @@ const calculateDetailedAge = (dob, targetDate = dayjs()) => {
   return `${Math.max(0, days)} Day${days !== 1 ? 's' : ''}`;
 };
 
-// Format barcode digits into display groups (e.g., "20 - 26777 - 4646 - 4428")
+// Format barcode digits into display groups matching Prescription Preview standard
 const formatBarcodeDisplay = (raw) => {
-  if (!raw) return '20 - 26777 - 4646 - 4428';
-  const clean = String(raw).replace(/\D/g, '');
-  if (clean.length >= 14) {
-    return `${clean.slice(0, 2)} - ${clean.slice(2, 7)} - ${clean.slice(7, 11)} - ${clean.slice(11, 15)}`;
-  }
-  return clean.match(/.{1,4}/g)?.join(' - ') || clean;
+  if (!raw) return '20-2677-4646-4428';
+  return formatUhidStandard(raw) || String(raw);
 };
 
 const GrowthReportPreview = ({
@@ -135,7 +131,15 @@ const GrowthReportPreview = ({
       .join(' ') ||
     '';
 
-  const rawBarcode = resolvePatientBarcodeRaw(patient) || patient?.uhid || patient?.id || '202677746464428';
+  const rawBarcode =
+    resolvePatientBarcodeRaw(patient) ||
+    patient?.uhid ||
+    patient?.patient_uhid ||
+    patient?.patient__uhid ||
+    patient?.abha_number ||
+    patient?.abha ||
+    patient?.id ||
+    '';
   const displayBarcode = formatBarcodeDisplay(rawBarcode);
 
   const detailedAge =
@@ -219,7 +223,7 @@ const GrowthReportPreview = ({
       const canvas = document.createElement('canvas');
       const barcodeFn = typeof JsBarcode === 'function' ? JsBarcode : JsBarcode?.default || window?.JsBarcode;
       if (barcodeFn) {
-        const cleanVal = String(rawBarcode).replace(/[^a-zA-Z0-9]/g, '') || '202677746464428';
+        const cleanVal = String(rawBarcode).replace(/[^a-zA-Z0-9]/g, '') || '20267746464428';
         barcodeFn(canvas, cleanVal, {
           format: 'CODE128',
           width: 1.6,
@@ -367,7 +371,7 @@ const GrowthReportPreview = ({
               marker: {
                 enabled: true,
                 radius: isLatest ? (isA5 ? 6 : 7) : (isA5 ? 4.5 : 5.5),
-                fillColor: '#006CC7',
+                fillColor: '#0F172A',
                 lineWidth: 2,
                 lineColor: '#FFFFFF',
                 symbol: 'circle',
@@ -378,14 +382,14 @@ const GrowthReportPreview = ({
                 style: {
                   fontSize: isA5 ? '8px' : '9px',
                   fontWeight: '700',
-                  color: '#006CC7',
+                  color: '#0F172A',
                   textOutline: '1px #FFFFFF',
                 },
                 y: -8,
               },
             };
           }),
-          color: '#006CC7',
+          color: '#0F172A',
           lineWidth: 2.5,
           zIndex: 10,
           enableMouseTracking: false,
@@ -482,9 +486,9 @@ const GrowthReportPreview = ({
                   width: 38,
                   height: 38,
                   borderRadius: '50%',
-                  border: '1px solid #BFDBFE',
-                  backgroundColor: '#FFFFFF',
-                  color: '#0066CC',
+                  border: '1px solid #CBD5E1',
+                  backgroundColor: '#F8FAFC',
+                  color: '#0F172A',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -610,9 +614,9 @@ const GrowthReportPreview = ({
                           <img src={clinicDetails.logo} alt="Clinic Logo" style={{ width: isA5 ? 52 : 66, height: isA5 ? 52 : 66, objectFit: 'contain' }} />
                         ) : (
                           <svg width={isA5 ? 52 : 66} height={isA5 ? 52 : 66} viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <circle cx="40" cy="40" r="34" stroke="#0284C7" strokeWidth="3.5" fill="#FFFFFF" />
+                            <circle cx="40" cy="40" r="34" stroke="#475569" strokeWidth="3.5" fill="#FFFFFF" />
                             <circle cx="40" cy="40" r="20" stroke="#DC2626" strokeWidth="3" fill="#FFF8F8" />
-                            <circle cx="40" cy="7" fill="#0284C7" />
+                            <circle cx="40" cy="7" fill="#475569" />
                           </svg>
                         )}
                       </div>
@@ -751,16 +755,16 @@ const GrowthReportPreview = ({
                         style={{
                           width: isA5 ? 32 : 42,
                           height: isA5 ? 32 : 42,
-                          borderRadius: 8,
-                          backgroundColor: '#EFF6FF',
-                          border: '1px solid #BFDBFE',
+                          borderRadius: 6,
+                          backgroundColor: '#F4F4F5',
+                          border: '1px solid #E4E4E7',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
                           flexShrink: 0,
                         }}
                       >
-                        <svg width={isA5 ? 16 : 22} height={isA5 ? 16 : 22} viewBox="0 0 24 24" fill="none" stroke="#0284C7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <svg width={isA5 ? 16 : 22} height={isA5 ? 16 : 22} viewBox="0 0 24 24" fill="none" stroke="#475569" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <rect x="3" y="4" width="18" height="16" rx="3" />
                           <circle cx="12" cy="10" r="3" />
                           <path d="M12 10L13.5 8.5" />
@@ -771,7 +775,7 @@ const GrowthReportPreview = ({
                         <div style={{ fontSize: fs(16), fontWeight: 800, color: '#0F172A', lineHeight: 1.2 }}>
                           {currentWeight} kg
                         </div>
-                        <div style={{ fontSize: fs(11), fontWeight: 600, color: '#0284C7', marginTop: 1 }}>
+                        <div style={{ fontSize: fs(11), fontWeight: 600, color: '#475569', marginTop: 1 }}>
                           ({weightStats.percentile ? `${Math.round(weightStats.percentile)}th` : '50th'} Percentile)
                         </div>
                       </div>
@@ -1126,7 +1130,7 @@ const GrowthReportPreview = ({
                       <div style={{ fontSize: fs(10), color: '#64748B', lineHeight: 1.3 }}>
                         <div style={{ fontWeight: 600, color: '#475569' }}>Scan QR to view</div>
                         <div style={{ fontWeight: 600, color: '#475569' }}>growth record</div>
-                        <div style={{ fontWeight: 700, marginTop: 2, color: '#0284C7' }}>welldonehealth.in</div>
+                        <div style={{ fontWeight: 700, marginTop: 2, color: '#0F172A' }}>welldonehealth.in</div>
                       </div>
                     </div>
 

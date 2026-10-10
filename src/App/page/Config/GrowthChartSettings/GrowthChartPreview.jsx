@@ -44,7 +44,7 @@ export default function GrowthChartPreview({
     fontFamily = "Inter, sans-serif",
     lineHeight = 1.45,
     tableDensity = "normal",
-    accentColor = "#0284C7",
+    accentColor = "#18181B",
     tableStriping = true,
     tableHeaderStyle = "filled",
     borderRadius = 8,
@@ -91,7 +91,7 @@ export default function GrowthChartPreview({
       ? "10px 14px"
       : "7px 10px";
 
-  const themeColor = accentColor || "#0284C7";
+  const themeColor = accentColor || "#18181B";
 
   // Unit conversion helpers
   const displayWeight = (kg) => {
@@ -209,7 +209,7 @@ export default function GrowthChartPreview({
         {showHeaderDetails && (
           <header
             style={{
-              borderBottom: "2px solid #0284C7",
+              borderBottom: "2px solid #18181B",
               paddingBottom: 14,
               marginBottom: 14,
               height: useHeaderHeight && headerHeight > 0 ? `${headerHeight}px` : "auto",
@@ -231,7 +231,7 @@ export default function GrowthChartPreview({
                         margin: 0,
                         fontSize: fontSize + 5,
                         fontWeight: 800,
-                        color: "#0369A1",
+                        color: "#18181B",
                         letterSpacing: "-0.01em",
                       }}
                     >
@@ -247,7 +247,7 @@ export default function GrowthChartPreview({
                   <div style={{ fontSize: fontSize + 1, fontWeight: 700, color: "#0F172A" }}>
                     {doctor.name}
                   </div>
-                  <div style={{ fontSize: fontSize - 2, color: "#0284C7", fontWeight: 600 }}>
+                  <div style={{ fontSize: fontSize - 2, color: "#52525B", fontWeight: 600 }}>
                     {doctorDesignation || doctor.department}
                   </div>
                   <div style={{ fontSize: fontSize - 3, color: "#64748B" }}>
@@ -265,18 +265,18 @@ export default function GrowthChartPreview({
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
-            background: "linear-gradient(90deg, #F0F9FF 0%, #E0F2FE 100%)",
-            border: "1px solid #BAE6FD",
+            background: "#F8FAFC",
+            border: "1px solid #E4E4E7",
             borderRadius: 8,
             padding: "8px 16px",
             marginBottom: 14,
           }}
         >
           <div>
-            <div style={{ fontSize: fontSize + 2, fontWeight: 800, color: "#0369A1", textTransform: "uppercase" }}>
+            <div style={{ fontSize: fontSize + 2, fontWeight: 800, color: "#18181B", textTransform: "uppercase" }}>
               Pediatric Growth & Anthropometric Report
             </div>
-            <div style={{ fontSize: fontSize - 2, color: "#0284C7", fontWeight: 600 }}>
+            <div style={{ fontSize: fontSize - 2, color: "#52525B", fontWeight: 600 }}>
               Reference Curve: {standardTitle} • Mode: {percentileMode.toUpperCase()}
             </div>
           </div>
@@ -351,19 +351,19 @@ export default function GrowthChartPreview({
           >
             <div
               style={{
-                border: "1px solid #BAE6FD",
+                border: "1px solid #E4E4E7",
                 borderRadius: 8,
                 padding: "10px 14px",
-                background: "#F0F9FF",
+                background: "#F8FAFC",
               }}
             >
-              <div style={{ fontSize: fontSize - 2, color: "#0369A1", fontWeight: 700 }}>
+              <div style={{ fontSize: fontSize - 2, color: "#18181B", fontWeight: 700 }}>
                 Weight-for-Age (WFA)
               </div>
-              <div style={{ fontSize: fontSize + 4, fontWeight: 800, color: "#0284C7", marginTop: 2 }}>
+              <div style={{ fontSize: fontSize + 4, fontWeight: 800, color: "#18181B", marginTop: 2 }}>
                 {latestRecord.weightPercentile || "52nd %ile"}
               </div>
-              <div style={{ fontSize: fontSize - 3, color: "#0369A1", marginTop: 2 }}>
+              <div style={{ fontSize: fontSize - 3, color: "#52525B", marginTop: 2 }}>
                 ✓ Tracking healthy 50th median trajectory
               </div>
             </div>
@@ -420,7 +420,7 @@ export default function GrowthChartPreview({
             }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-              <strong style={{ color: "#0369A1", fontSize: fontSize }}>
+              <strong style={{ color: "#18181B", fontSize: fontSize }}>
                 WHO Percentile Growth Trajectory Curves (0 to 12 Months)
               </strong>
               <div style={{ display: "flex", gap: 14, fontSize: fontSize - 3 }}>
@@ -431,7 +431,7 @@ export default function GrowthChartPreview({
                   <span style={{ width: 12, height: 2, background: "#10B981", display: "inline-block" }} /> 50th Median
                 </span>
                 <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                  <span style={{ width: 8, height: 8, background: "#2563EB", borderRadius: "50%", display: "inline-block" }} /> Patient Plot
+                  <span style={{ width: 8, height: 8, background: "#18181B", borderRadius: "50%", display: "inline-block" }} /> Patient Plot
                 </span>
               </div>
             </div>
@@ -471,21 +471,21 @@ export default function GrowthChartPreview({
 
               {/* Patient points plotted */}
               {/* Birth: 3.2kg */}
-              <circle cx="50" cy="115" r="5" fill="#2563EB" stroke="#FFFFFF" strokeWidth="1.5" />
+              <circle cx="50" cy="115" r="5" fill="#18181B" stroke="#FFFFFF" strokeWidth="1.5" />
               {/* 1.5 mo: 4.6kg */}
-              <circle cx="130" cy="104" r="5" fill="#2563EB" stroke="#FFFFFF" strokeWidth="1.5" />
+              <circle cx="130" cy="104" r="5" fill="#18181B" stroke="#FFFFFF" strokeWidth="1.5" />
               {/* 3.5 mo: 6.3kg */}
-              <circle cx="230" cy="90" r="5" fill="#2563EB" stroke="#FFFFFF" strokeWidth="1.5" />
+              <circle cx="230" cy="90" r="5" fill="#18181B" stroke="#FFFFFF" strokeWidth="1.5" />
               {/* 6.0 mo: 7.7kg */}
-              <circle cx="360" cy="77" r="5" fill="#2563EB" stroke="#FFFFFF" strokeWidth="1.5" />
+              <circle cx="360" cy="77" r="5" fill="#18181B" stroke="#FFFFFF" strokeWidth="1.5" />
               {/* 9.0 mo: 8.9kg */}
-              <circle cx="520" cy="67" r="6" fill="#1D4ED8" stroke="#FFFFFF" strokeWidth="2" />
+              <circle cx="520" cy="67" r="6" fill="#18181B" stroke="#FFFFFF" strokeWidth="2" />
 
               {/* Trajectory line connecting patient dots */}
               <path
                 d="M 50 115 L 130 104 L 230 90 L 360 77 L 520 67"
                 fill="none"
-                stroke="#2563EB"
+                stroke="#18181B"
                 strokeWidth="2"
               />
 
@@ -591,7 +591,7 @@ export default function GrowthChartPreview({
               fontSize: fontSize - 1,
             }}
           >
-            <div style={{ fontWeight: 700, color: "#0369A1", marginBottom: 6 }}>
+            <div style={{ fontWeight: 700, color: "#18181B", marginBottom: 6 }}>
               Comprehensive Nutritional Assessment (WHO Guidelines)
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
@@ -644,13 +644,13 @@ export default function GrowthChartPreview({
             style={{
               padding: "7px 12px",
               borderRadius: 6,
-              backgroundColor: "#F0F9FF",
-              border: "1px solid #BAE6FD",
+              backgroundColor: "#F4F4F5",
+              border: "1px solid #E4E4E7",
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
               fontSize: fontSize - 2,
-              color: "#0369A1",
+              color: "#18181B",
               marginBottom: 10,
             }}
           >
@@ -658,7 +658,7 @@ export default function GrowthChartPreview({
               <span>📏 Next Growth & Velocity Assessment:</span>
               <span style={{ textDecoration: "underline", fontWeight: 700 }}>20 Dec 2026 (At 12 Months Milestone)</span>
             </div>
-            <span style={{ fontSize: fontSize - 3, fontWeight: 500 }}>Follow-up in 60 days</span>
+            <span style={{ fontSize: fontSize - 3, fontWeight: 500, color: "#71717A" }}>Follow-up in 60 days</span>
           </div>
         )}
 

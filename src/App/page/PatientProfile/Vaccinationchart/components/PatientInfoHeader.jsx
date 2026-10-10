@@ -56,9 +56,9 @@ export default function PatientInfoHeader({
         alignItems: "center",
         justifyContent: "space-between",
         background: "#fff",
-        borderRadius: 16,
+        borderRadius: 8,
         padding: "12px 20px",
-        boxShadow: "0 2px 10px rgba(0,0,0,0.04)",
+        boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
         border: "1px solid #E2E8F0",
         marginBottom: 16,
         flexWrap: "nowrap",
@@ -75,17 +75,17 @@ export default function PatientInfoHeader({
             onClick={onExit}
             onMouseEnter={(e) => {
               setIsExitHovered(true);
-              e.currentTarget.style.backgroundColor = "#eff6ff";
-              e.currentTarget.style.borderColor = "#93c5fd";
+              e.currentTarget.style.backgroundColor = "#F4F4F5";
+              e.currentTarget.style.borderColor = "#D4D4D8";
             }}
             onMouseLeave={(e) => {
               setIsExitHovered(false);
               e.currentTarget.style.backgroundColor = "#fff";
-              e.currentTarget.style.borderColor = "#bfdbfe";
+              e.currentTarget.style.borderColor = "#E4E4E7";
             }}
             style={{
               marginRight: "2px",
-              border: "1px solid #bfdbfe",
+              border: "1px solid #E4E4E7",
               backgroundColor: "#fff",
               display: "flex",
               justifyContent: "center",
@@ -103,7 +103,7 @@ export default function PatientInfoHeader({
               height="17"
               viewBox="0 0 24 24"
               fill="none"
-              stroke="#003893"
+              stroke="#475569"
               strokeWidth="2.5"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -121,8 +121,9 @@ export default function PatientInfoHeader({
         <Avatar
           size={46}
           style={{
-            backgroundColor: "#3B82F6",
-            color: "#fff",
+            backgroundColor: "#F1F5F9",
+            color: "#0F172A",
+            border: "1px solid #CBD5E1",
             fontWeight: 700,
             fontSize: 17,
             letterSpacing: "0.5px",
@@ -133,10 +134,10 @@ export default function PatientInfoHeader({
         </Avatar>
         <div style={{ whiteSpace: "nowrap" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <span style={{ color: "#003893", fontSize: "15px", fontWeight: 700, fontFamily: "Roboto, sans-serif" }}>
+            <span style={{ color: "#0F172A", fontSize: "15px", fontWeight: 700, fontFamily: "Roboto, sans-serif" }}>
               {patientName || "Patient"}
             </span>
-            <UserOutlined style={{ color: "#003893", fontSize: 13 }} />
+            <UserOutlined style={{ color: "#0F172A", fontSize: 13 }} />
           </div>
           <div style={{ fontSize: "12px", color: "#64748B", marginTop: 1, fontWeight: 500 }}>
             {gender || "—"} | {formatDisplayAge(age)}
@@ -226,17 +227,17 @@ export default function PatientInfoHeader({
             onClick={() => onSelectStatusFilter && onSelectStatusFilter(statusFilter === "not_started" ? "all" : "not_started")}
             style={{
               padding: "4px 9px",
-              borderRadius: 7,
-              background: "#EFF6FF",
-              color: "#1D4ED8",
+              borderRadius: 6,
+              background: "#F4F4F5",
+              color: "#52525B",
               fontSize: 11.5,
               fontWeight: 600,
               cursor: "pointer",
-              transition: "all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1)",
-              outline: statusFilter === "not_started" ? "2.5px solid #2563EB" : "none",
+              transition: "all 0.18s ease",
+              outline: statusFilter === "not_started" ? "2px solid #64748B" : "none",
               outlineOffset: "1px",
-              boxShadow: statusFilter === "not_started" ? "0 2px 8px rgba(29,78,216,0.25)" : "none",
-              transform: statusFilter === "not_started" ? "scale(1.05)" : "scale(1)",
+              boxShadow: statusFilter === "not_started" ? "0 1px 4px rgba(0,0,0,0.1)" : "none",
+              transform: statusFilter === "not_started" ? "scale(1.04)" : "scale(1)",
               userSelect: "none",
               whiteSpace: "nowrap",
             }}
@@ -278,7 +279,7 @@ export default function PatientInfoHeader({
               prefix={
                 <SearchOutlined
                   style={{
-                    color: isSearchFocused || searchQuery ? "#0052CC" : "#64748B",
+                    color: isSearchFocused || searchQuery ? "#0F172A" : "#64748B",
                     fontSize: 13,
                     marginRight: 3,
                     transition: "color 0.2s ease",
@@ -291,18 +292,18 @@ export default function PatientInfoHeader({
               onFocus={() => setIsSearchFocused(true)}
               onBlur={() => setIsSearchFocused(false)}
               onMouseEnter={() => setIsSearchHovered(true)}
-              onMouseLeave={() => setIsSearchHovered(false)}
+              onMouseLeave={(e) => setIsSearchHovered(false)}
               allowClear
               style={{
                 width: 200,
                 height: 38,
-                borderRadius: 8,
+                borderRadius: 6,
                 background: isSearchFocused || searchQuery ? "#FFFFFF" : "#F8FAFC",
                 border:
                   isSearchFocused || searchQuery
-                    ? "1.5px solid #0052CC"
+                    ? "1.5px solid #64748B"
                     : isSearchHovered
-                    ? "1.5px solid #93C5FD"
+                    ? "1.5px solid #94A3B8"
                     : "1.5px solid #CBD5E1",
                 boxShadow: "none",
                 fontSize: 12.5,
@@ -318,7 +319,7 @@ export default function PatientInfoHeader({
           {/* 1. Filter Popover */}
           <Popover
             content={filterContent}
-            title={<span style={{ fontSize: 14, fontWeight: 600, color: "#003893" }}>Filter Vaccination</span>}
+            title={<span style={{ fontSize: 14, fontWeight: 600, color: "#0F172A" }}>Filter Vaccination</span>}
             trigger="click"
             open={isFilterOpen}
             onOpenChange={(visible) => setIsFilterOpen(visible)}
@@ -328,13 +329,14 @@ export default function PatientInfoHeader({
               className="action-secondary-btn"
               icon={<SlidersOutlined style={{ fontSize: 13 }} />}
               style={{
-                borderRadius: 8,
+                borderRadius: 6,
                 height: 38,
                 padding: "0 13px",
                 fontWeight: 600,
                 fontSize: 13,
-                color: "#1E293B",
+                color: "#0F172A",
                 borderColor: "#CBD5E1",
+                background: "#F8FAFC",
               }}
             >
               Filter
@@ -346,13 +348,14 @@ export default function PatientInfoHeader({
             className="action-secondary-btn"
             onClick={onAddVaccination}
             style={{
-              borderRadius: 8,
+              borderRadius: 6,
               height: 38,
               padding: "0 13px",
               fontWeight: 600,
               fontSize: 13,
-              color: "#0052CC",
+              color: "#0F172A",
               borderColor: "#CBD5E1",
+              background: "#F8FAFC",
             }}
           >
             Add Vaccination
@@ -361,24 +364,32 @@ export default function PatientInfoHeader({
           {/* 3. Print & Preview */}
           <Button
             className="print-preview-btn"
-            type="primary"
-            icon={<PrinterOutlined style={{ fontSize: 15, color: "#FFFFFF" }} />}
+            type="default"
+            icon={<PrinterOutlined style={{ fontSize: 15, color: "#0F172A" }} />}
             onClick={onPrintPreview}
             style={{
               height: 38,
               padding: "0 15px",
-              borderRadius: 8,
-              background: "linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)",
+              borderRadius: 6,
+              background: "#F8FAFC",
               fontFamily: "Roboto, system-ui, sans-serif",
-              fontWeight: 500,
+              fontWeight: 600,
               fontSize: 13.5,
-              color: "#FFFFFF",
+              color: "#0F172A",
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
               gap: 7,
-              border: "none",
+              border: "1px solid #CBD5E1",
               boxShadow: "none",
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = "#E2E8F0";
+              e.currentTarget.style.borderColor = "#94A3B8";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = "#F8FAFC";
+              e.currentTarget.style.borderColor = "#CBD5E1";
             }}
           >
             Print &amp; Preview
@@ -389,15 +400,15 @@ export default function PatientInfoHeader({
             <Tooltip title="Guided Tour of Vaccination Chart">
               <Button
                 className="action-secondary-btn"
-                icon={<QuestionCircleOutlined style={{ fontSize: 14, color: "#0052CC" }} />}
+                icon={<QuestionCircleOutlined style={{ fontSize: 14, color: "#0F172A" }} />}
                 onClick={onStartTour}
                 style={{
-                  borderRadius: 8,
+                  borderRadius: 6,
                   height: 38,
                   padding: "0 11px",
                   fontWeight: 600,
                   fontSize: 13,
-                  color: "#0052CC",
+                  color: "#0F172A",
                   borderColor: "#CBD5E1",
                   background: "#F8FAFC",
                   display: "inline-flex",
@@ -433,19 +444,18 @@ export default function PatientInfoHeader({
         }
         .action-secondary-btn:hover {
           transform: translateY(-1px);
-          box-shadow: 0 2px 8px rgba(0, 82, 204, 0.12) !important;
+          box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
         }
         .action-secondary-btn:active {
           transform: translateY(1px) scale(0.98) !important;
         }
         .print-preview-btn {
-          position: relative;
-          overflow: hidden;
-          transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+          transition: all 0.2s ease !important;
         }
         .print-preview-btn:hover {
-          transform: translateY(-1.5px);
-          box-shadow: 0 6px 16px rgba(0, 78, 144, 0.35) !important;
+          transform: translateY(-1px);
+          background: #27272A !important;
+          box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15) !important;
         }
         .print-preview-btn:active {
           transform: translateY(1px) scale(0.98) !important;

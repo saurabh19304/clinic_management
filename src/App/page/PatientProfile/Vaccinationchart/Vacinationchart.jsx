@@ -18,6 +18,7 @@ import printPrescription from "../../../utils/printPrescription";
 import PrescriptionViewStep from "../../PrescriptionModel/PrescriptionViewStep";
 import { getPatientCached } from "../../../services/patientCache";
 import calculateAge from "../../../utils/calculateAge";
+import { resolvePatientBarcodeRaw, formatUhidStandard } from "../../../utils/prescriptionBarcode";
 import {
   cleanDoctorId,
   extractMasterSettingsData,
@@ -757,14 +758,14 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
           { value: "vaccinated", label: "Vaccinated", bg: "#C8F7DC", text: "#065F46" },
           { value: "due", label: "Due", bg: "#FFE7CF", text: "#C2650A" },
           { value: "overdue", label: "Overdue", bg: "#FFD9D9", text: "#C22B2B" },
-          { value: "not_started", label: "Not Started", bg: "#EFF6FF", text: "#1D4ED8" },
+          { value: "not_started", label: "Not Started", bg: "#F4F4F5", text: "#52525B" },
           { value: "missed", label: "Missed", bg: "#F1F5F9", text: "#475569" },
         ].map((opt) => (
           <div
             key={opt.value}
             style={{
               background: opt.bg,
-              borderRadius: 8,
+              borderRadius: 6,
               padding: "7px 12px",
               marginBottom: 6,
               cursor: "pointer",
@@ -815,9 +816,9 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
         align: "center",
         onCell: () => ({
           style: {
-            background: "#E0EEFE",
-            borderRight: "1px solid #BFDBFE",
-            borderBottom: "1px solid #BFDBFE",
+            background: "#F8FAFC",
+            borderRight: "1px solid #E2E8F0",
+            borderBottom: "1px solid #E2E8F0",
             padding: 0,
             cursor: "default",
             textAlign: "center",
@@ -831,7 +832,7 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
           <div
             style={{
               padding: "16px 14px",
-              background: "#E0EEFE",
+              background: "#F8FAFC",
               minHeight: 64,
               width: "100%",
               height: "100%",
@@ -847,7 +848,7 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
             <span
               className="vaccine-title-text"
               style={{
-                color: "#003893",
+                color: "#0F172A",
                 fontSize: "14px",
                 fontWeight: 700,
                 fontFamily: "Roboto, sans-serif",
@@ -905,8 +906,8 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
           onHeaderCell: () => ({
             style: isCurrentAge
               ? {
-                  background: "#003893 !important",
-                  boxShadow: "inset 0 -3px 0 #F59E0B",
+                  background: "#E2E8F0 !important",
+                  boxShadow: "inset 0 -3px 0 #D97706",
                 }
               : {},
           }),
@@ -1089,10 +1090,13 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
       };
 
       const finalPrescriptionList = chartPrescriptionList;
+      const rawBarcode = resolvePatientBarcodeRaw(patientData) || patientData?.uhid || patientData?.appointment_number;
+      const formattedBarcode = formatUhidStandard(rawBarcode);
 
       printPrescription({
         appointment_number: patientData?.appointment_number,
         patient: {
+          ...patientData,
           first_name: patientData?.first_name || "",
           last_name: patientData?.last_name || "",
           gender: patientData?.gender || "",
@@ -1102,7 +1106,10 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
           contact: patientData?.contact,
           address: patientData?.address,
           blood_group: patientData?.blood_group,
-          uhid: patientData?.uhid || patientData?.appointment_number,
+          uhid: formattedBarcode || rawBarcode,
+          patient_uhid: formattedBarcode || rawBarcode,
+          abha_number: patientData?.abha_number || patientData?.abha || "",
+          abha: patientData?.abha || patientData?.abha_number || "",
         },
         prescriptionDetails: {
           prescription: finalPrescriptionList,
@@ -1149,6 +1156,7 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
         <PrescriptionViewStep
           appointment_number={patientData?.appointment_number}
           patient={{
+            ...patientData,
             first_name: patientData?.first_name || "",
             last_name: patientData?.last_name || "",
             gender: patientData?.gender || "",
@@ -1158,6 +1166,10 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
             contact: patientData?.contact || "",
             address: patientData?.address || "",
             blood_group: patientData?.blood_group || "",
+            uhid: formatUhidStandard(resolvePatientBarcodeRaw(patientData) || patientData?.uhid || patientData?.appointment_number),
+            patient_uhid: formatUhidStandard(resolvePatientBarcodeRaw(patientData) || patientData?.uhid || patientData?.appointment_number),
+            abha_number: patientData?.abha_number || patientData?.abha || "",
+            abha: patientData?.abha || patientData?.abha_number || "",
           }}
           doctor={doctorObj}
           vitalSigns={null}
@@ -1228,7 +1240,7 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
             id="tour-milestone-header"
             style={{
               background: "#FFFFFF",
-              borderRadius: 16,
+              borderRadius: 8,
               boxShadow: "0 2px 10px rgba(0,0,0,0.04)",
               overflow: "hidden",
               border: "1px solid #E2E8F0",
@@ -1239,67 +1251,71 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
                 table-layout: fixed !important;
               }
               .vaccination-matrix-table .ant-table-thead > tr > th {
-                background: #004E90 !important;
-                color: #FFFFFF !important;
+                background: #F1F5F9 !important;
+                color: #0F172A !important;
                 font-weight: 700 !important;
                 font-size: 13px !important;
                 text-align: center !important;
                 white-space: nowrap !important;
                 height: 48px !important;
                 padding: 8px 6px !important;
-                border-right: 1px solid rgba(255, 255, 255, 0.2) !important;
+                border-right: 1px solid #CBD5E1 !important;
+                border-bottom: 2px solid #CBD5E1 !important;
                 width: 150px !important;
                 min-width: 150px !important;
                 max-width: 150px !important;
               }
               .vaccination-matrix-table .ant-table-thead > tr > th.ant-table-cell-fix-left {
-                background: #003893 !important;
+                background: #F1F5F9 !important;
+                color: #0F172A !important;
                 z-index: 10 !important;
                 width: 180px !important;
                 min-width: 180px !important;
                 max-width: 180px !important;
-                box-shadow: 4px 0 10px rgba(0, 0, 0, 0.08) !important;
+                border-right: 1px solid #CBD5E1 !important;
+                border-bottom: 2px solid #CBD5E1 !important;
+                box-shadow: 2px 0 8px rgba(0, 0, 0, 0.04) !important;
               }
               .vaccination-matrix-table .ant-table-tbody > tr > td {
                 overflow: hidden !important;
                 width: 150px !important;
                 min-width: 150px !important;
                 max-width: 150px !important;
-                border-bottom: 1px solid #CBD5E1 !important;
+                border-bottom: 1px solid #E2E8F0 !important;
                 border-right: 1px solid #E2E8F0 !important;
               }
               .vaccination-matrix-table .ant-table-tbody > tr > td.ant-table-cell-fix-left {
                 width: 180px !important;
                 min-width: 180px !important;
                 max-width: 180px !important;
-                border-bottom: 1px solid #BFDBFE !important;
-                border-right: 1px solid #BFDBFE !important;
-                box-shadow: 4px 0 10px rgba(0, 0, 0, 0.06) !important;
+                border-bottom: 1px solid #E2E8F0 !important;
+                border-right: 1px solid #E2E8F0 !important;
+                box-shadow: 2px 0 8px rgba(0, 0, 0, 0.04) !important;
               }
               .vaccination-matrix-table .ant-table-tbody > tr.vaccination-chart-row > td {
-                border-bottom: 1px solid #CBD5E1 !important;
+                border-bottom: 1px solid #E2E8F0 !important;
                 transition: background 0.15s ease;
               }
               .vaccination-matrix-table .ant-table-tbody > tr.vaccination-chart-row > td.ant-table-cell-fix-left {
-                border-bottom: 1px solid #BFDBFE !important;
+                border-bottom: 1px solid #E2E8F0 !important;
                 transition: background 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-left 0.2s ease;
               }
               .vaccination-matrix-table .ant-table-tbody > tr.vaccination-chart-row:hover > td {
-                background: #F1F5F9 !important;
+                background: #F8FAFC !important;
               }
               .vaccination-matrix-table .ant-table-tbody > tr.vaccination-chart-row:hover > td.ant-table-cell-fix-left {
-                background: #D8EAFD !important;
-                border-left: 4px solid #0052CC !important;
+                background: #F8FAFC !important;
+                border-left: 4px solid #0EA5E9 !important;
               }
               .vaccination-matrix-table .ant-table-tbody > tr.vaccination-chart-row:hover > td.ant-table-cell-fix-left .vaccine-title-text {
                 transform: translateX(4px);
-                color: #002B7A !important;
+                color: #0F172A !important;
               }
               .vaccination-matrix-table .ant-table-thead > tr > th:not(.ant-table-cell-fix-left) {
                 transition: background 0.2s ease;
               }
               .vaccination-matrix-table .ant-table-thead > tr > th:not(.ant-table-cell-fix-left):hover {
-                background: #003893 !important;
+                background: #E2E8F0 !important;
                 cursor: pointer;
               }
 

@@ -415,13 +415,13 @@ const SingleGrowthChartCard = ({
           y: p.y,
           visitDate: p.visitDate,
         })),
-        color: '#006CC7',
+        color: '#0F172A',
         lineWidth: 2.4,
         zIndex: 5,
         marker: {
           enabled: true,
           radius: 6,
-          fillColor: '#006CC7',
+          fillColor: '#0F172A',
           lineColor: '#FFFFFF',
           lineWidth: 2,
           symbol: 'circle',
@@ -578,7 +578,7 @@ const SingleGrowthChartCard = ({
     <div
       style={{
         backgroundColor: '#FFFFFF',
-        borderRadius: 12,
+        borderRadius: 8,
         padding: '20px 24px',
         boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)',
         border: '1px solid #E2E8F0',
@@ -625,11 +625,11 @@ const SingleGrowthChartCard = ({
             style={{
               fontSize: 11,
               fontWeight: 600,
-              color: '#0369A1',
-              backgroundColor: '#F0F9FF',
+              color: '#0F172A',
+              backgroundColor: '#F8FAFC',
               padding: '2px 8px',
-              borderRadius: 4,
-              border: '1px solid #BAE6FD',
+              borderRadius: 6,
+              border: '1px solid #CBD5E1',
             }}
           >
             WHO & Lifecycle (0–80y)

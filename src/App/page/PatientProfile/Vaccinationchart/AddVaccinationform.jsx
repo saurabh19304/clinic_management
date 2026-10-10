@@ -824,7 +824,7 @@ export default function AddVaccinationform({
   return (
     <Drawer
       title={
-        <span style={{ fontSize: 18, fontWeight: 700, color: "#003893" }}>
+        <span style={{ fontSize: 18, fontWeight: 700, color: "#0F172A" }}>
           Add Vaccination
         </span>
       }
@@ -834,18 +834,29 @@ export default function AddVaccinationform({
       destroyOnClose
       footer={
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 12, padding: "10px 0" }}>
-          <Button onClick={handleClose} disabled={saving}>
+          <Button onClick={handleClose} disabled={saving} style={{ borderRadius: 6 }}>
             Cancel
           </Button>
           <Button
-            type="primary"
+            type="default"
             loading={saving}
             onClick={handleSubmit}
             style={{
-              background: "#003893",
-              borderColor: "#003893",
+              background: "#F8FAFC",
+              borderColor: "#CBD5E1",
+              color: "#0F172A",
+              borderRadius: 6,
               fontWeight: 600,
               padding: "0 24px",
+              boxShadow: "none",
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = "#E2E8F0";
+              e.currentTarget.style.borderColor = "#94A3B8";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = "#F8FAFC";
+              e.currentTarget.style.borderColor = "#CBD5E1";
             }}
           >
             {actionStatus === "vaccinated" ? "Save & Administer" : "Schedule Dose"}

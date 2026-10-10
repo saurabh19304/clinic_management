@@ -74,14 +74,16 @@ const AddGrowthMeasurementModal = ({
       cancelText="Cancel"
       okButtonProps={{
         style: {
-          backgroundColor: '#0052CC',
-          borderRadius: 8,
+          backgroundColor: '#F8FAFC',
+          borderColor: '#CBD5E1',
+          color: '#0F172A',
+          borderRadius: 6,
           height: 38,
           fontWeight: 600,
         },
       }}
       cancelButtonProps={{
-        style: { borderRadius: 8, height: 38, fontWeight: 600 },
+        style: { borderRadius: 6, height: 38, fontWeight: 600 },
       }}
       width={520}
     >
@@ -99,7 +101,7 @@ const AddGrowthMeasurementModal = ({
           label={<span style={{ fontWeight: 600, color: '#334155' }}>Date of Visit</span>}
           rules={[{ required: true, message: 'Please select date' }]}
         >
-          <DatePicker style={{ width: '100%', height: 40, borderRadius: 8 }} format="DD MMM YYYY" />
+          <DatePicker style={{ width: '100%', height: 40, borderRadius: 6 }} format="DD MMM YYYY" />
         </Form.Item>
 
         <Row gutter={16}>
@@ -117,7 +119,7 @@ const AddGrowthMeasurementModal = ({
                 min={0.5}
                 max={300}
                 step={0.1}
-                style={{ width: '100%', height: 40, borderRadius: 8, display: 'flex', alignItems: 'center' }}
+                style={{ width: '100%', height: 40, borderRadius: 6, display: 'flex', alignItems: 'center' }}
               />
             </Form.Item>
           </Col>
@@ -135,7 +137,7 @@ const AddGrowthMeasurementModal = ({
                 min={25}
                 max={250}
                 step={0.5}
-                style={{ width: '100%', height: 40, borderRadius: 8, display: 'flex', alignItems: 'center' }}
+                style={{ width: '100%', height: 40, borderRadius: 6, display: 'flex', alignItems: 'center' }}
               />
             </Form.Item>
           </Col>
@@ -153,7 +155,7 @@ const AddGrowthMeasurementModal = ({
             min={20}
             max={75}
             step={0.2}
-            style={{ width: '100%', height: 40, borderRadius: 8, display: 'flex', alignItems: 'center' }}
+            style={{ width: '100%', height: 40, borderRadius: 6, display: 'flex', alignItems: 'center' }}
           />
         </Form.Item>
 
@@ -164,7 +166,7 @@ const AddGrowthMeasurementModal = ({
           <Input.TextArea
             placeholder="Doctor observations, nutritional advice, or milestone notes..."
             rows={3}
-            style={{ borderRadius: 8 }}
+            style={{ borderRadius: 6 }}
           />
         </Form.Item>
       </Form>

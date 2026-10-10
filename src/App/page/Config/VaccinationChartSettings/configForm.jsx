@@ -32,7 +32,7 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
     fontFamily = "Inter, sans-serif",
     lineHeight = 1.4,
     tableDensity = "normal",
-    accentColor = "#4F46E5",
+    accentColor = "#18181B",
     tableStriping = true,
     tableHeaderStyle = "filled",
     borderRadius = 8,
@@ -148,7 +148,7 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
                       <div className="vac-template-card-header">
                         <span className="vac-template-badge">T{idx + 1}</span>
                         {isActive ? (
-                          <Icon icon="ph:check-circle-fill" width={16} color="#4F46E5" />
+                          <Icon icon="ph:check-circle-fill" width={16} color="#18181B" />
                         ) : (
                           <Icon icon="ph:circle" width={16} color="#CBD5E1" />
                         )}
@@ -184,9 +184,9 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
                     key={std.value}
                     style={{
                       border: "1px solid",
-                      borderColor: scheduleStandard === std.value ? "#818CF8" : "#E2E8F0",
-                      backgroundColor: scheduleStandard === std.value ? "#EEF2FF" : "#FFFFFF",
-                      borderRadius: 8,
+                      borderColor: scheduleStandard === std.value ? "#18181B" : "#E4E4E7",
+                      backgroundColor: scheduleStandard === std.value ? "#F4F4F5" : "#FFFFFF",
+                      borderRadius: 6,
                       padding: "10px 12px",
                       cursor: "pointer",
                       transition: "all 0.15s ease",
@@ -404,9 +404,9 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
                       fontSize: 11,
                       fontWeight: fontSize === preset.size ? 600 : 500,
                       borderRadius: 6,
-                      border: fontSize === preset.size ? `1px solid ${accentColor}` : "1px solid #CBD5E1",
-                      background: fontSize === preset.size ? "#EEF2FF" : "#FFFFFF",
-                      color: fontSize === preset.size ? accentColor : "#475569",
+                      border: fontSize === preset.size ? "1px solid #18181B" : "1px solid #E4E4E7",
+                      background: fontSize === preset.size ? "#18181B" : "#FFFFFF",
+                      color: fontSize === preset.size ? "#FFFFFF" : "#52525B",
                       cursor: "pointer",
                     }}
                     onClick={() => handleChangeSettings("fontSize", preset.size)}
@@ -753,8 +753,8 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
               {useHeaderHeight && (
                 <div style={{ marginTop: 10 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 2 }}>
-                    <span style={{ fontSize: 12, color: "#475569" }}>Header Margin Height:</span>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: "#4F46E5" }}>{headerHeight}px</span>
+                    <span style={{ fontSize: 12, color: "#52525B" }}>Header Margin Height:</span>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: "#18181B" }}>{headerHeight}px</span>
                   </div>
                   <Slider
                     min={0}
@@ -813,8 +813,8 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
               {useFooterHeight && (
                 <div style={{ marginTop: 10 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 2 }}>
-                    <span style={{ fontSize: 12, color: "#475569" }}>Footer Height:</span>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: "#4F46E5" }}>{footerHeight}px</span>
+                    <span style={{ fontSize: 12, color: "#52525B" }}>Footer Height:</span>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: "#18181B" }}>{footerHeight}px</span>
                   </div>
                   <Slider
                     min={0}
@@ -904,8 +904,8 @@ export default function ConfigForm({ settings = {}, handleChangeSettings }) {
 
                   <div>
                     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 2 }}>
-                      <span style={{ fontSize: 12, color: "#475569" }}>Watermark Opacity:</span>
-                      <span style={{ fontSize: 12, fontWeight: 700, color: "#4F46E5" }}>{watermarkIntensity}%</span>
+                      <span style={{ fontSize: 12, color: "#52525B" }}>Watermark Opacity:</span>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: "#18181B" }}>{watermarkIntensity}%</span>
                     </div>
                     <Slider
                       min={5}

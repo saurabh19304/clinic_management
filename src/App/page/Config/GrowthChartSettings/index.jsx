@@ -231,7 +231,7 @@ export default function GrowthChartSettings() {
                     width: 8,
                     height: 8,
                     borderRadius: "50%",
-                    backgroundColor: settings.accentColor || "#0284C7",
+                    backgroundColor: settings.accentColor || "#18181B",
                   }}
                 />
                 {(settings.tableDensity || "normal").toUpperCase()}
@@ -245,12 +245,12 @@ export default function GrowthChartSettings() {
 
 
           {hasChanges && (
-            <Button icon={<UndoOutlined />} onClick={handleDiscard}>
+            <Button icon={<UndoOutlined />} onClick={handleDiscard} style={{ borderRadius: 6 }}>
               Discard
             </Button>
           )}
 
-          <Button icon={<PrinterOutlined />} onClick={handleTestPrint}>
+          <Button icon={<PrinterOutlined />} onClick={handleTestPrint} style={{ borderRadius: 6 }}>
             Print Test Report
           </Button>
 
@@ -262,8 +262,9 @@ export default function GrowthChartSettings() {
             onClick={handleSave}
             style={{
               minWidth: 135,
-              background: hasChanges ? "#0284C7" : undefined,
-              borderColor: hasChanges ? "#0284C7" : undefined,
+              borderRadius: 6,
+              background: hasChanges ? "#18181B" : undefined,
+              borderColor: hasChanges ? "#18181B" : undefined,
             }}
           >
             Save Settings
