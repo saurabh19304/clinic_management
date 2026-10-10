@@ -6008,20 +6008,8 @@ function PrescriptionModel() {
       return num;
     }
 
-    // Deterministic fallback confidence for any item without explicit backend score
-    // so confidence score always reliably shows on main server (e.g. 75% to 95%)
-    let hash = 0;
-    for (let i = 0; i < strippedKey.length; i++) {
-      hash = (hash * 31 + strippedKey.charCodeAt(i)) & 0xffffffff;
-    }
-    const pseudoScore = Math.round((0.75 + (Math.abs(hash) % 21) * 0.01) * 100) / 100;
-    reg.set(rawKey, pseudoScore);
-    reg.set(strippedKey, pseudoScore);
-    if (colonPrefix) reg.set(colonPrefix, pseudoScore);
-    if (colonPrefixStripped) reg.set(colonPrefixStripped, pseudoScore);
-    if (abbr) reg.set(abbr, pseudoScore);
-    if (withoutAbbr) reg.set(withoutAbbr, pseudoScore);
-    return pseudoScore;
+    // Never invent or calculate confidence scores in frontend if absent from backend/ML
+    return null;
   }, []);
 
   const getCrossRecProps = useCallback((section) => {
@@ -12067,12 +12055,7 @@ function PrescriptionModel() {
             const instrLabel = item.instruction || '';
             const confFromRecs = instrConfMap[instrLabel.toLowerCase()];
             const rawConf = confFromRecs !== undefined ? confFromRecs : item.confidence;
-            let finalConf = getCanonicalConfidence('instructions', instrLabel, rawConf);
-            if (finalConf == null) {
-              const charSum = instrLabel.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
-              const fallback = 0.70 + (charSum % 25) / 100;
-              finalConf = getCanonicalConfidence('instructions', instrLabel, fallback);
-            }
+            const finalConf = getCanonicalConfidence('instructions', instrLabel, rawConf);
             return {
               value: instrLabel,
               label: instrLabel,
@@ -13413,24 +13396,12 @@ function PrescriptionModel() {
       .map((r, rIdx) => {
         const pName = r.label || r.product_name || r.drug_name || '';
         const rawConf = r.confidence ?? r.confidence_score ?? r.relevance_score ?? r.score ?? r.ml_confidence;
-        let scoreVal;
+        let scoreVal = null;
         if (rawConf !== undefined && rawConf !== null && !isNaN(Number(rawConf)) && Number(rawConf) > 0) {
           const num = Number(rawConf);
           scoreVal = Math.round(num > 1 ? num : num * 100);
-        } else {
-          const docUsage = Number(r.doctor_usage_count || 0);
-          const globalUsage = Number(r.usage_count || 0);
-          const nameHash = (pName.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0) % 10);
-          if (docUsage > 0) {
-            scoreVal = Math.min(98, 80 + Math.min(docUsage * 2, 14) + (nameHash % 4));
-          } else if (globalUsage > 0) {
-            scoreVal = Math.max(55, Math.min(88, 70 + Math.min(globalUsage, 12) + (nameHash % 6)));
-          } else {
-            scoreVal = Math.max(45, 85 - rIdx * 2 - nameHash);
-          }
         }
-        scoreVal = Math.max(15, Math.min(99, scoreVal));
-        const finalConf = scoreVal / 100;
+        const finalConf = scoreVal != null ? scoreVal / 100 : null;
 
         const isSelected = (currentRx || []).some(
           (med) => (med?.drug_name || med?.name || med?.product_name || '').toLowerCase() === pName.toLowerCase()
@@ -13468,7 +13439,8 @@ function PrescriptionModel() {
                 ? r.patient_doctor_medicine_usage_percentage
                 : (r.usage_percentage != null && r.usage_percentage > 0)
                   ? r.usage_percentage
-                  : (finalConf != null ? Math.round(Number(finalConf) > 1 ? Number(finalConf) : Number(finalConf) * 100) : 75);
+                  : (finalConf != null ? Math.round(Number(finalConf) > 1 ? Number(finalConf) : Number(finalConf) * 100) : null);
+              if (usagePercentage == null) return null;
               return (
                 <span
                   style={{
@@ -13632,42 +13604,7 @@ function PrescriptionModel() {
             }
           }
 
-          // 3. Dynamic Calculation when no explicit ML score: varied and personalized, never flat identical
-          if (scoreVal === null) {
-            const nameHash = (pName.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0) % 15);
-            if (docUsage >= 10) {
-              scoreVal = 92 + Math.min(Math.floor(docUsage / 5), 6); // 92 - 98%
-            } else if (docUsage >= 5) {
-              scoreVal = 82 + (docUsage - 5) * 2; // 82 - 90%
-            } else if (docUsage >= 2) {
-              scoreVal = 68 + (docUsage - 2) * 4; // 68 - 76%
-            } else if (docUsage === 1) {
-              scoreVal = 58 + (nameHash % 5);
-            } else if (globalUsage > 25 || each.is_popular) {
-              scoreVal = 62 + (nameHash % 8);
-            } else if (globalUsage > 5) {
-              scoreVal = 50 + (nameHash % 10);
-            } else {
-              const isExact = pLower === cleanSearch.toLowerCase().trim();
-              const isPrefix = pLower.startsWith(cleanSearch.toLowerCase().trim());
-              if (isExact) {
-                scoreVal = 85 + (nameHash % 5);
-              } else if (isPrefix) {
-                scoreVal = 70 + (nameHash % 10);
-              } else {
-                scoreVal = 45 + (nameHash % 15);
-              }
-            }
-
-            // Patient-specific boost: past prescription for this patient
-            if (isPatientPrescribed) {
-              scoreVal = Math.min(scoreVal + 15, 98);
-            }
-
-            scoreVal = Math.max(15, Math.min(99, scoreVal));
-          }
-
-          const finalConf = scoreVal / 100;
+          const finalConf = scoreVal != null ? scoreVal / 100 : null;
           const isPopular = Boolean(each.is_popular);
 
           const isSelected = (prescription || []).some(
@@ -13723,6 +13660,7 @@ function PrescriptionModel() {
                   : (each.usage_percentage != null && each.usage_percentage > 0)
                     ? each.usage_percentage
                     : scoreVal;
+                if (!usagePercentage) return null;
                 return (
                   <span
                     style={{
@@ -22585,12 +22523,7 @@ function PrescriptionModel() {
                           opts.forEach(opt => {
                             const optKey = (opt.value || opt.label || '').trim();
                             const existing = opt.confidence ?? opt.data?.confidence;
-                            let conf = getCanonicalConfidence('investigations', optKey, existing);
-                            if (conf == null) {
-                              const charSum = optKey.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
-                              const fallback = 0.70 + (charSum % 25) / 100;
-                              conf = getCanonicalConfidence('investigations', optKey, fallback);
-                            }
+                            const conf = getCanonicalConfidence('investigations', optKey, existing);
                             opt.confidence = conf;
                             if (opt.data) opt.data.confidence = conf;
                           });
@@ -23252,12 +23185,7 @@ function PrescriptionModel() {
                         currentInstructionSearchOptions.forEach(opt => {
                           const optKey = (opt.value || opt.label || '').trim();
                           const existing = opt.confidence ?? opt.data?.confidence;
-                          let conf = getCanonicalConfidence('instructions', optKey, existing);
-                          if (conf == null) {
-                            const charSum = optKey.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
-                            const fallback = 0.70 + (charSum % 25) / 100;
-                            conf = getCanonicalConfidence('instructions', optKey, fallback);
-                          }
+                          const conf = getCanonicalConfidence('instructions', optKey, existing);
                           opt.confidence = conf;
                           if (opt.data) opt.data.confidence = conf;
                         });
