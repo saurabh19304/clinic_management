@@ -66,8 +66,14 @@ export const useFollowUpAutoSave = (
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<Error | null>(null);
 
+  const lastSavedPayloadRef = useRef<string>('');
+
   const debouncedSave = useDebouncedCallback(async (dataToSave: FollowUpData) => {
     if (!doctorId || !appointmentId) return;
+    const serialized = JSON.stringify(dataToSave);
+    if (lastSavedPayloadRef.current === serialized) return;
+    lastSavedPayloadRef.current = serialized;
+
     setIsSaving(true);
     setSaveError(null);
     try {
@@ -83,7 +89,7 @@ export const useFollowUpAutoSave = (
     } finally {
       setIsSaving(false);
     }
-  }, 500);
+  }, 1500);
 
   const dataString = JSON.stringify(data);
   useEffect(() => {

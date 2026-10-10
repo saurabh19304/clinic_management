@@ -204,7 +204,7 @@ const GrowthChartModule = () => {
       const unit = heightUnit === 'Feet' ? 'feet' : heightUnit === 'inch' ? 'inch' : 'cm';
       const computed = calculateBMI(kg, h, unit);
       if (computed !== null && computed !== undefined) {
-        setBmi(String(computed));
+        setBmi((prev) => (String(computed) !== prev ? String(computed) : prev));
         return;
       }
     }
@@ -258,9 +258,9 @@ const GrowthChartModule = () => {
             abha: pd.abha || pd.patient__abha || pd.abha_number || prev.abha,
           }));
 
-          if (pd.height && !height) setHeight(String(pd.height));
-          if (pd.weight && !weight) setWeight(String(pd.weight));
-          if (pd.head_circumference && !ofc) setOfc(String(pd.head_circumference));
+          if (pd.height) setHeight((prev) => prev || String(pd.height));
+          if (pd.weight) setWeight((prev) => prev || String(pd.weight));
+          if (pd.head_circumference) setOfc((prev) => prev || String(pd.head_circumference));
         }
       } catch (e) {
         console.info('[GrowthChart] Backend patient demographics endpoint response:', e?.message);
@@ -277,25 +277,26 @@ const GrowthChartModule = () => {
           if (v?.blood_group) resolvedBloodGroup = v.blood_group;
           if (v?.patient_name) resolvedName = v.patient_name;
 
-          if (v?.height && !height) setHeight(String(v.height));
+          if (v?.height) setHeight((prev) => prev || String(v.height));
           if (v?.height_unit) setHeightUnit(v.height_unit === 'in' ? 'inch' : v.height_unit === 'ft' ? 'Feet' : 'cm');
-          if (v?.weight && !weight) setWeight(String(v.weight));
+          if (v?.weight) setWeight((prev) => prev || String(v.weight));
           if (v?.weight_unit) setWeightUnit(v.weight_unit);
-          if (v?.bmi && !bmi) setBmi(String(v.bmi));
-          if (v?.head_circumference && !ofc) setOfc(String(v.head_circumference));
+          if (v?.bmi) setBmi((prev) => prev || String(v.bmi));
+          if (v?.head_circumference) setOfc((prev) => prev || String(v.head_circumference));
         }
       } catch (e) {
         console.info('[GrowthChart] Backend vitals endpoint response:', e?.message);
       }
 
-      setPatient({
+      setPatient((prev) => ({
+        ...prev,
         id: patientId,
-        name: resolvedName,
-        gender: resolvedGender,
-        age: resolvedAge,
-        dob: resolvedDob,
-        blood_group: resolvedBloodGroup,
-      });
+        name: resolvedName || prev?.name,
+        gender: resolvedGender || prev?.gender,
+        age: resolvedAge || prev?.age,
+        dob: resolvedDob || prev?.dob,
+        blood_group: resolvedBloodGroup || prev?.blood_group,
+      }));
 
       // 3. Fetch growth records from backend with accurately resolved demographics
       const growthRecords = await getGrowthChartRecords(
@@ -332,10 +333,10 @@ const GrowthChartModule = () => {
         // If latest vitals were not set above, check latest growth record
         if (growthRecords.length > 0) {
           const latest = growthRecords[growthRecords.length - 1];
-          if (latest.height && !height) setHeight(String(latest.height));
-          if (latest.weight && !weight) setWeight(String(latest.weight));
-          if (latest.bmi && !bmi) setBmi(String(latest.bmi));
-          if (latest.head_circumference && !ofc) setOfc(String(latest.head_circumference));
+          if (latest.height) setHeight((prev) => prev || String(latest.height));
+          if (latest.weight) setWeight((prev) => prev || String(latest.weight));
+          if (latest.bmi) setBmi((prev) => prev || String(latest.bmi));
+          if (latest.head_circumference) setOfc((prev) => prev || String(latest.head_circumference));
         }
       }
     } catch (err) {
@@ -344,7 +345,7 @@ const GrowthChartModule = () => {
       setLoading(false);
       setDataLoaded(true);
     }
-  }, [patientId, height, weight, bmi, ofc]);
+  }, [patientId]);
 
   useEffect(() => {
     loadData();
@@ -657,15 +658,6 @@ const GrowthChartModule = () => {
               useCustomWatermark: data?.use_custom_watermark ?? true,
             };
             setLocalSettings(settingsObj);
-            if (dataValue?.dispatch) {
-              dataValue.dispatch({
-                type: 'SET_STATE',
-                payload: {
-                  key: 'settings',
-                  value: settingsObj,
-                },
-              });
-            }
           }
         })
         .catch((err) => console.info('Growth chart master settings load:', err?.message));

@@ -311,9 +311,12 @@ export function PatientProfileSkeleton() {
   );
 }
 
+const EMPTY_ARRAY = [];
+const EMPTY_OBJECT = {};
+
 function PatientProfile() {
-  const reduxPatients = useSelector((state) => state.patientList?.patients || []);
-  const reduxProfiles = useSelector((state) => state.patientProfile?.cachedProfiles || {});
+  const reduxPatients = useSelector((state) => state.patientList?.patients) || EMPTY_ARRAY;
+  const reduxProfiles = useSelector((state) => state.patientProfile?.cachedProfiles) || EMPTY_OBJECT;
   const authData = useAuth();
   const currUserData = authData?.currUser;
 

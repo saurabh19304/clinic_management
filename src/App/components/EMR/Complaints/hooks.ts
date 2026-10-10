@@ -150,8 +150,14 @@ export const useComplaintsAutoSave = (
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<Error | null>(null);
 
+  const lastSavedPayloadRef = useRef<string>('');
+
   const debouncedSave = useDebouncedCallback(async (dataToSave: ComplaintsData) => {
     if (!doctorId || !appointmentId) return;
+    const serialized = JSON.stringify(dataToSave);
+    if (lastSavedPayloadRef.current === serialized) return;
+    lastSavedPayloadRef.current = serialized;
+
     setIsSaving(true);
     setSaveError(null);
     try {
@@ -167,7 +173,7 @@ export const useComplaintsAutoSave = (
     } finally {
       setIsSaving(false);
     }
-  }, 500);
+  }, 1500);
 
   const dataString = JSON.stringify(data);
   useEffect(() => {

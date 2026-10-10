@@ -60,109 +60,143 @@ let lastMedicinesDosage404Time = 0;
 const MEDICINES_DOSAGE_RETRY_INTERVAL_MS = 60000;
 let hasLoggedMedicinesDosage404 = false;
 
+// In-memory cache and in-flight request tracker for dosage recommendations to prevent redundant slow calls
+const medicinesDosageCache = new Map();
+const inFlightAccordionDosage = new Map();
+
 const fetchDosageRecommendations = async (params) => {
+  const medicineKey = String(params.medicine || params.drug_name || "").trim().toLowerCase();
+  if (!medicineKey) return {};
+
+  if (medicinesDosageCache.has(medicineKey)) {
+    const cached = medicinesDosageCache.get(medicineKey);
+    return cached?.empty ? {} : cached;
+  }
+
+  if (inFlightAccordionDosage.has(medicineKey)) {
+    try {
+      const data = await inFlightAccordionDosage.get(medicineKey);
+      return data || {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  const queryTask = (async () => {
+    try {
+      const cleanDrug = String(params.medicine || "").replace(/\s+\d+.*$/, '').replace(/[\(\[].*?[\)\]]/g, '').trim();
+      const parsedAge = parseInt(params.age, 10);
+      const cleanAge = !isNaN(parsedAge) && parsedAge > 0 ? parsedAge : undefined;
+      const parsedWeight = parseFloat(params.weight);
+      const cleanWeight = !isNaN(parsedWeight) && parsedWeight > 0 ? parsedWeight : undefined;
+
+      const postPayload = {
+        composition: params.composition || params.medicine,
+        patient_id: params.patient_id,
+        doctor_id: params.doctor_id,
+        branch_id: params.branch_id,
+        appointment_id: params.appointment_id,
+        selected_fields: params.selected_fields || {},
+        medicine: params.medicine,
+        drug_name: params.medicine,
+        product_name: params.medicine,
+        clean_drug_name: cleanDrug || undefined,
+        age: cleanAge,
+        weight: cleanWeight,
+      };
+
+      const headers = {
+        ...getAuthHeaders(),
+        "Content-Type": "application/json",
+      };
+
+      const hasUsableSuggestions = (res) => {
+        if (!res || !res.data) return false;
+        const d = res.data.data || res.data;
+        if (Array.isArray(d) && d.length > 0) return true;
+        if (Array.isArray(d?.results) && d.results.length > 0) return true;
+        if (Array.isArray(d?.recommendations) && d.recommendations.length > 0) return true;
+        if (Array.isArray(res.data?.recommendations) && res.data.recommendations.length > 0) return true;
+        if (Array.isArray(d?.suggestions?.frequency) && d.suggestions.frequency.length > 0) return true;
+        if (Array.isArray(res.data?.suggestions?.frequency) && res.data.suggestions.frequency.length > 0) return true;
+        if (Array.isArray(d?.frequency_suggestions) && d.frequency_suggestions.length > 0) return true;
+        if (Array.isArray(res.data?.frequency_suggestions) && res.data.frequency_suggestions.length > 0) return true;
+        if (d?.predictions || res.data?.predictions || d?.predicted_usage || res.data?.predicted_usage) return true;
+        if (d?.frequency || d?.dosage_form || d?.type || d?.instructions) return true;
+        return false;
+      };
+
+      // Candidate 1: Fast GET /apiV1/dosage-recommendations/ (~200ms)
+      try {
+        const rGet = await axios.get("/apiV1/dosage-recommendations/", {
+          params: {
+            medicine: params.medicine,
+            clean_drug: cleanDrug || undefined,
+            patient_id: params.patient_id,
+            doctor_id: params.doctor_id,
+            age: cleanAge,
+            weight: cleanWeight,
+          },
+          headers,
+          timeout: 2500,
+        });
+        if (hasUsableSuggestions(rGet)) return rGet.data;
+        if (rGet?.data) return rGet.data;
+      } catch (_) {}
+
+      // Candidate 2: Fast POST /apiV1/ml/dosage/ (~175ms)
+      try {
+        const responseMl = await axios.post("/apiV1/ml/dosage/", postPayload, { headers, timeout: 2500 });
+        if (hasUsableSuggestions(responseMl)) return responseMl.data;
+      } catch (_) {}
+
+      // Candidate 3: Fast POST /apiV1/medicines/predict-usage/ (~150ms)
+      try {
+        const response2 = await axios.post("/apiV1/medicines/predict-usage/", postPayload, { headers, timeout: 2500 });
+        if (hasUsableSuggestions(response2)) return response2.data;
+      } catch (_) {}
+
+      // Candidate 4: POST /apiV1/dosage/ with strict 2500ms timeout
+      try {
+        const response = await axios.post("/apiV1/dosage/", postPayload, { headers, timeout: 2500 });
+        if (hasUsableSuggestions(response)) return response.data;
+        if (cleanDrug && cleanDrug.toLowerCase() !== String(params.medicine).toLowerCase()) {
+          try {
+            const retryRes = await axios.post("/apiV1/dosage/", {
+              ...postPayload,
+              medicine: cleanDrug,
+              drug_name: cleanDrug,
+            }, { headers, timeout: 2500 });
+            if (hasUsableSuggestions(retryRes)) return retryRes.data;
+          } catch (_) {}
+        }
+        if (response?.data) return response.data;
+      } catch (_) {}
+
+      // Candidate 5: POST /apiV1/predict-drug-usage/
+      try {
+        const response3 = await axios.post(
+          "/apiV1/predict-drug-usage/",
+          { drug_name: params.medicine, age: cleanAge, weight: cleanWeight },
+          { headers, timeout: 2500 }
+        );
+        if (hasUsableSuggestions(response3)) return response3.data;
+      } catch (_) {}
+
+      return {};
+    } catch (error) {
+      return {};
+    }
+  })();
+
+  inFlightAccordionDosage.set(medicineKey, queryTask);
   try {
-    const cleanDrug = String(params.medicine || "").replace(/\s+\d+.*$/, '').replace(/[\(\[].*?[\)\]]/g, '').trim();
-    const parsedAge = parseInt(params.age, 10);
-    const cleanAge = !isNaN(parsedAge) && parsedAge > 0 ? parsedAge : undefined;
-    const parsedWeight = parseFloat(params.weight);
-    const cleanWeight = !isNaN(parsedWeight) && parsedWeight > 0 ? parsedWeight : undefined;
-
-    const postPayload = {
-      composition: params.composition || params.medicine,
-      patient_id: params.patient_id,
-      doctor_id: params.doctor_id,
-      branch_id: params.branch_id,
-      appointment_id: params.appointment_id,
-      selected_fields: params.selected_fields || {},
-      medicine: params.medicine,
-      drug_name: params.medicine,
-      product_name: params.medicine,
-      clean_drug_name: cleanDrug || undefined,
-      age: cleanAge,
-      weight: cleanWeight,
-    };
-
-    const headers = {
-      ...getAuthHeaders(),
-      "Content-Type": "application/json",
-    };
-
-    const hasUsableSuggestions = (res) => {
-      if (!res || !res.data) return false;
-      const d = res.data.data || res.data;
-      if (Array.isArray(d) && d.length > 0) return true;
-      if (Array.isArray(d?.results) && d.results.length > 0) return true;
-      if (Array.isArray(d?.recommendations) && d.recommendations.length > 0) return true;
-      if (Array.isArray(res.data?.recommendations) && res.data.recommendations.length > 0) return true;
-      if (Array.isArray(d?.suggestions?.frequency) && d.suggestions.frequency.length > 0) return true;
-      if (Array.isArray(res.data?.suggestions?.frequency) && res.data.suggestions.frequency.length > 0) return true;
-      if (Array.isArray(d?.frequency_suggestions) && d.frequency_suggestions.length > 0) return true;
-      if (Array.isArray(res.data?.frequency_suggestions) && res.data.frequency_suggestions.length > 0) return true;
-      if (d?.predictions || res.data?.predictions || d?.predicted_usage || res.data?.predicted_usage) return true;
-      if (d?.frequency || d?.dosage_form || d?.type || d?.instructions) return true;
-      return false;
-    };
-
-    // Candidate 1: POST /apiV1/dosage/
-    try {
-      const response = await axios.post("/apiV1/dosage/", postPayload, { headers });
-      if (hasUsableSuggestions(response)) return response.data;
-      if (cleanDrug && cleanDrug.toLowerCase() !== String(params.medicine).toLowerCase()) {
-        try {
-          const retryRes = await axios.post("/apiV1/dosage/", {
-            ...postPayload,
-            medicine: cleanDrug,
-            drug_name: cleanDrug,
-          }, { headers });
-          if (hasUsableSuggestions(retryRes)) return retryRes.data;
-        } catch (_) {}
-      }
-      if (response?.data) return response.data;
-    } catch (_) {}
-
-    // Candidate 2: POST /apiV1/ml/dosage/
-    try {
-      const responseMl = await axios.post("/apiV1/ml/dosage/", postPayload, { headers });
-      if (hasUsableSuggestions(responseMl)) return responseMl.data;
-    } catch (_) {}
-
-    // Candidate 3: POST /apiV1/medicines/predict-usage/
-    try {
-      const response2 = await axios.post("/apiV1/medicines/predict-usage/", postPayload, { headers });
-      if (hasUsableSuggestions(response2)) return response2.data;
-    } catch (_) {}
-
-    // Candidate 4: POST /apiV1/predict-drug-usage/
-    try {
-      const response3 = await axios.post(
-        "/apiV1/predict-drug-usage/",
-        { drug_name: params.medicine, age: cleanAge, weight: cleanWeight },
-        { headers }
-      );
-      if (hasUsableSuggestions(response3)) return response3.data;
-    } catch (_) {}
-
-    // Candidate 5: GET /apiV1/dosage-recommendations/
-    try {
-      const response4 = await axios.get("/apiV1/dosage-recommendations/", {
-        params: {
-          medicine: params.medicine,
-          clean_drug: cleanDrug || undefined,
-          patient_id: params.patient_id,
-          doctor_id: params.doctor_id,
-          age: cleanAge,
-          weight: cleanWeight,
-        },
-        headers,
-      });
-      if (hasUsableSuggestions(response4)) return response4.data;
-      if (response4?.data) return response4.data;
-    } catch (_) {}
-
-    return {};
-  } catch (error) {
-    return {};
+    const result = await queryTask;
+    const hasData = result && Object.keys(result).length > 0;
+    medicinesDosageCache.set(medicineKey, hasData ? result : { empty: true });
+    return result;
+  } finally {
+    inFlightAccordionDosage.delete(medicineKey);
   }
 };
 
@@ -1203,86 +1237,7 @@ const EMRMedicinesAccordion = forwardRef(({
                   </div>
                 </div>
 
-                {/* Inline 1-click ML suggestion strip */}
-                {rowRec?.recommendations?.length > 0 ? (
-                  <div
-                    className="medicines-suggestions-strip"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 8,
-                      padding: '4px 12px 6px 36px',
-                      background: '#F0FDF4',
-                      borderBottom: '1px solid #BBF7D0',
-                      borderLeft: '3px solid #16A34A',
-                      fontSize: 12,
-                      flexWrap: 'wrap',
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
-                      <ThunderboltOutlined style={{ color: '#16A34A', fontSize: 13 }} />
-                      <span style={{ fontWeight: 600, color: '#166534', fontSize: 11.5 }}>ML Suggested Dosage:</span>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', flex: 1 }}>
-                      {rowRec.recommendations.slice(0, 3).map((rec, rIdx) => {
-                        const isApplied =
-                          medicine.dosage_recommendation_id === rec.id ||
-                          (medicine.dosage_frequency && String(medicine.dosage_frequency).trim() === String(rec.frequency).trim());
-                        const confScore = rec.confidence_percent ?? (rec.confidence_score ? Math.round(Number(rec.confidence_score) > 1 ? Number(rec.confidence_score) : Number(rec.confidence_score) * 100) : (rec.match_score || null));
-                        const summary = [rec.dosage_form, rec.frequency, rec.instructions, rec.duration ? `${rec.duration} ${rec.duration_type || 'Day(s)'}` : null].filter(Boolean).join(' · ');
 
-                        return (
-                          <button
-                            type="button"
-                            key={rec.id || rIdx}
-                            onClick={() => applyRecommendation(index, rec)}
-                            title="Click to apply ML dosage suggestion"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 5,
-                              padding: '2px 8px',
-                              borderRadius: 6,
-                              border: isApplied ? '1.5px solid #16A34A' : '1px solid #86EFAC',
-                              backgroundColor: isApplied ? '#DCFCE7' : '#FFFFFF',
-                              color: isApplied ? '#14532D' : '#166534',
-                              fontSize: 11.5,
-                              fontWeight: isApplied ? 600 : 500,
-                              cursor: 'pointer',
-                              boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
-                            }}
-                          >
-                            {isApplied ? <CheckCircleFilled style={{ color: '#16A34A', fontSize: 11 }} /> : <span style={{ fontWeight: 700, fontSize: 10.5 }}>#{rIdx + 1}</span>}
-                            <span>{summary}</span>
-                            {confScore != null && (
-                              <Tag color="green" style={{ margin: 0, fontSize: 10, padding: '0 4px', lineHeight: '14px', fontWeight: 600, borderRadius: 4, color: '#166534', background: isApplied ? '#BBF7D0' : '#DCFCE7', border: '1px solid #86EFAC' }}>
-                                {confScore}%
-                              </Tag>
-                            )}
-                          </button>
-                        );
-                      })}
-                      {rowRec.recommendations.length > 3 && (
-                        <button
-                          type="button"
-                          onClick={() => setOpenRecIndex(openRecIndex === index ? null : index)}
-                          style={{
-                            border: '1px dashed #86EFAC',
-                            background: '#FFFFFF',
-                            color: '#166534',
-                            fontSize: 11,
-                            fontWeight: 500,
-                            borderRadius: 6,
-                            padding: '2px 8px',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          +{rowRec.recommendations.length - 3} more
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ) : null}
 
                 {showPanel && (
                   <div className="medicines-dosage-recs-panel">

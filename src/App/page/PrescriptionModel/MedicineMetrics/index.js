@@ -268,6 +268,11 @@ export const extractConfidencePercent = (item) => {
   return null;
 };
 
+// Track in-flight dosage recommendation requests to eliminate duplicate calls across renders/rows
+const inFlightDosageRequests = new Map();
+// Cache drugs that returned no suggestions so we do not re-query them in a loop
+const queriedDosageDrugs = new Set();
+
 /**
  * Medicine-Specific Dosage Recommendations & Confidence Store
  * Keyed by medicine identifier (id or drug_name) so that EVERY medicine in the prescription
@@ -1361,15 +1366,22 @@ function MedicineMetrics({
   // Fetch Dosage Recommendations API (GET /apiV1/dosage-recommendations/)
   // ---------------------------------------------------------------------
   useEffect(() => {
+    let isMounted = true;
     const medicineKey = String(medicine?.id || medicine?._tempId || medicine?.drug_name || medicine?.product_name || medicine?.name || "").trim().toLowerCase();
     const drugIdentifier = String(medicine?.drug_name || medicine?.product_name || medicine?.name || "").trim();
     const compositionIdentifier = String(medicine?.composition_name || medicine?.composition || fetchedComposition || drugIdentifier).trim();
 
     if (!drugIdentifier && !compositionIdentifier) return;
 
+    const cacheKey = (medicineKey || drugIdentifier || compositionIdentifier).toLowerCase();
+
     // Check if we already have dosage data cached in dosageByMedicineStore for THIS medicine
-    const cachedData = dosageByMedicineStore.get(medicineKey) || dosageByMedicineStore.get(drugIdentifier) || dosageByMedicineStore.get(compositionIdentifier);
+    const cachedData = dosageByMedicineStore.get(medicineKey) || dosageByMedicineStore.get(drugIdentifier) || dosageByMedicineStore.get(compositionIdentifier) || dosageByMedicineStore.get(cacheKey);
     if (cachedData) {
+      if (cachedData.empty) {
+        setRecommendationsLoading(false);
+        return;
+      }
       const mlData = cachedData.data || cachedData;
       const suggestions = cachedData.suggestions || mlData.suggestions || {};
       const evidence = cachedData.dosage_evidence || mlData.dosage_evidence || {};
@@ -1395,15 +1407,58 @@ function MedicineMetrics({
       if (Array.isArray(cachedData.recommendations) && cachedData.recommendations.length > 0) {
         setDosageRecommendations(cachedData.recommendations);
       }
+      setRecommendationsLoading(false);
+      return;
+    }
+
+    if (queriedDosageDrugs.has(cacheKey) || (drugIdentifier && queriedDosageDrugs.has(drugIdentifier.toLowerCase()))) {
+      setRecommendationsLoading(false);
       return;
     }
 
     if (mlFetchedRef.current === drugIdentifier && mlSuggestionsMap?.frequency?.length > 0) return;
 
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => {
-      controller.abort();
-    }, 10000);
+    // Check if a request for this drug is already in-flight across the app
+    const activePromise = inFlightDosageRequests.get(cacheKey) || (drugIdentifier && inFlightDosageRequests.get(drugIdentifier.toLowerCase()));
+    if (activePromise) {
+      setRecommendationsLoading(true);
+      activePromise.then((data) => {
+        if (!isMounted) return;
+        setRecommendationsLoading(false);
+        if (data && !data.empty) {
+          const hit = dosageByMedicineStore.get(cacheKey) || dosageByMedicineStore.get(drugIdentifier);
+          if (hit && !hit.empty) {
+            const mlData = hit.data || hit;
+            const suggestions = hit.suggestions || mlData.suggestions || {};
+            const evidence = hit.dosage_evidence || mlData.dosage_evidence || {};
+            setMlSuggestionsMap({
+              type: suggestions.dosage_form || suggestions.type || mlData.dosage_form_suggestions || mlData.type_suggestions || evidence?.dosage_form?.suggestions || [],
+              frequency: suggestions.frequency || mlData.frequency_suggestions || evidence?.frequency?.suggestions || [],
+              instruction: suggestions.instruction || suggestions.instructions || mlData.instructions_suggestions || mlData.instruction_suggestions || evidence?.instruction?.suggestions || evidence?.instructions?.suggestions || [],
+              durationType: suggestions.durationType || suggestions.duration_type || mlData.duration_type_suggestions || evidence?.duration_type?.suggestions || [],
+              duration: suggestions.duration || mlData.duration_suggestions || evidence?.duration?.suggestions || [],
+              daysRange: suggestions.daysRange || suggestions.days_range || mlData.days_range_suggestions || evidence?.days_range?.suggestions || [],
+              dose: suggestions.dose || mlData.dose_suggestions || evidence?.dose?.suggestions || [],
+              doseUnit: suggestions.doseUnit || suggestions.dose_unit || mlData.dose_unit_suggestions || evidence?.dose_unit?.suggestions || [],
+              quantity: suggestions.quantity || mlData.quantity_suggestions || evidence?.quantity?.suggestions || [],
+              route: suggestions.route || mlData.route_suggestions || mlData.route_of_administration_suggestions || evidence?.route_of_administration?.suggestions || evidence?.route?.suggestions || [],
+              timing: suggestions.timing || mlData.timing_suggestions || evidence?.timing?.suggestions || [],
+              maxDailyDose: suggestions.maxDailyDose || suggestions.max_daily_dose || mlData.max_daily_dose_suggestions || evidence?.max_daily_dose?.suggestions || [],
+              refillAllowed: suggestions.refillAllowed || suggestions.refill_allowed || mlData.refill_allowed_suggestions || [],
+              strength: suggestions.strength || mlData.strength_suggestions || evidence?.strength?.suggestions || [],
+              strengthUnit: suggestions.strengthUnit || suggestions.strength_unit || mlData.strength_unit_suggestions || [],
+              internalNotes: suggestions.internalNotes || suggestions.internal_notes || mlData.internal_notes_suggestions || evidence?.internal_notes?.suggestions || [],
+            });
+            if (Array.isArray(hit.recommendations) && hit.recommendations.length > 0) {
+              setDosageRecommendations(hit.recommendations);
+            }
+          }
+        }
+      }).catch(() => {
+        if (isMounted) setRecommendationsLoading(false);
+      });
+      return;
+    }
 
     const fetchDosageRecommendations = async () => {
       try {
@@ -1452,7 +1507,6 @@ function MedicineMetrics({
           "Content-Type": "application/json",
         };
 
-        let response = null;
         const hasUsableSuggestions = (res) => {
           if (!res || !res.data) return false;
           const d = res.data.data || res.data;
@@ -1469,72 +1523,12 @@ function MedicineMetrics({
           return false;
         };
 
-        // Candidate 1: POST /apiV1/dosage/
-        try {
-          const r1 = await axios.post(`/apiV1/dosage/`, postPayload, {
-            headers: authHeaders,
-            signal: controller.signal,
-          });
-          if (hasUsableSuggestions(r1)) {
-            response = r1;
-          } else if (cleanDrugName && cleanDrugName.toLowerCase() !== drugIdentifier.toLowerCase()) {
-            try {
-              const r1Clean = await axios.post(`/apiV1/dosage/`, {
-                ...postPayload,
-                medicine: cleanDrugName,
-                drug_name: cleanDrugName,
-                composition: cleanComposition || cleanDrugName,
-              }, { headers: authHeaders, signal: controller.signal });
-              if (hasUsableSuggestions(r1Clean)) response = r1Clean;
-              else response = r1;
-            } catch (_) { response = r1; }
-          } else {
-            response = r1;
-          }
-        } catch (_dosageErr) {}
+        const fetchTask = (async () => {
+          let candidateRes = null;
 
-        // Candidate 2: POST /apiV1/ml/dosage/
-        if (!hasUsableSuggestions(response)) {
+          // Candidate 1: Fast GET /apiV1/dosage-recommendations/ (~200ms)
           try {
-            const r2 = await axios.post(`/apiV1/ml/dosage/`, postPayload, {
-              headers: authHeaders,
-              signal: controller.signal,
-            });
-            if (hasUsableSuggestions(r2)) response = r2;
-          } catch (_) {}
-        }
-
-        // Candidate 3: POST /apiV1/medicines/predict-usage/
-        if (!hasUsableSuggestions(response)) {
-          try {
-            const r3 = await axios.post(`/apiV1/medicines/predict-usage/`, postPayload, {
-              headers: authHeaders,
-              signal: controller.signal,
-            });
-            if (hasUsableSuggestions(r3)) response = r3;
-          } catch (_) {}
-        }
-
-        // Candidate 4: POST /apiV1/predict-drug-usage/
-        if (!hasUsableSuggestions(response)) {
-          try {
-            const r4 = await axios.post(`/apiV1/predict-drug-usage/`, {
-              drug_name: drugIdentifier,
-              medicine: drugIdentifier,
-              age: cleanAge,
-              weight: cleanWeight,
-            }, {
-              headers: authHeaders,
-              signal: controller.signal,
-            });
-            if (hasUsableSuggestions(r4)) response = r4;
-          } catch (_) {}
-        }
-
-        // Candidate 5: GET /apiV1/dosage-recommendations/
-        if (!hasUsableSuggestions(response)) {
-          try {
-            const r5 = await axios.get(`/apiV1/dosage-recommendations/`, {
+            const r1 = await axios.get(`/apiV1/dosage-recommendations/`, {
               params: {
                 medicine: drugIdentifier,
                 clean_drug: cleanDrugName || undefined,
@@ -1544,15 +1538,83 @@ function MedicineMetrics({
                 weight: cleanWeight,
               },
               headers: authHeaders,
-              signal: controller.signal,
+              timeout: 2500,
             });
-            if (hasUsableSuggestions(r5)) response = r5;
+            if (hasUsableSuggestions(r1)) return r1;
+            if (r1?.data) candidateRes = r1;
           } catch (_) {}
-        }
 
-        clearTimeout(timeoutId);
+          // Candidate 2: Fast POST /apiV1/ml/dosage/ (~175ms)
+          try {
+            const r2 = await axios.post(`/apiV1/ml/dosage/`, postPayload, {
+              headers: authHeaders,
+              timeout: 2500,
+            });
+            if (hasUsableSuggestions(r2)) return r2;
+            if (r2?.data && !candidateRes) candidateRes = r2;
+          } catch (_) {}
+
+          // Candidate 3: Fast POST /apiV1/medicines/predict-usage/ (~150ms)
+          try {
+            const r3 = await axios.post(`/apiV1/medicines/predict-usage/`, postPayload, {
+              headers: authHeaders,
+              timeout: 2500,
+            });
+            if (hasUsableSuggestions(r3)) return r3;
+            if (r3?.data && !candidateRes) candidateRes = r3;
+          } catch (_) {}
+
+          // Candidate 4: POST /apiV1/dosage/ with strict 2500ms timeout
+          try {
+            const r4 = await axios.post(`/apiV1/dosage/`, postPayload, {
+              headers: authHeaders,
+              timeout: 2500,
+            });
+            if (hasUsableSuggestions(r4)) {
+              return r4;
+            } else if (cleanDrugName && cleanDrugName.toLowerCase() !== drugIdentifier.toLowerCase()) {
+              try {
+                const r4Clean = await axios.post(`/apiV1/dosage/`, {
+                  ...postPayload,
+                  medicine: cleanDrugName,
+                  drug_name: cleanDrugName,
+                  composition: cleanComposition || cleanDrugName,
+                }, { headers: authHeaders, timeout: 2500 });
+                if (hasUsableSuggestions(r4Clean)) return r4Clean;
+                if (r4Clean?.data && !candidateRes) candidateRes = r4Clean;
+              } catch (_) {}
+            }
+            if (r4?.data && !candidateRes) candidateRes = r4;
+          } catch (_) {}
+
+          // Candidate 5: POST /apiV1/predict-drug-usage/
+          try {
+            const r5 = await axios.post(`/apiV1/predict-drug-usage/`, {
+              drug_name: drugIdentifier,
+              medicine: drugIdentifier,
+              age: cleanAge,
+              weight: cleanWeight,
+            }, {
+              headers: authHeaders,
+              timeout: 2500,
+            });
+            if (hasUsableSuggestions(r5)) return r5;
+            if (r5?.data && !candidateRes) candidateRes = r5;
+          } catch (_) {}
+
+          return candidateRes;
+        })();
+
+        inFlightDosageRequests.set(cacheKey, fetchTask);
+        if (drugIdentifier) inFlightDosageRequests.set(drugIdentifier.toLowerCase(), fetchTask);
+
+        const response = await fetchTask;
+
         if (!response || !response.data) {
-          setRecommendationsLoading(false);
+          queriedDosageDrugs.add(cacheKey);
+          if (drugIdentifier) queriedDosageDrugs.add(drugIdentifier.toLowerCase());
+          dosageByMedicineStore.set(cacheKey, { empty: true });
+          if (isMounted) setRecommendationsLoading(false);
           return;
         }
 
@@ -1868,21 +1930,30 @@ function MedicineMetrics({
             if (medicineKey) dosageByMedicineStore.set(medicineKey, data);
             if (drugIdentifier) dosageByMedicineStore.set(drugIdentifier, data);
             if (compositionIdentifier) dosageByMedicineStore.set(compositionIdentifier, data);
+            dosageByMedicineStore.set(cacheKey, data);
+          } else {
+            dosageByMedicineStore.set(cacheKey, { empty: true });
           }
+          queriedDosageDrugs.add(cacheKey);
+          if (drugIdentifier) queriedDosageDrugs.add(drugIdentifier.toLowerCase());
         }
       } catch (err) {
         console.warn("[DosageRecommendations] Error:", err);
+        dosageByMedicineStore.set(cacheKey, { empty: true });
+        queriedDosageDrugs.add(cacheKey);
       } finally {
-        clearTimeout(timeoutId);
-        setRecommendationsLoading(false);
+        inFlightDosageRequests.delete(cacheKey);
+        if (drugIdentifier) inFlightDosageRequests.delete(drugIdentifier.toLowerCase());
+        if (isMounted) {
+          setRecommendationsLoading(false);
+        }
       }
     };
 
     fetchDosageRecommendations();
 
     return () => {
-      clearTimeout(timeoutId);
-      controller.abort();
+      isMounted = false;
     };
   }, [
     medicine?.drug_name,
@@ -3254,157 +3325,7 @@ const renderDeletableOption = (
     </div>
   );
 
-  const renderSuggestionsStrip = () => {
-    if (suggestionsStripDismissed) return null;
-    const hasRecs = Array.isArray(dosageRecommendations) && dosageRecommendations.length > 0;
-    if (!hasRecs) return null;
-
-    return (
-      <div
-        className="med-suggestions-strip"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "8px",
-          padding: "6px 14px 6px 42px",
-          backgroundColor: "#F0FDF4",
-          borderBottom: "1px solid #BBF7D0",
-          borderLeft: "3px solid #16A34A",
-          fontSize: "12px",
-          lineHeight: "1.4",
-          minHeight: "36px",
-          boxSizing: "border-box",
-          flexWrap: "wrap",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
-          <BulbOutlined style={{ color: "#16A34A", fontSize: "13px" }} />
-          <span style={{ fontWeight: 600, color: "#166534", fontSize: "11.5px" }}>
-            ML Suggested Dosage:
-          </span>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap", flex: 1, minWidth: 0 }}>
-          {dosageRecommendations.slice(0, 3).map((rec, rIdx) => {
-            const isApplied =
-              appliedRecommendationId === rec.id ||
-              (medicine?.frequency &&
-                String(medicine.frequency).trim() === String(rec.frequency).trim() &&
-                (!rec.instructions || String(medicine.Intake || "").trim() === String(rec.instructions).trim()));
-
-            const confScore =
-              rec.confidence_percent ??
-              (rec.confidence_score ? Math.round(Number(rec.confidence_score) > 1 ? Number(rec.confidence_score) : Number(rec.confidence_score) * 100) : (rec.match_score || null));
-
-            const summaryParts = [
-              rec.dosage_form || rec.type,
-              rec.frequency,
-              rec.instructions,
-              rec.duration ? `${rec.duration} ${formatDurationLabel(rec.duration_type) || rec.duration_type || "Day(s)"}` : null,
-            ].filter(Boolean);
-
-            return (
-              <button
-                type="button"
-                key={rec.id || `sugg-chip-${rIdx}`}
-                className={`med-sugg-chip ${isApplied ? "med-sugg-chip--applied" : ""}`}
-                onClick={() => applyRecommendation(rec)}
-                title="Click to apply this complete suggestion"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  padding: "3px 10px",
-                  borderRadius: "6px",
-                  border: isApplied ? "1.5px solid #16A34A" : "1px solid #86EFAC",
-                  backgroundColor: isApplied ? "#DCFCE7" : "#FFFFFF",
-                  color: isApplied ? "#14532D" : "#166534",
-                  fontSize: "11.5px",
-                  fontWeight: isApplied ? 600 : 500,
-                  cursor: "pointer",
-                  boxShadow: isApplied ? "0 1px 3px rgba(22, 163, 74, 0.2)" : "0 1px 2px rgba(0, 0, 0, 0.04)",
-                  transition: "all 0.15s ease",
-                }}
-              >
-                {isApplied ? (
-                  <CheckCircleFilled style={{ color: "#16A34A", fontSize: "12px" }} />
-                ) : (
-                  <span style={{ color: "#15803D", fontSize: "10.5px", fontWeight: 700 }}>#{rIdx + 1}</span>
-                )}
-                <span>{summaryParts.join(" · ")}</span>
-                {confScore != null && (
-                  <Tag
-                    color="green"
-                    style={{
-                      margin: 0,
-                      fontSize: "10px",
-                      padding: "0 4px",
-                      lineHeight: "14px",
-                      fontWeight: 600,
-                      borderRadius: "4px",
-                      color: "#166534",
-                      background: isApplied ? "#BBF7D0" : "#DCFCE7",
-                      border: "1px solid #86EFAC",
-                    }}
-                  >
-                    {confScore}%
-                  </Tag>
-                )}
-              </button>
-            );
-          })}
-
-          {dosageRecommendations.length > 3 && (
-            <Popover
-              content={recommendationsPopoverContent}
-              title={
-                <span style={{ fontSize: 13, fontWeight: 600 }}>
-                  All Suggested Dosages ({dosageRecommendations.length})
-                </span>
-              }
-              trigger="click"
-              placement="bottomLeft"
-            >
-              <button
-                type="button"
-                style={{
-                  border: "1px dashed #86EFAC",
-                  background: "#FFFFFF",
-                  color: "#166534",
-                  fontSize: "11px",
-                  fontWeight: 500,
-                  borderRadius: "6px",
-                  padding: "3px 8px",
-                  cursor: "pointer",
-                }}
-              >
-                +{dosageRecommendations.length - 3} more
-              </button>
-            </Popover>
-          )}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setSuggestionsStripDismissed(true)}
-          title="Dismiss suggestions bar"
-          style={{
-            border: "none",
-            background: "transparent",
-            color: "#6B7280",
-            cursor: "pointer",
-            fontSize: "12px",
-            padding: "2px 4px",
-            marginLeft: "auto",
-            display: "flex",
-            alignItems: "center",
-          }}
-        >
-          ✕
-        </button>
-      </div>
-    );
-  };
+  const renderSuggestionsStrip = () => null;
 
   // Helper function to calculate score for Type (dosage_form) dropdown
   const getConfidenceForType = useCallback(
@@ -6268,7 +6189,6 @@ const renderDeletableOption = (
           </React.Fragment>
         ))}
       </div>
-      {renderSuggestionsStrip()}
     </div>
   );
 }
