@@ -3,7 +3,7 @@ import axios from "axios";
 import PrescriptionPreview from "../PrescriptionPreview";
 import PrescriptionCanvasView from "../components/PrescriptionCanvasView";
 import "../index.css";
-import { Button, Form, Input, Modal, Select, Space, Spin, Tooltip, Dropdown, Alert } from "antd";
+import { Button, Form, Input, Modal, Select, Space, Spin, Tooltip, Dropdown, Alert, Segmented } from "antd";
 import {
   GlobalOutlined,
   LeftOutlined,
@@ -81,6 +81,8 @@ function PrescriptionViewStep({
   onClose,
   onPrint,
   onSavePrescription,
+  vaccinePrintScope = "latest",
+  onVaccinePrintScopeChange = null,
 }) {
   const [form] = useForm();
   const dataValue = useData();
@@ -430,6 +432,18 @@ function PrescriptionViewStep({
                 >
                   {effIsVaccination ? "Back to Chart" : "Edit again"}
                 </Button>
+                {effIsVaccination && typeof onVaccinePrintScopeChange === "function" && (
+                  <Segmented
+                    size="middle"
+                    options={[
+                      { label: "Vaccinated Dose & Next Scheduled", value: "latest" },
+                      { label: "All Vaccinated Doses", value: "all" },
+                    ]}
+                    value={vaccinePrintScope || "latest"}
+                    onChange={onVaccinePrintScopeChange}
+                    style={{ background: "#F1F5F9", fontWeight: 600, fontSize: 12.5 }}
+                  />
+                )}
                 {!effIsVaccination && !hideSaveTemplate && Boolean(saveAsTemplate) && !templateAdded && (
                   <Button
                     className="prescription-figma-toolbar-btn"

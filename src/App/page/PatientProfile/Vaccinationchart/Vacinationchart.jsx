@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   Table,
   Typography,
@@ -1026,82 +1026,132 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
     return list;
   }, [vaccineRows]);
 
-  // Extract all relevant chart doses for print / preview (administered first, followed by pending/scheduled)
-  const chartPrescriptionList = useMemo(() => {
-    const list = [...administeredDosesList];
-    const seenKeys = new Set(list.map((d) => `${d.vaccineName}_${d.durationNumber}`));
+  // State for prescription printing scope: "latest" (vaccinated dose from current/latest visit) vs "all" (all vaccinated doses)
+  const [vaccinePrintScope, setVaccinePrintScope] = useState("latest");
 
-    vaccineRows.forEach((row) => {
-      Object.values(row.doses || {}).forEach((item) => {
-        const doseArr = Array.isArray(item) ? item : [item];
-        doseArr.forEach((dose) => {
-          const isDone = dose && (dose.completed || dose.status === "vaccinated" || !!dose.record);
-          if (dose && !isDone && (dose.status === "due" || dose.status === "overdue" || dose.status === "scheduled" || dose.due_date || dose.date)) {
-            const formattedSite = formatSiteLabel(dose.site);
-            const doseLabel = dose.label || (dose.sequence ? `Dose ${dose.sequence}` : "1st Dose");
-            const vPrefix = row.short_name || (row.name ? row.name.split(" ")[0] : "Vac");
-            const formattedDosage = `${vPrefix}-${dose.sequence || 1} (${doseLabel})`;
-            const key = `${row.name}_${formattedDosage}`;
+  // Determine latest administration date among all administered doses
+  const latestAdminDate = useMemo(() => {
+    if (!administeredDosesList || administeredDosesList.length === 0) return null;
+    let maxMoment = null;
+    let maxDateStr = null;
 
-            if (!seenKeys.has(key)) {
-              seenKeys.add(key);
-              const statusLabel = dose.status === "overdue" ? "Overdue" : dose.status === "due" ? "Due" : "Scheduled";
-              const dueDateDisplay = dose.due_date || dose.date || "Scheduled";
-
-              list.push({
-                vaccineName: row.name,
-                drug_name: row.name,
-                doseName: `${formattedDosage} - ${statusLabel}`,
-                durationNumber: formattedDosage,
-                durationUnit: `(${formattedDosage})`,
-                brand: dose.brand_name || "-",
-                manufacturer: dose.manufacturer_name || "-",
-                batch: dose.batch_number || statusLabel,
-                frequency: statusLabel,
-                administeredOn: dueDateDisplay,
-                route: dose.route || "IM",
-                site: formattedSite,
-                siteFormatted: formattedSite,
-                Intake: formattedSite,
-                notes: dose.notes || dose.remarks || `Due: ${dueDateDisplay}`,
-                status: dose.status || "due",
-              });
-            }
-          }
-        });
-      });
+    administeredDosesList.forEach((d) => {
+      const dStr = d.rawAdminDate || d.administeredOn;
+      if (!dStr) return;
+      const parsed = dayjs(dStr, ["YYYY-MM-DD", "DD/MM/YYYY", "DD MMM YYYY", "YYYY/MM/DD", "DD-MM-YYYY"]);
+      if (parsed.isValid()) {
+        if (!maxMoment || parsed.isAfter(maxMoment)) {
+          maxMoment = parsed;
+          maxDateStr = d.administeredOn || dStr;
+        }
+      }
     });
-    return list;
-  }, [administeredDosesList, vaccineRows]);
 
-  // Find next upcoming dose
-  const getNextUpcomingDoseInfo = () => {
+    return maxDateStr || (administeredDosesList[administeredDosesList.length - 1]?.administeredOn);
+  }, [administeredDosesList]);
+
+  // Extract ONLY the next upcoming scheduled milestone / dose (strictly not dumping all future vaccines)
+  const nextScheduledDoseList = useMemo(() => {
     for (const milestone of ageColumns) {
+      const pendingInMilestone = [];
       for (const row of vaccineRows) {
         const item = row.doses?.[milestone];
         if (item) {
           const doseArr = Array.isArray(item) ? item : [item];
           for (const dose of doseArr) {
-            if (dose && !dose.completed && dose.status !== "missed") {
+            const isDone = dose && (dose.completed || dose.status === "vaccinated" || !!dose.record);
+            if (dose && !isDone && dose.status !== "missed") {
+              const doseLabel = dose.label || (dose.sequence ? `Dose ${dose.sequence}` : "1st Dose");
+              const vPrefix = row.short_name || (row.name ? row.name.split(" ")[0] : "Vac");
+              const formattedDosage = `${vPrefix}-${dose.sequence || 1} (${doseLabel})`;
               const dueDateFormatted = dose.due_date
                 ? dayjs(dose.due_date).format("DD/MM/YYYY")
                 : milestone;
-              return {
-                nextVaccine: `${row.name} (${dose.label})`,
+
+              pendingInMilestone.push({
+                vaccineName: row.name,
+                drug_name: row.name,
+                doseName: `${formattedDosage} - Scheduled`,
+                durationNumber: formattedDosage,
+                durationUnit: `(${formattedDosage})`,
+                brand: dose.brand_name || "-",
+                manufacturer: dose.manufacturer_name || "-",
+                batch: "Next Due",
+                frequency: "Next Due",
+                administeredOn: `Due: ${dueDateFormatted}`,
                 dueDate: dueDateFormatted,
-                nextVisit: dueDateFormatted,
-              };
+                route: dose.route || "IM",
+                site: "-",
+                siteFormatted: "-",
+                Intake: "-",
+                notes: `Next scheduled dose (Due: ${dueDateFormatted})`,
+                status: "scheduled",
+                isNextScheduled: true,
+              });
             }
           }
         }
       }
+      if (pendingInMilestone.length > 0) {
+        // Return only the immediate next scheduled milestone doses
+        return pendingInMilestone;
+      }
+    }
+    return [];
+  }, [ageColumns, vaccineRows]);
+
+  // Extract vaccinated dose(s) and next scheduled dose only (not everything in the prescription)
+  const chartPrescriptionList = useMemo(() => {
+    // 1. Filter vaccinated doses based on scope (latest session by default, or all)
+    let vaccinatedDoses = administeredDosesList;
+    if (vaccinePrintScope === "latest" && administeredDosesList.length > 1 && latestAdminDate) {
+      const latestMoment = dayjs(latestAdminDate, ["YYYY-MM-DD", "DD/MM/YYYY", "DD MMM YYYY", "YYYY/MM/DD", "DD-MM-YYYY"]);
+      const filtered = administeredDosesList.filter((d) => {
+        const dStr = d.rawAdminDate || d.administeredOn;
+        if (!dStr) return false;
+        if (d.administeredOn === latestAdminDate || dStr === latestAdminDate) return true;
+        const dMoment = dayjs(dStr, ["YYYY-MM-DD", "DD/MM/YYYY", "DD MMM YYYY", "YYYY/MM/DD", "DD-MM-YYYY"]);
+        return latestMoment.isValid() && dMoment.isValid() && dMoment.isSame(latestMoment, "day");
+      });
+      if (filtered.length > 0) {
+        vaccinatedDoses = filtered;
+      } else {
+        vaccinatedDoses = [administeredDosesList[administeredDosesList.length - 1]];
+      }
+    }
+
+    // 2. Combine the vaccinated dose(s) and ONLY the immediate next scheduled dose(s)
+    const combined = [...vaccinatedDoses];
+    const seenKeys = new Set(combined.map((d) => `${d.vaccineName}_${d.durationNumber}`));
+
+    nextScheduledDoseList.forEach((nextDose) => {
+      const key = `${nextDose.vaccineName}_${nextDose.durationNumber}`;
+      if (!seenKeys.has(key)) {
+        seenKeys.add(key);
+        combined.push(nextDose);
+      }
+    });
+
+    return combined;
+  }, [administeredDosesList, vaccinePrintScope, latestAdminDate, nextScheduledDoseList]);
+
+  // Find next upcoming dose info for header and prescription footer
+  const getNextUpcomingDoseInfo = useCallback(() => {
+    if (nextScheduledDoseList.length > 0) {
+      const primaryNext = nextScheduledDoseList[0];
+      const allNextNames = nextScheduledDoseList.map(d => `${d.vaccineName} (${d.durationNumber})`).join(", ");
+      return {
+        nextVaccine: nextScheduledDoseList.length > 1 ? allNextNames : `${primaryNext.vaccineName} (${primaryNext.durationNumber})`,
+        dueDate: primaryNext.dueDate || primaryNext.administeredOn?.replace(/^Due:\s*/i, "") || "—",
+        nextVisit: primaryNext.dueDate || primaryNext.administeredOn?.replace(/^Due:\s*/i, "") || "As advised",
+      };
     }
     return {
       nextVaccine: "All scheduled vaccines complete",
       dueDate: "—",
       nextVisit: "As advised",
     };
-  };
+  }, [nextScheduledDoseList]);
 
   const handlePrintSubmitAndPrint = async () => {
     try {
@@ -1219,6 +1269,8 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
           onSubmit={handlePrintSubmitAndPrint}
           handlePrintAndSave={handlePrintSubmitAndPrint}
           onPrint={handlePrintSubmitAndPrint}
+          vaccinePrintScope={vaccinePrintScope}
+          onVaccinePrintScopeChange={setVaccinePrintScope}
         />
       </div>
     );

@@ -1796,6 +1796,7 @@ function PrescriptionPreview({
           "Routine Immunization": "नियमित लसीकरण",
           "Immunization record updated": "लसीकरण नोंद अद्यतनित",
           "No administered vaccines recorded on chart for this patient": "या रुग्णासाठी चार्टवर कोणत्याही दिलेल्या लस नोंदवलेल्या नाहीत",
+          "Next Due": "पुढील देय",
         },
         hi: {
           "PATIENT NAME": "मरीज का नाम",
@@ -1821,6 +1822,7 @@ function PrescriptionPreview({
           "Routine Immunization": "नियमित टीकाकरण",
           "Immunization record updated": "टीकाकरण रिकॉर्ड अपडेट किया गया",
           "No administered vaccines recorded on chart for this patient": "इस मरीज के चार्ट पर कोई दी गई वैक्सीन दर्ज नहीं है",
+          "Next Due": "अगला देय",
         },
         gu: {
           "PATIENT NAME": "દર્દીનું નામ",
@@ -1844,8 +1846,9 @@ function PrescriptionPreview({
           "Reg No": "નોંધણી નં.",
           "REFERRED BY": "રેફરલ",
           "Routine Immunization": "નિયમિત રસીકરણ",
-          "Immunization record updated": "રસીકરણ રેકોર્ડ અપડેટ કર્યો",
+          "Immunization record updated": "રસીકરણ રેકોર્ડ અપડેટ થયેલ",
           "No administered vaccines recorded on chart for this patient": "આ દર્દી માટે ચાર્ટ પર કોઈ આપેલ રસી નોંધાયેલ નથી",
+          "Next Due": "આગામી બાકી",
         },
       };
       return dict[lang]?.[text] || text;
@@ -2334,38 +2337,76 @@ function PrescriptionPreview({
 
                   {/* Rows */}
                   {prescription && prescription.length > 0 ? (
-                    prescription.map((item, idx) => (
-                      <div
-                        key={idx}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          padding: '12px 16px',
-                          borderBottom: '1px solid #E2E8F0',
-                          fontSize: fFs(12.5),
-                          color: '#0F172A',
-                        }}
-                      >
-                        <div style={{ width: '45px', fontWeight: 700, color: '#0F172A' }}>
-                          {idx + 1}
+                    prescription.map((item, idx) => {
+                      const isNext = Boolean(item.isNextScheduled || item.status === 'scheduled');
+                      return (
+                        <div
+                          key={idx}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            padding: '12px 16px',
+                            borderBottom: '1px solid #E2E8F0',
+                            fontSize: fFs(12.5),
+                            color: '#0F172A',
+                            background: isNext ? '#F8FAFC' : 'transparent',
+                          }}
+                        >
+                          <div style={{ width: '45px', fontWeight: 700, color: '#0F172A' }}>
+                            {idx + 1}
+                          </div>
+                          <div style={{ flex: 2.2, fontWeight: 600, color: isNext ? '#1E293B' : '#0F172A' }}>
+                            {item.drug_name || item.vaccineName || item.product_name || '-'}
+                            {isNext && (
+                              <span
+                                style={{
+                                  marginLeft: '8px',
+                                  fontSize: fFs(10),
+                                  color: '#2563EB',
+                                  fontWeight: 700,
+                                  background: '#EFF6FF',
+                                  border: '1px solid #BFDBFE',
+                                  padding: '1px 6px',
+                                  borderRadius: '3px',
+                                  verticalAlign: 'middle',
+                                }}
+                              >
+                                {tFigma('Next Scheduled')}
+                              </span>
+                            )}
+                          </div>
+                          <div style={{ flex: 1.2, color: '#0F172A', fontWeight: 500 }}>
+                            {item.durationNumber || item.doseName || item.dosage || '-'}
+                          </div>
+                          <div style={{ flex: 1.5, color: isNext ? '#2563EB' : '#0F172A', fontWeight: isNext ? 600 : 500 }}>
+                            {item.administeredOn || item.date || item.administered_on || '-'}
+                          </div>
+                          <div style={{ flex: 1.2, color: isNext ? '#94A3B8' : '#0F172A' }}>
+                            {item.siteFormatted || item.Intake || item.site || '-'}
+                          </div>
+                          <div style={{ flex: 1.2, textAlign: 'right', color: '#0F172A', fontWeight: 500 }}>
+                            {isNext ? (
+                              <span
+                                style={{
+                                  background: '#EFF6FF',
+                                  color: '#2563EB',
+                                  padding: '2px 8px',
+                                  borderRadius: '4px',
+                                  fontSize: fFs(11),
+                                  fontWeight: 700,
+                                  border: '1px solid #BFDBFE',
+                                  display: 'inline-block',
+                                }}
+                              >
+                                {tFigma('Next Due')}
+                              </span>
+                            ) : (
+                              item.frequency || item.batch || item.batch_number || '-'
+                            )}
+                          </div>
                         </div>
-                        <div style={{ flex: 2.2, fontWeight: 600, color: '#0F172A' }}>
-                          {item.drug_name || item.vaccineName || item.product_name || '-'}
-                        </div>
-                        <div style={{ flex: 1.2, color: '#0F172A', fontWeight: 500 }}>
-                          {item.durationNumber || item.doseName || item.dosage || '-'}
-                        </div>
-                        <div style={{ flex: 1.5, color: '#0F172A', fontWeight: 500 }}>
-                          {item.administeredOn || item.date || item.administered_on || '-'}
-                        </div>
-                        <div style={{ flex: 1.2, color: '#0F172A' }}>
-                          {item.siteFormatted || item.Intake || item.site || '-'}
-                        </div>
-                        <div style={{ flex: 1.2, textAlign: 'right', color: '#0F172A', fontWeight: 500 }}>
-                          {item.frequency || item.batch || item.batch_number || '-'}
-                        </div>
-                      </div>
-                    ))
+                      );
+                    })
                   ) : (
                     <div
                       style={{
@@ -2487,15 +2528,21 @@ function PrescriptionPreview({
               <div style={{ width: '120px', height: '1.5px', background: '#CBD5E1', marginBottom: '10px' }} />
               <div style={{ display: 'flex', gap: '10px', fontSize: fFs(12), marginBottom: '6px' }}>
                 <span style={{ fontWeight: 700, color: '#64748B', minWidth: '105px' }}>{tFigma('NEXT VISIT')}</span>
-                <span style={{ color: '#0F172A', fontWeight: 700 }}>{nextVisit || revisit || "Sunday, 12 May 2026"}</span>
+                <span style={{ color: '#0F172A', fontWeight: 700 }}>
+                  {nextVisit || revisit || (isVaccination ? (dueDate ? `${dueDate}` : "As advised") : "Sunday, 12 May 2026")}
+                </span>
               </div>
               <div style={{ display: 'flex', gap: '10px', fontSize: fFs(12), marginBottom: '6px' }}>
                 <span style={{ fontWeight: 700, color: '#64748B', minWidth: '105px' }}>{tFigma('DUE DATE')}</span>
-                <span style={{ color: '#0F172A', fontWeight: 700 }}>{dueDate || "01 August 2026"}</span>
+                <span style={{ color: '#0F172A', fontWeight: 700 }}>
+                  {dueDate || (isVaccination ? "—" : "01 August 2026")}
+                </span>
               </div>
               <div style={{ display: 'flex', gap: '10px', fontSize: fFs(12) }}>
                 <span style={{ fontWeight: 700, color: '#64748B', minWidth: '105px' }}>{tFigma('NEXT VACCINE')}</span>
-                <span style={{ color: '#0F172A', fontWeight: 700 }}>{nextVaccine || "HB-3 (3rd Dose)"}</span>
+                <span style={{ color: '#0F172A', fontWeight: 700 }}>
+                  {nextVaccine || (isVaccination ? "All scheduled vaccines complete" : "HB-3 (3rd Dose)")}
+                </span>
               </div>
             </div>
 
