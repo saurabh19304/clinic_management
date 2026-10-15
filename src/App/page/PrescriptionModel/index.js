@@ -2068,6 +2068,7 @@ function PrescriptionModel() {
   const [openSubSections, setOpenSubSections] = useState(new Set());
   const openSubSectionsRef = useRef(openSubSections);
   openSubSectionsRef.current = openSubSections;
+  const isHydratingLastCaseRef = useRef(false);
   const vitalSignRef = useRef(null);
   const vitalSettingRowsRef = useRef([]);
   const [_sidebarOpen, setSidebarOpen] = useState(false);
@@ -2106,21 +2107,11 @@ function PrescriptionModel() {
     }
   }, [effectivePatientIdForHistory]);
 
-  // Fetch patient vitals when patient changes
+  // Reset patient vitals loaded ref when patient changes (lazy loaded when vitals accordion opens)
   useEffect(() => {
     if (!patient) return;
-
-    // Try different possible ID field names
-    const patientId = patient?.id || patient?.patient_id || patient?.pk || patient?.uuid;
-
-    if (patientId) {
-      loadedOnceRef.current['patient-vitals'] = true;
-      fetchPatientVitals(patientId);
-    } else {
-      console.warn('[Patient Vitals] No valid patient ID found in patient object');
-      console.log('[Patient Vitals] Patient object keys:', Object.keys(patient));
-    }
-  }, [patient]);
+    loadedOnceRef.current['patient-vitals'] = false;
+  }, [patient?.id]);
 
   useEffect(() => {
     if (!dataValue?.dispatch) return;
@@ -3093,6 +3084,7 @@ function PrescriptionModel() {
 
   const handleUseAsTemplate = (visitData) => {
     if (!visitData) return;
+    isHydratingLastCaseRef.current = true;
     try {
       // Unwrap: API returns data either at top level, or nested under prescription/prescription_data/rawPrescriptionBlob
       const rawObj = visitData.raw || visitData;
@@ -3397,6 +3389,10 @@ function PrescriptionModel() {
     } catch (globalErr) {
       console.error("handleUseAsTemplate encountered an unexpected error:", globalErr);
       message.error("Failed to apply last visit data");
+    } finally {
+      setTimeout(() => {
+        isHydratingLastCaseRef.current = false;
+      }, 1200);
     }
   };
 
@@ -4389,6 +4385,7 @@ function PrescriptionModel() {
 
   const [findingsSearchField, setFindingsSearchField] = useState("");
   const [_findingsSearchOptions, setFindingsSearchOptions] = useState([]);
+  const findingsSearchOptions = _findingsSearchOptions;
   const [_findingsSearchLoading, setFindingsSearchLoading] = useState(false);
   const [isFindingsSynonymMode, setIsFindingsSynonymMode] = useState(false);
   const [findingsSynonymsLoading, setFindingsSynonymsLoading] = useState(false);
@@ -7716,7 +7713,7 @@ function PrescriptionModel() {
 
   // Dynamic Context Update (API 4) + cross-recommend on selection change
   useEffect(() => {
-    if (!patient?.id || !selectedDoctor) return;
+    if (!patient?.id || !selectedDoctor || isHydratingLastCaseRef.current) return;
 
     const selectedState = buildContextUpdateSelected();
     if (Object.keys(selectedState).length === 0) return;
@@ -14955,6 +14952,9 @@ function PrescriptionModel() {
 
   const loadFindingsOnFocus = useCallback(async () => {
     if (isFindingsSynonymMode && findingsSearchField) {
+      if (_findingsSearchOptions.length > 0 || (findingsSynonymQueryRef.current === findingsSearchField && findingsSynonymsLoading)) {
+        return;
+      }
       setFindingsSynonymsLoading(true);
       try {
         const response = await fetchFindingsIntelligentSearchApi(selectedDoctor, {
@@ -15022,11 +15022,15 @@ function PrescriptionModel() {
     }
   }, [
     isFindingsSynonymMode, findingsSearchField, selectedDoctor, selectedSymptoms,
-    selectedMedicalHistoryMostUsed, patient, findings, emrSuggestions, findingsMlSuggestions
+    selectedMedicalHistoryMostUsed, patient, findings, emrSuggestions, findingsMlSuggestions,
+    _findingsSearchOptions.length, findingsSynonymsLoading
   ]);
 
   const loadDiagnosisOnFocus = useCallback(async () => {
     if (isDiagnosisSynonymMode && diagnosisField) {
+      if (diagnosisOptions.length > 0 || (diagnosisSynonymQueryRef.current === diagnosisField && diagnosisSynonymsLoading)) {
+        return;
+      }
       setDiagnosisSynonymsLoading(true);
       try {
         const response = await fetchDiagnosisIntelligentSearchApi(selectedDoctor, {
@@ -16843,6 +16847,7 @@ function PrescriptionModel() {
       return Boolean(hasMeds || hasDxAndSym);
     };
 
+    let detailFetched = false;
     // Always fetch detail endpoint when we have an ID — list responses are shallow
     // and drop investigations, advice, lab_test_data, instructions completely.
     if (lastPrescription?.id && !String(lastPrescription.id).startsWith('visit_') && !String(lastPrescription.id).startsWith('local_') && !String(lastPrescription.id).startsWith('draft_') && !isNaN(Number(lastPrescription.id))) {
@@ -16863,6 +16868,7 @@ function PrescriptionModel() {
           : (Array.isArray(detailRes?.data) ? detailRes.data[0] : detailRes?.data);
         if (rxData) {
           lastPrescription = rxData;
+          detailFetched = true;
         }
       } catch (e) {
         // keep the shallow data if detail fetch fails
@@ -16870,7 +16876,8 @@ function PrescriptionModel() {
     }
 
     // If still missing clinical data or not found, try fetching the last prescription from API
-    if (!lastPrescription || !hasClinicalData(lastPrescription)) {
+    // Skip if we already successfully fetched the full detail endpoint
+    if (!lastPrescription || (!detailFetched && !hasClinicalData(lastPrescription))) {
       const fetched = await fetchLastPrescription();
       if (fetched) {
         lastPrescription = fetched;

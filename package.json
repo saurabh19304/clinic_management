@@ -56,7 +56,7 @@
     "xlsx": "^0.18.5"
   },
   "scripts": {
-    "start": "react-scripts start",
+    "start": "cross-env PORT=3001 react-scripts start",
     "build": "cross-env GENERATE_SOURCEMAP=false react-scripts build",
     "build:clean": "rm -rf build && rm -rf node_modules/.cache",
     "test": "react-scripts test",

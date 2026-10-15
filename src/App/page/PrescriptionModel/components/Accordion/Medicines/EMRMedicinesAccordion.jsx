@@ -689,17 +689,8 @@ const EMRMedicinesAccordion = forwardRef(({
     }
   };
 
-  // Auto-load recommendations for all medicines that have a drug name
-  React.useEffect(() => {
-    if (Array.isArray(medicines)) {
-      medicines.forEach((med, idx) => {
-        const drugName = med?.name || med?.medicine || med?.drug_name || "";
-        if (drugName && drugName.trim() && !recsByRow[idx] && !rowRequestIdsRef.current[idx]) {
-          loadRecommendations(idx, drugName);
-        }
-      });
-    }
-  }, [medicines, recsByRow, loadRecommendations]);
+  // Note: Auto-load across all medicines removed to prevent repeated unneeded dosage API requests.
+  // Recommendations are fetched on-demand when drug name is committed or explicitly requested per row.
 
   const applyRecommendation = (index, rec) => {
     // Populate every field this recommendation has data for. The doctor

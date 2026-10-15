@@ -66,11 +66,12 @@ export default function FollowUpNoteSelect({
     };
   }, [doctorId]);
 
-  // Live search debounced fetch to get suggestions ranked by backend confidence score
+  // Live search debounced fetch only if local notes are empty and query is substantial
   useEffect(() => {
     let isMounted = true;
     const query = typeof value === 'string' ? value.trim() : '';
-    if (!query) return;
+    // If local notes are already loaded and available, client-side matching in mergedChoices is instantaneous
+    if (!query || query.length < 3 || (notes && notes.length > 0)) return;
 
     const timer = setTimeout(() => {
       fetchDoctorFollowupNotes(doctorId, query)
@@ -89,13 +90,13 @@ export default function FollowUpNoteSelect({
         .catch((err) => {
           console.warn("[FollowUpNoteSelect] Error searching notes:", err);
         });
-    }, 250);
+    }, 600);
 
     return () => {
       isMounted = false;
       clearTimeout(timer);
     };
-  }, [doctorId, value]);
+  }, [doctorId, value, notes]);
 
   // Merge server notes with any ML / EMR cross-recommendations
   const mergedChoices = useMemo(() => {

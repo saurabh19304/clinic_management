@@ -86,7 +86,7 @@ const AuthProvider = ({ children }) => {
       store.dispatch(setReduxLoginLoading(loginLoading));
       store.dispatch(setReduxAuthInitialized(authInitialized));
       store.dispatch(setReduxChangePassword(changePassword));
-    } catch (_) {}
+    } catch (_) { }
   }, [token, currUser, loginLoading, authInitialized, changePassword]);
 
   const getCurrentUser = useCallback(async (authToken, options = {}) => {
@@ -103,6 +103,7 @@ const AuthProvider = ({ children }) => {
           "Content-Type": "application/json",
           Authorization: `JWT ${authToken ?? localToken}`,
         },
+        timeout: 15000,
       });
       return currentUserRes;
     } catch (error) {
@@ -122,7 +123,7 @@ const AuthProvider = ({ children }) => {
     setCurrUser(null);
     try {
       store.dispatch(logoutAuth());
-    } catch (_) {}
+    } catch (_) { }
     try {
       // Preserve doctor prescription configuration across logout/login cycles
       const preservedSettings = [];
@@ -157,12 +158,12 @@ const AuthProvider = ({ children }) => {
     formData.append("password", values?.password);
     setLoginLoading(true);
     try {
-      const loginResponse = await axios.post(`/token/`, formData);
+      const loginResponse = await axios.post(`/token/`, formData, { timeout: 15000 });
       const currUserResponse = await getCurrentUser(
         loginResponse?.data?.access
       );
       if (currUserResponse === undefined || !currUserResponse) {
-        return;
+        throw new Error("Authentication succeeded but failed to load user profile. Please try logging in again.");
       }
       setToken(loginResponse?.data?.access);
       setCurrUser(currUserResponse?.data);
@@ -170,7 +171,7 @@ const AuthProvider = ({ children }) => {
         setCrossPlatformCookie('token', loginResponse?.data?.access);
         localStorage.setItem('authToken', loginResponse?.data?.access);
         localStorage.setItem('jwt_token', loginResponse?.data?.access);
-        
+
         if (loginResponse?.data?.refresh) {
           localStorage.setItem('refreshToken', loginResponse?.data?.refresh);
         }
@@ -213,11 +214,18 @@ const AuthProvider = ({ children }) => {
         } else window.location.reload();
       }
     } catch (error) {
+      const isTimeout = error.code === 'ECONNABORTED' || error.message?.includes('timeout');
+      const isNetworkError = !error.response && (error.code === 'ERR_NETWORK' || error.message?.includes('Network Error'));
       notification.error({
-        message:
-          error?.response?.data?.message ??
-          error?.response?.data?.detail ??
-          "Something went wrong!",
+        message: isTimeout
+          ? "Connection timed out. Please check your internet connection."
+          : isNetworkError
+            ? "Network connection failed. Please check your internet connection."
+            : error?.message && error.message.includes("failed to load user profile")
+              ? error.message
+              : error?.response?.data?.message ??
+              error?.response?.data?.detail ??
+              "Invalid credentials. Please check your contact and password.",
       });
     } finally {
       setLoginLoading(false);

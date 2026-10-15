@@ -442,6 +442,8 @@ export function getCatalogMedicineId(drugName: string): number | null {
 
 // Active search query tracking to discard stale responses without red canceled requests in DevTools
 let activeSearchQuery = '';
+// In-flight searches deduplication map to prevent parallel duplicate calls
+const inFlightMedicineSearches = new Map<string, Promise<any[]>>();
 
 export const searchMedicinesIntelligent = async (
   doctorId: any,
@@ -490,98 +492,129 @@ export const searchMedicinesIntelligent = async (
     return cached.results;
   }
 
+  // Deduplicate concurrent in-flight requests for the exact same query
+  if (inFlightMedicineSearches.has(cacheKey)) {
+    return inFlightMedicineSearches.get(cacheKey)!;
+  }
+
   const currentSearchKey = cacheKey;
   activeSearchQuery = currentSearchKey;
 
-  // Fetch from master medicine catalog, doctor catalog, and branch catalog in parallel
-  const catalogParams: any = {
-    search: searchQuery,
-    ...(patientId ? { patient_id: patientId } : {}),
-    ...(appointmentId ? { appointment_id: appointmentId } : {}),
-  };
-  const doctorParams: any = {
-    search: searchQuery,
-    q: searchQuery,
-    limit: 100,
-    ...(patientId ? { patient_id: patientId } : {}),
-    ...(appointmentId ? { appointment_id: appointmentId } : {}),
-  };
-  const requests: Promise<any>[] = [];
-  requests.push(
-    api.get(`/medicine-catlog/`, {
-      params: catalogParams,
-    }).catch(() => null)
-  );
-  if (cleanDocId) {
+  const searchPromise = (async (): Promise<any[]> => {
+    // Fetch from master medicine catalog and doctor catalog in parallel
+    const catalogParams: any = {
+      search: searchQuery,
+      ...(patientId ? { patient_id: patientId } : {}),
+      ...(appointmentId ? { appointment_id: appointmentId } : {}),
+    };
+    const doctorParams: any = {
+      search: searchQuery,
+      q: searchQuery,
+      limit: 100,
+      ...(patientId ? { patient_id: patientId } : {}),
+      ...(appointmentId ? { appointment_id: appointmentId } : {}),
+    };
+    const requests: Promise<any>[] = [];
     requests.push(
-      api.get(`/medicines/${cleanDocId}/search/`, {
-        params: doctorParams,
+      api.get(`/medicine-catlog/`, {
+        params: catalogParams,
+        signal: contextOpts?.signal,
       }).catch(() => null)
     );
-  }
-  requests.push(
-    api.get(`/branch-medicine-catlog/`, {
-      params: catalogParams,
-    }).catch(() => null)
-  );
+    if (cleanDocId) {
+      requests.push(
+        api.get(`/medicines/${cleanDocId}/search/`, {
+          params: doctorParams,
+          signal: contextOpts?.signal,
+        }).catch(() => null)
+      );
+    }
 
-  const settled = await Promise.allSettled(requests);
+    const settled = await Promise.allSettled(requests);
 
-  // If a newer search was started while these fast requests ran, discard cleanly in memory
-  if (activeSearchQuery !== currentSearchKey) {
-    return [];
-  }
+    // If a newer search was started while these fast requests ran, discard cleanly in memory
+    if (activeSearchQuery !== currentSearchKey) {
+      return [];
+    }
 
-  const allCollectedItems: any[] = [];
-  settled.forEach((res) => {
-    if (res.status === 'fulfilled' && res.value?.data) {
-      const data = res.value.data;
-      const items =
-        data?.data?.results ||
-        data?.results ||
-        data?.data ||
-        data?.medicines ||
-        (Array.isArray(data) ? data : []);
-      if (Array.isArray(items) && items.length > 0) {
-        allCollectedItems.push(...items);
+    const allCollectedItems: any[] = [];
+    settled.forEach((res) => {
+      if (res.status === 'fulfilled' && res.value?.data) {
+        const data = res.value.data;
+        const items =
+          data?.data?.results ||
+          data?.results ||
+          data?.data ||
+          data?.medicines ||
+          (Array.isArray(data) ? data : []);
+        if (Array.isArray(items) && items.length > 0) {
+          allCollectedItems.push(...items);
+        }
       }
+    });
+
+    // If both primary catalogs returned empty, try branch catalog as fallback
+    if (allCollectedItems.length === 0) {
+      try {
+        const branchRes = await api.get(`/branch-medicine-catlog/`, {
+          params: catalogParams,
+          signal: contextOpts?.signal,
+        });
+        const branchData = branchRes?.data;
+        const branchItems =
+          branchData?.data?.results ||
+          branchData?.results ||
+          branchData?.data ||
+          branchData?.medicines ||
+          (Array.isArray(branchData) ? branchData : []);
+        if (Array.isArray(branchItems) && branchItems.length > 0) {
+          allCollectedItems.push(...branchItems);
+        }
+      } catch (_) {}
     }
-  });
 
-  // Also include previously discovered global catalog items that match this query
-  const lowerQuery = searchQuery.toLowerCase();
-  globalMedicineCatalog.forEach((med) => {
-    const medName = String(med.product_name || med.drug_name || med.label || '').toLowerCase();
-    if (medName.includes(lowerQuery)) {
-      allCollectedItems.push(med);
+    // Also include previously discovered global catalog items that match this query
+    const lowerQuery = searchQuery.toLowerCase();
+    globalMedicineCatalog.forEach((med) => {
+      const medName = String(med.product_name || med.drug_name || med.label || '').toLowerCase();
+      if (medName.includes(lowerQuery)) {
+        allCollectedItems.push(med);
+      }
+    });
+
+    // Format, normalize, and deduplicate all medicine variants
+    const finalResults = formatAndDeduplicateMeds(allCollectedItems);
+    finalResults.forEach((item) => {
+      const key = `${(item.drug_name || item.product_name || '').toLowerCase()}_${(item.drug_form || '').toLowerCase()}`;
+      if (key.trim()) globalMedicineCatalog.set(key, item);
+    });
+
+    // Save to in-memory search cache for instant repeat lookups
+    if (finalResults.length > 0) {
+      if (searchCache.size > 100) {
+        searchCache.clear();
+      }
+      searchCache.set(cacheKey, { timestamp: Date.now(), results: finalResults });
     }
-  });
 
-  // Format, normalize, and deduplicate all medicine variants
-  const finalResults = formatAndDeduplicateMeds(allCollectedItems);
-  finalResults.forEach((item) => {
-    const key = `${(item.drug_name || item.product_name || '').toLowerCase()}_${(item.drug_form || '').toLowerCase()}`;
-    if (key.trim()) globalMedicineCatalog.set(key, item);
-  });
-
-  // Save to in-memory search cache for instant repeat lookups
-  if (finalResults.length > 0) {
-    if (searchCache.size > 100) {
-      searchCache.clear();
+    if (activeSearchQuery !== currentSearchKey) {
+      return [];
     }
-    searchCache.set(cacheKey, { timestamp: Date.now(), results: finalResults });
-  }
 
-  if (activeSearchQuery !== currentSearchKey) {
-    return [];
-  }
+    // Unified single-update: all results arrive together at once in ~200-300ms
+    if (contextOpts?.onPartialResults && finalResults.length > 0) {
+      contextOpts.onPartialResults(finalResults);
+    }
 
-  // Unified single-update: all results arrive together at once in ~200-300ms
-  if (contextOpts?.onPartialResults && finalResults.length > 0) {
-    contextOpts.onPartialResults(finalResults);
-  }
+    return finalResults;
+  })();
 
-  return finalResults;
+  inFlightMedicineSearches.set(cacheKey, searchPromise);
+  try {
+    return await searchPromise;
+  } finally {
+    inFlightMedicineSearches.delete(cacheKey);
+  }
 };
 
 export const searchMedicines = searchMedicinesIntelligent;

@@ -97,9 +97,13 @@ api.interceptors.response.use(
       error.message,
     );
 
+    if (error.config?.skipInterceptorToast) {
+      return Promise.reject(error);
+    }
+
     if (
       error.code === 'NETWORK_ERROR' ||
-      error.message.includes('Network Error')
+      error.message?.includes('Network Error')
     ) {
       message.error(
         'Network connection failed. Please check your internet connection and try again.',
@@ -867,7 +871,7 @@ const handleLoginContactChange = (e) => {
     }
 
     api
-      .post(`/apiV1/generate-otp/`, { contact: contact, method: 'login' })
+      .post(`/apiV1/generate-otp/`, { contact: contact, method: 'login' }, { skipInterceptorToast: true })
       .then((res) => {
         setLoginOTPReceived(true);
         setLoginContact(contact);
@@ -890,7 +894,7 @@ const handleLoginContactChange = (e) => {
       .post(`/apiV1/generate-signup-otp/`, {
         method: 'signup',
         use_aadhaar_linked_mobile: true,
-      })
+      }, { skipInterceptorToast: true })
       .then((res) => {
         const linkedContact =
           res?.data?.contact || res?.data?.aadhaar_linked_mobile || '';
@@ -960,7 +964,7 @@ const handleLoginContactChange = (e) => {
               contact: values.contact,
               otp: sanitizedOtp,
               method: 'login',
-            })
+            }, { skipInterceptorToast: true })
             .then((response) => {
               const token = response?.data?.token?.toString();
               const userData = response?.data?.user;
@@ -1027,7 +1031,7 @@ const handleLoginContactChange = (e) => {
       }
 
       api
-        .post(`/apiV1/verify-signup-otp/`, verifyPayload)
+        .post(`/apiV1/verify-signup-otp/`, verifyPayload, { skipInterceptorToast: true })
         .then((response) => {
           const linkedContact =
             response?.data?.contact ||

@@ -1277,11 +1277,49 @@ function PatientDetails({
   }, [details?.patient]);
 
   useEffect(() => {
+    if (details) {
+      const data = details;
+      const firstName = data?.first_name ?? data?.patient__first_name ?? null;
+      if (firstName !== null) {
+        const isVitalToday =
+          (data?.vital_updated_date && isSame(dayjs(data.vital_updated_date), "day")) ||
+          (data?.patient__vital_updated_date && isSame(dayjs(data.patient__vital_updated_date), "day"));
+        setVitals({
+          avatar: data?.avatar ?? data?.patient__avatar,
+          first_name: firstName,
+          last_name: data?.last_name ?? data?.patient__last_name ?? null,
+          middle_name: data?.middle_name ?? data?.patient__middle_name ?? null,
+          age: data?.age ?? data?.patient__age ?? null,
+          gender: data?.gender ?? data?.patient__gender ?? null,
+          dob: data?.dob ?? data?.patient__dob ?? null,
+          prefix: data?.prefix ?? data?.patient__prefix ?? null,
+          ...(isVitalToday
+            ? {
+                weight: data?.weight ?? data?.patient__weight,
+                high_bp: data?.high_bp ?? data?.patient__high_bp,
+                low_bp: data?.low_bp ?? data?.patient__low_bp,
+                temperature: data?.temperature ?? data?.patient__temperature,
+                pulse: data?.pulse ?? data?.patient__pulse,
+                respiratory_rate: data?.respiratory_rate ?? data?.patient__respiratory_rate,
+                height: data?.height ?? data?.patient__height,
+                height_unit: data?.height_unit ?? data?.patient__height_unit,
+                menstrual: data?.menstrual ?? data?.patient__menstrual,
+                glucose_level: data?.glucose_level ?? data?.patient__glucose_level,
+                blood_group: data?.blood_group ?? data?.patient__blood_group,
+                referred_by: data?.referred_by ?? data?.patient__referred_by ?? null,
+                medical_history: data?.medical_history ?? data?.patient__medical_history ?? null,
+                allergy: data?.allergy ?? data?.patient__allergy ?? null,
+              }
+            : {}),
+        });
+        return;
+      }
+    }
     fetchVitals();
     return () => {
       setVitals();
     };
-  }, [details?.patient, fetchVitals]);
+  }, [details?.patient, details?.id, fetchVitals]);
 
   // Fetch real vaccination summary from service
   const fetchVaccinationSummary = useCallback(async () => {
