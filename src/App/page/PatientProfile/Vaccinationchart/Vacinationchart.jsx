@@ -201,6 +201,9 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
   const [loadingRecs, setLoadingRecs] = useState(false);
   const [selectedRec, setSelectedRec] = useState(null);
 
+  // Reference Doctor state for Vaccination Preview & Print
+  const [referredDoctor, setReferredDoctor] = useState(null);
+
   // Prescription / Print Preview state synchronized with URL and session across refresh
   const [isPreviewOpen, setIsPreviewOpen] = useState(() => {
     const searchP = new URLSearchParams(window.location.search);
@@ -1153,8 +1156,9 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
     };
   }, [nextScheduledDoseList]);
 
-  const handlePrintSubmitAndPrint = async () => {
+  const handlePrintSubmitAndPrint = async (_lang, _trans, currentRefDoc) => {
     try {
+      const activeReferral = currentRefDoc !== undefined ? currentRefDoc : referredDoctor;
       const upcomingDose = getNextUpcomingDoseInfo();
       const branchDoctors = selectedBranchDetails?.doctors || selectedBranchDetails?.associated_doctors || null;
       const primaryDoctor = resolvedDoctor || selectedDoctorDetails || {
@@ -1184,10 +1188,11 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
           patient_uhid: formattedBarcode || rawBarcode,
           abha_number: patientData?.abha_number || patientData?.abha || "",
           abha: patientData?.abha || patientData?.abha_number || "",
+          referred_by: activeReferral?.name || patientData?.referred_by || "",
         },
         prescriptionDetails: {
           prescription: finalPrescriptionList,
-          vital_sign: null,
+          vital_sign: activeReferral?.name ? { referred_by: activeReferral.name } : null,
           revisit: upcomingDose.nextVisit,
           isVaccination: true,
           format: "figma",
@@ -1199,12 +1204,38 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
           nextVisit: upcomingDose.nextVisit,
           doctorsList: branchDoctors,
           secondDoctor: branchDoctors?.[1] || null,
+          referredDoctor: activeReferral || null,
         },
         date: dayjs().format("DD/MM/YYYY"),
         selectedDoctorDetails: primaryDoctor,
         selectedBranchDetails: selectedBranchDetails || {},
         settings: { ...rxSettings, ...vacSettings },
       });
+
+      // If a reference doctor is selected, dispatch referral message via API
+      if (activeReferral?.name) {
+        try {
+          const formValue = {
+            patient_name: [patientData?.first_name, patientData?.last_name].filter(Boolean).join(" ") || patientData?.name || "Patient",
+            patient_contact: patientData?.contact || "",
+            referred_doctor_name: activeReferral.name,
+            clinic_address: activeReferral?.clinic_address || activeReferral?.clinic_name || "",
+            specialty: activeReferral?.specialty || activeReferral?.speciality || "",
+            doctor_name: primaryDoctor?.name || (doctorName ? (doctorName.startsWith("Dr.") ? doctorName : `Dr. ${doctorName}`) : "Doctor"),
+          };
+          axios
+            .post("/apiV1/doctor-referral-message/", formValue)
+            .then(() => {
+              message.success(`Doctor referred successfully!`);
+            })
+            .catch((error) => {
+              console.warn("Could not dispatch referral message:", error?.response?.data || error?.message);
+            });
+        } catch (e) {
+          console.warn("Error triggering doctor referral message:", e);
+        }
+      }
+
       message.success("Prescription / Vaccination certificate sent to print!");
       togglePreview(false);
     } catch (err) {
@@ -1271,6 +1302,8 @@ export default function Vaccinationchart({ patientId, doctorName: propDoctorName
           onPrint={handlePrintSubmitAndPrint}
           vaccinePrintScope={vaccinePrintScope}
           onVaccinePrintScopeChange={setVaccinePrintScope}
+          referredDoctor={referredDoctor}
+          setReferredDoctor={setReferredDoctor}
         />
       </div>
     );

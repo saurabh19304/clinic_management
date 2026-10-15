@@ -329,7 +329,16 @@ function printPrescription({
         appointment_number={appointment_number}
         patient={patient}
         doctor={selectedDoctorDetails}
-        vitalSigns={prescriptionDetails?.vital_sign || prescriptionDetails?.vitalSigns}
+        vitalSigns={
+          (prescriptionDetails?.vital_sign || prescriptionDetails?.vitalSigns)
+            ? {
+                ...(prescriptionDetails?.vital_sign || prescriptionDetails?.vitalSigns),
+                ...(prescriptionDetails?.referredDoctor?.name && !(prescriptionDetails?.vital_sign || prescriptionDetails?.vitalSigns)?.referred_by
+                  ? { referred_by: prescriptionDetails.referredDoctor.name }
+                  : {}),
+              }
+            : (prescriptionDetails?.referredDoctor?.name ? { referred_by: prescriptionDetails.referredDoctor.name } : null)
+        }
         diagnosis={prescriptionDetails?.diagnosis}
         summary={prescriptionDetails?.summary}
         prescription={prescriptionDetails?.prescription ?? []}

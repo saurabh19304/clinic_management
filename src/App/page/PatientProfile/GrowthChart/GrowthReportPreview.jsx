@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { Button } from 'antd';
+import { Button, message } from 'antd';
+import axios from 'axios';
 import {
   PrinterOutlined,
 } from '@ant-design/icons';
@@ -415,6 +416,28 @@ const GrowthReportPreview = ({
 
   // Trigger Print (applies print styling to print sheet only)
   const handlePrint = () => {
+    if (referredDoctor?.name) {
+      try {
+        const formValue = {
+          patient_name: patientName,
+          patient_contact: patient?.contact || "",
+          referred_doctor_name: referredDoctor.name,
+          clinic_address: referredDoctor?.clinic_address || referredDoctor?.clinic_name || "",
+          specialty: referredDoctor?.specialty || referredDoctor?.speciality || "",
+          doctor_name: doctorFullName,
+        };
+        axios
+          .post(`/apiV1/doctor-referral-message/`, formValue)
+          .then(() => {
+            message.success("Doctor referred successfully!");
+          })
+          .catch((e) => {
+            console.warn("Could not dispatch referral message:", e?.response?.data || e?.message);
+          });
+      } catch (e) {
+        console.warn("Error triggering doctor referral message:", e);
+      }
+    }
     window.print();
   };
 

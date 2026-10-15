@@ -1926,7 +1926,12 @@ function PrescriptionPreview({
     const genderVal = rawGenderVal ? (String(rawGenderVal).charAt(0).toUpperCase() + String(rawGenderVal).slice(1).toLowerCase()) : '';
     const ageGenderDisplay = [ageVal !== '-' ? ageVal : '', genderVal].filter(Boolean).join(' / ') || '-';
     const addressDisplay = patient?.address || patient?.patient__address || [patient?.area, patient?.city, patient?.state, patient?.pincode].filter(Boolean).join(", ") || '-';
-    const referredByDisplay = vitalSigns?.referred_by || patient?.referred_by || '';
+    const rawReferred =
+      (typeof vitalSigns?.referred_by === 'object' ? vitalSigns?.referred_by?.name : vitalSigns?.referred_by) ||
+      (typeof patient?.referred_by === 'object' ? patient?.referred_by?.name : patient?.referred_by) ||
+      (typeof patient?.referral === 'object' ? patient?.referral?.name : patient?.referral) ||
+      '';
+    const referredByDisplay = String(rawReferred || '').trim();
 
     // 3. Date & Barcode
     const dateDisplay = date || dayjs().format("DD/MM/YYYY");
@@ -2161,23 +2166,14 @@ function PrescriptionPreview({
                 <div style={{ fontWeight: 700, color: '#64748B', fontSize: fFs(10), letterSpacing: '0.5px' }}>{tFigma("AGE / GENDER")}</div>
                 <div style={{ fontWeight: 600, color: '#0F172A', fontSize: fFs(13), marginTop: '3px' }}>{ageGenderDisplay}</div>
               </div>
-              {isVaccination ? (
-                <div style={{ padding: '8px 14px', gridColumn: 'span 2' }}>
-                  <div style={{ fontWeight: 700, color: '#64748B', fontSize: fFs(10), letterSpacing: '0.5px' }}>{tFigma("ADDRESS")}</div>
-                  <div style={{ fontWeight: 500, color: '#0F172A', fontSize: fFs(12), marginTop: '3px' }}>{addressDisplay}</div>
-                </div>
-              ) : (
-                <>
-                  <div style={{ padding: '8px 14px', borderRight: '1px solid #DCE3EB' }}>
-                    <div style={{ fontWeight: 700, color: '#64748B', fontSize: fFs(10), letterSpacing: '0.5px' }}>{tFigma("ADDRESS")}</div>
-                    <div style={{ fontWeight: 500, color: '#0F172A', fontSize: fFs(12), marginTop: '3px' }}>{addressDisplay}</div>
-                  </div>
-                  <div style={{ padding: '8px 14px' }}>
-                    <div style={{ fontWeight: 700, color: '#64748B', fontSize: fFs(10), letterSpacing: '0.5px' }}>{tFigma("REFERRED BY")}</div>
-                    <div style={{ fontWeight: 600, color: '#0F172A', fontSize: fFs(12.5), marginTop: '3px' }}>{referredByDisplay || '—'}</div>
-                  </div>
-                </>
-              )}
+              <div style={{ padding: '8px 14px', borderRight: '1px solid #DCE3EB' }}>
+                <div style={{ fontWeight: 700, color: '#64748B', fontSize: fFs(10), letterSpacing: '0.5px' }}>{tFigma("ADDRESS")}</div>
+                <div style={{ fontWeight: 500, color: '#0F172A', fontSize: fFs(12), marginTop: '3px' }}>{addressDisplay}</div>
+              </div>
+              <div style={{ padding: '8px 14px' }}>
+                <div style={{ fontWeight: 700, color: '#64748B', fontSize: fFs(10), letterSpacing: '0.5px' }}>{tFigma("REFERRED BY")}</div>
+                <div style={{ fontWeight: 600, color: '#0F172A', fontSize: fFs(12.5), marginTop: '3px' }}>{referredByDisplay || '—'}</div>
+              </div>
             </div>
           </div>
 

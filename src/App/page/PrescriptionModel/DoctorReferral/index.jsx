@@ -85,7 +85,7 @@ const DoctorReferral = ({
   doctorName,
   patientName,
   selectedCard,
-  setSelectedCard,
+  setSelectedCard = () => {},
 }) => {
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -256,7 +256,9 @@ const DoctorReferral = ({
 
         verifiedPoolRef.current = [newDoctor, ...verifiedPoolRef.current];
         setAllDoctors((prev) => [newDoctor, ...prev]);
-        setSelectedCard(newDoctor);
+        if (typeof setSelectedCard === "function") {
+          setSelectedCard(newDoctor);
+        }
         form.resetFields();
         setCreateModal(false);
       })
@@ -327,12 +329,18 @@ const DoctorReferral = ({
         ) : doctorList?.length > 0 ? (
           <div className="prescription-referral-card__grid">
             {doctorList?.map((each) => {
-              let selected = selectedCard && selectedCard?.id == each?.id;
+              let selected = selectedCard && (selectedCard?.id == each?.id || selectedCard?.name == each?.name);
               return (
                 <div
                   key={each?.id}
                   onClick={() => {
-                    setSelectedCard(each);
+                    if (typeof setSelectedCard === "function") {
+                      if (selectedCard && (selectedCard?.id == each?.id || selectedCard?.name == each?.name)) {
+                        setSelectedCard(null);
+                      } else {
+                        setSelectedCard(each);
+                      }
+                    }
                   }}
                   className={`th-pointer prescription-referral-card__row${
                     selected ? " prescription-referral-card__row--selected" : ""

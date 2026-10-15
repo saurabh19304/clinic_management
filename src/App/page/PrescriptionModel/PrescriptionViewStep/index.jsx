@@ -100,7 +100,17 @@ function PrescriptionViewStep({
   const effDoctorsList = doctorsList || prescriptionDetails?.doctorsList || null;
   const effSecondDoctor = secondDoctor || prescriptionDetails?.secondDoctor || null;
   const effFormat = format || prescriptionDetails?.format || null;
-  const effVitalSigns = vitalSigns || prescriptionDetails?.vital_sign || prescriptionDetails?.vitalSigns || {};
+  const [internalReferredDoctor, setInternalReferredDoctor] = useState(referredDoctor || null);
+  const effectiveReferredDoctor = referredDoctor !== undefined ? referredDoctor : internalReferredDoctor;
+  const handleSetReferredDoctor = typeof setReferredDoctor === "function" ? setReferredDoctor : setInternalReferredDoctor;
+
+  const effVitalSigns = useMemo(() => {
+    const base = vitalSigns || prescriptionDetails?.vital_sign || prescriptionDetails?.vitalSigns || {};
+    if (effectiveReferredDoctor?.name) {
+      return { ...base, referred_by: effectiveReferredDoctor.name };
+    }
+    return base;
+  }, [vitalSigns, prescriptionDetails, effectiveReferredDoctor]);
 
   const handleBack = editAgain || onClose;
   const handlePrint = handlePrintAndSave || onPrint;
@@ -506,7 +516,7 @@ function PrescriptionViewStep({
                 icon={<PrinterOutlined />}
                 type="primary"
                 loading={submitLoading}
-                onClick={() => handlePrint && handlePrint(previewLanguage, translatedData)}
+                onClick={() => handlePrint && handlePrint(previewLanguage, translatedData, effectiveReferredDoctor)}
               >
                 {effIsVaccination ? "Print Vaccination Record" : "Submit & Print"}
               </Button>
@@ -581,8 +591,8 @@ function PrescriptionViewStep({
                 patient?.middle_name ?? "",
                 patient?.last_name ?? "",
               ]?.join(" ")}
-              selectedCard={referredDoctor}
-              setSelectedCard={setReferredDoctor}
+              selectedCard={effectiveReferredDoctor}
+              setSelectedCard={handleSetReferredDoctor}
             />
           </aside>
       </div>
