@@ -107,9 +107,9 @@ const SingleGrowthChartCard = ({
 }) => {
   const metricKey = metricConfig.key;
 
-  const ageYears = parseFloat(((resolvedAgeMonths || 12) / 12).toFixed(1));
+  const ageYears = parseFloat(((resolvedAgeMonths || 12) / 12).toFixed(2));
 
-  // Determine dynamic age window starting at 0 years up to patient age + buffer (minimum 20y, max 80y)
+  // Determine dynamic age window: 0-5y for pediatric (WHO standard), expanding to 10y, 20y, or 80y as needed
   const ageWindow = useMemo(() => {
     const recAges = (records || [])
       .map((r) => (r.age_months !== undefined && r.age_months !== null ? r.age_months / 12 : null))
@@ -119,9 +119,22 @@ const SingleGrowthChartCard = ({
     const maxRecAge = allAges.length > 0 ? Math.max(...allAges) : ageYears;
 
     const startAge = 0;
-    const rawEnd = Math.min(80, Math.max(20, Math.ceil(maxRecAge + 2)));
-    const step = rawEnd <= 20 ? 2 : rawEnd <= 40 ? 5 : 10;
-    const endAge = Math.min(80, Math.ceil(rawEnd / step) * step);
+    let endAge = 5;
+    let step = 1;
+
+    if (maxRecAge <= 5) {
+      endAge = 5;
+      step = 1;
+    } else if (maxRecAge <= 10) {
+      endAge = 10;
+      step = 1;
+    } else if (maxRecAge <= 19) {
+      endAge = Math.min(20, Math.ceil((maxRecAge + 2) / 2) * 2);
+      step = 2;
+    } else {
+      endAge = Math.min(80, Math.ceil((maxRecAge + 5) / 5) * 5);
+      step = endAge <= 40 ? 5 : 10;
+    }
 
     const ticks = [];
     for (let t = startAge; t <= endAge; t += step) {
@@ -131,10 +144,10 @@ const SingleGrowthChartCard = ({
       ticks.push(endAge);
     }
 
-    return { startAge, endAge, ticks };
+    return { startAge, endAge, ticks, step };
   }, [records, ageYears]);
 
-  // Determine dynamic height window starting at 0 cm up to patient height + buffer (minimum 200 cm, max 250 cm)
+  // Determine dynamic height window: 0 to 125 cm for infants/children (WHO standard 0-5y), expanding appropriately for older
   const heightWindow = useMemo(() => {
     const allHeights = [];
     if (heightCm && !isNaN(heightCm) && heightCm > 0 && heightCm <= 250) allHeights.push(parseFloat(heightCm));
@@ -142,11 +155,22 @@ const SingleGrowthChartCard = ({
       if (r.height && !isNaN(r.height) && r.height > 0 && r.height <= 250) allHeights.push(parseFloat(r.height));
     });
 
-    const maxH = allHeights.length > 0 ? Math.max(...allHeights) : 100;
+    const maxH = allHeights.length > 0 ? Math.max(...allHeights) : 80;
     const startHeight = 0;
-    const endHeight = Math.min(250, Math.max(200, Math.ceil((maxH + 10) / 20) * 20));
+    let endHeight = 125;
+    let step = 25;
 
-    const step = 20;
+    if (ageWindow.endAge <= 5 && maxH <= 120) {
+      endHeight = 125;
+      step = 25;
+    } else if (ageWindow.endAge <= 10 && maxH <= 150) {
+      endHeight = 160;
+      step = 20;
+    } else {
+      endHeight = Math.min(250, Math.max(180, Math.ceil((maxH + 10) / 20) * 20));
+      step = 20;
+    }
+
     const ticks = [];
     for (let h = startHeight; h <= endHeight; h += step) {
       ticks.push(h);
@@ -155,28 +179,57 @@ const SingleGrowthChartCard = ({
       ticks.push(endHeight);
     }
 
-    return { startHeight, endHeight, ticks };
-  }, [heightCm, records]);
+    return { startHeight, endHeight, ticks, step };
+  }, [heightCm, records, ageWindow.endAge]);
 
-  // Determine dynamic weight max for Y-axis (starts at 0 kg, minimum 120 kg, capped at 250 kg)
-  const weightMax = useMemo(() => {
+  // Determine dynamic weight window for Y-axis: 0 to 30 kg for infants/young children (WHO standard), expanding for older
+  const weightWindow = useMemo(() => {
     const allWeights = [];
     if (weightKg && !isNaN(weightKg) && weightKg > 0 && weightKg <= 300) allWeights.push(parseFloat(weightKg));
     (records || []).forEach((r) => {
       if (r.weight && !isNaN(r.weight) && r.weight > 0 && r.weight <= 300) allWeights.push(parseFloat(r.weight));
     });
-    const maxW = allWeights.length > 0 ? Math.max(...allWeights) : 50;
-    return Math.min(250, Math.max(120, Math.ceil((maxW + 10) / 20) * 20));
-  }, [weightKg, records]);
+    const maxW = allWeights.length > 0 ? Math.max(...allWeights) : 15;
 
-  // Head circumference (OFC) window (0 to 70 cm)
+    let max = 30;
+    let tickInterval = 5;
+
+    if (ageWindow.endAge <= 5 && maxW <= 25) {
+      max = 30;
+      tickInterval = 5;
+    } else if (ageWindow.endAge <= 10 && maxW <= 50) {
+      max = 60;
+      tickInterval = 10;
+    } else if (ageWindow.endAge <= 19 && maxW <= 80) {
+      max = 90;
+      tickInterval = 10;
+    } else {
+      max = Math.min(250, Math.max(100, Math.ceil((maxW + 10) / 20) * 20));
+      tickInterval = 20;
+    }
+
+    return { max, tickInterval };
+  }, [weightKg, records, ageWindow.endAge]);
+
+  // Head circumference (OFC) window (25 to 60 cm, clinical pediatric focus)
   const ofcWindow = useMemo(() => {
-    return {
-      min: 0,
-      max: 70,
-      ticks: [0, 10, 20, 30, 40, 50, 60, 70],
-    };
-  }, []);
+    const allOfcs = [];
+    if (ofcCm && !isNaN(ofcCm) && ofcCm > 0 && ofcCm <= 100) allOfcs.push(parseFloat(ofcCm));
+    (records || []).forEach((r) => {
+      if (r.head_circumference && !isNaN(r.head_circumference) && r.head_circumference > 0 && r.head_circumference <= 100) {
+        allOfcs.push(parseFloat(r.head_circumference));
+      }
+    });
+    const maxOfc = allOfcs.length > 0 ? Math.max(...allOfcs) : 50;
+
+    const min = 25;
+    const max = maxOfc > 58 || ageWindow.endAge > 10 ? 65 : 60;
+    const ticks = [];
+    for (let c = min; c <= max; c += 5) {
+      ticks.push(c);
+    }
+    return { min, max, ticks };
+  }, [ofcCm, records, ageWindow.endAge]);
 
   // Extract reference curve data for this metric from LIFECYCLE_STANDARDS starting at 0
   const referenceData = useMemo(() => {
@@ -222,7 +275,7 @@ const SingleGrowthChartCard = ({
           if (val <= 0 || val > 1000) return null;
 
           const rAgeMonths = r.age_months !== undefined && r.age_months !== null ? r.age_months : resolvedAgeMonths;
-          const rAgeYears = parseFloat((rAgeMonths / 12).toFixed(1));
+          const rAgeYears = parseFloat((rAgeMonths / 12).toFixed(2));
 
           let px = 0;
           if (metricKey === 'weight_for_height') {
@@ -238,7 +291,11 @@ const SingleGrowthChartCard = ({
             x: px,
             y: parseFloat(val.toFixed(1)),
             visitDate: r.visit_date,
-            ageLabel: metricKey === 'weight_for_height' ? `${px} cm` : `${rAgeYears} yrs`,
+            ageLabel: metricKey === 'weight_for_height'
+              ? `${px} cm`
+              : rAgeMonths < 24
+                ? `${Math.round(rAgeMonths)} mo (${rAgeYears}y)`
+                : `${rAgeYears} yrs`,
             backendPercentile: r.percentiles?.[metricKey] ?? r.percentiles?.weight ?? r.percentiles?.height ?? r.percentile,
             backendZScore: r.z_scores?.[metricKey] ?? r.z_scores?.weight ?? r.z_scores?.height ?? r.z_score ?? r.zScore ?? r.z_index,
           };
@@ -270,7 +327,11 @@ const SingleGrowthChartCard = ({
           x: liveX,
           y: parseFloat(liveVal.toFixed(1)),
           visitDate: 'Current Entry',
-          ageLabel: metricKey === 'weight_for_height' ? `${liveX} cm` : `${ageYears} yrs`,
+          ageLabel: metricKey === 'weight_for_height'
+            ? `${liveX} cm`
+            : resolvedAgeMonths < 24
+              ? `${Math.round(resolvedAgeMonths)} mo (${ageYears}y)`
+              : `${ageYears} yrs`,
           isLive: true,
         });
         pts.sort((a, b) => a.x - b.x);
@@ -451,8 +512,8 @@ const SingleGrowthChartCard = ({
           margin: 18,
         },
         min: 0,
-        max: weightMax,
-        tickInterval: 20,
+        max: weightWindow.max,
+        tickInterval: weightWindow.tickInterval,
       };
     } else if (metricKey === 'weight_for_age') {
       xAxisConfig = {
@@ -472,8 +533,8 @@ const SingleGrowthChartCard = ({
           margin: 18,
         },
         min: 0,
-        max: weightMax,
-        tickInterval: 20,
+        max: weightWindow.max,
+        tickInterval: weightWindow.tickInterval,
       };
     } else if (metricKey === 'head_circumference_for_age') {
       xAxisConfig = {
@@ -492,7 +553,7 @@ const SingleGrowthChartCard = ({
           style: { color: '#0F172A', fontWeight: '700', fontSize: '13px' },
           margin: 18,
         },
-        min: 0,
+        min: ofcWindow.min,
         max: ofcWindow.max,
         tickPositions: ofcWindow.ticks,
       };
@@ -515,8 +576,8 @@ const SingleGrowthChartCard = ({
           margin: 18,
         },
         min: 0,
-        max: 200,
-        tickPositions: [0, 25, 50, 75, 100, 125, 150, 175, 200],
+        max: heightWindow.endHeight,
+        tickPositions: heightWindow.ticks,
       };
     }
 
@@ -555,7 +616,13 @@ const SingleGrowthChartCard = ({
         borderWidth: 0,
         style: { color: '#FFFFFF', fontSize: '12px' },
         formatter: function () {
-          const xLabel = metricKey === 'weight_for_height' ? `${this.x} cm` : `${this.x} yrs`;
+          let xLabel = '';
+          if (metricKey === 'weight_for_height') {
+            xLabel = `${this.x} cm`;
+          } else {
+            const totalMo = Math.round(this.x * 12);
+            xLabel = this.x < 2 ? `${totalMo} mo (${this.x} yrs)` : `${this.x} yrs`;
+          }
           if (this.series.name === 'Patient Measurements') {
             return `<b>Patient Measurement</b><br/>${xAxisConfig.title.text}: <b>${xLabel}</b><br/>Value: <b>${this.y} ${metricConfig.unit}</b>`;
           }
@@ -570,7 +637,7 @@ const SingleGrowthChartCard = ({
       },
       series,
     };
-  }, [referenceData, patientPoints, metricConfig, metricKey, ageWindow, heightWindow, weightMax, ofcWindow]);
+  }, [referenceData, patientPoints, metricConfig, metricKey, ageWindow, heightWindow, weightWindow, ofcWindow]);
 
   const { styles } = stats;
 
@@ -632,7 +699,7 @@ const SingleGrowthChartCard = ({
               border: '1px solid #CBD5E1',
             }}
           >
-            WHO & Lifecycle (0–80y)
+            {ageWindow.endAge <= 5 ? 'WHO Standard (0–5y)' : ageWindow.endAge <= 19 ? 'WHO Reference (5–19y)' : 'WHO & Lifecycle (0–80y)'}
           </span>
         </div>
 
