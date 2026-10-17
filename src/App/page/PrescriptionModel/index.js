@@ -9078,9 +9078,10 @@ function PrescriptionModel() {
     const deleteFromBackend = (grpToDelete, deleteFn, remainingGroups = null) => {
       const groupId = grpToDelete?.id || grpToDelete?._id;
       const isSyntheticId = !groupId || String(groupId).startsWith('group_') || String(groupId).startsWith('custom_') || String(groupId).startsWith('local_') || String(groupId).startsWith('inv-') || String(groupId).startsWith('draft_');
-      if (selectedDoctor && typeof deleteFn === 'function') {
+      const doctorIdentifier = (typeof selectedDoctor === 'object' ? selectedDoctor?.id : selectedDoctor) || doctorId;
+      if (doctorIdentifier && typeof deleteFn === 'function' && (!isSyntheticId || remainingGroups)) {
         try {
-          deleteFn(selectedDoctor, isSyntheticId ? null : groupId, remainingGroups).catch(() => {
+          deleteFn(doctorIdentifier, isSyntheticId ? null : groupId, remainingGroups).catch(() => {
             // Silently ignore 404 or missing endpoints on backend — group is already removed locally & blacklisted
           });
         } catch (_err) {}
@@ -9224,7 +9225,16 @@ function PrescriptionModel() {
       markGroupAsDeleted(sectionKey, docId, { id: groupToDelete?.id || groupToDelete?._id, name: groupName });
       deleteFromBackend(groupToDelete, deleteMedicineGroupApi);
       setMedicineGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
-      setCustomMedicineGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
+      setMedicineGroupOptions(prev => prev.filter(g => (typeof g === 'string' ? g : (g?.name || g?.label || g?.value || '')).trim().toLowerCase() !== groupName.trim().toLowerCase()));
+      setCustomMedicineGroups(prev => {
+        const filtered = prev.filter(g => (g.name || g.label || g.value || g) !== groupName);
+        try {
+          localStorage.setItem(`emr_custom_medicine_groups_${docId}`, JSON.stringify(filtered));
+          localStorage.setItem('emr_custom_medicine_groups_global', JSON.stringify(filtered));
+          localStorage.setItem('custom_medicine_groups', JSON.stringify(filtered));
+        } catch (e) {}
+        return filtered;
+      });
       setSelectedMedicineGroup(prev => prev.filter(g => g !== groupName));
     } else if (section === "Diagnostic Tests") {
       const groupToDelete = diagnosticGroups.find(g => (g.name || g.label || g.value) === groupName) ||

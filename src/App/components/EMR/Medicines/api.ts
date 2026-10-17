@@ -153,11 +153,16 @@ export const createMedicineGroup = async (doctorId: string, group: any): Promise
 };
 
 export const deleteMedicineGroup = async (doctorId: string, groupId: string): Promise<void> => {
+  if (!doctorId || !groupId || groupId === 'null' || groupId === 'undefined') {
+    return;
+  }
   try {
     await api.delete(`/medicine-groups/${groupId}/`, { params: { doctor: doctorId } });
-  } catch (error) {
-    console.error('Error deleting medicine group:', error);
-    throw error;
+  } catch (error: any) {
+    if (error?.response?.status === 404 || error?.response?.status === 405 || error?.response?.status === 501) {
+      return;
+    }
+    console.warn('Error deleting medicine group:', error?.message || error);
   }
 };
 
