@@ -9,6 +9,7 @@ phases:
   pre_build:
     commands:
       - npm run build:clean
+
   build:
     commands:
       - npm run build

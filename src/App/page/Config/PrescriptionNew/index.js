@@ -11,22 +11,58 @@ import printPrescription from "../../../utils/printPrescription";
 import { translateHandler } from "../../../utils/getTranslations";
 
 import { initialSetting, pageSizeMarginPresets } from "./constants";
+import {
+  cleanDoctorId,
+  normalizeRxFormat,
+  formatToBackend,
+  extractMasterSettingsData,
+  buildNormalizedSettingsObj,
+  saveRxSettingsLocally,
+  loadRxSettingsLocally,
+} from "../../../utils/rxSettingsStorage";
 
 function Prescription() {
   const dataValue = useData();
   const [dummyPrescriptionData, setDummyPrescriptionData] = useState(dummyData);
   const { selectedDoctorDetails, selectedBranchDetails, selectedDoctor } =
-    dataValue?.dataState;
+    dataValue?.dataState || {};
   const printRef = useRef();
   const [loading, setLoading] = useState(true);
   const [submitLoading, setSubmitLoading] = useState(false);
-  const [settings, setSettings] = useState(initialSetting);
-  const [originalSetting, setOriginalSetting] = useState(initialSetting);
+
+  const getDoctorId = () => {
+    return cleanDoctorId(
+      selectedDoctorDetails?.id ||
+      (typeof selectedDoctor === "object" ? selectedDoctor?.id : selectedDoctor) ||
+      localStorage.getItem("selectedDoctor") ||
+      ""
+    );
+  };
+
+  const activeDoctorId = getDoctorId();
+
+  const getCachedSettings = () => {
+    return loadRxSettingsLocally(activeDoctorId, dataValue?.dataState?.settings || initialSetting);
+  };
+
+  const persistSettingsLocally = (settingsToSave) => {
+    saveRxSettingsLocally(settingsToSave, activeDoctorId, dataValue?.dispatch);
+  };
+
+  const [settings, setSettings] = useState(getCachedSettings);
+  const [originalSetting, setOriginalSetting] = useState(getCachedSettings);
   const [hasChanges, setHasChanges] = useState(false);
 
   useEffect(() => {
-    fetchMasterSetting({ doctor: selectedDoctor });
-  }, []);
+    const cached = getCachedSettings();
+    setSettings(cached);
+    setOriginalSetting(cached);
+    if (activeDoctorId) {
+      fetchMasterSetting({ doctor: activeDoctorId });
+    } else {
+      fetchMasterSetting();
+    }
+  }, [activeDoctorId]);
 
   useEffect(() => {
     checkForChanges();
@@ -113,6 +149,7 @@ function Prescription() {
       footerImage,
       backgroundGraphics,
       signature,
+      logo,
       prescription_type,
       analogImage,
       analogDetails,
@@ -122,28 +159,46 @@ function Prescription() {
       useFooterHeight,
       watermarkIntensity,
       useCustomWatermark,
+      showHeaderDetails,
+      showFooterDetails,
     } = settings;
+
+    const normalizedFmt = normalizeRxFormat(format) || "template1";
 
     const buildFormData = (includeExtendedFields = true) => {
       const fd = new FormData();
-      if (selectedDoctor) fd.append("doctor", selectedDoctor);
-      fd.append("font_size", Math.min(18, Math.max(8, Number(fontSize) || 14)));
+      const docId = activeDoctorId || getDoctorId();
+      if (docId) fd.append("doctor", docId);
+      fd.append("font_size", Math.min(25, Math.max(8, Number(fontSize) || 14)));
+      // Support both new & legacy backend model keys
       fd.append("custom_layout", customLayout ? "true" : "false");
+      fd.append("hide_header_footer", customLayout ? "true" : "false");
       fd.append("page_size_type", pageSize || "A4");
       fd.append("top_margin", Number(topMargin) || 0);
       fd.append("bottom_margin", Number(bottomMargin) || 0);
       fd.append("left_margin", Number(leftMargin) || 0);
       fd.append("right_margin", Number(rightMargin) || 0);
-      fd.append("prescription_format", format || "classic");
+      
+      // Map UI template ("template1".."template4") to Django model choices ("classic", "modern", "clinical", "premium")
+      const backendFormat = formatToBackend(format);
+      fd.append("prescription_format", backendFormat);
+      fd.append("prescription_formate", backendFormat);
+      fd.append("presciption_formate", backendFormat);
+
       fd.append("communication_language", communicationLanguage || "en");
       fd.append("show_background", showBackground ? "true" : "false");
       fd.append("prescription_type", prescription_type || "digital");
 
+      const isHeaderActive = Boolean(showHeaderDetails !== false && useHeaderHeight !== false);
+      const isFooterActive = Boolean(showFooterDetails !== false && useFooterHeight !== false);
+      fd.append("show_header_details", isHeaderActive ? "true" : "false");
+      fd.append("show_footer_details", isFooterActive ? "true" : "false");
+
       if (includeExtendedFields) {
         fd.append("header_height", Number(headerHeight) || 0);
-        fd.append("use_header_height", useHeaderHeight ? "true" : "false");
+        fd.append("use_header_height", isHeaderActive ? "true" : "false");
         fd.append("footer_height", Number(footerHeight) || 0);
-        fd.append("use_footer_height", useFooterHeight ? "true" : "false");
+        fd.append("use_footer_height", isFooterActive ? "true" : "false");
         fd.append("watermark_intensity", Number(watermarkIntensity) || 50);
         fd.append("use_custom_watermark", useCustomWatermark ? "true" : "false");
 
@@ -164,83 +219,144 @@ function Prescription() {
 
       if (isFile(analogImage)) {
         fd.append("analog_image", analogImage, analogImage?.name);
+      } else if (!analogImage) {
+        fd.append("analog_image", "");
       }
       if (isFile(headerImage)) {
         fd.append("header_image", headerImage, headerImage?.name);
+      } else if (!headerImage) {
+        fd.append("header_image", "");
       }
       if (isFile(footerImage)) {
         fd.append("footer_image", footerImage, footerImage?.name);
+      } else if (!footerImage) {
+        fd.append("footer_image", "");
       }
       if (isFile(backgroundGraphics)) {
         fd.append("background_graphics", backgroundGraphics, backgroundGraphics?.name);
+      } else if (!backgroundGraphics) {
+        fd.append("background_graphics", "");
       }
       if (isFile(signature)) {
         fd.append("signature", signature, signature?.name);
+      } else if (!signature) {
+        fd.append("signature", "");
+      }
+      if (isFile(logo)) {
+        fd.append("logo", logo, logo?.name);
+      } else if (logo === "" || (settings && "logo" in settings && !logo)) {
+        fd.append("logo", "");
       }
 
       return fd;
     };
 
-    const targetUrl = settings?.id
-      ? `/apiV1/master-settings/${settings?.id}/`
-      : `/apiV1/master-settings/`;
+    // Determine target ID: check settings.id or query backend for doctor
+    const docId = activeDoctorId || getDoctorId();
+    let activeId = settings?.id;
+    if (!activeId && docId) {
+      try {
+        const checkRes = await axios.get("/apiV1/master-settings/", {
+          params: { doctor: docId },
+        });
+        const found = extractMasterSettingsData(checkRes?.data);
+        if (found?.id) {
+          activeId = found.id;
+        }
+      } catch (checkErr) {
+        console.warn("Could not check existing master-settings ID:", checkErr);
+      }
+    }
 
     let success = false;
+    let savedData = null;
 
-    try {
-      if (settings?.id) {
+    // Persist full settings locally immediately so no UI configurations are lost
+    persistSettingsLocally(settings);
+
+    const performSave = async (fd) => {
+      if (activeId) {
         try {
-          const res = await axios.patch(targetUrl, buildFormData(true), {
+          const res = await axios.patch(`/apiV1/master-settings/${activeId}/`, fd, {
             headers: { "Content-Type": "multipart/form-data" },
           });
-          if (res?.status >= 200 && res?.status < 300) success = true;
+          return res;
         } catch (patchErr) {
-          const res = await axios.put(targetUrl, buildFormData(true), {
+          const res = await axios.put(`/apiV1/master-settings/${activeId}/`, fd, {
             headers: { "Content-Type": "multipart/form-data" },
           });
-          if (res?.status >= 200 && res?.status < 300) success = true;
+          return res;
         }
       } else {
-        const res = await axios.post(targetUrl, buildFormData(true), {
+        const res = await axios.post("/apiV1/master-settings/", fd, {
           headers: { "Content-Type": "multipart/form-data" },
         });
-        if (res?.status >= 200 && res?.status < 300) success = true;
+        return res;
+      }
+    };
+
+    try {
+      const res = await performSave(buildFormData(true));
+      if (res?.status >= 200 && res?.status < 300) {
+        success = true;
+        savedData = res?.data;
       }
     } catch (firstErr) {
-      console.warn("Primary master-settings save failed, trying fallback payload:", firstErr);
-      try {
-        const fallbackFd = buildFormData(false);
-        if (settings?.id) {
-          try {
-            await axios.patch(targetUrl, fallbackFd, {
-              headers: { "Content-Type": "multipart/form-data" },
-            });
-            success = true;
-          } catch (e2) {
-            await axios.put(targetUrl, fallbackFd, {
-              headers: { "Content-Type": "multipart/form-data" },
-            });
-            success = true;
-          }
-        } else {
-          await axios.post(targetUrl, fallbackFd, {
-            headers: { "Content-Type": "multipart/form-data" },
+      console.warn("Primary master-settings save failed, trying fallback:", firstErr);
+
+      // If POST failed because record already exists, query existing ID
+      if (!activeId && docId) {
+        try {
+          const checkRes = await axios.get("/apiV1/master-settings/", {
+            params: { doctor: docId },
           });
+          const found = extractMasterSettingsData(checkRes?.data);
+          if (found?.id) {
+            activeId = found.id;
+          }
+        } catch (e) {}
+      }
+
+      try {
+        const res2 = await performSave(buildFormData(false));
+        if (res2?.status >= 200 && res2?.status < 300) {
           success = true;
+          savedData = res2?.data;
         }
       } catch (finalErr) {
         console.error("All master-settings save attempts failed:", finalErr);
         message.error(
-          finalErr?.response?.data?.message ||
+          finalErr?.response?.data?.prescription_format?.[0] ||
+            finalErr?.response?.data?.message ||
+            firstErr?.response?.data?.prescription_format?.[0] ||
             firstErr?.response?.data?.message ||
-            "Settings saved locally for print"
+            "Settings saved locally. Backend sync will retry."
         );
       }
     }
 
+    // Always persist to localStorage and Context
+    const effectiveId = savedData?.id || activeId || settings?.id;
+    const settingsObjToSave = buildNormalizedSettingsObj(
+      savedData || {
+        ...settings,
+        id: effectiveId,
+        format: normalizedFmt,
+        topMargin: Number(topMargin) || 0,
+        bottomMargin: Number(bottomMargin) || 0,
+        leftMargin: Number(leftMargin) || 0,
+        rightMargin: Number(rightMargin) || 0,
+      },
+      settings
+    );
+
+    saveRxSettingsLocally(settingsObjToSave, docId, dataValue?.dispatch);
+    setSettings(settingsObjToSave);
+    setOriginalSetting(settingsObjToSave);
+
     if (success) {
       message.success("Settings updated successfully!");
-      fetchMasterSetting({ doctor: selectedDoctor });
+      fetchMasterSetting({ doctor: activeDoctorId }, settingsObjToSave);
     }
 
     setSubmitLoading(false);
@@ -249,66 +365,36 @@ function Prescription() {
     }
   };
 
-  const fetchMasterSetting = (params = {}) => {
+  const fetchMasterSetting = (params = {}, fallbackSettings = null) => {
     setLoading(true);
+    const doctorParam = cleanDoctorId(params?.doctor || activeDoctorId);
+    const queryParams = doctorParam ? { ...params, doctor: doctorParam } : { ...params };
+
     axios
-      .get("/apiV1/master-settings/", { params: { ...params } })
+      .get("/apiV1/master-settings/", { params: queryParams })
       .then((res) => {
-        if (res?.data?.length > 0) {
-          const data = res?.data[0];
-          const boundedFontSize = Math.min(
-            18,
-            Math.max(8, Number(data?.font_size) || 14)
-          );
-          const settingsObj = {
-            id: data?.id,
-            fontSize: boundedFontSize,
-            customLayout: data?.custom_layout,
-            pageSize: data?.page_size_type,
-            topMargin: data?.top_margin,
-            bottomMargin: data?.bottom_margin,
-            leftMargin: data?.left_margin,
-            rightMargin: data?.right_margin,
-            format: data?.prescription_format || "classic",
-            language: data?.communication_language,
-            showBackground: data?.show_background,
-            headerImage: data?.header_image,
-            footerImage: data?.footer_image,
-            backgroundGraphics: data?.background_graphics,
-            signature: data?.signature,
-            communicationLanguage: data?.communication_language,
-            prescription_type: data?.prescription_type,
-            analogImage: data?.analog_image,
-            analogDetails: data?.analog_details ?? {
-              height: 2000,
-              width: 1414,
-            },
-            headerHeight: data?.header_height,
-            useHeaderHeight: data?.use_header_height ?? false,
-            footerHeight: data?.footer_height,
-            useFooterHeight: data?.use_footer_height ?? false,
-            watermarkIntensity: data?.watermark_intensity ?? 50,
-            useCustomWatermark: data?.use_custom_watermark ?? true,
-          };
-          if (data?.communication_language !== "en") {
-            translate(data?.communication_language, "en");
+        const data = extractMasterSettingsData(res?.data);
+        if (data) {
+          const cached = fallbackSettings || getCachedSettings();
+          const settingsObj = buildNormalizedSettingsObj(data, cached);
+
+          if (settingsObj?.communicationLanguage && settingsObj?.communicationLanguage !== "en") {
+            translate(settingsObj.communicationLanguage, "en");
           }
-          setSettings({
-            ...settingsObj,
-          });
-          setOriginalSetting({
-            ...settingsObj,
-          });
-          dataValue.dispatch({
-            type: "SET_STATE",
-            payload: {
-              key: "settings",
-              value: settingsObj,
-            },
-          });
+          setSettings(settingsObj);
+          setOriginalSetting(settingsObj);
+          saveRxSettingsLocally(settingsObj, doctorParam, dataValue?.dispatch);
         }
       })
-      .catch((err) => console.log(err, "err of master setting"))
+      .catch((err) => {
+        console.log(err, "err of master setting");
+        // Fallback to cached settings if offline or error
+        const cached = loadRxSettingsLocally(doctorParam);
+        if (cached) {
+          setSettings(cached);
+          setOriginalSetting(cached);
+        }
+      })
       .finally(() => {
         setLoading(false);
       });
@@ -318,7 +404,7 @@ function Prescription() {
     if (name === "communicationLanguage") {
       translate(value, settings?.communicationLanguage);
     } else if (name === "fontSize") {
-      const boundedFontSize = Math.min(18, Math.max(8, Number(value) || 14));
+      const boundedFontSize = Math.min(25, Math.max(8, Number(value) || 14));
       setSettings((prev) => ({
         ...prev,
         [name]: boundedFontSize,
@@ -770,6 +856,7 @@ function Prescription() {
                     symptoms={dummyPrescriptionData?.symptoms}
                     revisit={dummyPrescriptionData?.revisit}
                     advice={dummyPrescriptionData?.advice}
+                    medicinalNote={dummyPrescriptionData?.medicinalNote || dummyPrescriptionData?.medicinal_note || "Take medicines with warm water"}
                     date={dummyPrescriptionData?.date}
                     image={logo}
                     pageSize={settings?.pageSize}
@@ -816,6 +903,9 @@ function Prescription() {
                     footerHeight={settings?.footerHeight}
                     useFooterHeight={settings?.useFooterHeight}
                     watermarkIntensity={settings?.watermarkIntensity}
+                    showHeaderDetails={settings?.showHeaderDetails}
+                    showFooterDetails={settings?.showFooterDetails}
+                    settings={settings}
                   />
                 </div>
               </div>

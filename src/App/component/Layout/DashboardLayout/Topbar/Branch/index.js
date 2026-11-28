@@ -12,22 +12,40 @@ function Branch({ width }) {
   const navigate = useNavigate();
   const storedData = dataValue?.dataState;
   const { selectedBranchDetails } = storedData;
-  const [branchList, setBranchList] = useState([]);
+  const [branchList, setBranchList] = useState(() => {
+    try {
+      const cached = sessionStorage.getItem('cached_user_branches');
+      return cached ? JSON.parse(cached) : [];
+    } catch (_) {
+      return [];
+    }
+  });
   const [selectedBranch, setSelectedBranch] = useState(
     storedData?.selectedBranch,
   );
   const [branchLoading, setBranchLoading] = useState(false);
   const [branchDrawer, setBranchDrawer] = useState(false);
+
   useEffect(() => {
     fetchBranchList();
   }, []);
 
-  const fetchBranchList = () => {
-    setBranchLoading(true);
+  const fetchBranchList = (force = false) => {
+    const cachedTs = Number(sessionStorage.getItem('cached_user_branches_ts') || 0);
+    const hasCache = branchList.length > 0;
+    if (!force && hasCache && Date.now() - cachedTs < 5 * 60 * 1000) {
+      // Data is fresh within 5 minutes, skip redundant API call on Slow 4G
+      return;
+    }
+    if (!hasCache) setBranchLoading(true);
     axios
       .get('apiV1/user-branch/')
       .then((res) => {
         setBranchList(res.data);
+        try {
+          sessionStorage.setItem('cached_user_branches', JSON.stringify(res.data));
+          sessionStorage.setItem('cached_user_branches_ts', Date.now().toString());
+        } catch (_) {}
         if (storedData?.selectedBranch) {
           setSelectedBranch(storedData?.selectedBranch);
         } else {

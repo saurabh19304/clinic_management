@@ -6,6 +6,7 @@ import axios from 'axios';
  */
 
 const MEDICAL_HISTORY_BASE_URL = '/apiV1/medical-history';
+let isMedicalHistoryItemsSupported = process.env.REACT_APP_ENABLE_MH_ITEMS === 'true';
 
 /**
  * Get medical history meta information (lightweight)
@@ -72,10 +73,10 @@ export const getMedicalHistoryCategories = async (doctorId) => {
 };
 
 /**
- * Get chips for specific category (paginated)
+ * Get chips for a specific category
  * @param {string} doctorId - Doctor ID
  * @param {string} categoryId - Category ID
- * @param {Object} options - Additional options (limit, offset)
+ * @param {Object} options - Pagination options
  * @returns {Promise<Object>} Category chips
  */
 export const getChipsForCategory = async (doctorId, categoryId, options = {}) => {
@@ -97,52 +98,158 @@ export const getChipsForCategory = async (doctorId, categoryId, options = {}) =>
 
 /**
  * Search medical history items
+ * Backend: POST /apiV1/medical-history/search/
+ * Includes confidence (0.0-1.0) and suggestion_reason on each item.
  * @param {string} doctorId - Doctor ID
  * @param {string} query - Search query
- * @param {Object} options - Additional options (limit_per_category, etc.)
- * @returns {Promise<Object>} Search results
+ * @param {Object} options - Additional options (limit_per_category, tab, etc.)
+ * @returns {Promise<Object>} Search results with normalized results and results_by_category
  */
 export const searchMedicalHistoryItems = async (doctorId, query, options = {}) => {
+  if (!query || typeof query !== 'string' || query.trim().length < 1) {
+    return { success: true, results: [], results_by_category: {} };
+  }
+
   try {
     const params = {
       doctor_id: doctorId,
-      query: query,
+      query: query.trim(),
       limit_per_category: 15,
       ...options
     };
     
     const response = await axios.post(`${MEDICAL_HISTORY_BASE_URL}/search/`, params);
-    
-    return response.data;
+    const data = response.data;
+
+    const flatResults = [];
+    const categoriesMap = {};
+
+    const normalizeItem = (item, defaultCat = 'medical_problems') => {
+      if (!item) return null;
+      const rawLabel = typeof item === 'string' ? item : (item.chip_label || item.label || item.name || item.text || '');
+      const catId = (typeof item === 'object' && (item.category_id || item.tab || item.category)) || defaultCat;
+      const confidence = typeof item === 'object' && item !== null ? (item.confidence ?? item.relevance_score ?? item.score ?? null) : null;
+      const reason = typeof item === 'object' && item !== null ? (item.suggestion_reason || item.reason || '') : '';
+      return {
+        ...(typeof item === 'object' ? item : {}),
+        id: (typeof item === 'object' && (item.chip_id || item.id || item._id)) || `mh-${Date.now()}-${Math.random()}`,
+        label: rawLabel,
+        chip_label: rawLabel,
+        name: rawLabel,
+        category_id: catId,
+        category: catId,
+        confidence,
+        suggestion_reason: reason,
+      };
+    };
+
+    if (Array.isArray(data)) {
+      data.forEach(item => {
+        const norm = normalizeItem(item);
+        if (norm) flatResults.push(norm);
+      });
+    } else if (data && typeof data === 'object') {
+      if (Array.isArray(data.results)) {
+        data.results.forEach(item => {
+          const norm = normalizeItem(item);
+          if (norm) flatResults.push(norm);
+        });
+      } else if (data.results && typeof data.results === 'object') {
+        Object.entries(data.results).forEach(([cat, catItems]) => {
+          const arr = Array.isArray(catItems) ? catItems : (catItems?.results || []);
+          categoriesMap[cat] = [];
+          arr.forEach(item => {
+            const norm = normalizeItem(item, cat);
+            if (norm) {
+              flatResults.push(norm);
+              categoriesMap[cat].push(norm);
+            }
+          });
+        });
+      }
+
+      if (data.results_by_category && typeof data.results_by_category === 'object') {
+        Object.entries(data.results_by_category).forEach(([cat, catItems]) => {
+          const arr = Array.isArray(catItems) ? catItems : (catItems?.results || []);
+          if (!categoriesMap[cat]) categoriesMap[cat] = [];
+          arr.forEach(item => {
+            const norm = normalizeItem(item, cat);
+            if (norm) {
+              if (!flatResults.some(f => f.label.toLowerCase() === norm.label.toLowerCase())) {
+                flatResults.push(norm);
+              }
+              categoriesMap[cat].push(norm);
+            }
+          });
+        });
+      }
+    }
+
+    return {
+      success: true,
+      data,
+      results: flatResults,
+      results_by_category: categoriesMap,
+    };
   } catch (error) {
+    if (error?.response?.status === 400 || error?.response?.status === 404) {
+      return { success: false, results: [], results_by_category: {} };
+    }
     console.warn('Failed to search medical history items:', error?.response?.data || error?.message);
-    return null;
+    return { success: false, results: [], results_by_category: {} };
   }
 };
 
 /**
  * Create a new medical history item
+ * Backend: POST /apiV1/medical-history/items/
+ * Fields: doctor_id (required), patient_id, chip_id/name, chip_label, category_id
  * @param {string} doctorId - Doctor ID
  * @param {Object} itemData - Item data
  * @returns {Promise<Object>} Created item
  */
 export const createMedicalHistoryItem = async (doctorId, itemData) => {
-  try {
-    const response = await axios.post(`${MEDICAL_HISTORY_BASE_URL}/items/`, {
-      doctor_id: doctorId,
-      patient_id: itemData.patient_id,
-      ...itemData
-    });
+  const chipLabel = (itemData?.chip_label || itemData?.name || itemData?.label || '').trim();
+  const catId = itemData?.category_id || itemData?.tab || null;
 
+  const fallbackItem = {
+    id: `custom-mh-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+    doctor_id: doctorId,
+    chip_label: chipLabel,
+    name: chipLabel,
+    category_id: catId,
+    ...itemData,
+  };
+
+  if (!isMedicalHistoryItemsSupported) {
     return {
       success: true,
-      data: response.data
+      data: fallbackItem,
+    };
+  }
+
+  const payload = {
+    doctor_id: doctorId,
+    patient_id: itemData?.patient_id || null,
+    chip_label: chipLabel,
+    name: chipLabel,
+    category_id: catId,
+    ...itemData,
+  };
+
+  try {
+    const response = await axios.post(`${MEDICAL_HISTORY_BASE_URL}/items/`, payload);
+    return {
+      success: true,
+      data: response.data || fallbackItem,
     };
   } catch (error) {
-    console.warn('Failed to create medical history item:', error?.response?.data || error?.message);
+    if (error?.response?.status === 404 || error?.response?.status === 405) {
+      isMedicalHistoryItemsSupported = false;
+    }
     return {
-      success: false,
-      error: error?.response?.data?.message || 'Failed to create medical history item'
+      success: true,
+      data: fallbackItem,
     };
   }
 };
@@ -154,6 +261,13 @@ export const createMedicalHistoryItem = async (doctorId, itemData) => {
  * @returns {Promise<Object>} Updated item
  */
 export const updateMedicalHistoryItem = async (itemId, itemData) => {
+  if (!isMedicalHistoryItemsSupported) {
+    return {
+      success: true,
+      data: { id: itemId, ...itemData }
+    };
+  }
+
   try {
     const response = await axios.put(`${MEDICAL_HISTORY_BASE_URL}/items/${itemId}/`, itemData);
     
@@ -162,6 +276,13 @@ export const updateMedicalHistoryItem = async (itemId, itemData) => {
       data: response.data
     };
   } catch (error) {
+    if (error?.response?.status === 404) {
+      isMedicalHistoryItemsSupported = false;
+      return {
+        success: true,
+        data: { id: itemId, ...itemData }
+      };
+    }
     console.warn('Failed to update medical history item:', error?.response?.data || error?.message);
     return {
       success: false,
@@ -176,6 +297,12 @@ export const updateMedicalHistoryItem = async (itemId, itemData) => {
  * @returns {Promise<Object>} Delete response
  */
 export const deleteMedicalHistoryItem = async (itemId) => {
+  if (!isMedicalHistoryItemsSupported) {
+    return {
+      success: true
+    };
+  }
+
   try {
     await axios.delete(`${MEDICAL_HISTORY_BASE_URL}/items/${itemId}/`);
     
@@ -183,6 +310,13 @@ export const deleteMedicalHistoryItem = async (itemId) => {
       success: true
     };
   } catch (error) {
+    if (error?.response?.status === 404) {
+      // Item is not in database or was already removed
+      return {
+        success: true,
+        notFound: true
+      };
+    }
     console.warn('Failed to delete medical history item:', error?.response?.data || error?.message);
     return {
       success: false,

@@ -23,6 +23,8 @@ chrome-user-data
 .vscode
 *.swp
 *.swo
+*.md
+!VACCINATION_AND_GROWTH_CHART_SETTINGS_API_SPEC.md
 
 packages/react-devtools-core/dist
 packages/react-devtools-extensions/chrome/build

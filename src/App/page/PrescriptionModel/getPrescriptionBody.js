@@ -1,179 +1,3 @@
-// import PrescriptionPreview from "./PrescriptionPreview/index";
-// import ReactDOMServer from "react-dom/server";
-// export default function getPrescriptionBody({
-
-
-
-
-
-
-//   setting: settings,
-// }) {
-//   const body = ReactDOMServer.renderToString(
-    
-
-//       appointment_number={appointment_number}
-//       patient={patient}
-//       doctor={selectedDoctorDetails}
-//       vitalSigns={prescriptionDetails?.vital_sign}
-//       diagnosis={prescriptionDetails?.diagnosis}
-//       summary={prescriptionDetails?.summary}
-//       prescription={prescriptionDetails?.prescription ?? []}
-//       clinicDetails={selectedBranchDetails}
-//       instruction={prescriptionDetails?.instruction}
-//       tests={prescriptionDetails?.lab_test?.map((e) => e.name)}
-//       investigations={prescriptionDetails?.investigations || []}
-//       revisit={prescriptionDetails?.next_follow_up || "No Follow Up"}
-//       advice={prescriptionDetails?.advice}
-//       findings={prescriptionDetails?.findings}
-//       observations={prescriptionDetails?.observations}
-//       symptoms={prescriptionDetails?.symptoms}
-//       followupNote={prescriptionDetails?.followup_note}
-//       medicinalNote={prescriptionDetails.medicinalNote}
-//       date={date}
-//       {...settings}
-
-    
-
-//   console.log('=== RENDERED HTML DEBUG ===');
-//   console.log('HTML length:', body.length);
-//   console.log('HTML contains FINDINGS:', 'FINDINGS' in body);
-//   console.log('HTML contains OBSERVATIONS:', 'OBSERVATIONS' in body);
-//   console.log('=== END RENDERED HTML DEBUG ===');
-//   const html = `<html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Document</title> <style>
-
-                      
-
-//         display: block;
-//       }
-
-
-//       }
-
-
-//             width: 100%;
-
-    
-
-//           }
-
-
-//         width: 100%;
-//         padding: 5%;
-//       }
-    
-
-//         padding: 10px;
-
-
-//       }
-    
-
-//         display: block;
-//         height: 100px;
-//         src:url(https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png);
-//       }
-    
-
-//           padding: 0;
-//           margin: 0;
-//       }
-
-    
-
-//           width: 100%;
-//           border: 1;
-//       }
-    
-
-//         border: 1px solid black;
-//       }
-    
-
-//         border: none;
-//       }
-    
-
-
-//       }
-    
-
-
-//       }
-    
-
-
-//       }
-    
-
-
-//       }
-    
-
-
-//       }
-    
-
-
-//       }
-    
-
-
-//       }
-    
-
-
-//       }
-    
-
-
-//         margin: 0px;
-
-//       }
-    
-
-//         padding: 0.3rem !important;
-
-//       }
-    
-
-//         background: #f4f4f4;
-//       }
-    
-
-
-//         background: white;
-//       }
-    
-//       }
-    
-
-
-
-//       height: 1.5px;
-//     }
-
-
-
-//       height: 3px;
-//     }
-    
-
-
-
-
-//       height: 2px;
-//     }
-
-
-
-//     }
-//   </style></head><body>${body}</body></html>`;
-
-//   return html;
-// }
-
-
 import PrescriptionPreview from "./PrescriptionPreview/index";
 import ReactDOMServer from "react-dom/server";
 
@@ -232,7 +56,16 @@ export default function getPrescriptionBody({
       symptoms={prescriptionDetails?.symptoms}
       medicalHistory={prescriptionDetails?.medical_history}
       followupNote={prescriptionDetails?.followup_note}
-      medicinalNote={prescriptionDetails?.medicinalNote}
+      medicinalNote={
+        prescriptionDetails?.medicinalNote ||
+        prescriptionDetails?.medicinal_note ||
+        prescriptionDetails?.medical_note ||
+        prescriptionDetails?.internal_notes ||
+        prescriptionDetails?.medicine_note ||
+        prescriptionDetails?.medicine_notes ||
+        prescriptionDetails?.medicine_json?.notes ||
+        ""
+      }
       date={date}
       {...settings}
     />

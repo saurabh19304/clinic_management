@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Button, Modal, Form, Input, Select, message, Row, Col, Typography, Tag, Space } from 'antd';
+import { Card, Button, Modal, Form, Input, Select, message, Row, Col, Typography, Tag, Space, Empty } from 'antd';
 import { DeleteOutlined, BankOutlined, CheckCircleOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -44,8 +44,15 @@ const [selectedBranchDetails] = useState(getSelectedBranchDetails);
     const fetchBankDetails = async () => {
         setLoading(true);
         try {
-            const response = await axios.get('/apiV1/bank-account/', { params: { branch: selectedBranchDetails?.id } });
-            setBankDetails(response?.data);
+            const branchId = selectedBranchDetails?.id || localStorage.getItem("selectedBranch") || localStorage.getItem("branchId");
+            const response = await axios.get('/apiV1/bank-account/', { 
+                params: branchId ? { branch: branchId } : {} 
+            });
+            const data = response?.data;
+            const list = Array.isArray(data)
+                ? data
+                : (Array.isArray(data?.results) ? data.results : (Array.isArray(data?.result) ? data.result : (Array.isArray(data?.data) ? data.data : [])));
+            setBankDetails(list);
         } catch (error) {
             console.error('Error fetching bank details:', error);
             messageApi.open({
@@ -85,11 +92,12 @@ const [selectedBranchDetails] = useState(getSelectedBranchDetails);
             return;
         }
 
+        const branchId = selectedBranchDetails?.id || localStorage.getItem("selectedBranch") || localStorage.getItem("branchId");
         let obj = {
             ...values,
             ifsc_code: values?.ifsc_code?.trim()?.toUpperCase(),
-            branch: selectedBranchDetails?.id
-        }
+            branch: branchId
+        };
         setSubmitLoading(true);
         try {
             await axios.post('/apiV1/bank-account/', obj);
@@ -254,35 +262,45 @@ const [selectedBranchDetails] = useState(getSelectedBranchDetails);
             </Row>
             <Card style={{ backgroundColor: "#FAFAFA" }} loading={loading}>
                 <Row gutter={[16, 16]}>
-                    {bankDetails?.length > 0 && bankDetails.map(detail => (
-                        <Col xs={24} sm={24} md={12} lg={8} xl={8} key={detail?.id}>
-                            <Card hoverable className="h-full">
-                                <Card.Meta
-                                    avatar={<BankOutlined style={{ fontSize: '24px', color: '#1890ff' }} />}
-                                    title={<Text strong>{detail?.account_holder_name}</Text>}
-                                    description={
-                                        <>
-                                            <Text type="secondary">Account ending in {detail?.account_number?.slice(-4)}</Text>
-                                            <br />
-                                            <Text type="secondary">{detail?.bank_name}</Text>
-                                        </>
-                                    }
-                                />
-                                <Space className="w-full justify-between mt-4" wrap>
-                                    {detail.is_default ? (
-                                        <Tag color="success" icon={<CheckCircleOutlined />}>Default for Deposit</Tag>
-                                    ) : (
-                                        <Button type="primary" onClick={() => handleSetDefault(detail?.id)} style={{ backgroundColor: '#1890ff', borderColor: '#1890ff' }}>
-                                            Set as Default
+                    {Array.isArray(bankDetails) && bankDetails.length > 0 ? (
+                        bankDetails.map(detail => (
+                            <Col xs={24} sm={24} md={12} lg={8} xl={8} key={detail?.id}>
+                                <Card hoverable className="h-full">
+                                    <Card.Meta
+                                        avatar={<BankOutlined style={{ fontSize: '24px', color: '#1890ff' }} />}
+                                        title={<Text strong>{detail?.account_holder_name}</Text>}
+                                        description={
+                                            <>
+                                                <Text type="secondary">
+                                                    Account ending in {String(detail?.account_number || '').slice(-4)}
+                                                </Text>
+                                                <br />
+                                                <Text type="secondary">{detail?.bank_name}</Text>
+                                            </>
+                                        }
+                                    />
+                                    <Space className="w-full justify-between mt-4" wrap>
+                                        {Boolean(detail?.is_default) ? (
+                                            <Tag color="success" icon={<CheckCircleOutlined />}>Default for Deposit</Tag>
+                                        ) : (
+                                            <Button type="primary" onClick={() => handleSetDefault(detail?.id)} style={{ backgroundColor: '#1890ff', borderColor: '#1890ff' }}>
+                                                Set as Default
+                                            </Button>
+                                        )}
+                                        <Button type="text" danger icon={<DeleteOutlined />} onClick={() => handleDelete(detail?.id)}>
+                                            Delete
                                         </Button>
-                                    )}
-                                    <Button type="text" danger icon={<DeleteOutlined />} onClick={() => handleDelete(detail?.id)}>
-                                        Delete
-                                    </Button>
-                                </Space>
-                            </Card>
-                        </Col>
-                    ))}
+                                    </Space>
+                                </Card>
+                            </Col>
+                        ))
+                    ) : (
+                        !loading && (
+                            <Col span={24} style={{ textAlign: "center", padding: "32px 0" }}>
+                                <Empty description="No bank details added yet" />
+                            </Col>
+                        )
+                    )}
                 </Row>
                 <Row justify="end" style={{ marginTop: '20px' }}>
                     <Col>
@@ -308,6 +326,7 @@ const [selectedBranchDetails] = useState(getSelectedBranchDetails);
             </Card>
             <Modal
                 title="Add New Bank Details"
+                open={isModalVisible}
                 visible={isModalVisible}
                 onCancel={handleCancel}
                 footer={null}

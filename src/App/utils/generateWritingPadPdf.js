@@ -98,8 +98,10 @@ export const generateWritingPadPdf = (patientData, doctorQr) => {
 
 
   if (vitalSigns?.high_bp && vitalSigns?.low_bp) {
+    const high = Math.max(Number(vitalSigns.high_bp), Number(vitalSigns.low_bp));
+    const low = Math.min(Number(vitalSigns.high_bp), Number(vitalSigns.low_bp));
     vitals.push(
-      `Blood Pressure: ${vitalSigns?.low_bp}/${vitalSigns?.high_bp} mm/Hg`
+      `Blood Pressure: ${high}/${low} mm/Hg`
     );
   }
 

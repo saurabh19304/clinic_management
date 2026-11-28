@@ -1,0 +1,528 @@
+/* Vaccination Chart Settings - Clean Clinical Styling */
+
+.vac-settings-container {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 65px);
+  background-color: #F8FAFC;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Top Header Bar */
+.vac-settings-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 24px;
+  background-color: #FFFFFF;
+  border-bottom: 1px solid #E4E4E7;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  z-index: 20;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.vac-header-title-area {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.vac-header-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: #F4F4F5;
+  border: 1px solid #E4E4E7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #18181B;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.vac-header-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+.vac-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  background-color: #F4F4F5;
+  border: 1px solid #E4E4E7;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #52525B;
+}
+
+.vac-chip.active {
+  background-color: #18181B;
+  border-color: #18181B;
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.vac-chip.unsaved {
+  background-color: #FEF3C7;
+  border-color: #FDE68A;
+  color: #92400E;
+  font-weight: 600;
+  animation: pulse-vac-badge 2s infinite ease-in-out;
+}
+
+@keyframes pulse-vac-badge {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.75; }
+}
+
+/* Split Body Area */
+.vac-settings-body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Left Form Pane */
+.vac-form-pane {
+  width: clamp(450px, 34vw, 540px);
+  background-color: #FFFFFF;
+  border-right: 1px solid #E4E4E7;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  z-index: 10;
+  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.02);
+}
+
+.vac-config-form-wrapper {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.vac-form-nav {
+  padding: 12px 16px 10px 16px;
+  background-color: #FFFFFF;
+  border-bottom: 1px solid #F4F4F5;
+  flex-shrink: 0;
+}
+
+.vac-pill-tabs {
+  display: flex;
+  background-color: #F4F4F5;
+  border: 1px solid #E4E4E7;
+  padding: 3px;
+  border-radius: 8px;
+  gap: 3px;
+  width: 100%;
+  overflow-x: auto;
+}
+
+.vac-pill-tab {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 6px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #71717A;
+  cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+  outline: none;
+  white-space: nowrap;
+}
+
+.vac-pill-tab:hover {
+  color: #18181B;
+  background-color: rgba(255, 255, 255, 0.7);
+}
+
+.vac-pill-tab.active {
+  background-color: #FFFFFF;
+  color: #18181B;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07);
+}
+
+.vac-form-scrollable {
+  flex: 1 1 0%;
+  min-height: 0;
+  height: 100%;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  padding: 16px 20px 80px 20px;
+}
+
+/* Custom Sleek Scrollbar */
+.vac-form-scrollable::-webkit-scrollbar {
+  width: 6px;
+}
+
+.vac-form-scrollable::-webkit-scrollbar-track {
+  background: #F8FAFC;
+}
+
+.vac-form-scrollable::-webkit-scrollbar-thumb {
+  background: #D4D4D8;
+  border-radius: 6px;
+}
+
+.vac-form-scrollable::-webkit-scrollbar-thumb:hover {
+  background: #A1A1AA;
+}
+
+/* Structured Card Groups inside Form */
+.vac-config-card {
+  background: #FFFFFF;
+  border: 1px solid #E4E4E7;
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 14px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+  transition: border-color 0.18s ease;
+}
+
+.vac-config-card:hover {
+  border-color: #D4D4D8;
+}
+
+.vac-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #F4F4F5;
+}
+
+.vac-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #18181B;
+  margin: 0;
+}
+
+.vac-card-icon {
+  color: #18181B;
+  display: flex;
+  align-items: center;
+}
+
+/* Color Palette Swatches */
+.vac-color-swatches {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.vac-color-circle {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 0 0 1px #D4D4D8;
+  cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  outline: none;
+}
+
+.vac-color-circle:hover {
+  transform: scale(1.12);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
+}
+
+.vac-color-circle.active {
+  box-shadow: 0 0 0 2px #18181B, 0 2px 6px rgba(0, 0, 0, 0.2);
+  transform: scale(1.1);
+}
+
+.vac-color-circle.active::after {
+  content: '✓';
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.vac-custom-color-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 6px 10px;
+  background: #F4F4F5;
+  border: 1px solid #E4E4E7;
+  border-radius: 6px;
+}
+
+.vac-custom-color-input {
+  width: 30px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid #D4D4D8;
+  border-radius: 6px;
+  cursor: pointer;
+  background: transparent;
+}
+
+/* Font Family Preview Box */
+.vac-font-preview-box {
+  background: #F4F4F5;
+  border: 1px solid #E4E4E7;
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: #18181B;
+  transition: all 0.2s ease;
+}
+
+/* Density Segment Cards */
+.vac-density-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.vac-density-card {
+  border: 1px solid #E4E4E7;
+  border-radius: 6px;
+  padding: 8px 6px;
+  text-align: center;
+  cursor: pointer;
+  background: #FFFFFF;
+  transition: all 0.18s ease;
+}
+
+.vac-density-card:hover {
+  border-color: #D4D4D8;
+  background: #F4F4F5;
+}
+
+.vac-density-card.active {
+  border-color: #18181B;
+  background: #F4F4F5;
+  box-shadow: 0 0 0 1px #18181B;
+}
+
+.vac-density-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #18181B;
+}
+
+.vac-density-card.active .vac-density-title {
+  color: #18181B;
+}
+
+.vac-density-sub {
+  font-size: 10px;
+  color: #71717A;
+  margin-top: 2px;
+}
+
+/* Template Selection Cards (2x2 Grid) */
+.vac-template-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.vac-template-card {
+  position: relative;
+  background: #FFFFFF;
+  border: 1.5px solid #E4E4E7;
+  border-radius: 8px;
+  padding: 12px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 105px;
+}
+
+.vac-template-card:hover {
+  border-color: #A1A1AA;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.05);
+}
+
+.vac-template-card.active {
+  border-color: #18181B;
+  background: #FAFAFA;
+  box-shadow: 0 0 0 1.5px #18181B;
+}
+
+.vac-template-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 6px;
+}
+
+.vac-template-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #18181B;
+  line-height: 1.3;
+}
+
+.vac-template-card.active .vac-template-name {
+  color: #18181B;
+}
+
+.vac-template-desc {
+  font-size: 11px;
+  color: #71717A;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.vac-template-badge {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-weight: 600;
+  background: #E4E4E7;
+  color: #52525B;
+}
+
+.vac-template-card.active .vac-template-badge {
+  background: #18181B;
+  color: #FFFFFF;
+}
+
+/* Interactive Switch Rows */
+.vac-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  border-radius: 6px;
+  border: 1px solid #F4F4F5;
+  background-color: #FAFAFA;
+  margin-bottom: 8px;
+  transition: all 0.15s ease;
+}
+
+.vac-toggle-row:hover {
+  background-color: #F4F4F5;
+  border-color: #E4E4E7;
+}
+
+.vac-toggle-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #18181B;
+  display: block;
+}
+
+.vac-toggle-desc {
+  font-size: 11px;
+  color: #71717A;
+  display: block;
+  margin-top: 2px;
+}
+
+/* Right Live Preview Canvas */
+.vac-preview-pane {
+  flex: 1;
+  background-color: #F4F4F5;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+.vac-preview-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 20px;
+  background: rgba(255, 255, 255, 0.95);
+  border-bottom: 1px solid #E4E4E7;
+  z-index: 10;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+}
+
+.vac-preview-canvas {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 24px 20px 60px 20px;
+}
+
+.vac-paper-wrapper {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: top center;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04);
+  border-radius: 8px;
+  background-color: #FFFFFF;
+}
+
+/* Responsive View Modes */
+@media (max-width: 1180px) {
+  .vac-settings-header {
+    padding: 10px 16px;
+  }
+
+  .vac-form-pane {
+    width: clamp(380px, 45vw, 480px);
+  }
+}
+
+@media (max-width: 900px) {
+  .vac-form-pane {
+    width: 100%;
+  }
+
+  .vac-preview-pane {
+    display: none;
+  }
+
+  .vac-settings-container.preview-only .vac-form-pane {
+    display: none;
+  }
+
+  .vac-settings-container.preview-only .vac-preview-pane {
+    display: flex;
+    width: 100%;
+  }
+}

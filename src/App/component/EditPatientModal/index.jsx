@@ -2,6 +2,14 @@ import {
   RightOutlined,
   UserOutlined,
   PrinterOutlined,
+  CheckOutlined,
+  CheckCircleOutlined,
+  StopOutlined,
+  ExclamationCircleOutlined,
+  CalendarOutlined,
+  PhoneOutlined,
+  MailOutlined,
+  EnvironmentOutlined,
 } from '@ant-design/icons';
 import {
   Avatar,
@@ -31,6 +39,7 @@ const EditPatientModal = ({
   patient,
   successCallBack,
   isClinicBooking = true,
+  abhaVerified = false,
 }) => {
   const [formRef] = Form.useForm();
   const [selectedImage, setSelectedImage] = useState(null);
@@ -534,35 +543,46 @@ const EditPatientModal = ({
     return prefix.charAt(0).toUpperCase() + prefix.slice(1).toLowerCase();
   };
 
+
+  const getPatientInitials = () => {
+    const first = formRef.getFieldValue('first_name') || '';
+    const last = formRef.getFieldValue('last_name') || '';
+    const initials = `${first.charAt(0)}${last.charAt(0)}`.toUpperCase();
+    return initials || 'P';
+  };
+
+  const getPatientName = () => {
+    const values = formRef.getFieldsValue();
+    return [
+      formatPrefix(values.prefix),
+      values.first_name,
+      values.middle_name,
+      values.last_name,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .trim() || 'Patient';
+  };
+
+  const getGender = () => {
+    const gender = formRef.getFieldValue('gender');
+    if (!gender) return '';
+    return gender === 'others'
+      ? 'Prefer not to say'
+      : gender.charAt(0).toUpperCase() + gender.slice(1);
+  };
+
   return (
     <>
       <Modal
         open={open}
         onCancel={onClose}
-        confirmLoading={loading}
-        footer={[
-          <Button key='cancel' onClick={onClose}>
-            Cancel
-          </Button>,
-          <Button
-            key='print'
-            icon={<PrinterOutlined />}
-            onClick={handlePrint}
-            loading={fetchingToken}
-          >
-            Print
-          </Button>,
-          <Button
-            key='submit'
-            type='primary'
-            form='patientForm'
-            htmlType='submit'
-            disabled={loading}
-          >
-            Save
-          </Button>,
-        ]}
-        width={window.innerWidth > 768 ? 800 : window.innerWidth - 20}
+        footer={null}
+        centered
+        width={640}
+        className="edit-patient-modal"
+        maskClosable={false}
+        destroyOnClose={false}
       >
         <Spin spinning={loading}>
           <Form
@@ -577,61 +597,68 @@ const EditPatientModal = ({
               onSubmit(values);
             }}
             form={formRef}
-            id='patientForm'
-            layout='vertical'
+            id="patientForm"
+            layout="vertical"
+            className="edit-patient-form"
           >
-            <Row gutter={24}>
-              <Col className='py-2' md={24}>
-                <Form.Item label={'Patient Image'}>
-                  <div className='d-flex align-items-end'>
-                    {selectedImage ? (
-                      <Avatar shape='square' src={selectedImage} size={80} />
-                    ) : (
-                      <Avatar
-                        shape='square'
-                        icon={<UserOutlined />}
-                        size={80}
-                      />
-                    )}
+            <div className="edit-patient-header">
+              <span className="edit-patient-title">
+                {patient ? 'Edit patient' : 'Add patient'}
+              </span>
+              <button
+                type="button"
+                className="edit-patient-close"
+                onClick={onClose}
+                aria-label="Close"
+              >
+                ×
+              </button>
+            </div>
 
-                    {!selectedImage ? (
-                      <div className='pl-3'>
-                        <div className='pb-1'>No file uploaded</div>
-                        <label
-                          style={{ marginBottom: '0px' }}
-                          htmlFor='profile'
-                          role='button'
-                          className='ant-btn ant-btn-primary px-3 py-1 text-white th-br-5'
-                        >
-                          Upload Image
-                        </label>
-                        <input
-                          id='profile'
-                          className='d-none'
-                          type='file'
-                          accept='image/png, image/jpg, image/jpeg'
-                          onChange={handlePhotoChange}
-                        />
-                      </div>
-                    ) : (
-                      <div className='pl-3'>
-                        <Button
-                          onClick={(e) => {
-                            e.preventDefault();
-                            setSelectedImage(null);
-                          }}
-                          type='primary'
-                        >
-                          Remove Image
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                </Form.Item>
-              </Col>
-              <Col md={4}>
-                <Form.Item name={'prefix'} label={'Prefix'}>
-                  <Select placeholder='Prefix' allowClear>
+            <div className="edit-patient-summary">
+              <div className="edit-patient-avatar">
+                {selectedImage ? (
+                  <Avatar src={selectedImage} size={38} />
+                ) : (
+                  getPatientInitials()
+                )}
+              </div>
+
+              <div className="edit-patient-summary-info">
+                <div className="edit-patient-summary-name">
+                  {getPatientName()}
+                </div>
+                <div className="edit-patient-summary-meta">
+                  {ageDisplay !== '0' ? ageDisplay : 'Age not available'}
+                  {getGender() ? ` • ${getGender()}` : ''}
+                </div>
+              </div>
+
+              <div
+                className={
+                  abhaVerified
+                    ? 'edit-patient-verified'
+                    : 'edit-patient-not-verified'
+                }
+              >
+                {abhaVerified ? <CheckCircleOutlined /> : <ExclamationCircleOutlined />}
+                {abhaVerified ? 'ABHA Verified' : 'Not Verified'}
+              </div>
+            </div>
+
+            <div className="edit-patient-body">
+              {/* Name Fields: Prefix + First Name + Middle Name + Last Name */}
+              <div className="edit-row edit-row-name">
+                <Form.Item
+                  name="prefix"
+                  label="Title"
+                  className="edit-item edit-prefix-item"
+                >
+                  <Select
+                    placeholder="Title"
+                    allowClear
+                    className="edit-prefix-select"
+                  >
                     {patientPrefixes?.map(({ label, value }) => (
                       <Select.Option key={value} value={value}>
                         {label}
@@ -639,50 +666,36 @@ const EditPatientModal = ({
                     ))}
                   </Select>
                 </Form.Item>
-              </Col>
-              <Col md={8}>
+
                 <Form.Item
-                  name={'first_name'}
-                  label={'First Name'}
+                  name="first_name"
+                  label={<span>First Name <b>*</b></span>}
                   rules={[
-                    { required: true, message: 'First name is required!' },
+                    {
+                      required: true,
+                      message: 'First name is required!',
+                    },
                     {
                       pattern: /^[\p{L}\p{M}\s.'-]+$/u,
                       message:
                         'Only letters, spaces, and special characters are allowed!',
                     },
                   ]}
+                  className="edit-item"
                 >
                   <Input
-                    className='w-100'
-                    placeholder='First Name'
-                    onChange={(e) => handleNameChange(e, 'first_name')}
+                    className="edit-input edit-name-input"
+                    placeholder="First Name"
+                    onChange={(e) =>
+                      handleNameChange(e, 'first_name')
+                    }
+                    suffix={<UserOutlined />}
                   />
                 </Form.Item>
-              </Col>
-              <Col md={8}>
+
                 <Form.Item
-                  name={'middle_name'}
-                  label={'Middle Name'}
-                  rules={[
-                    {
-                      pattern: /^[\p{L}\p{M}\s.'-]+$/u,
-                      message:
-                        'Only letters, spaces, and special characters are allowed!',
-                    },
-                  ]}
-                >
-                  <Input
-                    className='w-100'
-                    placeholder='Middle Name'
-                    onChange={(e) => handleNameChange(e, 'middle_name')}
-                  />
-                </Form.Item>
-              </Col>
-              <Col md={8}>
-                <Form.Item
-                  name={'last_name'}
-                  label={'Last Name'}
+                  name="middle_name"
+                  label="Middle Name"
                   rules={[
                     {
                       pattern: /^[\p{L}\p{M}\s.'-]+$/u,
@@ -690,176 +703,169 @@ const EditPatientModal = ({
                         'Only letters, spaces, and special characters are allowed!',
                     },
                   ]}
+                  className="edit-item"
                 >
                   <Input
-                    className='w-100'
-                    placeholder='Last Name'
-                    onChange={(e) => handleNameChange(e, 'last_name')}
+                    className="edit-input edit-name-input"
+                    placeholder="Middle Name"
+                    onChange={(e) =>
+                      handleNameChange(e, 'middle_name')
+                    }
+                    suffix={<UserOutlined />}
                   />
                 </Form.Item>
-              </Col>
 
-              {/* DOB and Age fields in the same row */}
-              <Col md={12}>
-                <Form.Item name={'dob'} label={'DOB (Optional)'}>
-                  <DatePicker
-                    format={'YYYY-MM-DD'}
-                    className='w-100'
-                    onChange={handleDobChange}
-                    disabledDate={disableFutureDates}
-                    placeholder='Select DOB'
-                  />
-                </Form.Item>
-              </Col>
-              <Col md={12}>
                 <Form.Item
-                  name='age'
-                  label={
-                    <span>
-                      Age <span style={{ color: 'red' }}>*</span>
-                    </span>
-                  }
+                  name="last_name"
+                  label="Last Name"
                   rules={[
                     {
-                      validator: (_, value) => {
-                        if (isAgeReadOnly) return Promise.resolve();
-
-                        // If DOB is not provided, age is mandatory
-                        if (
-                          value === null ||
-                          value === undefined ||
-                          value === '' ||
-                          value === 0
-                        ) {
-                          return Promise.reject(
-                            new Error(
-                              'Age is required when DOB is not provided!',
-                            ),
-                          );
-                        }
-
-                        // Validate age value
-                        if (isNaN(value) || value < 0) {
-                          return Promise.reject(
-                            new Error('Please enter a valid age!'),
-                          );
-                        }
-
-                        if (value > 150) {
-                          return Promise.reject(
-                            new Error('Age cannot exceed 150 years!'),
-                          );
-                        }
-
-                        return Promise.resolve();
-                      },
+                      pattern: /^[\p{L}\p{M}\s.'-]+$/u,
+                      message:
+                        'Only letters, spaces, and special characters are allowed!',
                     },
                   ]}
+                  className="edit-item"
                 >
-                  <div className='d-flex align-items-center'>
-                    {isAgeReadOnly ? (
-                      <Input
-                        className='w-100'
-                        readOnly
-                        value={ageDisplay}
-                        placeholder='Calculated from DOB'
-                      />
-                    ) : (
-                      <Input
-                        className='w-100'
-                        placeholder='0'
-                        value={ageDisplay === '0' ? '' : ageDisplay}
-                        onChange={(e) => {
-                          const value = e.target.value;
-
-                          if (value === '' || /^\d*\.?\d*$/.test(value)) {
-                            setAgeDisplay(value);
-                            formRef.setFieldsValue({ age: value });
-                          }
-                        }}
-                        onFocus={handleAgeFocus}
-                      />
-                    )}
-                    <span className='ml-2'>yrs</span>
-                  </div>
+                  <Input
+                    className="edit-input edit-name-input"
+                    placeholder="Last Name"
+                    onChange={(e) =>
+                      handleNameChange(e, 'last_name')
+                    }
+                    suffix={<UserOutlined />}
+                  />
                 </Form.Item>
-              </Col>
+              </div>
 
-              <Col md={8}>
+              {/* Demographics: Gender + DOB + Age */}
+              <div className="edit-row edit-row-demographics">
                 <Form.Item
-                  name={'gender'}
-                  label={'Gender'}
+                  name="gender"
+                  label={<span>Gender <b>*</b></span>}
                   rules={[{ required: true, message: 'Gender is required!' }]}
+                  className="edit-item"
                 >
-                  <Select className='w-100' placeholder={'Gender'}>
-                    <Select.Option key='male' value='male'>
-                      Male
-                    </Select.Option>
-                    <Select.Option key='female' value='female'>
-                      Female
-                    </Select.Option>
-                    <Select.Option key='others' value='others'>
-                      Prefer not to say
-                    </Select.Option>
+                  <Select placeholder="Select Gender" className="edit-select">
+                    <Select.Option value="male">Male</Select.Option>
+                    <Select.Option value="female">Female</Select.Option>
+                    <Select.Option value="others">Others</Select.Option>
                   </Select>
                 </Form.Item>
-              </Col>
-              <Col md={8}>
+
                 <Form.Item
-                  name={'contact'}
-                  label={'Whatsapp Number'}
+                  name="dob"
+                  label={<span>Date of Birth <b>*</b></span>}
+                  className="edit-item edit-dob-item"
+                >
+                  <DatePicker
+                    format="DD/MM/YYYY"
+                    className="edit-input edit-date-input"
+                    onChange={handleDobChange}
+                    disabledDate={disableFutureDates}
+                    placeholder="dd/mm/yyyy"
+                    suffixIcon={<CalendarOutlined />}
+                  />
+                </Form.Item>
+
+                <Form.Item
+                  name="age"
+                  label="Age"
+                  className="edit-item edit-age-item"
+                >
+                  {isAgeReadOnly ? (
+                    <Input
+                      className="edit-input edit-age-input"
+                      readOnly
+                      value={ageDisplay}
+                      placeholder="Age"
+                    />
+                  ) : (
+                    <Input
+                      className="edit-input edit-age-input"
+                      placeholder="Age"
+                      value={ageDisplay === '0' ? '' : ageDisplay}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        if (value === '' || /^\d*\.?\d*$/.test(value)) {
+                          setAgeDisplay(value);
+                          formRef.setFieldsValue({ age: value });
+                        }
+                      }}
+                      onFocus={handleAgeFocus}
+                    />
+                  )}
+                </Form.Item>
+              </div>
+
+              {/* Mobile + additional + email */}
+              <div className="edit-row edit-row-three">
+                <Form.Item
+                  name="contact"
+                  label={<span>Mobile Number <b>*</b></span>}
                   rules={[
-                    { required: true, message: 'Whatsapp number is required!' },
+                    {
+                      required: true,
+                      message: 'Mobile number is required!',
+                    },
                     {
                       pattern: /^\d{10}$/,
                       message: 'Must be exactly 10 digits!',
                     },
                   ]}
+                  className="edit-item"
                 >
                   <Input
-                    //disabled={!!patient}
                     maxLength={10}
-                    className='w-100'
-                    placeholder='Whatsapp number'
+                    className="edit-input"
+                    placeholder="+91 9898989865"
+                    suffix={<PhoneOutlined />}
                   />
                 </Form.Item>
-              </Col>
-              <Col md={8}>
+
                 <Form.Item
-                  name={'additional_contact'}
-                  label={'Additional Mobile Number'}
+                  name="additional_contact"
+                  label={<span>Additional Number <b>*</b></span>}
                   rules={[
                     {
                       pattern: /^\d{10}$/,
                       message: 'Must be exactly 10 digits!',
                     },
                   ]}
+                  className="edit-item"
                 >
                   <Input
                     maxLength={10}
-                    className='w-100'
-                    placeholder='Additional mobile number'
+                    className="edit-input"
+                    placeholder="+91 9898989865"
+                    suffix={<PhoneOutlined />}
                   />
                 </Form.Item>
-              </Col>
-              <Col md={8}>
+
                 <Form.Item
-                  name={'email'}
-                  label={'Email Address'}
+                  name="email"
+                  label={<span>Email id <b>*</b></span>}
                   rules={[
                     {
                       type: 'email',
                       message: 'Please enter a valid email address!',
                     },
                   ]}
+                  className="edit-item"
                 >
-                  <Input className='w-100' placeholder='Email' />
+                  <Input
+                    className="edit-input"
+                    placeholder="Enter email"
+                    suffix={<MailOutlined />}
+                  />
                 </Form.Item>
-              </Col>
-              <Col md={8}>
+              </div>
+
+              {/* City + Address */}
+              <div className="edit-row edit-row-location">
                 <Form.Item
-                  name='city'
-                  label='City'
+                  name="city"
+                  label={<span>City <b>*</b></span>}
                   rules={[
                     { required: true, message: 'City is required!' },
                     {
@@ -868,29 +874,56 @@ const EditPatientModal = ({
                         'Only letters, spaces, and special characters are allowed!',
                     },
                   ]}
+                  className="edit-item"
                 >
-                  <Input className='w-100' placeholder='City' />
+                  <Input
+                    className="edit-input"
+                    placeholder="City"
+                    suffix={<PhoneOutlined />}
+                  />
                 </Form.Item>
-              </Col>
-              <Col md={8}>
+
                 <Form.Item
-                  label='Address'
-                  name='address'
+                  name="address"
+                  label={<span>Address <b>*</b></span>}
                   rules={[
                     {
                       max: 200,
                       message: 'Address cannot exceed 200 characters!',
                     },
                   ]}
+                  className="edit-item"
                 >
-                  <TextArea rows={3} />
+                  <Input
+                    className="edit-input"
+                    placeholder="Enter address"
+                    suffix={<EnvironmentOutlined />}
+                  />
                 </Form.Item>
-              </Col>
-            </Row>
+              </div>
+
+
+            </div>
+
+            <div className="edit-patient-footer">
+              <Button
+                onClick={onClose}
+                className="edit-close-btn"
+              >
+                Close
+              </Button>
+              <Button
+                type="primary"
+                htmlType="submit"
+                loading={loading}
+                className="edit-update-btn"
+              >
+                {patient ? 'Update Details' : 'Save Details'}
+              </Button>
+            </div>
           </Form>
         </Spin>
       </Modal>
-
       {/* Print Preview Modal - Patient Details Thermal Receipt Style */}
       <Modal
         title='Patient Details - Thermal Receipt'
@@ -1038,6 +1071,381 @@ const EditPatientModal = ({
 
       {/* Add styles for thermal receipt */}
       <style>{`
+        /* ===== EDIT PATIENT MODAL ===== */
+        .edit-patient-modal .ant-modal-content {
+          padding: 0 !important;
+          overflow: hidden;
+          border-radius: 13px !important;
+          background: #fff;
+          box-shadow: 0 10px 30px rgba(22, 67, 99, 0.18);
+        }
+
+        .edit-patient-modal .ant-modal-body {
+          padding: 0 !important;
+        }
+
+        .edit-patient-modal .ant-modal-close {
+          display: none !important;
+        }
+
+        .edit-patient-form {
+          width: 100%;
+          background: #fff;
+        }
+
+        .edit-patient-header {
+          height: 58px;
+          padding: 0 20px 0 22px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          border-bottom: 1px solid #e4edf4;
+          box-sizing: border-box;
+        }
+
+        .edit-patient-title {
+          color: #202b35;
+          font-size: 16px;
+          font-weight: 600;
+        }
+
+        .edit-patient-close {
+          width: 26px;
+          height: 26px;
+          padding: 0 0 2px;
+          border: 1px solid #cbddea;
+          border-radius: 50%;
+          background: #fff;
+          color: #0867b9;
+          font-size: 19px;
+          font-weight: 300;
+          line-height: 1;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+        }
+
+        .edit-patient-summary {
+          height: 64px;
+          margin: 22px 22px 20px;
+          padding: 10px 15px;
+          border: 1px solid #d7e8f5;
+          border-radius: 10px;
+          background: #eff8ff;
+          display: flex;
+          align-items: center;
+          box-sizing: border-box;
+        }
+
+        .edit-patient-avatar {
+          width: 42px;
+          height: 42px;
+          flex: 0 0 42px;
+          border-radius: 50%;
+          background: #e1ecff;
+          color: #0867b9;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          overflow: hidden;
+          font-size: 13px;
+          font-weight: 600;
+        }
+
+        .edit-patient-avatar .ant-avatar {
+          width: 42px !important;
+          height: 42px !important;
+        }
+
+        .edit-patient-summary-info {
+          margin-left: 12px;
+          min-width: 0;
+        }
+
+        .edit-patient-summary-name {
+          color: #0867b9;
+          font-size: 16px;
+          font-weight: 600;
+          line-height: 20px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .edit-patient-summary-meta {
+          color: #71889b;
+          font-size: 14px;
+          line-height: 18px;
+        }
+
+        .edit-patient-verified {
+          margin-left: auto;
+          height: 30px;
+          padding: 0 14px;
+          border-radius: 15px;
+          background: #e6f9f0;
+          border: 1px solid #b7ebd5;
+          color: #0f8b60;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 13px;
+          font-weight: 500;
+          white-space: nowrap;
+          box-shadow: 0 1px 2px rgba(15, 139, 96, 0.08);
+        }
+
+        .edit-patient-verified .anticon {
+          font-size: 14px;
+          color: #0f8b60;
+        }
+
+        .edit-patient-not-verified {
+          margin-left: auto;
+          height: 30px;
+          padding: 0 14px;
+          border-radius: 15px;
+          background: #fff7ed;
+          border: 1px solid #fed7aa;
+          color: #c2410c;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 13px;
+          font-weight: 500;
+          white-space: nowrap;
+          box-shadow: 0 1px 2px rgba(194, 65, 12, 0.06);
+        }
+
+        .edit-patient-not-verified .anticon {
+          font-size: 14px;
+          color: #ea580c;
+        }
+
+        .edit-patient-body {
+          padding: 0 22px 6px;
+          box-sizing: border-box;
+        }
+
+        .edit-row {
+          width: 100%;
+          display: grid;
+          align-items: start;
+          gap: 16px;
+        }
+
+        .edit-row-name {
+          grid-template-columns: 68px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.2fr);
+          gap: 10px;
+        }
+
+        .edit-row-demographics {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 68px;
+          gap: 16px;
+        }
+
+        .edit-row-top {
+          grid-template-columns: minmax(0, 1fr) 157px 38px;
+        }
+
+        .edit-row-three {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .edit-row-location {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        }
+
+        .edit-item {
+          margin-bottom: 16px !important;
+        }
+
+        .edit-item .ant-form-item-label {
+          padding: 0 0 6px !important;
+          line-height: 18px !important;
+        }
+
+        .edit-item .ant-form-item-label > label {
+          height: auto !important;
+          color: #33485b !important;
+          font-size: 14px !important;
+          font-weight: 500 !important;
+          line-height: 18px !important;
+        }
+
+        .edit-item .ant-form-item-label b {
+          color: #ef4444;
+          font-weight: 500;
+        }
+
+        .edit-full-name-wrap {
+          display: grid;
+          grid-template-columns: 58px minmax(0, 1fr);
+          gap: 9px;
+        }
+
+        .edit-prefix-select {
+          width: 100%;
+          height: 38px !important;
+        }
+
+        .edit-prefix-select .ant-select-selector {
+          height: 38px !important;
+          min-height: 34px !important;
+          border: 1px solid #d8e5ef !important;
+          border-radius: 7px !important;
+          padding: 0 7px !important;
+          box-shadow: none !important;
+        }
+
+        .edit-prefix-select .ant-select-selection-item,
+        .edit-prefix-select .ant-select-selection-placeholder {
+          line-height: 32px !important;
+          font-size: 14px !important;
+        }
+
+        .edit-select {
+          width: 100% !important;
+          height: 38px !important;
+        }
+
+        .edit-select .ant-select-selector {
+          height: 38px !important;
+          min-height: 34px !important;
+          border: 1px solid #d8e5ef !important;
+          border-radius: 7px !important;
+          padding: 0 10px !important;
+          box-shadow: none !important;
+          display: flex !important;
+          align-items: center !important;
+        }
+
+        .edit-select .ant-select-selection-item {
+          font-size: 14px !important;
+          color: #42576a !important;
+        }
+
+        .edit-input {
+          width: 100% !important;
+          height: 38px !important;
+          min-height: 34px !important;
+          padding: 0 10px !important;
+          border: 1px solid #d8e5ef !important;
+          border-radius: 7px !important;
+          background: #fff !important;
+          color: #42576a !important;
+          font-size: 14px !important;
+          box-shadow: none !important;
+          box-sizing: border-box;
+        }
+
+        .edit-input:hover {
+          border-color: #8fb7d7 !important;
+        }
+
+        .edit-input:focus,
+        .edit-input.ant-input-affix-wrapper-focused,
+        .edit-input.ant-picker-focused {
+          border-color: #3c91cc !important;
+          box-shadow: 0 0 0 2px rgba(60, 145, 204, 0.08) !important;
+        }
+
+        .edit-input input {
+          font-size: 14px !important;
+          color: #42576a !important;
+        }
+
+        .edit-input input::placeholder,
+        .edit-input::placeholder {
+          color: #8da1b1 !important;
+          opacity: 1;
+          font-size: 14px !important;
+        }
+
+        .edit-input .ant-input-suffix,
+        .edit-input .ant-picker-suffix {
+          color: #6b879c !important;
+          font-size: 14px !important;
+        }
+
+        .edit-date-input {
+          padding: 0 8px !important;
+        }
+
+        .edit-date-input input {
+          height: 32px !important;
+        }
+
+        .edit-age-input {
+          padding: 0 7px !important;
+          text-align: center;
+        }
+
+        .edit-patient-footer {
+          height: 68px;
+          margin-top: 6px;
+          padding: 0 18px;
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          gap: 12px;
+          background: #f8fbfd;
+          border-top: 1px solid #e4edf3;
+          box-sizing: border-box;
+        }
+
+        .edit-close-btn,
+        .edit-update-btn {
+          height: 38px !important;
+          border-radius: 9px !important;
+          font-size: 14px !important;
+          font-weight: 600 !important;
+          box-shadow: none !important;
+        }
+
+        .edit-close-btn {
+          min-width: 72px;
+          background: #fff !important;
+          color: #0867b9 !important;
+          border: 1px solid #0867b9 !important;
+        }
+
+        .edit-update-btn {
+          min-width: 116px;
+          background: #0867b9 !important;
+          border-color: #0867b9 !important;
+        }
+
+        @media (max-width: 600px) {
+          .edit-patient-modal {
+            max-width: calc(100vw - 20px) !important;
+          }
+
+          .edit-patient-summary {
+            margin: 14px 14px 12px;
+          }
+
+          .edit-patient-body {
+            padding: 0 14px;
+          }
+
+          .edit-row-top {
+            grid-template-columns: minmax(0, 1fr) 80px;
+          }
+
+          .edit-age-item {
+            display: none;
+          }
+
+          .edit-row-three,
+          .edit-row-location {
+            grid-template-columns: 1fr;
+            gap: 0;
+          }
+        }
+
+        /* ===== EXISTING THERMAL RECEIPT STYLES ===== */
         .thermal-receipt {
           width: 100%;
           max-width: 27mm;
@@ -1047,32 +1455,32 @@ const EditPatientModal = ({
           font-size: 10px;
           line-height: 1.2;
         }
-        
+
         .header {
           text-align: center;
           border-bottom: 1px dashed #000;
           padding-bottom: 3px;
           margin-bottom: 5px;
         }
-        
+
         .clinic-name {
           font-size: 12px;
           font-weight: bold;
           margin-bottom: 1px;
           color: #1890ff;
         }
-        
+
         .clinic-location {
           font-size: 8px;
           margin-bottom: 3px;
           color: #666;
         }
-        
+
         .section {
           margin-bottom: 5px;
           padding: 2px 0;
         }
-        
+
         .section-title {
           font-size: 9px;
           font-weight: bold;
@@ -1082,24 +1490,24 @@ const EditPatientModal = ({
           text-transform: uppercase;
           color: #1890ff;
         }
-        
+
         .info-row {
           display: flex;
           justify-content: space-between;
           margin-bottom: 2px;
           font-size: 9px;
         }
-        
+
         .info-label {
           font-weight: bold;
           color: #333;
         }
-        
+
         .info-value {
           text-align: right;
           color: #000;
         }
-        
+
         .token-row {
           display: flex;
           justify-content: center;
@@ -1109,29 +1517,29 @@ const EditPatientModal = ({
           padding: 3px;
           background-color: #fff5f5;
         }
-        
+
         .token-label {
           font-size: 9px;
           margin-right: 5px;
           color: #333;
         }
-        
+
         .token-number {
           font-size: 14px;
           font-weight: bold;
           color: #f5222d;
         }
-        
+
         .qr-section {
           text-align: center;
           margin: 5px 0;
         }
-        
+
         .qr-code {
           width: 60px;
           height: 60px;
         }
-        
+
         .footer {
           text-align: center;
           border-top: 1px dashed #000;
@@ -1139,13 +1547,13 @@ const EditPatientModal = ({
           margin-top: 5px;
           font-size: 8px;
         }
-        
+
         .thanks {
           font-weight: bold;
           margin-bottom: 2px;
           color: #52c41a;
         }
-        
+
         .brand {
           font-weight: bold;
           margin-top: 2px;

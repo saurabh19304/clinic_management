@@ -962,9 +962,9 @@
   background: #ffffff;
   border: 1px solid #bfdbfe;
   border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  z-index: 1000;
-  max-height: 200px;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+  z-index: 9999 !important;
+  max-height: 240px;
   overflow-y: auto;
   margin-top: 4px;
 }
@@ -982,6 +982,10 @@
   background: #f8fbff;
 }
 
+.investigation-suggestion-item.is-selected {
+  background: #f0f9ff;
+}
+
 .investigation-suggestion-text {
   font-size: 14px;
   color: #0f172a;
@@ -989,8 +993,11 @@
 
 .investigation-suggestion-badge {
   font-size: 11px;
-  color: #64748b;
-  background: #f1f5f9;
-  padding: 2px 6px;
+  font-weight: 600;
+  color: #0369a1;
+  background: #e0f2fe;
+  border: 1px solid #bae6fd;
+  padding: 2px 8px;
   border-radius: 4px;
 }
+

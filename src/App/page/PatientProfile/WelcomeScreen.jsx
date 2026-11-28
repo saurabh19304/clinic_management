@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../context/auth-context";
 import { useData } from "../../../context/data-context";
 import axios from "axios";
+import { getAppointmentsCached } from "../../services/patientCache";
 import dayjs from "dayjs";
 import { now } from "../../utils/timeProvider";
 import WelcomeIllustration from "../../assest/images/image_1228.svg";
@@ -24,28 +25,25 @@ const WelcomeScreen = () => {
     // Always navigate to the patients list; never auto-redirect to a specific patient's detail page
     // (sessionStorage may still hold appointmentDetails for the prescription page, but we don't use it here)
     if (selectedDoctor) {
-      axios
-        .get(`/apiV1/appointment-received/`, {
-          params: {
-            date_gte: dayjs(now()).format("YYYY-MM-DD"),
-            date_lte: dayjs(now()).format("YYYY-MM-DD"),
-            doctor: selectedDoctor,
-          },
-        })
-        .then((res) => {
+      getAppointmentsCached({
+        date_gte: dayjs(now()).format("YYYY-MM-DD"),
+        date_lte: dayjs(now()).format("YYYY-MM-DD"),
+        doctor: selectedDoctor,
+      })
+        .then((data) => {
           const inQueue = [
-            ...(res.data?.accepted || []).filter((e) => !e.is_prescription_generated),
-            ...(res.data?.equeue || []),
+            ...(data?.accepted || []).filter((e) => !e.is_prescription_generated),
+            ...(data?.equeue || []),
           ];
-          const recentList = (res.data?.accepted || []).filter(
+          const recentList = (data?.accepted || []).filter(
             (e) => e.is_prescription_generated
           );
-          const delayList = res.data?.delayed || [];
+          const delayList = data?.delayed || [];
 
           const totalPatientsCount = inQueue.length + recentList.length + delayList.length;
 
           if (totalPatientsCount > 0) {
-            navigate("/patient-profile/patients", { replace: true });
+            navigate("/patient-profile/patients", { replace: true, state: { selectedTab: "All" } });
           } else {
             setLoading(false);
           }
@@ -125,7 +123,7 @@ const WelcomeScreen = () => {
           type="primary"
           size="large"
           className="welcome-start-btn"
-          onClick={() => navigate("/patient-profile/patients")}
+          onClick={() => navigate("/patient-profile/patients", { state: { selectedTab: "All" } })}
         >
           Get Started <ArrowRightOutlined />
         </Button>

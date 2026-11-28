@@ -6,7 +6,7 @@ export const initialSetting = {
   bottomMargin: 0,
   leftMargin: 1.0,
   rightMargin:1.0,
-  format: "classic",
+  format: "template1",
   communicationLanguage: "en",
   showBackground: false,
   headerImage: null,
@@ -22,6 +22,8 @@ export const initialSetting = {
   useFooterHeight: false, // New field
   watermarkIntensity: 50, // New field
   useCustomWatermark: true, // New field
+  showHeaderDetails: true, // Toggle doctor name, clinic name & contact details in header
+  showFooterDetails: true, // Toggle clinic address, phone & contact details in footer
 };
 
 export const pageSizeMarginPresets = {

@@ -11,7 +11,7 @@ class TimeProvider {
   constructor() {
     this.lastSyncTime = null;
     this.serverOffset = 0;
-    this.syncInterval = 5 * 60 * 1000;
+    this.syncInterval = 30 * 60 * 1000; // 30 minutes (system clock drift is negligible; reduces AWS traffic)
     this.isOnline = navigator.onLine;
     this.timezone = 'Asia/Kolkata';
     this.syncWithServer();
@@ -32,52 +32,48 @@ class TimeProvider {
 
   setupPeriodicSync() {
     setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) {
+        return;
+      }
       if (this.isOnline) {
         this.syncWithServer();
       }
     }, this.syncInterval);
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && this.isOnline) {
+          if (!this.lastSyncTime || dayjs().diff(this.lastSyncTime, 'minute') >= 30) {
+            this.syncWithServer();
+          }
+        }
+      });
+    }
   }
 
   async syncWithServer() {
     try {
-      const timeServers = [
-        `${BASE_URL}apiV1/current-time`,
-        'https://timeapi.io/api/time/current/zone?timeZone=Asia%2FKolkata',
-        'http://worldclockapi.com/api/json/utc/now'
-      ];
-
+      // Fast single sync with internal backend; avoid slow external third-party time servers that stall HTTP sockets
       let serverTime = null;
-      
-      for (const server of timeServers) {
-        try {
-          const response = await axios.get(server, { timeout: 5000 });
-          
-          if (server.includes('timeapi.io') || server.includes('welldonehealth.in')) {
-            serverTime = dayjs(response.data.dateTime);
-          } else if (server.includes('worldclockapi.com')) {
-            serverTime = dayjs(response.data.currentDateTime).tz(this.timezone);
-          }
-          
-          if (serverTime) {
-            break;
-          }
-        } catch (error) {
-          console.warn(`Failed to sync with ${server}:`, error);
-          continue;
+      try {
+        const response = await axios.get(`${BASE_URL}apiV1/current-time/`, { timeout: 1500 });
+        if (response?.data?.dateTime) {
+          serverTime = dayjs(response.data.dateTime);
         }
+      } catch (_e) {
+        // Backend current-time endpoint unavailable, fall back to local system time instantly
       }
 
-      if (serverTime) {
+      if (serverTime && serverTime.isValid()) {
         const localTime = dayjs();
         this.serverOffset = serverTime.diff(localTime);
         this.lastSyncTime = localTime;
-        console.log('Time synced with server. Offset:', this.serverOffset, 'ms');
       } else {
-        console.warn('Failed to sync with any time server, using local time');
+        this.serverOffset = 0;
         this.lastSyncTime = dayjs();
       }
-    } catch (error) {
-      console.error('Time sync failed:', error);
+    } catch (_error) {
+      this.serverOffset = 0;
       this.lastSyncTime = dayjs();
     }
   }

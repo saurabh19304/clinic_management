@@ -2,6 +2,8 @@
 /** @format */
 
 import { Icon } from "@iconify/react";
+import abhaIcon from "../../../../assest/images/dashboard/Abha_icon.png";
+
 
 const SidebarIcon = ({ icon }) => (
   <Icon className="th-sidebar-icon" icon={icon} width={20} height={20} />
@@ -123,6 +125,8 @@ export const menu = [
     roles: [4, 6, 7, 8],
     key: 10.5,
   },
+
+
   {
     icon: <SidebarIcon icon="ph:wallet" />,
     label: "Wallet ",
@@ -144,6 +148,21 @@ export const menu = [
     key: 13,
     route: "/Feedback",
   },
+  {
+  icon:  (
+    <img
+      src={abhaIcon}
+      alt="ABHA"
+      width={90}
+      height={60}
+      style={{ objectFit: "contain" }}
+    />
+  ),
+  label: "ABHA",
+  route: "/abha/settings",
+  roles: [4, 6, 7, 8],
+  key: 10.6,
+},
   {
     icon: <SidebarIcon icon="ph:gear" />,
     label: "Settings",
@@ -204,6 +223,20 @@ export const settingsMenu = [
     route: "/config/prescription",
     roles: [4, 7],
     key: 13,
+  },
+  {
+    icon: <SidebarIcon icon="ph:shield-plus" />,
+    label: "Vaccination Settings",
+    route: "/config/vaccination-chart",
+    roles: [4, 7],
+    key: 13.1,
+  },
+  {
+    icon: <SidebarIcon icon="ph:chart-line-up" />,
+    label: "Growth Chart Settings",
+    route: "/config/growth-chart",
+    roles: [4, 7],
+    key: 13.2,
   },
   {
     icon: <SidebarIcon icon="ph:pill" />,

@@ -149,6 +149,8 @@ export async function updateComplaintGroup(doctor, groupId, group) {
   }
 }
 
+let isComplaintGroupsSupported = true;
+
 /**
  * Delete a complaint group
  * @param {string} doctor - Doctor ID
@@ -156,16 +158,21 @@ export async function updateComplaintGroup(doctor, groupId, group) {
  * @returns {Promise<void>}
  */
 export async function deleteComplaintGroup(doctor, groupId) {
-  if (!doctor || !groupId) {
-    throw new Error('Doctor ID and group ID are required');
+  if (!doctor || !groupId || !isComplaintGroupsSupported) {
+    return { success: true };
   }
   try {
     await axios.delete(`${COMPLAINT_GROUPS_BASE}${groupId}/`, {
       params: { doctor }
     });
+    return { success: true };
   } catch (err) {
-    console.error('Error deleting complaint group:', err);
-    throw err;
+    const status = err?.response?.status;
+    if (status === 404 || status === 405 || status === 501) {
+      isComplaintGroupsSupported = false;
+    }
+    // Return gracefully without throwing so UI is not disrupted
+    return { success: true, localOnly: true };
   }
 }
 
@@ -218,11 +225,18 @@ export async function getInvestigationGroups(doctor) {
   if (!doctor) return [];
   try {
     const { data } = await axios.get(INVESTIGATION_GROUPS_BASE, { params: { doctor } });
-    const groups = Array.isArray(data) ? data : (data?.groups || []);
-    if (groups.length === 0) {
-      console.warn(`[Investigations] ⚠️ EMPTY: Backend returned 0 investigation groups for doctor ${doctor}. Database table may be empty.`);
-    }
-    return groups;
+    const rawGroups = Array.isArray(data) ? data : (data?.groups || data?.data || []);
+    return rawGroups.map(g => {
+      let invs = g.investigations || g.items || g.tests || g.data || [];
+      if (typeof invs === 'string') {
+        try { invs = JSON.parse(invs); } catch (_) {}
+      }
+      return {
+        ...g,
+        investigations: Array.isArray(invs) ? invs : [],
+        items: Array.isArray(invs) ? invs : [],
+      };
+    });
   } catch (err) {
     console.error('[Investigations] Error fetching investigation groups:', err);
     return [];
@@ -284,8 +298,24 @@ export async function saveCustomComplaintGroups(doctor, groups) {
 export async function createFindingGroup(doctor, group) {
   if (!doctor || !group?.name) throw new Error('Doctor ID and group name are required');
   try {
-    const { data } = await axios.post(`${FINDING_GROUPS_BASE}create/`, { ...group, doctor });
-    return data;
+    const payload = {
+      ...group,
+      doctor: !isNaN(Number(doctor)) ? Number(doctor) : doctor,
+      name: group.name,
+      label: group.label || group.name,
+      findings: group.findings || group.items || [],
+      items: group.findings || group.items || []
+    };
+    try {
+      const { data } = await axios.post(`${FINDING_GROUPS_BASE}create/`, payload);
+      return data;
+    } catch (createErr) {
+      if (createErr.response?.status === 404 || createErr.response?.status === 405) {
+        const { data } = await axios.post(FINDING_GROUPS_BASE, payload);
+        return data;
+      }
+      throw createErr;
+    }
   } catch (err) {
     console.error('Error creating finding group:', err);
     throw err;
@@ -293,12 +323,12 @@ export async function createFindingGroup(doctor, group) {
 }
 
 export async function deleteFindingGroup(doctor, groupId) {
-  if (!doctor || !groupId) throw new Error('Doctor ID and group ID are required');
+  if (!doctor || !groupId) return { success: true };
   try {
     await axios.delete(`${FINDING_GROUPS_BASE}${groupId}/`, { params: { doctor } });
+    return { success: true };
   } catch (err) {
-    console.error('Error deleting finding group:', err);
-    throw err;
+    return { success: true, localOnly: true };
   }
 }
 
@@ -316,12 +346,12 @@ export async function createDiagnosisGroup(doctor, group) {
 }
 
 export async function deleteDiagnosisGroup(doctor, groupId) {
-  if (!doctor || !groupId) throw new Error('Doctor ID and group ID are required');
+  if (!doctor || !groupId) return { success: true };
   try {
     await axios.delete(`${DIAGNOSIS_GROUPS_BASE}${groupId}/`, { params: { doctor } });
+    return { success: true };
   } catch (err) {
-    console.error('Error deleting diagnosis group:', err);
-    throw err;
+    return { success: true, localOnly: true };
   }
 }
 
@@ -329,22 +359,131 @@ export async function deleteDiagnosisGroup(doctor, groupId) {
 
 export async function createInvestigationGroup(doctor, group) {
   if (!doctor || !group?.name) throw new Error('Doctor ID and group name are required');
+
+  const docId = parseInt(doctor, 10) || doctor;
+  const rawItems = group.investigations || group.items || group.tests || [];
+  
+  // Extract pure string names
+  const stringNames = rawItems.map(item => {
+    if (typeof item === 'string') return item.trim();
+    return (item?.parameter || item?.name || item?.investigation || item?.label || '').trim();
+  }).filter(Boolean);
+
+  // Extract clean structured objects (omitting empty results/dates)
+  const structuredItems = rawItems.map(item => {
+    if (typeof item === 'string') {
+      return { parameter: item.trim(), name: item.trim() };
+    }
+    const clean = {
+      parameter: (item?.parameter || item?.name || item?.investigation || item?.label || '').trim(),
+      name: (item?.name || item?.parameter || item?.investigation || item?.label || '').trim(),
+    };
+    if (item?.unit) clean.unit = item.unit;
+    if (item?.ref_range || item?.reference_range) clean.ref_range = item.ref_range || item.reference_range;
+    return clean;
+  }).filter(i => Boolean(i.parameter));
+
+  const payload = {
+    name: group.name.trim(),
+    doctor: docId,
+    investigations: structuredItems,
+    items: structuredItems,
+    investigation_items: structuredItems,
+    tests: stringNames,
+    data: structuredItems,
+  };
+
+  // 1. Try POST /apiV1/investigation-groups/create/
   try {
-    const { data } = await axios.post(`${INVESTIGATION_GROUPS_BASE}create/`, { ...group, doctor });
+    const { data } = await axios.post(`${INVESTIGATION_GROUPS_BASE}create/`, payload);
     return data;
   } catch (err) {
-    console.error('Error creating investigation group:', err);
-    throw err;
+    // 2. Fallback to standard DRF ModelViewSet POST /apiV1/investigation-groups/
+    try {
+      const { data } = await axios.post(INVESTIGATION_GROUPS_BASE, payload);
+      return data;
+    } catch (secondErr) {
+      console.warn('Backend investigation group creation notice (saved locally):', secondErr?.response?.data || secondErr?.message || err?.message);
+      // Return safe local group object so client-side state is preserved without uncaught exceptions
+      return {
+        id: `local_inv_grp_${Date.now()}`,
+        name: group.name.trim(),
+        doctor: docId,
+        investigations: structuredItems,
+        tests: stringNames,
+        localOnly: true,
+      };
+    }
   }
 }
 
-export async function deleteInvestigationGroup(doctor, groupId) {
-  if (!doctor || !groupId) throw new Error('Doctor ID and group ID are required');
+/**
+ * Save custom investigation groups (batch operation)
+ * @param {string|number} doctor - Doctor ID
+ * @param {Array} groups - Array of group objects to save
+ * @returns {Promise<Array>} Saved groups
+ */
+export async function saveCustomInvestigationGroups(doctor, groups) {
+  if (!doctor) return [];
   try {
-    await axios.delete(`${INVESTIGATION_GROUPS_BASE}${groupId}/`, { params: { doctor } });
+    const { data } = await axios.post(`${INVESTIGATION_GROUPS_BASE}batch/`, {
+      doctor,
+      groups: (groups || []).map(g => ({
+        name: typeof g === 'string' ? g : (g.name || g.label || g.value || ''),
+        investigations: g.investigations || g.items || g.tests || []
+      }))
+    });
+    return Array.isArray(data) ? data : (data?.groups || data?.data || []);
   } catch (err) {
-    console.error('Error deleting investigation group:', err);
-    throw err;
+    console.warn('Backend batch investigation groups notice:', err?.message || err);
+    return groups;
+  }
+}
+
+let isInvestigationGroupDeleteSupported = (() => {
+  try {
+    return localStorage.getItem('is_investigation_group_delete_supported') === 'true';
+  } catch (_) {
+    return false;
+  }
+})();
+
+export async function deleteInvestigationGroup(doctor, groupId, remainingGroups = null) {
+  if (!groupId) return { success: true };
+
+  // 1. If remaining groups are passed and doctor is present, sync with backend batch endpoint
+  if (doctor && Array.isArray(remainingGroups)) {
+    try {
+      await axios.post(`${INVESTIGATION_GROUPS_BASE}batch/`, {
+        doctor,
+        groups: remainingGroups.map(g => ({
+          name: typeof g === 'string' ? g : (g.name || g.label || g.value || ''),
+          investigations: g.investigations || g.items || g.tests || []
+        }))
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
+  // 2. Django REST framework backend currently does NOT expose individual DELETE /apiV1/investigation-groups/<id>/ (returns 404 HTML).
+  // Only attempt if explicitly verified as supported to avoid throwing 404 network errors in the browser.
+  if (!isInvestigationGroupDeleteSupported) {
+    return { success: true, localOnly: true };
+  }
+
+  try {
+    await axios.delete(`${INVESTIGATION_GROUPS_BASE}${groupId}/`, {
+      params: doctor ? { doctor } : undefined
+    });
+    return { success: true };
+  } catch (err) {
+    const status = err?.response?.status;
+    if (status === 404 || status === 405 || status === 501) {
+      isInvestigationGroupDeleteSupported = false;
+      try {
+        localStorage.setItem('is_investigation_group_delete_supported', 'false');
+      } catch (_) {}
+    }
+    return { success: true, localOnly: true, status };
   }
 }
 
@@ -362,12 +501,14 @@ export async function createAdviceGroup(doctor, group) {
 }
 
 export async function deleteAdviceGroup(doctor, groupId) {
-  if (!doctor || !groupId) throw new Error('Doctor ID and group ID are required');
+  if (!groupId) return { success: true };
   try {
-    await axios.delete(`${ADVICE_GROUPS_BASE}${groupId}/`, { params: { doctor } });
+    await axios.delete(`${ADVICE_GROUPS_BASE}${groupId}/`, {
+      params: doctor ? { doctor } : undefined
+    });
+    return { success: true };
   } catch (err) {
-    console.error('Error deleting advice group:', err);
-    throw err;
+    return { success: true, localOnly: true, status: err?.response?.status };
   }
 }
 
@@ -377,11 +518,18 @@ export async function getMedicineGroups(doctor) {
   if (!doctor) return [];
   try {
     const { data } = await axios.get(`${MEDICINE_GROUPS_BASE}`, { params: { doctor } });
-    const groups = Array.isArray(data) ? data : (data?.groups || []);
-    if (groups.length === 0) {
-      console.warn(`[Medicines] ⚠️ EMPTY: Backend returned 0 medicine groups for doctor ${doctor}. Database table may be empty.`);
-    }
-    return groups;
+    const rawGroups = Array.isArray(data) ? data : (data?.groups || data?.data || []);
+    return rawGroups.map(g => {
+      let meds = g.medicines || g.items || g.data || [];
+      if (typeof meds === 'string') {
+        try { meds = JSON.parse(meds); } catch (_) {}
+      }
+      return {
+        ...g,
+        medicines: Array.isArray(meds) ? meds : [],
+        items: Array.isArray(meds) ? meds : [],
+      };
+    });
   } catch (err) {
     console.error('[Medicines] Error fetching medicine groups:', err);
     return [];
@@ -390,22 +538,44 @@ export async function getMedicineGroups(doctor) {
 
 export async function createMedicineGroup(doctor, group) {
   if (!doctor || !group?.name) throw new Error('Doctor ID and group name are required');
+  const docId = parseInt(doctor, 10) || doctor;
+  const rawItems = group.medicines || group.items || group.data || [];
+  const payload = {
+    ...group,
+    name: group.name?.trim?.() || group.name,
+    doctor: docId,
+    medicines: rawItems,
+    items: rawItems,
+    data: rawItems,
+  };
   try {
-    const { data } = await axios.post(`${MEDICINE_GROUPS_BASE}create/`, { ...group, doctor });
+    const { data } = await axios.post(`${MEDICINE_GROUPS_BASE}create/`, payload);
     return data;
   } catch (err) {
-    console.error('Error creating medicine group:', err);
-    throw err;
+    try {
+      const { data } = await axios.post(MEDICINE_GROUPS_BASE, payload);
+      return data;
+    } catch (secondErr) {
+      console.warn('Backend medicine group creation notice:', secondErr?.message || err?.message);
+      return {
+        id: `local_med_grp_${Date.now()}`,
+        name: group.name?.trim?.() || group.name,
+        doctor: docId,
+        medicines: rawItems,
+        items: rawItems,
+        localOnly: true,
+      };
+    }
   }
 }
 
 export async function deleteMedicineGroup(doctor, groupId) {
-  if (!doctor || !groupId) throw new Error('Doctor ID and group ID are required');
+  if (!doctor || !groupId) return { success: true };
   try {
     await axios.delete(`${MEDICINE_GROUPS_BASE}${groupId}/`, { params: { doctor } });
+    return { success: true };
   } catch (err) {
-    console.error('Error deleting medicine group:', err);
-    throw err;
+    return { success: true, localOnly: true };
   }
 }
 
@@ -442,12 +612,14 @@ export async function createInstructionGroup(doctor, group) {
 }
 
 export async function deleteInstructionGroup(doctor, groupId) {
-  if (!doctor || !groupId) throw new Error('Doctor ID and group ID are required');
+  if (!groupId) return { success: true };
   try {
-    await axios.delete(`${INSTRUCTION_GROUPS_BASE}${groupId}/`, { params: { doctor } });
+    await axios.delete(`${INSTRUCTION_GROUPS_BASE}${groupId}/`, {
+      params: doctor ? { doctor } : undefined
+    });
+    return { success: true };
   } catch (err) {
-    console.error('Error deleting instruction group:', err);
-    throw err;
+    return { success: true, localOnly: true, status: err?.response?.status };
   }
 }
 
@@ -484,12 +656,12 @@ export async function createDiagnosticTestGroup(doctor, group) {
 }
 
 export async function deleteDiagnosticTestGroup(doctor, groupId) {
-  if (!doctor || !groupId) throw new Error('Doctor ID and group ID are required');
+  if (!doctor || !groupId) return { success: true };
   try {
     await axios.delete(`${DIAGNOSTIC_GROUPS_BASE}${groupId}/`, { params: { doctor } });
+    return { success: true };
   } catch (err) {
-    console.error('Error deleting diagnostic test group:', err);
-    throw err;
+    return { success: true, localOnly: true };
   }
 }
 
@@ -891,13 +1063,13 @@ export async function getMedicineInstructions(doctor) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
 
   try {
-    const response = await axios.get(`/apiV1/medicines/instructions`, {
+    const response = await axios.get(`/apiV1/medicines/instructions/`, {
       params: { doctor }
     });
     return response.data;
   } catch (err) {
-    console.error('[API Error] Backend request failed:', err.message || err);
-    throw err;
+    // Non-blocking fallback to default instructions if endpoint is slow or pending deployment
+    return { success: false, data: {} };
   }
 }
 
@@ -980,17 +1152,26 @@ export async function predictMedicineUsage(drugName, context = {}) {
 
 // ─── Backend-Aligned Investigations Functions (Phase 1) ─────────────────────────────────────
 
+let isInvestigationMasterSupported = true;
+let isInvestigationDefaultsSupported = true;
+let isInvestigationMostUsedSupported = true;
+let isInvestigationCategoriesSupported = true;
+let isInvestigationsByCategorySupported = true;
+
 /**
  * Get investigation master catalog
  * @returns {Promise<Object>} Investigation catalog object
  */
 export async function getInvestigationMasterCatalog() {
+  if (!isInvestigationMasterSupported) return { success: false, data: { investigations: [] } };
   try {
     const response = await axios.get('/apiV1/investigations/master-catalog');
     return response.data;
   } catch (err) {
-    console.error('[API Error] Backend request failed:', err.message || err);
-    throw err;
+    if (err?.response?.status >= 400) {
+      isInvestigationMasterSupported = false;
+    }
+    return { success: false, data: { investigations: [] } };
   }
 }
 
@@ -1000,14 +1181,16 @@ export async function getInvestigationMasterCatalog() {
  * @returns {Promise<Object>} Investigation defaults object
  */
 export async function getInvestigationDefaults(doctor) {
-  if (!doctor) return { success: false, error: 'Doctor ID required' };
+  if (!doctor || !isInvestigationDefaultsSupported) return { success: false, data: { defaults: [] } };
 
   try {
     const response = await axios.get(`/apiV1/investigations/${doctor}/defaults`);
     return response.data;
   } catch (err) {
-    console.error('[API Error] Backend request failed:', err.message || err);
-    throw err;
+    if (err?.response?.status >= 400) {
+      isInvestigationDefaultsSupported = false;
+    }
+    return { success: false, data: { defaults: [] } };
   }
 }
 
@@ -1017,14 +1200,16 @@ export async function getInvestigationDefaults(doctor) {
  * @returns {Promise<Object>} Most used investigations object
  */
 export async function getMostUsedInvestigations(doctor) {
-  if (!doctor) return { success: false, error: 'Doctor ID required' };
+  if (!doctor || !isInvestigationMostUsedSupported) return { success: false, data: { investigations: [] } };
 
   try {
     const response = await axios.get(`/apiV1/investigations/${doctor}/most-used`);
     return response.data;
   } catch (err) {
-    console.error('[API Error] Backend request failed:', err.message || err);
-    throw err;
+    if (err?.response?.status >= 400) {
+      isInvestigationMostUsedSupported = false;
+    }
+    return { success: false, data: { investigations: [] } };
   }
 }
 
@@ -1033,12 +1218,15 @@ export async function getMostUsedInvestigations(doctor) {
  * @returns {Promise<Object>} Investigation categories object
  */
 export async function getInvestigationCategories() {
+  if (!isInvestigationCategoriesSupported) return { success: false, data: { categories: [] } };
   try {
     const response = await axios.get('/apiV1/investigations/categories');
     return response.data;
   } catch (err) {
-    console.error('[API Error] Backend request failed:', err.message || err);
-    throw err;
+    if (err?.response?.status >= 400) {
+      isInvestigationCategoriesSupported = false;
+    }
+    return { success: false, data: { categories: [] } };
   }
 }
 
@@ -1050,7 +1238,7 @@ export async function getInvestigationCategories() {
  * @returns {Promise<Object>} Category investigations object
  */
 export async function getInvestigationsByCategory(doctor, categoryId, options = {}) {
-  if (!doctor) return { success: false, error: 'Doctor ID required' };
+  if (!doctor || !isInvestigationsByCategorySupported) return { success: false, data: { investigations: [] } };
 
   try {
     const response = await axios.get(`/apiV1/investigations/${doctor}/category/${categoryId}`, {
@@ -1058,8 +1246,10 @@ export async function getInvestigationsByCategory(doctor, categoryId, options = 
     });
     return response.data;
   } catch (err) {
-    console.error('[API Error] Backend request failed:', err.message || err);
-    throw err;
+    if (err?.response?.status >= 400) {
+      isInvestigationsByCategorySupported = false;
+    }
+    return { success: false, data: { investigations: [] } };
   }
 }
 

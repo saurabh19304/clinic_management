@@ -1,0 +1,696 @@
+"filename", "language", "JSON", "JavaScript", "XML", "PostCSS", "JSON with Comments", "HTML", "Ini", "TypeScript", "Docker", "Properties", "JavaScript JSX", "TypeScript JSX", "YAML", "SCSS", "comment", "blank", "total"
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\Dockerfile", "Docker", 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 0, 0, 0, 0, 19, 13, 45
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\amplify.yml", "YAML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18, 0, 0, 2, 20
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\buildspec.yml", "YAML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 29, 0, 0, 5, 34
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\bun.lock", "JSON with Comments", 0, 0, 0, 0, 1930, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1860, 3790
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\desktop.ini", "Ini", 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 3
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\k6\API\checkUser.js", "JavaScript", 0, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 36
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\k6\API\formSubmission.js", "JavaScript", 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 40
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\k6\API\generateLoginOTP.js", "JavaScript", 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 7, 40
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\k6\API\generateSignupOTP.js", "JavaScript", 0, 38, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 46
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\k6\API\login.js", "JavaScript", 0, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 8, 36
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\k6\API\verifySignupOTP.js", "JavaScript", 0, 34, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 7, 42
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\k6\analyze.ipynb", "JSON", 166, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 166
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\k6\main.js", "JavaScript", 0, 37, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 7, 53
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\nginx.conf", "Properties", 0, 0, 0, 0, 0, 0, 0, 0, 0, 19, 0, 0, 0, 0, 2, 5, 26
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\on package-lock.json", "JSON", 28, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 29
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\package-lock.json", "JSON", 23228, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 23229
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\package.json", "JSON", 116, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 117
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\public\emr-settings-header.svg", "XML", 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 10
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\public\favicon.svg", "XML", 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\public\index.html", "HTML", 0, 0, 0, 0, 0, 145, 0, 0, 0, 0, 0, 0, 0, 0, 57, 17, 219
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\public\sitemap.xml", "XML", 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 1, 28
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\scratch\find_medical_history_search.js", "JavaScript", 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 9
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\scratch\test_brands.js", "JavaScript", 0, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 30
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\scratch\test_brands_local.js", "JavaScript", 0, 23, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 29
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App.css", "PostCSS", 0, 0, 0, 42, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 49
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App.test.js", "JavaScript", 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\abhalogos\DL-logo.svg", "XML", 0, 0, 23, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 24
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\abhalogos\ElectronicsMinLogo.svg", "XML", 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 9
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\abhalogos\aadharLogo.svg", "XML", 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 11
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\abhalogos\abha_linked_logo.svg", "XML", 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 9
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\abhalogos\abha_logo.svg", "XML", 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 10
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\abhalogos\digitalLogo.svg", "XML", 0, 0, 31, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 32
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\abhalogos\healthLogo.svg", "XML", 0, 0, 102, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 103
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\abhalogos\healthMinLogo.svg", "XML", 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 9
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\abhalogos\indiaLogo.svg", "XML", 0, 0, 36, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 37
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\abhalogos\sideLogo.svg", "XML", 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 22
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\abhalogos\toplogo.svg", "XML", 0, 0, 90, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 91
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\abhalogos\toplogo2.svg", "XML", 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 22
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\animations\Verified.json", "JSON", 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\css\antd\buttons.scss", "SCSS", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 97, 3, 7, 107
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\css\antd\inputs.scss", "SCSS", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 4, 3, 23
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\css\antd\tables.scss", "SCSS", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 1, 3, 17
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\css\general.css", "PostCSS", 0, 0, 0, 723, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24, 135, 882
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\css\mixins.scss", "SCSS", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 46, 5, 1, 52
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\css\style.scss", "SCSS", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 3, 5, 29
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\click_bell.svg", "XML", 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 10
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\code\phone_prop.svg", "XML", 0, 0, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 28
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dashboard\accordion_triangle_arrow.svg", "XML", 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 6
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dashboard\clinic_card_arrow.svg", "XML", 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 12
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dashboard\clinic_card_clinic_icon.svg", "XML", 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 5
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dashboard\cliniic_card_background.svg", "XML", 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 22
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dashboard\devices.svg", "XML", 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dashboard\feature-icon.svg", "XML", 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dashboard\opd-first-time.svg", "XML", 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dashboard\opd-icon.svg", "XML", 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dashboard\opd-returning.svg", "XML", 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dashboard\performance-decrease.svg", "XML", 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 12
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dashboard\performance-icon.svg", "XML", 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 6
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dashboard\performance-increase.svg", "XML", 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 12
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dashboard\reception-icon.svg", "XML", 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dashboard\shortcuts-anatomy.svg", "XML", 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 11
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dashboard\shortcuts-create-equeue.svg", "XML", 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dashboard\shortcuts-manage-equeue.svg", "XML", 0, 0, 22, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 23
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dashboard\shortcuts-opd-register.svg", "XML", 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 5
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dashboard\shortcuts-tv.svg", "XML", 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dashboard\transaction-icon.svg", "XML", 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 5
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dashboard\transaction-incoming.svg", "XML", 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dashboard\transaction-outgoing.svg", "XML", 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dashboard\transaction-subscription.svg", "XML", 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dashboard\video-guide-icon.svg", "XML", 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dashboard\whats-new-icon.svg", "XML", 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\default_watermark.svg", "XML", 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 10
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dental\Component 547.svg", "XML", 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 11
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dental\Lower mandibular.svg", "XML", 0, 0, 123, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 124
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dental\Teeth status.svg", "XML", 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 13
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dental\Tooth chip.svg", "XML", 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 11
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dental\Types of tooth.svg", "XML", 0, 0, 29, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 30
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dental\Upper maxillary.svg", "XML", 0, 0, 124, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 125
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dental\Upper_canine 3.svg", "XML", 0, 0, 30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 31
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dental\Upper_incisor 2.svg", "XML", 0, 0, 30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 31
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dental\Upper_molar 4.svg", "XML", 0, 0, 40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 41
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dental\Upper_premolar 1.svg", "XML", 0, 0, 34, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 35
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dental\Vector 142.svg", "XML", 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dental\canine 1.svg", "XML", 0, 0, 30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 31
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dental\incisor 1.svg", "XML", 0, 0, 30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 31
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dental\molar 1.svg", "XML", 0, 0, 40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 41
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\dental\premolar 1.svg", "XML", 0, 0, 34, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 35
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\done-filled.svg", "XML", 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\failed_filled.svg", "XML", 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 12
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\image_1228.svg", "XML", 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 10
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\limit_exceed_img.svg", "XML", 0, 0, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 65
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\mdi_tick.svg", "XML", 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\money_bag.svg", "XML", 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 6
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\prescription\TemplateHeaderImage.svg", "XML", 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 10
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\prescription\summary-footer-logo.svg", "XML", 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 10
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\assest\images\prescription\summary-logo.svg", "XML", 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 10
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\ABHA\ABHA_AddressCreation\ABHA_AddressCreation.css", "PostCSS", 0, 0, 0, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 33, 219
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\ABHA\ABHA_AddressCreation\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 0, 0, 0, 1, 22, 151
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\ABHA\AadhaarAuthentication\AadhaarAuthentication.css", "PostCSS", 0, 0, 0, 301, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 71, 373
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\ABHA\AadhaarAuthentication\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 539, 0, 0, 0, 0, 106, 645
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\ABHA\AadhaarNumber\AadhaarNumber.css", "PostCSS", 0, 0, 0, 252, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 45, 312
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\ABHA\AadhaarNumber\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 281, 0, 0, 0, 5, 32, 318
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\ABHA\AbdmRegisteration\index.css", "PostCSS", 0, 0, 0, 252, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 56, 324
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\ABHA\AbdmRegisteration\index.js", "JavaScript", 0, 1651, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 166, 283, 2100
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\ABHA\AbhaNumber\AbhaNumber.css", "PostCSS", 0, 0, 0, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 34, 220
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\ABHA\AbhaNumber\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 228, 0, 0, 0, 5, 24, 257
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\ABHA\CommunicationDetails\CommunicationDetails.css", "PostCSS", 0, 0, 0, 225, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 40, 280
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\ABHA\CommunicationDetails\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 152, 0, 0, 0, 4, 13, 169
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\ABHA\ConcentCollection\ConcentCollection.css", "PostCSS", 0, 0, 0, 182, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 54, 237
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\ABHA\ConcentCollection\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 190, 0, 0, 0, 8, 9, 207
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\ABHA\ConsentCollection\ConsentCollection.css", "PostCSS", 0, 0, 0, 182, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 38, 237
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\ABHA\ConsentCollection\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 156, 0, 0, 0, 1, 10, 167
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\ABHA\LoginTabs\LoginTabs.css", "PostCSS", 0, 0, 0, 72, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 13, 100
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\ABHA\LoginTabs\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 30, 0, 0, 0, 0, 5, 35
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\ABHA\MobileNumber\MobileNumber.css", "PostCSS", 0, 0, 0, 186, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 35, 229
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\ABHA\MobileNumber\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 299, 0, 0, 0, 1, 41, 341
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\ABHA\Progress\Progress.css", "PostCSS", 0, 0, 0, 105, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 18, 138
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\ABHA\Progress\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 0, 0, 0, 0, 6, 42
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\AlertOnBackRefresh.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 57, 0, 0, 0, 1, 11, 69
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\AllStatements\AllStatements.css", "PostCSS", 0, 0, 0, 116, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 27, 144
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\AllStatements\index.js", "JavaScript", 0, 283, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 33, 326
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\AnatomyDrawer\index.js", "JavaScript", 0, 36, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 39
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\AppointmentModal\AppointmentForm\index.js", "JavaScript", 0, 2043, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 262, 2307
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\AppointmentModal\PatientDetails\index.js", "JavaScript", 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 6
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\AppointmentModal\PatientForm\index.js", "JavaScript", 0, 2290, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 41, 115, 2446
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\AppointmentModal\PatientMergePanel\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 906, 0, 0, 0, 0, 74, 980
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\AppointmentModal\index.css", "PostCSS", 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\AppointmentModal\index.js", "JavaScript", 0, 345, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 18, 366
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\BackButton\BackButton.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 0, 0, 0, 0, 3, 18
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\CancelAppointmentModal\index.css", "PostCSS", 0, 0, 0, 31, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 36
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\CancelAppointmentModal\index.js", "JavaScript", 0, 567, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 9, 582
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\Dashboard\MiniOnboardingModal.js", "JavaScript", 0, 1283, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 22, 1308
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\Dashboard\ResetPassword.js", "JavaScript", 0, 335, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 37, 378
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\DictationParser\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 219, 0, 0, 0, 21, 25, 265
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\EditPatientModal\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1461, 0, 0, 0, 24, 83, 1568
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\EqueueTvModal\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 76, 0, 0, 0, 0, 4, 80
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\ExampleSubscriptionUsage.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 33, 0, 0, 0, 2, 8, 43
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\ExplicitEqueueModal\index.js", "JavaScript", 0, 792, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 65, 871
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\Layout\DashboardLayout\DashbordMenu\index.js", "JavaScript", 0, 253, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 9, 263
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\Layout\DashboardLayout\EqueueModal\index.js", "JavaScript", 0, 416, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 14, 437
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\Layout\DashboardLayout\Footer\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 2, 16
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\Layout\DashboardLayout\Sidebar\index.css", "PostCSS", 0, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 24, 128
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\Layout\DashboardLayout\Sidebar\index.js", "JavaScript", 0, 392, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18, 29, 439
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\Layout\DashboardLayout\Topbar\Branch\index.css", "PostCSS", 0, 0, 0, 30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 33
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\Layout\DashboardLayout\Topbar\Branch\index.js", "JavaScript", 0, 235, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 6, 242
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\Layout\DashboardLayout\Topbar\Doctor\index.js", "JavaScript", 0, 104, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 112
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\Layout\DashboardLayout\Topbar\index.js", "JavaScript", 0, 398, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 17, 419
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\Layout\DashboardLayout\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 234, 0, 0, 0, 6, 34, 274
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\Layout\Header\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 3, 8
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\MedicalHistoryModal\index.css", "PostCSS", 0, 0, 0, 1715, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 28, 286, 2029
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\MedicalHistoryModal\index.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2616, 0, 0, 62, 203, 2881
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\MedicineTemplateDrawer\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 239, 0, 0, 0, 0, 5, 244
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\MedicineTemplateDrawer\templateCard.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 190, 0, 0, 0, 0, 6, 196
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\OtpInput\index.css", "PostCSS", 0, 0, 0, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 19
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\OtpInput\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 52, 0, 0, 0, 1, 6, 59
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\PaymentDetails\index.js", "JavaScript", 0, 47, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 50
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\PaymentModal\index.css", "PostCSS", 0, 0, 0, 36, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 41
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\PaymentModal\index.js", "JavaScript", 0, 971, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 27, 1007
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\PaymentTabComponents\AllStatement\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 165, 0, 0, 0, 1, 6, 172
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\PaymentTabComponents\StatementView\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 253, 0, 0, 0, 0, 10, 263
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\PaymentTabComponents\Summary\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 73, 0, 0, 0, 74, 4, 151
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\PaymentTabComponents\TransactionView\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 453, 0, 0, 0, 1, 22, 476
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\ReportReader\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1008, 0, 0, 0, 61, 78, 1147
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\SettlementView\SettlementView.css", "PostCSS", 0, 0, 0, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 94
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\SettlementView\index.js", "JavaScript", 0, 57, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 5, 65
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\StatementView\StatementView.css", "PostCSS", 0, 0, 0, 465, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 86, 565
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\StatementView\index.js", "JavaScript", 0, 478, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 73, 551
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\TVParing\CodeVerifierModal.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 199, 0, 0, 0, 7, 24, 230
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\TVParing\TVParing.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 66, 0, 0, 0, 3, 13, 82
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\TVParing\index.js", "JavaScript", 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\TemplateDrawer\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 276, 0, 0, 0, 3, 16, 295
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\TemplateDrawer\templateCard.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 204, 0, 0, 0, 0, 6, 210
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\TransactionView\TransactionView.css", "PostCSS", 0, 0, 0, 268, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 49, 324
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\TransactionView\index.js", "JavaScript", 0, 394, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 72, 466
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\UploadImage\index.css", "PostCSS", 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\UploadImage\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 108, 0, 0, 0, 0, 5, 113
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\UtilComponents\MyDesktop.js", "JavaScript", 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 21
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\UtilComponents\MyMobile.js", "JavaScript", 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 19
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\UtilComponents\MyTinyMCE.js", "JavaScript", 0, 42, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4, 47
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\UtilComponents\NotificationBell.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 593, 0, 0, 0, 9, 40, 642
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\UtilComponents\OTPInput.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 126, 0, 0, 0, 0, 18, 144
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\UtilComponents\OfflineWarning.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 46, 0, 0, 0, 1, 11, 58
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\UtilComponents\getRandomColor.js", "JavaScript", 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 23
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\UtilComponents\tiny.css", "PostCSS", 0, 0, 0, 76, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 2, 84
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\component\VitalModal\index.js", "JavaScript", 0, 1599, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 22, 107, 1728
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Advice\AdviceSection.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 227, 0, 0, 7, 23, 257
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Advice\api.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 56, 0, 0, 0, 0, 0, 0, 1, 6, 63
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Advice\hooks.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 105, 0, 0, 0, 0, 0, 0, 2, 9, 116
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Advice\index.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 4, 5, 14
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Advice\types.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 62, 0, 0, 0, 0, 0, 0, 3, 9, 74
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Complaints\ComplaintsSection.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 184, 0, 0, 7, 25, 216
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Complaints\api.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 259, 0, 0, 0, 0, 0, 0, 6, 26, 291
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Complaints\components\RedFlagAlerts.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 42, 0, 0, 0, 7, 49
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Complaints\components\SymptomClusterPanel.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 65, 0, 0, 2, 6, 73
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Complaints\hooks.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 164, 0, 0, 0, 0, 0, 0, 2, 15, 181
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Complaints\index.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 5, 4, 16
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Complaints\types.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 170, 0, 0, 0, 0, 0, 0, 3, 23, 196
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Diagnosis\DiagnosisSection.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 227, 0, 0, 9, 26, 262
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Diagnosis\api.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 118, 0, 0, 0, 0, 0, 0, 1, 11, 130
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Diagnosis\components\DifferentialDiagnosisPanel.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 92, 0, 0, 0, 10, 102
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Diagnosis\components\MLDiagnosisSuggestions.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 66, 0, 0, 0, 7, 73
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Diagnosis\hooks.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 204, 0, 0, 0, 0, 0, 0, 2, 21, 227
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Diagnosis\index.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 5, 6, 18
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Diagnosis\types.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 216, 0, 0, 0, 0, 0, 0, 3, 21, 240
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\DiagnosticTests\DiagnosticTestsSection.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 180, 0, 0, 6, 20, 206
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\DiagnosticTests\api.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 37, 0, 0, 0, 0, 0, 0, 1, 6, 44
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\DiagnosticTests\hooks.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 83, 0, 0, 0, 0, 0, 0, 2, 9, 94
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\DiagnosticTests\index.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 4, 5, 14
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\DiagnosticTests\types.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 59, 0, 0, 0, 0, 0, 0, 3, 9, 71
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\EMRContainer.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 266, 0, 0, 33, 32, 331
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Findings\FindingsSection.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 261, 0, 0, 9, 28, 298
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Findings\api.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 199, 0, 0, 0, 0, 0, 0, 1, 19, 219
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Findings\components\ExaminationFocus.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 38, 0, 0, 0, 8, 46
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Findings\components\SystemCard.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 73, 0, 0, 1, 8, 82
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Findings\hooks.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 209, 0, 0, 0, 0, 0, 0, 2, 20, 231
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Findings\index.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 5, 6, 18
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Findings\types.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 148, 0, 0, 0, 0, 0, 0, 3, 20, 171
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Followup\FollowUpSection.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 196, 0, 0, 5, 21, 222
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Followup\api.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 37, 0, 0, 0, 0, 0, 0, 1, 5, 43
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Followup\hooks.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 86, 0, 0, 0, 0, 0, 0, 2, 9, 97
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Followup\index.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 4, 5, 14
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Followup\types.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 71, 0, 0, 0, 0, 0, 0, 3, 10, 84
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Instructions\api.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 43, 0, 0, 0, 0, 0, 0, 1, 6, 50
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Instructions\hooks.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 105, 0, 0, 0, 0, 0, 0, 2, 9, 116
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Instructions\index.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 1, 1, 5
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Instructions\types.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 56, 0, 0, 0, 0, 0, 0, 3, 9, 68
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Investigation\InvestigationSection.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 222, 0, 0, 7, 22, 251
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Investigation\api.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 60, 0, 0, 0, 0, 0, 0, 1, 7, 68
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Investigation\components\MLInvestigationSuggestions.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 53, 0, 0, 0, 7, 60
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Investigation\hooks.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 112, 0, 0, 0, 0, 0, 0, 3, 11, 126
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Investigation\index.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 5, 6, 17
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Investigation\types.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 105, 0, 0, 0, 0, 0, 0, 3, 13, 121
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\MedicalHistory\MedicalHistorySection.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1433, 0, 0, 89, 296, 1818
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\MedicalHistory\MedicalHistorySectionJSX.css", "PostCSS", 0, 0, 0, 408, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 60, 480
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\MedicalHistory\MedicalHistorySectionJSX.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 1, 1, 4
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\MedicalHistory\api.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 207, 0, 0, 0, 0, 0, 0, 40, 20, 267
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\MedicalHistory\components\ActionButtons.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 35, 0, 0, 0, 3, 38
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\MedicalHistory\components\CategoryModal.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 211, 0, 0, 10, 18, 239
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\MedicalHistory\components\ClearAllButton.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 49, 0, 0, 0, 5, 54
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\MedicalHistory\components\DoctorPreferencesPanel.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 55, 0, 0, 2, 7, 64
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\MedicalHistory\components\MedicalHistoryCategories.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 43, 0, 0, 0, 5, 48
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\MedicalHistory\components\MedicalHistoryHeader.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 46, 0, 0, 0, 3, 49
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\MedicalHistory\components\PastHistoryButton.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 43, 0, 0, 0, 4, 47
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\MedicalHistory\components\QuickSuggestionsPanel.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 59, 0, 0, 0, 5, 64
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\MedicalHistory\components\SearchComponent.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 74, 0, 0, 0, 7, 81
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\MedicalHistory\components\SelectedItemsList.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 34, 0, 0, 0, 4, 38
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\MedicalHistory\hooks.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 270, 0, 0, 0, 0, 0, 0, 26, 33, 329
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\MedicalHistory\index.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 1, 5
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\MedicalHistory\medicalHistoryFormatters.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 108, 0, 0, 0, 0, 0, 0, 10, 17, 135
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\MedicalHistory\types.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 158, 0, 0, 0, 0, 0, 0, 3, 20, 181
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Medicines\MedicinesSection.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 206, 0, 0, 9, 30, 245
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Medicines\api.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 519, 0, 0, 0, 0, 0, 0, 29, 63, 611
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Medicines\components\DrugInteractionsPanel.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 59, 0, 0, 0, 8, 67
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Medicines\components\MLMedicineSuggestions.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 81, 0, 0, 2, 14, 97
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Medicines\components\MedicineSearch.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 92, 0, 0, 1, 10, 103
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Medicines\components\SafetyAlertsBanner.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 48, 0, 0, 0, 8, 56
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Medicines\components\SelectedMedicinesList.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 189, 0, 0, 1, 14, 204
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Medicines\hooks.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 145, 0, 0, 0, 0, 0, 0, 12, 14, 171
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Medicines\index.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 5, 6, 21
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Medicines\types.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 152, 0, 0, 0, 0, 0, 0, 3, 14, 169
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Summary\SummarySection.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 252, 0, 0, 18, 32, 302
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Summary\api.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 178, 0, 0, 0, 0, 0, 0, 1, 14, 193
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Summary\components\AIAnimationButton.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 66, 0, 0, 1, 8, 75
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Summary\components\BillingCodes.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 0, 0, 1, 8, 89
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Summary\components\ClinicalSummary.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 82, 0, 0, 0, 11, 93
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Summary\components\MLFeedbackCollector.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 166, 0, 0, 0, 13, 179
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Summary\components\QualityMetrics.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 77, 0, 0, 0, 10, 87
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Summary\components\SimpleAnimationButton.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 0, 0, 1, 7, 72
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Summary\hooks.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 168, 0, 0, 0, 0, 0, 0, 2, 15, 185
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Summary\index.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 5, 6, 20
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\Summary\types.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 147, 0, 0, 0, 0, 0, 0, 3, 19, 169
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\VitalSigns\VitalSignsSection.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 205, 0, 0, 11, 23, 239
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\VitalSigns\api.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 140, 0, 0, 0, 0, 0, 0, 3, 17, 160
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\VitalSigns\components\AlertsBanner.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 76, 0, 0, 2, 7, 85
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\VitalSigns\components\VitalSignCard.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 73, 0, 0, 2, 14, 89
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\VitalSigns\hooks.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 407, 0, 0, 0, 0, 0, 0, 16, 50, 473
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\VitalSigns\index.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 5, 7, 19
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\VitalSigns\types.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 209, 0, 0, 0, 0, 0, 0, 3, 31, 243
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\api.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 41, 0, 0, 0, 0, 0, 0, 0, 5, 46
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\hooks.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 72, 0, 0, 0, 0, 0, 0, 9, 14, 95
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\index.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 15, 0, 0, 0, 0, 0, 0, 2, 3, 20
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\shared\emrApiClient.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 41, 0, 0, 0, 0, 0, 0, 11, 6, 58
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\EMR\shared\useDebounce.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 50, 0, 0, 0, 0, 0, 0, 30, 11, 91
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\LoadingStates\MedicalHistoryLoadingSkeleton.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 61, 0, 0, 0, 3, 5, 69
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\LoadingStates\VitalSignsLoadingSkeleton.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 94, 0, 0, 0, 4, 6, 104
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\common\ErrorBoundary.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 63, 0, 0, 6, 14, 83
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\components\common\LoadingSpinner.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 40, 0, 0, 0, 5, 45
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\index.js", "JavaScript", 0, 715, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 35, 761
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\404\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 0, 0, 0, 0, 2, 38
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\ABHA\Aadhar\Aadhar.css", "PostCSS", 0, 0, 0, 62, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 14, 82
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\ABHA\Aadhar\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 28, 0, 0, 0, 0, 9, 37
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\ABHA\AbdmSettings\index.css", "PostCSS", 0, 0, 0, 221, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 53, 279
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\ABHA\AbdmSettings\index.js", "JavaScript", 0, 125, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 20, 147
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\ABHA\AbhaMetrics\index.css", "PostCSS", 0, 0, 0, 444, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3480, 137, 4061
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\ABHA\AbhaMetrics\index.js", "JavaScript", 0, 3908, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 188, 681, 4777
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\ABHA\AbhaPatientRecords\index.css", "PostCSS", 0, 0, 0, 243, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 41, 284
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\ABHA\AbhaPatientRecords\index.js", "JavaScript", 0, 324, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 85, 409
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\ABHA\ConsentManagement\ConsentFilesModal.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 186, 0, 0, 0, 8, 21, 215
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\ABHA\ConsentManagement\ConsentList.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 173, 0, 0, 0, 8, 18, 199
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\ABHA\ConsentManagement\ConsentManagement.css", "PostCSS", 0, 0, 0, 228, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 37, 276
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\ABHA\ConsentManagement\ConsentManagementV2.css", "PostCSS", 0, 0, 0, 386, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 19, 15, 420
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\ABHA\ConsentManagement\ConsentRegistrationModal.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 176, 0, 0, 0, 7, 19, 202
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\ABHA\ConsentManagement\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 550, 0, 0, 0, 14, 82, 646
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\ABHA\ConsentManagement\useConsentWebSocket.js", "JavaScript", 0, 53, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 11, 74
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\ABHA\Home\Home.css", "PostCSS", 0, 0, 0, 152, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 58, 210
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\ABHA\Home\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 114, 0, 0, 0, 1, 11, 126
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\ABHA\HprRegistration\index.js", "JavaScript", 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 8
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\ABHA\Login\Login.css", "PostCSS", 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 21
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\ABHA\Login\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 30, 0, 0, 0, 0, 4, 34
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\ABHA\Profile\Profile.css", "PostCSS", 0, 0, 0, 295, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 88, 383
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\ABHA\Profile\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 333, 0, 0, 0, 0, 46, 379
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\AcceptInvite\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 288, 0, 0, 0, 10, 35, 333
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\AdminDashboard\index.js", "JavaScript", 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 6
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Anatomy\index.js", "JavaScript", 0, 19, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 22
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Billing\Index.css", "PostCSS", 0, 0, 0, 724, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 885, 169, 1778
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Billing\index.js", "JavaScript", 0, 2413, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 173, 373, 2959
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Billing\indexOld.js", "JavaScript", 0, 398, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 41, 440
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Billing\pdfFonts.js", "JavaScript", 0, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 55, 6, 85
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\CampaignManagement\Campaigns.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1810, 0, 0, 0, 9, 262, 2081
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\CampaignManagement\CommunicationDetails.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 364, 0, 0, 0, 0, 24, 388
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\CampaignManagement\CommunicationLogs.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1039, 0, 0, 0, 0, 68, 1107
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\CampaignManagement\ComposeMessage.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1344, 0, 0, 0, 0, 156, 1500
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\CampaignManagement\MessageComponentDrawer.css", "PostCSS", 0, 0, 0, 412, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 83, 500
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\CampaignManagement\MessageComponentDrawer.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2857, 0, 0, 0, 24, 562, 3443
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\CampaignManagement\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 31, 0, 0, 0, 2, 5, 38
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\BasicDetails\BankDetails.js", "JavaScript", 0, 456, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 31, 490
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\BasicDetails\Clinic Premises.js", "JavaScript", 0, 781, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 22, 87, 890
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\BasicDetails\ClinicPremises.css", "PostCSS", 0, 0, 0, 134, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 23, 157
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\BasicDetails\ESignSubmissionCertificate.js", "JavaScript", 0, 535, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 60, 595
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\BasicDetails\LinkedIdsAndHmis.js", "JavaScript", 0, 620, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 51, 671
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\BasicDetails\Location.js", "JavaScript", 0, 303, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 29, 338
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\BasicDetails\PanGSTDetails.js", "JavaScript", 0, 629, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 44, 690
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\BasicDetails\Pricing.js", "JavaScript", 0, 435, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 41, 490
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\BasicDetails\Timings.js", "JavaScript", 0, 401, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 25, 431
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\BasicDetails\index.js", "JavaScript", 0, 324, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 12, 337
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\DoctorQr\index.js", "JavaScript", 0, 36, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 8, 46
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\EMRSettings\EMRSettings.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 844, 0, 0, 0, 0, 63, 907
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\EqueueSettings\EqueueSettings.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 270, 0, 0, 0, 2, 20, 292
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\MedicineSetting\MedicineList.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 584, 0, 0, 0, 16, 59, 659
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\MedicineSetting\OtherMedicineConfigs.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 287, 0, 0, 0, 8, 23, 318
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\MedicineSetting\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 19, 0, 0, 0, 1, 3, 23
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\OPDSettings\OPDSettings.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 367, 0, 0, 0, 0, 45, 412
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\OfficeDetails\ClinicalRegistration.js", "JavaScript", 0, 697, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 71, 768
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\OfficeDetails\OfficeDetails.js", "JavaScript", 0, 319, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24, 343
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\OfficeDetails\Owner.js", "JavaScript", 0, 531, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 41, 593
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\OfficeDetails\PersonIncharge.js", "JavaScript", 0, 259, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 279
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\OfficeDetails\ServiceAreas\ImagingCenter.js", "JavaScript", 0, 60, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 70
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\OfficeDetails\ServiceAreas\InPatient.js", "JavaScript", 0, 62, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 72
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\OfficeDetails\ServiceAreas\Laboratory.js", "JavaScript", 0, 60, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 70
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\OfficeDetails\ServiceAreas\MedicalInfrastructure.js", "JavaScript", 0, 161, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 182
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\OfficeDetails\ServiceAreas\Other.js", "JavaScript", 0, 166, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 191
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\OfficeDetails\ServiceAreas\OutPatient.js", "JavaScript", 0, 73, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 84
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\OfficeDetails\ServiceAreas\index.js", "JavaScript", 0, 325, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 43, 368
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\OfficeDetails\SystemType.js", "JavaScript", 0, 485, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 49, 534
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\OfficeDetails\Systemtype.css", "PostCSS", 0, 0, 0, 72, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 16, 90
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\OfficeDetails\clinicalRegistration.scss", "SCSS", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 37, 0, 7, 44
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\OfficeDetails\index.js", "JavaScript", 0, 370, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 16, 388
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\OfficeInvites\OfficeInvites.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 3, 9
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\OfficeProfile\Branding.js", "JavaScript", 0, 997, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 63, 1064
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\OfficeProfile\ClinicalDisplay.js", "JavaScript", 0, 296, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 31, 327
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\OfficeProfile\SocialMedia.js", "JavaScript", 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 20, 277
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\OfficeProfile\index.js", "JavaScript", 0, 238, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 11, 250
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\PaymentQr\index.js", "JavaScript", 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 18
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\PrescriptionNew\configForm.js", "JavaScript", 0, 611, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 31, 642
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\PrescriptionNew\constants.js", "JavaScript", 0, 41, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 43
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\PrescriptionNew\dummyPrescriptionData.js", "JavaScript", 0, 178, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 179
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\PrescriptionNew\index.js", "JavaScript", 0, 859, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 52, 921
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\Prescription\index.js", "JavaScript", 0, 294, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 35, 10, 339
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Config\index.js", "JavaScript", 0, 99, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 102
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Dashboard\AddHealthcareProfessionalsCard.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 799, 0, 0, 0, 2, 72, 873
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Dashboard\Extras\ExtraCard.js", "JavaScript", 0, 29, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 34
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Dashboard\Extras\Features.js", "JavaScript", 0, 31, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 33
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Dashboard\Extras\Videos.js", "JavaScript", 0, 53, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 59
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Dashboard\Extras\WhatsNew.js", "JavaScript", 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 3, 55
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Dashboard\HPIDCreationCard.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 101, 0, 0, 0, 0, 11, 112
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Dashboard\LoginModal.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 209, 0, 0, 0, 1, 22, 232
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Dashboard\ManagedFacilitiesCard.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 86, 0, 0, 0, 1, 8, 95
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Dashboard\OPDCard.js", "JavaScript", 0, 193, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 35, 3, 231
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Dashboard\PerformanceCard.js", "JavaScript", 0, 414, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 28, 9, 451
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Dashboard\ReceptionCard.js", "JavaScript", 0, 160, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 164
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Dashboard\RegisterModal.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 811, 0, 0, 0, 0, 62, 873
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Dashboard\RoleChangeModal.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 615, 0, 0, 0, 0, 55, 670
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Dashboard\RoleManagementCard.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 132, 0, 0, 0, 2, 15, 149
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Dashboard\SoftwareLinkageCard.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1371, 0, 0, 0, 19, 84, 1474
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Dashboard\SubscriptionCard.js", "JavaScript", 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 140
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Dashboard\TransactionsCard.js", "JavaScript", 0, 77, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 85
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Dashboard\TransferFacilityCard.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 157, 0, 0, 0, 2, 27, 186
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Dashboard\TransferRequestsCard.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 138, 0, 0, 0, 1, 12, 151
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Dashboard\dateRangeModal.js", "JavaScript", 0, 41, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 44
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Dashboard\index.css", "PostCSS", 0, 0, 0, 1378, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 250, 1633
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Dashboard\index.js", "JavaScript", 0, 917, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 269, 46, 1232
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Dashboard\newDashboard.js", "JavaScript", 0, 445, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 18, 466
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Dashboard\newDashboard2.js", "JavaScript", 0, 1115, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 65, 1200
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Dashboard\nhprWorkflowStore.js", "JavaScript", 0, 456, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 79, 537
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\DoctorOnly\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 97, 0, 0, 0, 0, 7, 104
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\DrugList\index.js", "JavaScript", 0, 424, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 20, 449
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\EqueueOnTv\index.js", "JavaScript", 0, 406, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 21, 442
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Equeue\index.js", "JavaScript", 0, 1080, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 85, 1165
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\FeedbackManager\index.js", "JavaScript", 0, 1353, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 162, 1520
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\ImageCanvas\index.css", "PostCSS", 0, 0, 0, 33, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 8, 45
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\ImageCanvas\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1208, 0, 0, 0, 3, 168, 1379
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\LoginPage\ForgotPasswordModal.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 190, 0, 0, 0, 9, 27, 226
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\LoginPage\index.js", "JavaScript", 0, 1692, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 217, 1925
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\ManageDevices\ManageDevices.css", "PostCSS", 0, 0, 0, 31, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 7, 41
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\ManageDevices\ManageDevices.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 293, 0, 0, 0, 15, 17, 325
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\ManageDevices\ScanRedirect.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 205, 0, 0, 0, 11, 29, 245
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\ManageOffice\index.js", "JavaScript", 0, 1292, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 122, 1439
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\MyAccount\index.js", "JavaScript", 0, 1061, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 61, 1122
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Notifications\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 419, 0, 0, 0, 4, 29, 452
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\OPDRegister\index.css", "PostCSS", 0, 0, 0, 614, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 162, 780
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\OPDRegister\index.js", "JavaScript", 0, 3600, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 46, 361, 4007
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientList\PatientElectronicHealthRecord.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 540, 0, 0, 0, 0, 52, 592
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientList\index.css", "PostCSS", 0, 0, 0, 779, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1002, 205, 1986
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientList\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1086, 0, 0, 0, 6, 161, 1253
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\AbhaHealthRecordsPanel.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 224, 0, 0, 0, 4, 17, 245
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\CareContextDisplay.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 165, 0, 0, 0, 2, 10, 177
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\CareContextRecordsModal.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 517, 0, 0, 0, 11, 25, 553
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\ConsentHistoryDrawer.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 111, 0, 0, 0, 1, 8, 120
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\ConsentRequestPanel.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 467, 0, 0, 0, 44, 44, 555
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\CreateConsentModal.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 163, 0, 0, 0, 0, 12, 175
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\CreateVaccines\CreateVaccines.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 254, 0, 0, 0, 5, 20, 279
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\CreateVaccines\index.js", "JavaScript", 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 13
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\Dental_chart\DentalChart.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 505, 0, 0, 0, 24, 56, 585
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\Dental_chart\components\DentalControls.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 173, 0, 0, 0, 4, 8, 185
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\Dental_chart\components\DentalDrawer.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1105, 0, 0, 0, 28, 31, 1164
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\Dental_chart\components\DentalHeader.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 245, 0, 0, 0, 3, 17, 265
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\Dental_chart\components\DentalTables.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 296, 0, 0, 0, 4, 9, 309
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\Dental_chart\components\Odontogram.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 108, 0, 0, 0, 2, 8, 118
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\Dental_chart\components\ToothCard.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 151, 0, 0, 0, 9, 9, 169
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\Dental_chart\constants.js", "JavaScript", 0, 82, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 11, 103
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\Dental_chart\index.js", "JavaScript", 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 13
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\FileUploadModal.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 749, 0, 0, 0, 21, 37, 807
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\GrowthChartCard.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 298, 0, 0, 0, 10, 18, 326
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\GrowthChart\AddGrowthMeasurementModal.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 163, 0, 0, 0, 0, 13, 176
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\GrowthChart\GrowthChartCurves.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 802, 0, 0, 0, 36, 52, 890
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\GrowthChart\GrowthChartHeader.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 211, 0, 0, 0, 8, 13, 232
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\GrowthChart\GrowthIndicatorsSection.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 224, 0, 0, 0, 9, 10, 243
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\GrowthChart\GrowthMeasurementsTable.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 158, 0, 0, 0, 0, 5, 163
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\GrowthChart\GrowthReportPreview.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1148, 0, 0, 0, 56, 79, 1283
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\GrowthChart\GrowthVitalsBar.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 314, 0, 0, 0, 5, 21, 340
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\GrowthChart\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 639, 0, 0, 0, 25, 54, 718
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\GrowthChart\whoGrowthStandards.js", "JavaScript", 0, 638, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 39, 24, 701
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\PatientDetails.js", "JavaScript", 0, 3144, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 53, 215, 3412
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\PatientGrid.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1175, 0, 0, 0, 24, 64, 1263
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\PatientList.js", "JavaScript", 0, 38, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 40
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\PatientSkeleton.js", "JavaScript", 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 13
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\PrescriptionHistory.js", "JavaScript", 0, 870, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 23, 74, 967
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\QuickPayModal.css", "PostCSS", 0, 0, 0, 791, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 253, 130, 1174
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\QuickPayModal.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 821, 0, 0, 0, 12, 146, 979
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\Vaccinationchart\AddVaccinationform.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 950, 0, 0, 0, 37, 89, 1076
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\Vaccinationchart\Vacinationchart.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1210, 0, 0, 0, 42, 87, 1339
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\Vaccinationchart\components\DoseCell.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 174, 0, 0, 0, 6, 14, 194
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\Vaccinationchart\components\DoseUpdateModal.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 525, 0, 0, 0, 16, 53, 594
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\Vaccinationchart\components\PatientInfoHeader.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 445, 0, 0, 0, 15, 12, 472
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\Vaccinationchart\components\RecommendationsBanner.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 189, 0, 0, 0, 0, 11, 200
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\Vaccinationchart\index.js", "JavaScript", 0, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 23
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\Vaccinationchart\vaccinationUtils.js", "JavaScript", 0, 436, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 40, 29, 505
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\WelcomeScreen.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 116, 0, 0, 0, 6, 14, 136
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\adjust_view_icons\Responsive_view_ports\Autoview.js", "JavaScript", 0, 26, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 4, 33
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\adjust_view_icons\Responsive_view_ports\Sidebar_view.js", "JavaScript", 0, 30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 36
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\adjust_view_icons\Responsive_view_ports\Spotlight.js", "JavaScript", 0, 25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 28
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\adjust_view_icons\Responsive_view_ports\Tiled.js", "JavaScript", 0, 28, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 6, 37
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\adjust_view_icons\auto.svg", "XML", 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 10
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\adjust_view_icons\sidebar.svg", "XML", 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 10
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\adjust_view_icons\spotlight.svg", "XML", 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 10
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\adjust_view_icons\tiled.svg", "XML", 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 10
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\index.css", "PostCSS", 0, 0, 0, 368, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 58, 440
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 900, 0, 0, 0, 32, 109, 1041
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\investigationsTable.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 105, 0, 0, 0, 0, 15, 120
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\patientCard.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 125, 0, 0, 0, 1, 18, 144
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\printPrescription.js", "JavaScript", 0, 180, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 8, 191
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PatientProfile\vitalTrendsTable.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 168, 0, 0, 0, 1, 7, 176
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PauseEqueue\index.js", "JavaScript", 0, 2631, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 349, 2989
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PayOut\index.js", "JavaScript", 0, 33, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 42
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PaymentStatus\index.js", "JavaScript", 0, 75, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 79
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionHistory\index.js", "JavaScript", 0, 240, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 13, 255
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\DoctorReferral\CreateDoctorCard.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 189, 0, 0, 0, 0, 5, 194
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\DoctorReferral\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 491, 0, 0, 0, 15, 39, 545
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\LimitExceedModal\PlanExpiryReminderModal\index.css", "PostCSS", 0, 0, 0, 179, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 179, 32, 390
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\LimitExceedModal\PlanExpiryReminderModal\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 73, 0, 0, 0, 74, 38, 185
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\LimitExceedModal\RenewalCheckout\index.css", "PostCSS", 0, 0, 0, 1515, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4138, 605, 6258
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\LimitExceedModal\RenewalCheckout\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 978, 0, 0, 0, 3914, 1133, 6025
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\LimitExceedModal\StepWiseForm\AddOns.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 186, 0, 0, 0, 0, 4, 190
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\LimitExceedModal\StepWiseForm\Billing.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 257, 0, 0, 0, 0, 9, 266
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\LimitExceedModal\StepWiseForm\End.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 91, 0, 0, 0, 0, 6, 97
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\LimitExceedModal\StepWiseForm\Plan.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 152, 0, 0, 0, 18, 11, 181
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\LimitExceedModal\StepWiseForm\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 212, 0, 0, 0, 19, 9, 240
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\LimitExceedModal\index.css", "PostCSS", 0, 0, 0, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 10, 73
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\LimitExceedModal\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 83, 0, 0, 0, 0, 3, 86
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\MedicineInput\Medicinesearchinput.css", "PostCSS", 0, 0, 0, 29, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 4, 35
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\MedicineInput\Medicinesearchinput.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\MedicineMetrics\index.css", "PostCSS", 0, 0, 0, 99, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 13, 121
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\MedicineMetrics\index.js", "JavaScript", 0, 5761, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 61, 351, 6173
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\PostPrescriptionGenerationModal\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 53, 0, 0, 0, 0, 2, 55
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\PrescriptionPreview\fix.js", "JavaScript", 0, 41, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 43
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\PrescriptionPreview\index.css", "PostCSS", 0, 0, 0, 738, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 129, 878
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\PrescriptionPreview\index.js", "JavaScript", 0, 3291, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 41, 200, 3532
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\PrescriptionPreview\templates\Template1.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 537, 0, 0, 0, 16, 19, 572
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\PrescriptionPreview\templates\Template2.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 517, 0, 0, 0, 22, 23, 562
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\PrescriptionPreview\templates\Template3.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 514, 0, 0, 0, 16, 19, 549
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\PrescriptionPreview\templates\Template4.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 627, 0, 0, 0, 16, 20, 663
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\PrescriptionPreview\templates\common.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 965, 0, 0, 0, 27, 58, 1050
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\PrescriptionViewStep\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 662, 0, 0, 0, 8, 45, 715
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\SymptomSeverityModal\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 417, 0, 0, 0, 2, 55, 474
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\AbhaLinkedBadge.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 104, 0, 0, 0, 0, 10, 114
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\AbhaLinkedPopoverContent.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 76, 0, 0, 0, 6, 9, 91
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\Advice\EMRAdviceAccordion.css", "PostCSS", 0, 0, 0, 393, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 19, 57, 469
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\Advice\EMRAdviceAccordion.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 332, 0, 0, 0, 4, 14, 350
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\Complaints\EMRComplaintsAccordion.css", "PostCSS", 0, 0, 0, 425, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 54, 493
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\Complaints\EMRComplaintsAccordion.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 445, 0, 0, 0, 9, 21, 475
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\Complaints\Modal\EMRCreateGroupModal.css", "PostCSS", 0, 0, 0, 139, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 17, 164
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\Complaints\Modal\EMRCreateGroupModal.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 196, 0, 0, 0, 6, 22, 224
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\Diagnosis\EMRDiagnosisAccordion.css", "PostCSS", 0, 0, 0, 339, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18, 47, 404
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\Diagnosis\EMRDiagnosisAccordion.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 454, 0, 0, 0, 11, 28, 493
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\DiagnosticTests\EMRDiagnosticTestsAccordion.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 591, 0, 0, 0, 31, 33, 655
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\EMRAccordion\EMRAccordion.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 0, 0, 0, 0, 6, 86
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\EMRAccordion\EMRAccordionChipGroup.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 104, 0, 0, 0, 19, 11, 134
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\EMRAccordion\EMRAccordionChips.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 141, 0, 0, 0, 21, 16, 178
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\EMRAccordion\EMRAccordionContent.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 38, 0, 0, 0, 8, 5, 51
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\EMRAccordion\EMRAccordionHeader.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 72, 0, 0, 0, 0, 6, 78
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\EMRAccordion\EMRAccordionSearch.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 118, 0, 0, 0, 21, 9, 148
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\EMRAccordion\EMRAccordionSearchRow.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 90, 0, 0, 0, 21, 9, 120
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\EMRAccordion\EMRAccordionsContainer.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 97, 0, 0, 0, 14, 21, 132
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\EMRAccordion\EMRCloseButton.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 46, 0, 0, 0, 6, 8, 60
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\EMRCrossRecommendChips.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 30, 0, 0, 0, 0, 4, 34
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\EMRSuggestionChips.css", "PostCSS", 0, 0, 0, 136, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 20, 172
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\EMRSuggestionChips.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 119, 0, 0, 0, 12, 10, 141
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\Findings\EMRFindingsAccordion.css", "PostCSS", 0, 0, 0, 383, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 51, 446
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\Findings\EMRFindingsAccordion.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 479, 0, 0, 0, 10, 21, 510
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\GroupDropdown\EMRGroupDropdown.css", "PostCSS", 0, 0, 0, 335, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 48, 393
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\GroupDropdown\EMRGroupDropdown.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 359, 0, 0, 0, 0, 19, 378
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\Instructions\EMRInstructionsAccordion.css", "PostCSS", 0, 0, 0, 365, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18, 51, 434
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\Instructions\EMRInstructionsAccordion.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 331, 0, 0, 0, 4, 14, 349
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\Investigation\EMRInvestigationAccordion.css", "PostCSS", 0, 0, 0, 825, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 38, 141, 1004
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\Investigation\EMRInvestigationAccordion.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 499, 0, 0, 0, 13, 29, 541
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\MedicalHistory\EMRMedicalHistoryAccordion.css", "PostCSS", 0, 0, 0, 184, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 24, 211
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\MedicalHistory\EMRMedicalHistoryAccordion.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 461, 0, 0, 0, 17, 34, 512
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\MedicalHistory\EMRMedicalHistoryAccordionJSX.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 317, 0, 0, 0, 11, 22, 350
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\MedicalHistory\EMRMedicalHistoryAccordionNew.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 153, 0, 0, 0, 0, 10, 163
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\Medicines\EMRMedicinesAccordion.css", "PostCSS", 0, 0, 0, 313, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 19, 41, 373
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\Medicines\EMRMedicinesAccordion.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1197, 0, 0, 0, 55, 83, 1335
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\VitalSigns\EMRVitalSignsAccordion.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 95, 0, 0, 0, 0, 7, 102
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\VitalSigns\EMRVitalSignsAccordionNew.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 73, 0, 0, 0, 0, 4, 77
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\VitalSigns\VitalSignsAccordion.css", "PostCSS", 0, 0, 0, 420, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 34, 454
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Accordion\index.js", "JavaScript", 0, 22, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 5, 31
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\DateRangePopup.css", "PostCSS", 0, 0, 0, 153, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 29, 182
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\DateRangePopup.js", "JavaScript", 0, 126, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 137
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\FollowUpNoteSelect.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 603, 0, 0, 0, 17, 30, 650
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\HighlightedText.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 46, 0, 0, 0, 1, 11, 58
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\MedicalHistoryAllergicInformationModal.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 121, 0, 0, 0, 4, 12, 137
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\MedicalHistoryDiabetesMellitusModal.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 146, 0, 0, 0, 6, 15, 167
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\MedicalHistoryDrinkingWaterModal.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 159, 0, 0, 0, 3, 15, 177
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\MedicalHistoryHypertensionModal.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 176, 0, 0, 0, 3, 15, 194
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\MedicalHistoryStomachPainModal.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 170, 0, 0, 0, 5, 16, 191
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\MedicalHistoryT2DMModal.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 153, 0, 0, 0, 3, 14, 170
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\MedicineTableHeader.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1162, 0, 0, 0, 18, 93, 1273
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\Medicines.css", "PostCSS", 0, 0, 0, 931, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 139, 1091
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\PrescriptionCanvasView\index.css", "PostCSS", 0, 0, 0, 226, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 45, 284
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\PrescriptionCanvasView\index.js", "JavaScript", 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\PrescriptionCanvasView\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 322, 0, 0, 0, 15, 37, 374
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\PrescriptionStep.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 0, 0, 0, 0, 3, 23
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\SectionHeader.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 0, 0, 0, 0, 3, 29
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\VisitHistoryModal.css", "PostCSS", 0, 0, 0, 354, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 64, 430
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\VisitHistoryModal.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1849, 0, 0, 0, 54, 81, 1984
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\VitalSignsInlineForm.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1108, 0, 0, 0, 33, 141, 1282
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\WhatsAppShareModal.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 435, 0, 0, 0, 10, 39, 484
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\components\medicineSettingsCache.js", "JavaScript", 0, 145, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 20, 172
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\getPrescriptionBody.js", "JavaScript", 0, 209, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 222
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\index.css", "PostCSS", 0, 0, 0, 9343, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 174, 1552, 11069
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\index.js", "JavaScript", 0, 24339, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 670, 2088, 27097
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionModel\validateSection.js", "JavaScript", 0, 111, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18, 6, 135
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PrescriptionRedirect.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 0, 0, 0, 1, 4, 17
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Profile\Accomplishment.js", "JavaScript", 0, 461, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 28, 502
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Profile\Achievements.js", "JavaScript", 0, 340, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24, 364
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Profile\Biography.js", "JavaScript", 0, 902, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 114, 1026
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Profile\DisplayProfile.js", "JavaScript", 0, 1242, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 91, 1347
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Profile\Experience.js", "JavaScript", 0, 340, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 365
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Profile\Membership.js", "JavaScript", 0, 442, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 33, 478
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Profile\PheripheralOpd.js", "JavaScript", 0, 2421, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 46, 339, 2806
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Profile\ProfessionFees.js", "JavaScript", 0, 169, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 172
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Profile\ProfileDocuments.js", "JavaScript", 0, 268, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 285
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Profile\Qualification.js", "JavaScript", 0, 305, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24, 329
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Profile\RMPAuthorization.js", "JavaScript", 0, 448, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 25, 489
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Profile\index.js", "JavaScript", 0, 340, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 14, 358
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PublicProfile\ClinicPublicProfile.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 316, 0, 0, 0, 4, 43, 363
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PublicProfile\DoctorPublicProfile.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 292, 0, 0, 0, 4, 43, 339
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PublicProfile\PatientPublicProfile.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 316, 0, 0, 0, 14, 24, 354
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PublicProfile\PublicProfile.css", "PostCSS", 0, 0, 0, 242, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 44, 298
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\PublicProfile\index.js", "JavaScript", 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\RequestedDrug\index.js", "JavaScript", 0, 113, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 11, 126
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\SelectOffice\BranchLoading.css", "PostCSS", 0, 0, 0, 41, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 10, 52
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\SelectOffice\BranchLoading.js", "JavaScript", 0, 25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 22, 7, 54
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\SelectOffice\index.js", "JavaScript", 0, 691, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 35, 742
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\SelectOffice\index.test.js", "JavaScript", 0, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 158
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Settlements\Settlements.css", "PostCSS", 0, 0, 0, 41, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 47
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Settlements\index.js", "JavaScript", 0, 47, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 51
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\SubscriptionPaymentConfirmation\index.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 97, 0, 0, 0, 3, 4, 104
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Wallet\AddCreditsModal.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 493, 0, 0, 0, 873, 295, 1661
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\page\Wallet\index.js", "JavaScript", 0, 201, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 218
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\redux\features\appDataSlice.js", "JavaScript", 0, 124, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 131
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\redux\features\authSlice.js", "JavaScript", 0, 67, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 75
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\redux\features\emrSlice.js", "JavaScript", 0, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 67
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\redux\features\equeueSlice.js", "JavaScript", 0, 53, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 58
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\redux\features\patientListSlice.js", "JavaScript", 0, 51, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 55
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\redux\features\patientProfileSlice.js", "JavaScript", 0, 43, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4, 48
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\redux\features\searchDataSlicer.js", "JavaScript", 0, 42, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 10, 53
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\redux\hooks.js", "JavaScript", 0, 73, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 88
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\redux\store.js", "JavaScript", 0, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 28
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\abdmConsentService.js", "JavaScript", 0, 71, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 10, 93
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\careContextService.js", "JavaScript", 0, 95, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 18, 133
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\complaints.js", "JavaScript", 0, 1379, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 466, 179, 2024
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\crossRecommendService.js", "JavaScript", 0, 88, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 12, 108
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\diagnosticTestsService.js", "JavaScript", 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 5, 36
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\dosageFieldService.js", "JavaScript", 0, 126, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 17, 146
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\emrFeedbackService.js", "JavaScript", 0, 59, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18, 13, 90
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\emrSuggestionsService.js", "JavaScript", 0, 228, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 48, 34, 310
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\emrTrainingDataService.js", "JavaScript", 0, 42, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 9, 53
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\followupNotesService.js", "JavaScript", 0, 304, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 68, 45, 417
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\growthChartService.js", "JavaScript", 0, 223, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 23, 34, 280
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\medicalHistoryService.d.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 55, 0, 0, 0, 0, 0, 0, 4, 4, 63
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\medicalHistoryService.js", "JavaScript", 0, 247, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 61, 35, 343
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\mockAdviceService.js", "JavaScript", 0, 421, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 91, 66, 578
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\mockComplaintsService.js", "JavaScript", 0, 268, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 45, 334
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\mockDiagnosisService.js", "JavaScript", 0, 421, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 34, 475
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\mockDiagnosticTestsService.js", "JavaScript", 0, 195, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 46, 44, 285
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\mockFindingsService.js", "JavaScript", 0, 188, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 27, 231
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\mockFollowUpService.js", "JavaScript", 0, 429, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 56, 45, 530
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\mockInvestigationsService.js", "JavaScript", 0, 432, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 44, 497
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\mockMedicalHistoryService.js", "JavaScript", 0, 259, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 31, 315
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\mockMedicinesService.js", "JavaScript", 0, 199, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 19, 31, 249
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\mockPatientVitalsService.js", "JavaScript", 0, 526, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 37, 48, 611
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\mockVitalSignsService.js", "JavaScript", 0, 414, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 21, 448
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\notifications.js", "JavaScript", 0, 65, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 12, 84
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\patientCache.js", "JavaScript", 0, 201, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 32, 35, 268
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\patientVitalsService.js", "JavaScript", 0, 234, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 70, 38, 342
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\prescriptionDraft.js", "JavaScript", 0, 381, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 60, 49, 490
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\vaccinationService.js", "JavaScript", 0, 483, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 60, 48, 591
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\services\wsManager.js", "JavaScript", 0, 33, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 41
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\GlobalLoading.js", "JavaScript", 0, 19, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 21
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\PrivateRoutes.js", "JavaScript", 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 25
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\PublicRoutes.js", "JavaScript", 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 9
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\abhaSync.js", "JavaScript", 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 10
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\apiConfig.js", "JavaScript", 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 5, 23
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\axiosInterceptor.js", "JavaScript", 0, 104, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 21, 135
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\calculateAge.js", "JavaScript", 0, 69, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 15, 93
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\calculateBMI.js", "JavaScript", 0, 33, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4, 38
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\calculateBSA.js", "JavaScript", 0, 42, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 8, 60
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\calculateChildPugh.js", "JavaScript", 0, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 10, 85
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\calculateEDO.js", "JavaScript", 0, 81, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 34, 20, 135
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\calculateEGFR.js", "JavaScript", 0, 36, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 27, 10, 73
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\calculateMeld.js", "JavaScript", 0, 31, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 23, 10, 64
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\calculateQuicki.js", "JavaScript", 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 6, 32
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\calculateWaistHipRatio.js", "JavaScript", 0, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 6, 42
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\checkPdf.js", "JavaScript", 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 7
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\cleanMedicalHistory.js", "JavaScript", 0, 114, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 34, 22, 170
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\constants.js", "JavaScript", 0, 115, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 20, 139
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\deviceInfo.js", "JavaScript", 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\doctorUsageConfidence.js", "JavaScript", 0, 331, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 59, 45, 435
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\dosageFrequencyHelper.js", "JavaScript", 0, 229, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 37, 31, 297
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\generateInvoice.js", "JavaScript", 0, 322, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 23, 43, 388
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\generateInvoiceNo.js", "JavaScript", 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 9
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\generateQr.js", "JavaScript", 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 13
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\generateVitalsPdf.js", "JavaScript", 0, 134, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 31, 165
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\generateWritingPadPdf.js", "JavaScript", 0, 114, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 22, 55, 191
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\getTranslations.js", "JavaScript", 0, 484, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 73, 40, 597
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\loadRazorpay.js", "JavaScript", 0, 25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 29
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\patientSearchUtils.js", "JavaScript", 0, 106, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 18, 141
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\prescriptionBarcode.js", "JavaScript", 0, 43, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 4, 53
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\printPrescription.js", "JavaScript", 0, 432, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 11, 445
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\rxDynamicTranslations.js", "JavaScript", 0, 3258, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 105, 115, 3478
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\rxSettingsStorage.js", "JavaScript", 0, 225, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 18, 279
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\stringFunctions.js", "JavaScript", 0, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 26, 165
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\timeProvider.js", "JavaScript", 0, 180, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 95, 34, 309
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\vitalCalculatorVisibility.js", "JavaScript", 0, 130, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 22, 154
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\App\utils\vitalCalculatorVisibility.test.js", "JavaScript", 0, 55, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 66
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\TestComponent.js", "JavaScript", 0, 380, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 23, 404
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\context\LoginContext.js", "JavaScript", 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 4, 20
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\context\ProgressContext.js", "JavaScript", 0, 25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 7, 36
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\context\auth-context.js", "JavaScript", 0, 429, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 57, 497
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\context\data-context.js", "JavaScript", 0, 31, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 37
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\context\subscription-data-context.js", "JavaScript", 0, 88, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 12, 104
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\hooks\useDynamicAbha.js", "JavaScript", 0, 69, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 12, 86
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\index.css", "PostCSS", 0, 0, 0, 198, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 55, 253
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\index.js", "JavaScript", 0, 73, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 10, 87
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\logo.svg", "XML", 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\react-app-env.d.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\reportWebVitals.js", "JavaScript", 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 14
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\setupTests.js", "JavaScript", 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 1, 6
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\shared\hooks\useDocumentMeta.js", "JavaScript", 0, 104, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 22, 19, 145
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\shared\hooks\usePayment.js", "JavaScript", 0, 116, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 129
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\shared\hooks\usePrescriptionCanvas.js", "JavaScript", 0, 502, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 40, 113, 655
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\src\shared\hooks\useSchemaMarkup.js", "JavaScript", 0, 132, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 35, 167
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\test_post.js", "JavaScript", 0, 30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 34
+"c:\Users\priyt\OneDrive\Desktop\Welldone health\tsconfig.json", "JSON with Comments", 0, 0, 0, 0, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 28
+"Total", "-", 23539, 119381, 1320, 32010, 1957, 145, 2, 5921, 13, 19, 67674, 8811, 47, 230, 22500, 28370, 311939

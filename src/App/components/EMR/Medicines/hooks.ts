@@ -135,8 +135,14 @@ export const useMedicinesAutoSave = (
   // made any changes inside the Medicines section.
   const hasInteractedRef = useRef(false);
 
+  const lastSavedPayloadRef = useRef<string>('');
+
   const debouncedSave = useDebouncedCallback(async (dataToSave: MedicinesData) => {
     if (!doctorId || !appointmentId) return;
+    const serialized = JSON.stringify(dataToSave);
+    if (lastSavedPayloadRef.current === serialized) return;
+    lastSavedPayloadRef.current = serialized;
+
     setIsSaving(true);
     setSaveError(null);
     try {
@@ -152,7 +158,7 @@ export const useMedicinesAutoSave = (
     } finally {
       setIsSaving(false);
     }
-  }, 500);
+  }, 1500);
 
   const dataString = JSON.stringify(data);
   useEffect(() => {

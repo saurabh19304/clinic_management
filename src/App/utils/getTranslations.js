@@ -20,7 +20,7 @@ const translationCache = new Map();
 
 /**
  * Translate prescription data for preview (preview-only, nothing is saved to the database).
- * Uses: POST /apiV1/prescription/rx-preview-translate/
+ * Uses: POST /apiV1/prescription/translate/
  *
  * @param {Object} prescriptionData  - All sections (prescription, symptoms, diagnosis, …)
  * @param {string} targetLanguage    - BCP-47 code, e.g. "hi", "mr"
@@ -170,28 +170,36 @@ export const translatePrescriptionForPreview = async (
       med?.name ||
       ''
     ).trim();
+    const durType = (
+      med?.durationType ||
+      med?.duration_type ||
+      ''
+    ).trim();
     return {
       ...med,
       drug_name: drugName,
       dosage_frequency: freqText,
       instructions: instructionsText,
+      duration_type: durType,
+      durationType: durType,
     };
   });
 
+  const followupText = (
+    prescriptionData?.followup_note ||
+    prescriptionData?.followupNote ||
+    ''
+  ).trim();
+
+  // Narrow translation payload: ONLY translate instruction, followup note, and medicine data (dosage freq, instruction, duration type)
+  // No patient/doctor names, no headers, no symptoms, no diagnosis, no advice, no findings, no summary.
   const payloadRxData = {
     prescription: formattedPrescription,
     medicines: formattedPrescription,
-    symptoms: flatSymptoms,
-    complaints: flatSymptoms,
-    diagnosis: flatDiagnosis,
-    advice: flatAdvice,
     instruction: flatInstruction,
     instructions: flatInstruction,
-    findings: flatFindings,
-    observations: flatObservations.length ? flatObservations : flatFindings,
-    summary: summaryText,
-    medicalHistory: flatMedicalHistory,
-    medical_history: flatMedicalHistory,
+    followup_note: followupText,
+    followupNote: followupText,
   };
 
   const cacheKey = `${targetLanguage}_${JSON.stringify(payloadRxData)}`;
@@ -200,8 +208,10 @@ export const translatePrescriptionForPreview = async (
   }
 
   try {
+    const apiLanguage = LANGUAGE_MAP[targetLanguage] || targetLanguage;
     const body = {
       language: targetLanguage,
+      target_language: apiLanguage,
       prescription_data: payloadRxData,
     };
 
@@ -210,8 +220,28 @@ export const translatePrescriptionForPreview = async (
     if (patientId) body.patient_id = patientId;
     if (appointmentId) body.appointment_id = appointmentId;
 
-    const response = await axios.post('/apiV1/prescription/rx-preview-translate/', body);
-    const status = response.data?.translation_status || response.data?.status;
+    let response = null;
+    const candidates = [
+      prescriptionId ? `/apiV1/prescription/${prescriptionId}/translate/` : null,
+      `/apiV1/prescription/translate/`,
+    ].filter(Boolean);
+
+    for (const url of candidates) {
+      try {
+        response = await axios.post(url, body);
+        if (response?.data) break;
+      } catch (err) {
+        if (err?.response?.status === 429) throw err;
+        console.warn(`Translation attempt via ${url} notice:`, err?.response?.status || err?.message);
+      }
+    }
+
+    if (!response?.data) {
+      const orig = original();
+      translationCache.set(cacheKey, orig);
+      return orig;
+    }
+    const status = response?.data?.translation_status || response?.data?.status;
 
     // Server explicitly signals no translation needed, or translation failed/timed-out.
     if (status === 'original' || status === 'failed' || status === 'timeout') {
@@ -221,7 +251,7 @@ export const translatePrescriptionForPreview = async (
     }
 
     // Prefer translated_data / translated_prescription; fall back to original if absent.
-    const translated = response.data?.translated_data || response.data?.translated_prescription;
+    const translated = response?.data?.translated_data || response?.data?.translated_prescription;
     if (!translated) {
       const orig = original();
       translationCache.set(cacheKey, orig);
@@ -245,26 +275,38 @@ export const translatePrescriptionForPreview = async (
         );
       if (!transMed) return origMed;
       const transInstruction = transMed.instructions || transMed.timing || '';
+      const transFreq = transMed.dosage_frequency || transMed.frequency || transMed.dosage || '';
+      const transDurType = transMed.duration_type || transMed.durationType || '';
       return {
         ...origMed,
+        // PRESERVE original medicine name, composition, etc. — DO NOT translate names!
+        dosage_frequency: transFreq || origMed.dosage_frequency,
+        frequency: transFreq || origMed.frequency,
+        dosage: transFreq || origMed.dosage,
         instructions: transInstruction || origMed.instructions,
         intake: transInstruction || origMed.intake,
         Intake: transInstruction || origMed.Intake,
         timing: transInstruction || origMed.timing,
         translated_instructions: transInstruction,
+        duration_type: transDurType || origMed.duration_type,
+        durationType: transDurType || origMed.durationType,
       };
     });
 
+    // Translate ONLY Instruction, followup note, and in medicine table: dosage freq., instruction, duration type.
+    // All names, headers, diagnosis, symptoms, advice, findings, observations, summary, and medical history remain original.
     const result = {
-      prescription: mergedPrescription.length ? mergedPrescription : (translated.prescription ?? translated.medicines ?? prescriptionData?.prescription),
-      symptoms: translated.symptoms ?? translated.complaints ?? translated.symptom_with_severity ?? prescriptionData?.symptoms,
-      diagnosis: translated.diagnosis ?? translated.diagnosis_data ?? prescriptionData?.diagnosis,
-      advice: translated.advice ?? prescriptionData?.advice,
+      prescription: mergedPrescription.length ? mergedPrescription : prescriptionData?.prescription,
       instruction: translated.instruction ?? translated.instructions ?? prescriptionData?.instruction,
-      findings: translated.findings ?? translated.observations ?? prescriptionData?.findings,
-      observations: translated.observations ?? translated.findings ?? prescriptionData?.observations,
-      summary: translated.summary ?? prescriptionData?.summary,
-      medicalHistory: translated.medicalHistory ?? translated.medical_history ?? translated.medical_history_data ?? prescriptionData?.medicalHistory,
+      followup_note: translated.followup_note ?? prescriptionData?.followup_note,
+      followupNote: translated.followup_note ?? prescriptionData?.followupNote,
+      symptoms: prescriptionData?.symptoms,
+      diagnosis: prescriptionData?.diagnosis,
+      advice: prescriptionData?.advice,
+      findings: prescriptionData?.findings,
+      observations: prescriptionData?.observations,
+      summary: prescriptionData?.summary,
+      medicalHistory: prescriptionData?.medicalHistory,
       translated_prescription: translated,
       translated_data: translated,
     };
@@ -278,8 +320,10 @@ export const translatePrescriptionForPreview = async (
       rateLimitErr.isRateLimit = true;
       throw rateLimitErr;
     }
-    console.error('Error translating prescription for preview:', err);
-    return original();
+    console.warn('Prescription preview translation fallback:', err?.message || err);
+    const orig = original();
+    translationCache.set(cacheKey, orig);
+    return orig;
   }
 };
 

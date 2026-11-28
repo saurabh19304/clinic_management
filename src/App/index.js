@@ -1,7 +1,6 @@
 
 /** @format */
 
-// eslint-disable-next-line
 import React, { lazy, Suspense, useEffect, useState } from "react";
 import "./assest/css/general.css";
 import "./assest/css/style.scss";
@@ -23,12 +22,7 @@ import { useData } from "../context/data-context";
 import ChangePasswordModal from "./component/Dashboard/ResetPassword";
 import GlobalLoading from "./utils/GlobalLoading";
 import NotFound from "./page/404";
-import Home from "./page/ABHA/Home";
-import Aadhar from "./page/ABHA/Aadhar";
-import Profile from "./page/ABHA/Profile";
-import Login from "./page/ABHA/Login";
 import ScanRedirect from "./page/ManageDevices/ScanRedirect";
-import DoctorProfile from "./page/Profile";
 import { DoctorPublicProfile, ClinicPublicProfile, PatientPublicProfile } from "./page/PublicProfile";
 import "./page/PublicProfile/PublicProfile.css";
 
@@ -36,6 +30,24 @@ import { LoginProvider } from "../context/LoginContext";
 import { ProgressProvider } from "../context/ProgressContext";
 import OfflineWarning from "./component/UtilComponents/OfflineWarning";
 import { useSubscriptionData } from "../context/subscription-data-context";
+import {
+  cleanDoctorId,
+  extractMasterSettingsData,
+  buildNormalizedSettingsObj,
+  saveRxSettingsLocally,
+  loadRxSettingsLocally,
+} from "./utils/rxSettingsStorage";
+import {
+  initialVaccinationChartSettings,
+  loadVaccinationChartSettingsLocally,
+} from "./utils/vaccinationChartSettingsStorage";
+import {
+  initialGrowthChartSettings,
+  loadGrowthChartSettingsLocally,
+} from "./utils/growthChartSettingsStorage";
+
+
+const DoctorProfile = lazy(() => import("./page/Profile"));
 
 axios.defaults.baseURL = BASE_URL;
 const routes = [
@@ -55,6 +67,12 @@ const routes = [
     path: "/my-account",
     exact: true,
     Component: lazy(() => import("./page/MyAccount")),
+    roles: [1, 4, 6, 7, 8],
+  },
+  {
+    path: "/notifications",
+    exact: true,
+    Component: lazy(() => import("./page/Notifications")),
     roles: [1, 4, 6, 7, 8],
   },
 
@@ -101,6 +119,36 @@ const routes = [
     roles: [1, 4, 6, 7, 8],
   },
 
+  {
+  path: "/abha/hpr-registration",
+  exact: true,
+  Component: lazy(() => import("./page/ABHA/HprRegistration")),
+  roles: [1, 4, 6, 7, 8],
+},
+
+
+{
+  path: "/abha/metrics",
+  exact: true,
+  Component: lazy(() => import("./page/ABHA/AbhaMetrics")),
+  roles: [1, 4, 6, 7, 8],
+},
+
+{
+  path: "/abha-patient-records",
+  exact: true,
+  Component: lazy(() =>
+    import("./page/ABHA/AbhaPatientRecords")
+  ),
+  roles: [1, 4, 6, 7, 8],
+},
+{
+    path: "/abha/settings",
+    exact: true,
+    Component: lazy(() => import("./page/ABHA/AbdmSettings")),
+    roles: [1, 4, 6, 7, 8],
+  },
+
 {
   path: "/abha/consent-management",
   exact: true,
@@ -109,12 +157,12 @@ const routes = [
 },
 
 
-  {
-  path: "/abha/consent-management",
-  exact: true,
-  Component: lazy(() => import("./page/ABHA/ConsentManagement")),
-  roles: [1, 4, 6, 7, 8],
-},
+//   {
+//   path: "/abha/consent-management",
+//   exact: true,
+//   Component: lazy(() => import("./page/ABHA/ConsentManagement")),
+//   roles: [1, 4, 6, 7, 8],
+// },
 
   {
     path: "/equeue",
@@ -132,39 +180,49 @@ const routes = [
     path: "/patient-profile",
     exact: true,
     Component: lazy(() => import("./page/PatientProfile/WelcomeScreen")),
-    roles: [1, 4, 7, 8],
+    roles: [1, 4, 6, 7, 8],
   },
   {
     path: "/patient-profile/patients",
     exact: true,
     Component: lazy(() => import("./page/PatientProfile/PatientGrid")),
-    roles: [1, 4, 7, 8],
+    roles: [1, 4, 6, 7, 8],
   },
   {
     path: "/patient-profile/details",
     exact: true,
     Component: lazy(() => import("./page/PatientProfile")),
-    roles: [1, 4, 7, 8],
+    roles: [1, 4, 6, 7, 8],
   },
    {
     path: "/patient-profile/details/vaccination",
     exact: true,
     Component: lazy(() => import("./page/PatientProfile/Vaccinationchart")),
+    roles: [1, 4, 6, 7, 8],
+  },
+  {
+    path: "/patient-profile/details/growth-chart",
+    exact: true,
+    Component: lazy(() => import("./page/PatientProfile/GrowthChart")),
+    roles: [1, 4, 6, 7, 8],
+  },
+  {
+    path: "/patient-profile/details/dental-chart",
+    exact: true,
+    Component: lazy(() => import("./page/PatientProfile/Dental_chart")),
     roles: [1, 4, 7, 8],
   },
   {
     path:"/patient-profile/createvaccines",
     exact:true,
     Component: lazy(() => import("./page/PatientProfile/CreateVaccines")),
-    roles: [1, 4, 7, 8],
-
-
+    roles: [1, 4, 6, 7, 8],
   },
   {
     path: "/prescription",
     exact: true,
     Component: lazy(() => import("./page/PrescriptionModel")),
-    roles: [1, 4, 7, 8],
+    roles: [1, 4, 6, 7, 8],
   },
   {
     path: "/opd-register",
@@ -237,6 +295,18 @@ const routes = [
     path: "/config/prescription",
     exact: true,
     Component: lazy(() => import("./page/Config/PrescriptionNew")),
+    roles: [1, 4, 7, 8],
+  },
+  {
+    path: "/config/vaccination-chart",
+    exact: true,
+    Component: lazy(() => import("./page/Config/VaccinationChartSettings")),
+    roles: [1, 4, 7, 8],
+  },
+  {
+    path: "/config/growth-chart",
+    exact: true,
+    Component: lazy(() => import("./page/Config/GrowthChartSettings")),
     roles: [1, 4, 7, 8],
   },
   {
@@ -550,70 +620,61 @@ function App() {
   }, [selectedDoctor, selectedBranch, fetchSubscriptionData]);
 
 
-  // ======== REMOVED SECTION START ========
-  // This useEffect hook that called fetchMasterSetting has been removed.
-
-  /*
+  // Master settings loader for active doctor
   useEffect(() => {
-    if (dataValue?.dataState?.selectedDoctor) {
-      fetchMasterSetting({ doctor: dataValue?.dataState?.selectedDoctor });
+    const docId = cleanDoctorId(
+      dataValue?.dataState?.selectedDoctor ||
+      dataValue?.dataState?.selectedDoctorDetails?.id ||
+      localStorage.getItem("selectedDoctor")
+    );
+    if (docId) {
+      // Immediate local hydration
+      const cached = loadRxSettingsLocally(docId);
+      if (cached && !dataValue?.dataState?.settings) {
+        dataValue.dispatch({
+          type: "SET_STATE",
+          payload: {
+            key: "settings",
+            value: cached,
+          },
+        });
+      }
+      const lastFetched = Number(sessionStorage.getItem(`master_settings_ts_${docId}`) || 0);
+      if (!cached || Date.now() - lastFetched > 10 * 60 * 1000) {
+        fetchMasterSetting({ doctor: docId });
+      }
     }
-  }, [dataValue?.dataState?.selectedDoctor]);
-  */
+  }, [dataValue?.dataState?.selectedDoctor, dataValue?.dataState?.selectedDoctorDetails]);
 
   const fetchMasterSetting = (params = {}) => {
+    const docId = cleanDoctorId(params.doctor);
     axios
-      .get("/apiV1/master-settings/", { params: { ...params } })
+      .get("/apiV1/master-settings/", { params: docId ? { ...params, doctor: docId } : { ...params } })
       .then((res) => {
-        if (res?.data?.length > 0) {
-          const data = res?.data[0];
-          const boundedFontSize = Math.min(
-            18,
-            Math.max(8, Number(data?.font_size) || 14)
-          );
-          const settingsObj = {
-            id: data?.id,
-            fontSize: boundedFontSize,
-            customLayout: data?.custom_layout,
-            pageSize: data?.page_size_type,
-            topMargin: data?.top_margin,
-            bottomMargin: data?.bottom_margin,
-            leftMargin: data?.left_margin,
-            rightMargin: data?.right_margin,
-            format: data?.prescription_format || data?.prescription_formate || "classic",
-            language: data?.communication_language,
-            showBackground: data?.show_background,
-            headerImage: data?.header_image,
-            footerImage: data?.footer_image,
-            backgroundGraphics: data?.background_graphics,
-            signature: data?.signature,
-            communicationLanguage: data?.communication_language,
-            prescription_type: data?.prescription_type,
-            analogImage: data?.analog_image,
-            analogDetails: data?.analog_details ?? {
-              height: 2000,
-              width: 1414,
-            },
-            headerHeight: data?.header_height,
-            useHeaderHeight: data?.use_header_height ?? false,
-            footerHeight: data?.footer_height,
-            useFooterHeight: data?.use_footer_height ?? false,
-            watermarkIntensity: data?.watermark_intensity ?? 50,
-            useCustomWatermark: data?.use_custom_watermark ?? true,
-          };
+        try {
+          sessionStorage.setItem(`master_settings_ts_${docId}`, Date.now().toString());
+        } catch (_) {}
+        const data = extractMasterSettingsData(res?.data);
+        if (data) {
+          const cached = loadRxSettingsLocally(docId);
+          const settingsObj = buildNormalizedSettingsObj(data, cached);
+          saveRxSettingsLocally(settingsObj, docId, dataValue.dispatch);
+        }
+      })
+      .catch((err) => {
+        console.log(err, "err of master setting");
+        const cached = loadRxSettingsLocally(docId);
+        if (cached) {
           dataValue.dispatch({
             type: "SET_STATE",
             payload: {
               key: "settings",
-              value: settingsObj,
+              value: cached,
             },
           });
         }
-      })
-      .catch((err) => console.log(err, "err of master setting"));
+      });
   };
-
-  // ======== REMOVED SECTION END ========
 
 
 
@@ -682,11 +743,24 @@ function App() {
                     exact={exact}
                     element={
                       <Suspense fallback={<GlobalLoading loading={true} />}>
-                        {roles?.includes(Number(currUserData?.roles?.id)) ? (
-                          <Component />
-                        ) : (
-                          <NotFound />
-                        )}
+                        {(() => {
+                          const userRole = Number(
+                            currUserData?.roles?.id ??
+                            currUserData?.role ??
+                            (() => {
+                              try {
+                                const u = JSON.parse(localStorage.getItem("user") || "{}");
+                                return u?.roles?.id ?? u?.role;
+                              } catch (e) {
+                                return null;
+                              }
+                            })()
+                          );
+                          if (!roles || roles.length === 0 || (userRole && roles.includes(userRole))) {
+                            return <Component />;
+                          }
+                          return <NotFound />;
+                        })()}
                       </Suspense>
                     }
                   />

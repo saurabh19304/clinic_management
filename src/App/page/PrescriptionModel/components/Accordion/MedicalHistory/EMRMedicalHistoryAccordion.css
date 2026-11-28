@@ -17,13 +17,14 @@
 .medical-history-collapsed-content {
   display: flex;
   flex-direction: row;
-  align-items: center;
-  padding: 0;
+  align-items: flex-start;
+  padding: 4px 0;
   gap: 10px;
   width: 100%;
   min-height: 39px;
   border-top: 1px solid #bfdbfe;
   margin-top: 10px;
+  box-sizing: border-box;
 }
 
 .medical-history-collapsed-chips {
@@ -33,13 +34,17 @@
   padding: 6px 12px;
   gap: 10px;
   flex: 1;
+  max-width: 100%;
+  max-height: 240px;
   overflow-x: hidden;
-  overflow-y: hidden;
+  overflow-y: auto !important;
   flex-wrap: wrap;
   scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
   scrollbar-color: #bfdbfe transparent;
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .medical-history-collapsed-chips::-webkit-scrollbar {
@@ -59,13 +64,14 @@
   box-sizing: border-box;
   display: inline-flex;
   flex-direction: row;
-  justify-content: center;
   align-items: center;
-  padding: 10px;
-  gap: 10px;
-  min-width: 106px;
+  padding: 6px 12px;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
   width: fit-content;
-  height: 39px;
+  min-height: 36px;
+  height: auto;
   background: #e7f2ff;
   border: 1px solid #c3d4ea;
   border-radius: 10px;
@@ -73,11 +79,13 @@
   font-family: "Roboto", sans-serif;
   font-style: normal;
   font-weight: 500;
-  font-size: 15px;
-  line-height: 1;
+  font-size: 14px;
+  line-height: 1.4;
   letter-spacing: -0.01em;
-  white-space: nowrap;
-  flex-shrink: 0;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: break-word;
+  flex-shrink: 1;
   position: relative;
   cursor: default;
   opacity: 1;
@@ -164,4 +172,39 @@
   background: #f1f5f9;
   padding: 2px 8px;
   border-radius: 4px;
+}
+
+/* Tablet & Mobile Responsiveness for Medical History Accordion */
+@media (max-width: 992px) {
+  .medical-history-collapsed-content {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 6px !important;
+    padding: 4px 0 !important;
+  }
+
+  .medical-history-collapsed-chips {
+    width: 100% !important;
+    padding: 4px 6px !important;
+    gap: 6px !important;
+  }
+
+  .medical-history-collapsed-chip {
+    font-size: 13px !important;
+    padding: 5px 10px !important;
+    min-height: 32px !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .medical-history-collapsed-chips {
+    padding: 2px 4px !important;
+    gap: 6px !important;
+  }
+
+  .medical-history-collapsed-chip {
+    font-size: 12px !important;
+    padding: 4px 8px !important;
+    border-radius: 8px !important;
+  }
 }

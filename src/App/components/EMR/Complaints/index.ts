@@ -2,10 +2,8 @@
 
 export { ComplaintsSection } from './ComplaintsSection';
 export { default } from './ComplaintsSection';
-
 // Types
 export * from './types';
-
 // Hooks
 export * from './hooks';
 

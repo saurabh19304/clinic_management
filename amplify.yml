@@ -5,6 +5,7 @@ frontend:
       commands:
         - npm ci --cache .npm
         - npm run build:clean
+
     build:
       commands:
         - npm run build

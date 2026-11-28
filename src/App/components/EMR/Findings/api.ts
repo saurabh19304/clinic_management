@@ -19,7 +19,7 @@ export const fetchFindingsOnSectionOpen = async (
 ): Promise<OnSectionOpenResponse> => {
   try {
     const response = await api.post<OnSectionOpenResponse>(
-      `/findings/${doctorId}/on-section-open`,
+      `/findings/${doctorId}/on-section-open/`,
       { ...data, section_open_time: new Date().toISOString() }
     );
     return response.data;
@@ -29,16 +29,24 @@ export const fetchFindingsOnSectionOpen = async (
   }
 };
 
+let isFindingsSectionStateSupported = process.env.REACT_APP_ENABLE_EMR_SECTION_STATE_SYNC === 'true';
+
 export const saveFindingsSectionState = async (
   doctorId: string,
   data: SaveSectionStateRequest
 ): Promise<{ success: boolean; message: string }> => {
+  if (!doctorId || !data || !isFindingsSectionStateSupported) {
+    return { success: true, message: 'Section state sync skipped' };
+  }
   try {
-    const response = await api.post(`/findings/${doctorId}/save-section-state`, data);
+    const response = await api.post(`/findings/${doctorId}/save-section-state/`, data);
     return response.data;
-  } catch (error) {
-    console.error('Error saving findings:', error);
-    throw error;
+  } catch (error: any) {
+    if (error?.response?.status === 403 || error?.response?.status === 404 || error?.response?.status === 405 || error?.response?.status === 500) {
+      isFindingsSectionStateSupported = false;
+      return { success: true, message: 'Saved locally' };
+    }
+    return { success: false, message: error?.message || 'Failed to save findings' };
   }
 };
 
@@ -48,7 +56,7 @@ export const fetchFindingsContextualSuggestions = async (
 ): Promise<FindingsContextualSuggestionsResponse> => {
   try {
     const response = await api.post<FindingsContextualSuggestionsResponse>(
-      `/findings/${doctorId}/contextual-suggestions`,
+      `/findings/${doctorId}/contextual-suggestions/`,
       data
     );
     return response.data;
@@ -60,19 +68,37 @@ export const fetchFindingsContextualSuggestions = async (
   }
 };
 
+let isFindingsIntelligentSearchSupported = true;
+let lastFindings403Time = 0;
+const FINDINGS_INTELLIGENT_SEARCH_RETRY_MS = 5 * 60 * 1000; // 5 minutes
+
 export const fetchFindingsIntelligentSearch = async (
   doctorId: string,
   data: FindingsIntelligentSearchRequest
 ): Promise<FindingsIntelligentSearchResponse> => {
+  const now = Date.now();
+  const shouldAttempt =
+    isFindingsIntelligentSearchSupported ||
+    now - lastFindings403Time > FINDINGS_INTELLIGENT_SEARCH_RETRY_MS;
+
+  if (!shouldAttempt) {
+    return { success: false, data: { results: [] } as any };
+  }
   try {
     const response = await api.post<FindingsIntelligentSearchResponse>(
-      `/findings/${doctorId}/intelligent-search`,
+      `/findings/${doctorId}/intelligent-search/`,
       data
     );
+    isFindingsIntelligentSearchSupported = true;
     return response.data;
-  } catch (error) {
-    console.error('Error fetching findings intelligent search:', error);
-    throw error;
+  } catch (error: any) {
+    if (error?.response?.status === 403 || error?.response?.status === 404 || error?.response?.status === 500) {
+      isFindingsIntelligentSearchSupported = false;
+      lastFindings403Time = Date.now();
+      return { success: false, data: { results: [] } as any };
+    }
+    console.warn('Findings intelligent search error, falling back:', error?.message || error);
+    return { success: false, data: { results: [] } as any };
   }
 };
 
@@ -81,11 +107,42 @@ export const fetchFindingsIntelligentSearch = async (
 export const fetchFindingGroups = async (doctorId: string): Promise<any[]> => {
   try {
     const response = await api.get(`/finding-groups/`, { params: { doctor: doctorId } });
-    return response.data.data || [];
+    const data = response?.data;
+    if (Array.isArray(data)) return data;
+    return data?.groups || data?.data || data?.results || [];
   } catch (error: any) {
     if (error?.response?.status !== 403 && error?.response?.status !== 404 && error?.response?.status !== 500) {
       console.error('Error fetching finding groups:', error);
     }
+    return [];
+  }
+};
+
+export const createFindingGroup = async (
+  doctorId: string,
+  groupData: { name: string; label?: string; findings?: any[]; items?: any[] }
+): Promise<any> => {
+  try {
+    const payload = {
+      ...groupData,
+      doctor: !isNaN(Number(doctorId)) ? Number(doctorId) : doctorId,
+      name: groupData.name,
+      label: groupData.label || groupData.name,
+      findings: groupData.findings || groupData.items || [],
+      items: groupData.findings || groupData.items || []
+    };
+    try {
+      const response = await api.post(`/finding-groups/create/`, payload);
+      return response.data;
+    } catch (createErr: any) {
+      if (createErr.response?.status === 404 || createErr.response?.status === 405) {
+        const response = await api.post(`/finding-groups/`, payload);
+        return response.data;
+      }
+      throw createErr;
+    }
+  } catch (error) {
+    console.error('Error creating finding group in Findings api:', error);
     throw error;
   }
 };

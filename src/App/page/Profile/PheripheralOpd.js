@@ -34,6 +34,7 @@ import { message } from 'antd';
 import MiniOnboardingModal from "../../component/Dashboard/MiniOnboardingModal";
 
 import { useNavigate } from 'react-router-dom';
+import { BASE_URL } from '../../utils/apiConfig';
 
 const getStoredValue = (key) => {
   const value = localStorage.getItem(key);
@@ -1356,13 +1357,13 @@ const PheripheralOpd = () => {
                       Current Token: {getAuthToken() ? getAuthToken().substring(0, 30) + '...' : 'None'}
                     </p>
                     <p style={{ color: '#374151', fontSize: '11px', marginBottom: '4px' }}>
-                      Branch API URL: https://staging-api.welldonehealth.in/apiV1/user-branch/
+                      Branch API URL: {BASE_URL.replace(/\/$/, '')}/apiV1/user-branch/
                     </p>
                     <p style={{ color: '#374151', fontSize: '11px', marginBottom: '4px' }}>
-                      Doctors API URL: https://staging-api.welldonehealth.in/apiV1/team/?roles=4,7
+                      Doctors API URL: {BASE_URL.replace(/\/$/, '')}/apiV1/team/?roles=4,7
                     </p>
                     <p style={{ color: '#374151', fontSize: '11px', marginBottom: '4px' }}>
-                      Schedule API URL: https://staging-api.welldonehealth.in/apiV1/doctor-schedule/
+                      Schedule API URL: {BASE_URL.replace(/\/$/, '')}/apiV1/doctor-schedule/
                     </p>
                     <p style={{ color: '#059669', fontSize: '11px', fontWeight: '600' }}>
                       ✓ Using stored IDs from local storage
@@ -1401,7 +1402,7 @@ const PheripheralOpd = () => {
                   </button>
                   <button
                     onClick={() => {
-                      window.open('https://staging-api.welldonehealth.in/apiV1/user-branch/', '_blank');
+                      window.open(`${BASE_URL.replace(/\/$/, '')}/apiV1/user-branch/`, '_blank');
                     }}
                     style={{
                       padding: isMobile ? '8px 12px' : '10px 20px',
@@ -1423,7 +1424,7 @@ const PheripheralOpd = () => {
                   </button>
                   <button
                     onClick={() => {
-                      window.open('https://staging-api.welldonehealth.in/apiV1/team/?roles=4,7', '_blank');
+                      window.open(`${BASE_URL.replace(/\/$/, '')}/apiV1/team/?roles=4,7`, '_blank');
                     }}
                     style={{
                       padding: isMobile ? '8px 12px' : '10px 20px',
@@ -1447,7 +1448,7 @@ const PheripheralOpd = () => {
                     onClick={() => {
                       const doctorId = storedDoctorId || 'N/A';
                       const branchId = storedBranchId || 'N/A';
-                      window.open(`https://staging-api.welldonehealth.in/apiV1/doctor-schedule/?doctor=${doctorId}&branch=${branchId}`, '_blank');
+                      window.open(`${BASE_URL.replace(/\/$/, '')}/apiV1/doctor-schedule/?doctor=${doctorId}&branch=${branchId}`, '_blank');
                     }}
                     style={{
                       padding: isMobile ? '8px 12px' : '10px 20px',

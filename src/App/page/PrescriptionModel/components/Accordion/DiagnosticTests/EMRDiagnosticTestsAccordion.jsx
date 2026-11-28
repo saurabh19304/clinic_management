@@ -52,6 +52,7 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
   testType,
   onTestTypeChange,
   testTypeOptions,
+  onUpdateTestType,
   suggestedTests,
   catalogTests,
   catalogCategories,
@@ -141,17 +142,16 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
     const value = searchValue.trim();
     setIsAdding(true);
     try {
-      const res = await addEmrTrainingData('diagnostic_tests', value);
-      if (res.success) {
-        message.success(res.message || "Added successfully.");
-        // Add the new item to diagnostic tests
-        await createDiagnosticTestItem(doctorId, { name: value, patient_id: patientId, service }); // <-- Included service
-        // Use the existing selection logic
-        if (onSearchSelect) {
-          onSearchSelect(value, { value, label: value, service }); // <-- Included service
-          setShowSuggestions(false);
-        }
+      addEmrTrainingData('diagnostic_tests', value).catch(() => {});
+      if (doctorId) {
+        createDiagnosticTestItem(doctorId, { name: value, patient_id: patientId, service, test_type: testType }).catch(() => {});
       }
+      if (onSearchSelect) {
+        onSearchSelect(value, { value, label: value, service, test_type: testType || 'requested', data: { name: value, service, test_type: testType || 'requested' } });
+      }
+      onSearchChange?.('');
+      setShowSuggestions(false);
+      message.success(`Added "${value}" as new diagnostic test.`);
     } catch (err) {
       message.error(err.error || 'Couldn\'t save, please try again.');
     } finally {
@@ -202,35 +202,53 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
     </Button>
   ) : null;
 
-  // Collapsed chips preview
+  // Collapsed chips preview with Test Type badge
   const collapsedContent = selectedTests?.length > 0 ? (
     <div className="diagnostic-collapsed-content">
       <div className="diagnostic-collapsed-chips">
-        {selectedTests.map((test, index) => (
-          <span
-            key={test?.id ? `collapsed-${test.id}` : `collapsed-${index}-${test?.name || ''}`}
-            className="diagnostic-collapsed-chip"
-            onMouseEnter={() => setHoveredChip(index)}
-            onMouseLeave={() => setHoveredChip(null)}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {test.name}
-            {hoveredChip === index && (
-              <i
-                className="fas fa-times chip-delete-icon"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (onRemoveTest) {
-                    onRemoveTest(test);
-                  } else if (onToggleTest) {
-                    onToggleTest(test);
-                  }
+        {selectedTests.map((test, index) => {
+          const curType = test?.test_type || testType || 'requested';
+          const curTypeObj = resolvedTestTypes.find(t => t.id === curType) || resolvedTestTypes[0];
+          return (
+            <span
+              key={test?.id ? `collapsed-${test.id}` : `collapsed-${index}-${test?.name || ''}`}
+              className="diagnostic-collapsed-chip"
+              onMouseEnter={() => setHoveredChip(index)}
+              onMouseLeave={() => setHoveredChip(null)}
+              onClick={(e) => e.stopPropagation()}
+              style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}
+            >
+              <span>{test.name}</span>
+              <span
+                style={{
+                  fontSize: '10px',
+                  fontWeight: 600,
+                  padding: '1px 5px',
+                  borderRadius: '4px',
+                  backgroundColor: '#fff7ed',
+                  color: '#ea580c',
+                  border: '1px solid #fed7aa',
                 }}
-                title="Remove"
-              />
-            )}
-          </span>
-        ))}
+              >
+                {curTypeObj?.name || 'Tests Requested'}
+              </span>
+              {hoveredChip === index && (
+                <i
+                  className="fas fa-times chip-delete-icon"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (onRemoveTest) {
+                      onRemoveTest(test);
+                    } else if (onToggleTest) {
+                      onToggleTest(test);
+                    }
+                  }}
+                  title="Remove"
+                />
+              )}
+            </span>
+          );
+        })}
       </div>
     </div>
   ) : null;
@@ -259,34 +277,115 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
       collapsedContent={collapsedContent}
     >
       <div className="diagnostic-open-panel">
-        {/* Selected tests shown inside open panel for instant feedback */}
+        {/* Test Type selector bar */}
+        <div
+          className="diagnostic-test-type-toolbar"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            padding: '2px 0 8px 0',
+            flexWrap: 'wrap',
+          }}
+        >
+          <span style={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}>Test Type:</span>
+          <div
+            style={{
+              display: 'inline-flex',
+              background: '#f1f5f9',
+              borderRadius: '6px',
+              padding: '2px',
+              gap: '2px',
+            }}
+          >
+            {resolvedTestTypes.map((type) => {
+              const isActive = (testType || 'requested') === type.id;
+              return (
+                <button
+                  key={type.id}
+                  type="button"
+                  onClick={() => onTestTypeChange?.(type.id)}
+                  style={{
+                    padding: '3px 10px',
+                    fontSize: '12px',
+                    fontWeight: isActive ? 600 : 500,
+                    color: isActive ? '#f97316' : '#64748b',
+                    backgroundColor: isActive ? '#fff' : 'transparent',
+                    border: 'none',
+                    borderRadius: '4px',
+                    cursor: 'pointer',
+                    boxShadow: isActive ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  {type.name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Selected tests shown inside open panel with Test Type field/selector */}
         {selectedTests?.length > 0 && (
           <div className="diagnostic-selected-row">
-            {selectedTests.map((test, idx) => (
-              <span
-                key={test?.id ? `sel-${test.id}` : `sel-${idx}`}
-                className="diagnostic-collapsed-chip"
-                style={{ cursor: "default" }}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <span>{test.name}</span>
-                <i
-                  className="fas fa-times"
-                  style={{ fontSize: 11, opacity: 0.8, marginLeft: 6, cursor: "pointer" }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (onRemoveTest) onRemoveTest(test);
-                    else if (onToggleTest) onToggleTest(test);
-                  }}
-                  title="Delete"
-                />
-              </span>
-            ))}
+            {selectedTests.map((test, idx) => {
+              const curType = test?.test_type || testType || 'requested';
+              const curTypeObj = resolvedTestTypes.find(t => t.id === curType) || resolvedTestTypes[0];
+              return (
+                <span
+                  key={test?.id ? `sel-${test.id}` : `sel-${idx}`}
+                  className="diagnostic-collapsed-chip diagnostic-selected-chip--with-type"
+                  style={{ cursor: "default", display: "inline-flex", alignItems: "center", gap: "6px" }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <span style={{ fontWeight: 500 }}>{test.name}</span>
+                  
+                  {/* Test Type selector dropdown */}
+                  <select
+                    className="diagnostic-chip-type-select"
+                    value={curType}
+                    onChange={(e) => {
+                      e.stopPropagation();
+                      onUpdateTestType?.(test, e.target.value);
+                    }}
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 600,
+                      padding: '1px 6px',
+                      borderRadius: '10px',
+                      border: '1px solid #fed7aa',
+                      backgroundColor: '#fff7ed',
+                      color: '#ea580c',
+                      cursor: 'pointer',
+                      outline: 'none',
+                    }}
+                    title="Change Test Type"
+                  >
+                    {resolvedTestTypes.map(opt => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.name}
+                      </option>
+                    ))}
+                  </select>
+
+                  <i
+                    className="fas fa-times"
+                    style={{ fontSize: 11, opacity: 0.8, cursor: "pointer" }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (onRemoveTest) onRemoveTest(test);
+                      else if (onToggleTest) onToggleTest(test);
+                    }}
+                    title="Delete"
+                  />
+                </span>
+              );
+            })}
           </div>
         )}
         <EMRCrossRecommendChips
           recommended={crossRecommended}
-          onSelect={(s) => onToggleTest({ id: s.id, name: s.label, service: s.service || service })} // <-- Included service
+          onSelect={(s) => onToggleTest({ id: s.id, name: s.label, service: s.service || service, test_type: testType || 'requested' })} // <-- Included service & test_type
           selectedItems={(selectedTests || []).map(t => t.name)}
         />
 
@@ -296,11 +395,14 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
             className="diagnostic-search-input diagnostic-search--full"
             value={searchValue}
             onChange={(e) => {
-              if (onSearchChange) onSearchChange(e.target.value);
-              setShowSuggestions(true);
+              const val = e.target.value;
+              if (onSearchChange) onSearchChange(val);
+              setShowSuggestions(Boolean(val && val.trim().length >= 1));
             }}
             onFocus={() => {
-              setShowSuggestions(true);
+              if (searchValue && searchValue.trim().length >= 1) {
+                setShowSuggestions(true);
+              }
               onSearchFocus?.();
             }}
             onKeyDown={(e) => {
@@ -317,18 +419,21 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
                   onSearchSelect?.(selectedOption.value, selectedOption);
                   setShowSuggestions(false);
                 } else if (onSearchSubmit) {
-                  onSearchSubmit(e);
+                  e.preventDefault();
+                  onSearchSubmit(searchValue);
+                  setShowSuggestions(false);
                 }
               } else if (e.key === 'Escape') {
                 setShowSuggestions(false);
               }
             }}
             placeholder="Search for test"
+            maxLength={60}
             prefix={<SearchOutlined className="diagnostic-search-icon" />}
           />
           
           {/* Search suggestions dropdown */}
-          {showSuggestions && searchOptions?.length > 0 && (
+          {showSuggestions && Boolean(searchValue?.trim()?.length >= 1) && searchOptions?.length > 0 && (
             <div className="diagnostic-search-suggestions">
               {searchOptions.map((option, index) => {
                 const confidence = option.data?.confidence ?? option.confidence;
@@ -395,6 +500,48 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
                   )}
                 </div>
               )})}
+              {searchValue?.trim().length > 0 && !searchOptions.some(o => (o.label || o.value || o.name || '').toLowerCase().trim() === searchValue.toLowerCase().trim()) && (
+                <div
+                  className="diagnostic-suggestion-item"
+                  style={{
+                    color: '#EA580C',
+                    backgroundColor: '#FFF7ED',
+                    borderTop: '1px solid #FFEDD5',
+                    cursor: isAdding ? 'not-allowed' : 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    fontWeight: 600,
+                    opacity: isAdding ? 0.6 : 1,
+                    padding: '8px 12px'
+                  }}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    if (!isAdding) handleAddAsNew();
+                  }}
+                >
+                  <PlusOutlined style={{ fontSize: '13px', color: '#EA580C' }} />
+                  <span className="diagnostic-suggestion-text">
+                    {isAdding ? 'Adding...' : `Add "${searchValue.trim()}" as new Diagnostic Test`}
+                  </span>
+                  {service && (
+                    <span 
+                      style={{ 
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        backgroundColor: '#FFEDD5',
+                        color: '#C2410C',
+                        padding: '2px 6px',
+                        borderRadius: '4px',
+                        textTransform: 'capitalize',
+                        marginLeft: 'auto'
+                      }}
+                    >
+                      {service}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           )}
           
@@ -404,31 +551,34 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
               <div
                 className="diagnostic-suggestion-item"
                 style={{
-                  color: '#f97316',
+                  color: '#EA580C',
+                  backgroundColor: '#FFF7ED',
                   cursor: isAdding ? 'not-allowed' : 'pointer',
+                  display: 'flex',
                   justifyContent: 'center',
                   alignItems: 'center',
                   gap: '8px',
-                  fontWeight: 500,
-                  opacity: isAdding ? 0.6 : 1
+                  fontWeight: 600,
+                  opacity: isAdding ? 0.6 : 1,
+                  padding: '10px 12px'
                 }}
                 onMouseDown={(e) => {
                   e.preventDefault(); // keep focus on input
                   if (!isAdding) handleAddAsNew();
                 }}
               >
+                <PlusOutlined style={{ fontSize: '14px', color: '#EA580C' }} />
                 <span className="diagnostic-suggestion-text">
-                  {isAdding ? 'Adding...' : `Add "${searchValue}" as new`}
+                  {isAdding ? 'Adding...' : `Add "${searchValue.trim()}" as new Diagnostic Test`}
                 </span>
                 
-                {/* NEW: Show current service context in "Add as new" state */}
                 {service && (
                   <span 
                     style={{ 
                       fontSize: '11px',
                       fontWeight: 600,
-                      backgroundColor: '#fff7ed',
-                      color: '#f97316',
+                      backgroundColor: '#FFEDD5',
+                      color: '#C2410C',
                       padding: '2px 6px',
                       borderRadius: '4px',
                       textTransform: 'capitalize'
@@ -466,6 +616,7 @@ EMRDiagnosticTestsAccordion.propTypes = {
     id: PropTypes.string.isRequired,
     name: PropTypes.string.isRequired,
   })),
+  onUpdateTestType: PropTypes.func,
   catalogTests: PropTypes.array,
   catalogCategories: PropTypes.array,
   catalogLoading: PropTypes.bool,

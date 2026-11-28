@@ -61,6 +61,7 @@ const NotificationBell = () => {
   const [activeTab, setActiveTab] = useState("notifications");
   const [unread, setUnread] = useState([]);
   const [read, setRead] = useState([]);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
   const [notifPermission, setNotifPermission] = useState(
     typeof Notification !== "undefined" ? Notification.permission : "default"
   );
@@ -74,6 +75,9 @@ const NotificationBell = () => {
   const lastSignatureRef = useRef("");
   const audioPrimedRef = useRef(false);
   const isInitialLoadRef = useRef(true);
+  const abortCtrlRef = useRef(null);
+  const isFetchingRef = useRef(false);
+  const lastFetchTimeRef = useRef(0);
 
   const unreadCount = unread.length;
 
@@ -225,15 +229,29 @@ const NotificationBell = () => {
     setRead((prev) => [n, ...prev]);
   };
 
-  const load = async () => {
+  const load = async (force = false) => {
     if (!branch) return;
+    if (typeof window !== "undefined" && window.__isPrescriptionSubmitting) return;
+    if (typeof document !== "undefined" && document.hidden) return;
     
-    if (loading) return;
-    
+    // If a fetch is already in flight, let it complete rather than cancelling or creating duplicates
+    if (isFetchingRef.current) return;
+
+    // Throttle: avoid background requests if last fetch succeeded less than 90 seconds ago
+    const now = Date.now();
+    if (!force && now - lastFetchTimeRef.current < 90 * 1000) {
+      return;
+    }
+
+    const ctrl = new AbortController();
+    abortCtrlRef.current = ctrl;
+    isFetchingRef.current = true;
     setLoading(true);
+
     try {
-      const list = await fetchNotifications({ branch });
-      const unreadItems = Array.isArray(list) ? list.filter((n) => n?.is_read === false || n?.is_read === undefined) : [];
+      const list = await fetchNotifications({ branch, limit: 5, signal: ctrl.signal, force });
+      lastFetchTimeRef.current = Date.now();
+      const unreadItems = Array.isArray(list) ? list.filter((n) => n?.is_read === false || n?.is_read === undefined).slice(0, 5) : [];
       setUnread(unreadItems);
 
       if (!isInitialLoadRef.current) {
@@ -266,14 +284,38 @@ const NotificationBell = () => {
     } catch (e) {
       console.warn("notifications fetch error", e);
     } finally {
+      isFetchingRef.current = false;
       setLoading(false);
     }
   };
 
   useEffect(() => {
+    if (!branch) return;
+
     if (pollRef.current) clearInterval(pollRef.current);
-    load();
-    pollRef.current = setInterval(load, 60000);
+    // Defer non-critical notification load slightly to prioritize main page APIs on Slow 4G
+    const initialTimer = setTimeout(() => {
+      load();
+    }, 1500);
+
+    // Poll every 3 minutes (180,000 ms) instead of 60s, and only when tab is visible
+    pollRef.current = setInterval(() => {
+      if (typeof document !== "undefined" && !document.hidden) {
+        load();
+      }
+    }, 180000);
+
+    // Throttled visibility change: only refresh if last fetch was > 2 minutes ago
+    const handleVisibilityChange = () => {
+      if (typeof document !== "undefined" && !document.hidden) {
+        const now = Date.now();
+        if (now - lastFetchTimeRef.current >= 120000) {
+          load();
+        }
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
     const prime = () => {
       audioPrimedRef.current = true;
       try {
@@ -294,7 +336,12 @@ const NotificationBell = () => {
     document.addEventListener('touchstart', prime, { once: true });
     
     return () => {
+      clearTimeout(initialTimer);
       if (pollRef.current) clearInterval(pollRef.current);
+      if (abortCtrlRef.current) {
+        try { abortCtrlRef.current.abort(); } catch (_) {}
+      }
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       document.removeEventListener('click', prime);
       document.removeEventListener('keydown', prime);
       document.removeEventListener('touchstart', prime);
@@ -429,10 +476,39 @@ const NotificationBell = () => {
         </Tooltip>
       </div>
 
-      {/* Inner list */}
+      {/* Inner list: Only top 5 most recent */}
       <div className="notif-outer">
-        {activeTab === "notifications" && renderList(unread, true)}
-        {activeTab === "read" && renderList(read, false)}
+        {activeTab === "notifications" && renderList(unread.slice(0, 5), true)}
+        {activeTab === "read" && renderList(read.slice(0, 5), false)}
+      </div>
+
+      {/* Footer: View All Notifications link */}
+      <div
+        style={{
+          padding: "10px 16px",
+          textAlign: "center",
+          borderTop: "1px solid #E5E7EB",
+          background: "#F9FAFB",
+        }}
+      >
+        <Button
+          type="link"
+          onClick={() => {
+            setDropdownOpen(false);
+            navigate("/notifications");
+          }}
+          style={{
+            fontWeight: 600,
+            color: "#1677ff",
+            fontSize: "13px",
+            padding: 0,
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+          }}
+        >
+          View All Notifications &rarr;
+        </Button>
       </div>
     </div>
   );
@@ -443,6 +519,13 @@ const NotificationBell = () => {
         placement="bottomRight"
         popupRender={renderMenu}
         trigger={["click"]}
+        open={dropdownOpen}
+        onOpenChange={(open) => {
+          setDropdownOpen(open);
+          if (open && Date.now() - lastFetchTimeRef.current >= 90 * 1000) {
+            load(true);
+          }
+        }}
       >
         <Badge count={unreadCount} size="small" overflowCount={99}>
           <Avatar

@@ -27,8 +27,8 @@ export default function ConsentList({ facilityId }) {
   const [showFilesModal, setShowFilesModal] = useState(false);
   const [selectedConsentId, setSelectedConsentId] = useState(null);
 
-  const fetchConsents = useCallback(async () => {
-    setLoading(true);
+  const fetchConsents = useCallback(async (isBackground = false) => {
+    if (!isBackground) setLoading(true);
     try {
       const res = await abdmApi.getConsentList(page, pageSize, search);
       setConsents(res.data.results || []);
@@ -36,25 +36,37 @@ export default function ConsentList({ facilityId }) {
     } catch (err) {
       console.error('Failed to load consents:', err);
     } finally {
-      setLoading(false);
+      if (!isBackground) setLoading(false);
     }
   }, [page, pageSize, search]);
 
   useEffect(() => { fetchConsents(); }, [fetchConsents]);
 
-  // Poll every 10 seconds to catch status updates (WebSockets don't work on Amplify static hosting)
+  // Poll every 30 seconds to catch status updates when tab is active
   useEffect(() => {
     const interval = setInterval(() => {
-      fetchConsents();
-    }, 10000);
-    return () => clearInterval(interval);
+      if (typeof document !== 'undefined' && document.hidden) return;
+      fetchConsents(true);
+    }, 30000);
+
+    const handleVisibilityChange = () => {
+      if (typeof document !== 'undefined' && !document.hidden) {
+        fetchConsents(true);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   }, [fetchConsents]);
 
   // WebSocket for real-time updates (works when backend is on same host)
   const userId = localStorage.getItem('user_id') || 'global';
   const handleWsUpdate = useCallback((data) => {
     // Refresh list when any consent changes
-    fetchConsents();
+    fetchConsents(true);
   }, [fetchConsents]);
 
   useConsentWebSocket(userId, handleWsUpdate, handleWsUpdate);

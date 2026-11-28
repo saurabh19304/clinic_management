@@ -1,6 +1,10 @@
 import axios from 'axios';
 
+// The /apiV1/emr-training-data/add/ endpoint is not implemented on the current backend
+let isEmrTrainingDataSupported = process.env.REACT_APP_ENABLE_EMR_TRAINING === 'true';
+
 export const addEmrTrainingData = async (section, value) => {
+  if (!isEmrTrainingDataSupported) return null;
   if (!value || typeof value !== 'string' || !value.trim()) return null;
   const token = localStorage.getItem('jwt_token') || localStorage.getItem('authToken');
 
@@ -37,7 +41,11 @@ export const addEmrTrainingData = async (section, value) => {
 
     return response.data;
   } catch (error) {
-    console.warn('emr-training-data/add notice:', error?.response?.data || error?.message);
+    if (error?.response?.status === 404) {
+      isEmrTrainingDataSupported = false;
+    } else {
+      console.warn('emr-training-data/add notice:', error?.response?.data || error?.message);
+    }
     return null;
   }
 };

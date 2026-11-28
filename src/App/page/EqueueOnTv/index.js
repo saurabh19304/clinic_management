@@ -34,6 +34,7 @@ function EqueueOnTv() {
     setFirstEqeueLoad(false);
 
     const equeTimeOut = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       fetchQueue({
         date_gte: format("YYYY-MM-DD"),
         date_lte: format("YYYY-MM-DD"),

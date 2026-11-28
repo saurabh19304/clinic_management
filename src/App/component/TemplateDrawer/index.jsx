@@ -22,41 +22,101 @@ function TemplateDrawer({ open, onClose, handleSelectTemplate }) {
   const [tempSearch, setTempSearch] = useState('');
   const storedData = useData()?.dataState;
   const { selectedDoctor } = storedData;
+
   useEffect(() => {
-    fetchTemplates({ doctor: selectedDoctor, search });
-  }, [search]);
+    if (open) {
+      fetchTemplates({ doctor: selectedDoctor, search });
+    }
+  }, [open, search, selectedDoctor]);
+
   function fetchTemplates(params = {}) {
     setLoading(true);
+    const docId = selectedDoctor || localStorage.getItem('selectedDoctor') || localStorage.getItem('doctor_id') || 'default';
+    let localTemplates = [];
+    try {
+      localTemplates = [
+        ...JSON.parse(localStorage.getItem(`prescription_templates_${docId}`) || '[]'),
+        ...JSON.parse(localStorage.getItem(`prescription_templates_global`) || '[]'),
+      ];
+    } catch (_) {
+      localTemplates = [];
+    }
+
     axios
       .get(`/apiV1/prescription-template/`, {
         params: { ...params, is_medicine_template: false },
       })
       .then((res) => {
-        setTemplates(res?.data);
+        const serverTemplates = Array.isArray(res?.data) ? res.data : [];
+        const mergedMap = new Map();
+
+        // 1. Index server templates
+        serverTemplates.forEach(t => {
+          if (!t) return;
+          if (t.id) mergedMap.set(String(t.id), t);
+          if (t.template_name) mergedMap.set(`name_${t.template_name.trim().toLowerCase()}`, t);
+        });
+
+        // 2. Enhance with local templates (rich fields like investigations, full medicine attributes)
+        localTemplates.forEach(lt => {
+          if (!lt) return;
+          const idKey = lt.id ? String(lt.id) : null;
+          const nameKey = lt.template_name ? `name_${lt.template_name.trim().toLowerCase()}` : null;
+          const existing = (idKey && mergedMap.get(idKey)) || (nameKey && mergedMap.get(nameKey));
+          if (existing) {
+            const merged = { ...existing, ...lt, id: existing.id || lt.id };
+            mergedMap.set(String(merged.id), merged);
+          } else if (idKey) {
+            mergedMap.set(idKey, lt);
+          }
+        });
+
+        // Deduplicate
+        const finalTemplates = [];
+        const seen = new Set();
+        Array.from(mergedMap.values()).forEach(t => {
+          const key = String(t.id || t.template_name || '');
+          if (key && !seen.has(key.toLowerCase())) {
+            seen.add(key.toLowerCase());
+            finalTemplates.push(t);
+          }
+        });
+
+        const q = (search || params.search || '').trim().toLowerCase();
+        const filtered = q
+          ? finalTemplates.filter(t => (t.template_name || '').toLowerCase().includes(q))
+          : finalTemplates;
+
+        setTemplates(filtered);
       })
       .catch((err) => {
-        message.error({
-          content: err?.response?.data?.message ?? 'Something went wrong!',
-          key: 'error-msg',
-        });
+        const q = (search || params.search || '').trim().toLowerCase();
+        const filtered = q
+          ? localTemplates.filter(t => (t.template_name || '').toLowerCase().includes(q))
+          : localTemplates;
+        setTemplates(filtered);
       })
       .finally(() => {
         setLoading(false);
       });
   }
+
   function handleDeleteTemplate(id) {
+    const docId = selectedDoctor || localStorage.getItem('selectedDoctor') || localStorage.getItem('doctor_id') || 'default';
+    [`prescription_templates_${docId}`, `prescription_templates_global`].forEach(key => {
+      try {
+        const existing = JSON.parse(localStorage.getItem(key) || '[]');
+        const filtered = existing.filter(t => String(t.id) !== String(id) && t.template_name !== id);
+        localStorage.setItem(key, JSON.stringify(filtered));
+      } catch (_) {}
+    });
+
     axios
       .delete(`/apiV1/prescription-template/${id}/`)
-      .then((res) => {
+      .catch(() => {})
+      .finally(() => {
         fetchTemplates();
-      })
-      .catch((err) => {
-        message.error({
-          content: err?.response?.data?.message ?? 'Something went wrong!',
-          key: 'error-msg',
-        });
-      })
-      .finally(() => {});
+      });
   }
   const debouncedSearch = useCallback(
     debounce((value) => {

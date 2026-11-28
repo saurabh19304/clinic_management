@@ -1,6 +1,6 @@
 import React, { forwardRef, useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
-import { message, Button, Input, DatePicker, Tooltip } from "antd";
+import { message, Button, Input, DatePicker, Tooltip, Spin } from "antd";
 import dayjs from "dayjs";
 import {
   HistoryOutlined,
@@ -23,6 +23,7 @@ const EMRInvestigationAccordion = forwardRef(({
   isOpen,
   onToggle,
   onClose,
+  searchLoading = false,
   investigations,
   onClearAll,
   searchValue,
@@ -34,6 +35,7 @@ const EMRInvestigationAccordion = forwardRef(({
   onCreateGroup,
   createGroupButtonRef,
   selectedGroup,
+  selectedGroups,
   onGroupChange,
   onGroupDropdownOpen,
   groupOptions,
@@ -73,18 +75,17 @@ const EMRInvestigationAccordion = forwardRef(({
     const value = searchValue.trim();
     setIsAdding(true);
     try {
-      const res = await addEmrTrainingData('investigations', value);
-      if (res.success) {
-        message.success(res.message || "Added successfully.");
-        // Use the existing selection logic
-        if (onSearchSelect) {
-          // The component expects onSearchSelect(value, option)
-          onSearchSelect(value, { value, label: value });
-          setShowSuggestions(false);
-        }
+      addEmrTrainingData('investigations', value).catch(() => {});
+      if (onSearchSubmit) {
+        onSearchSubmit(value);
+      } else if (onSearchSelect) {
+        onSearchSelect(value, { value, label: value });
       }
+      onSearchChange?.('');
+      setShowSuggestions(false);
+      message.success(`Added "${value}" as new investigation.`);
     } catch (err) {
-      message.error(err.error || 'Couldn\'t save, please try again.');
+      message.error(err?.error || err?.message || 'Couldn\'t save, please try again.');
     } finally {
       setIsAdding(false);
     }
@@ -94,7 +95,7 @@ const EMRInvestigationAccordion = forwardRef(({
     <>
       <Button className="investigation-action-btn" onClick={(e) => { e.stopPropagation(); onPastInvestigations?.(); }}>
         <HistoryOutlined />
-        <span>Past History</span>
+        <span>Past RX</span>
       </Button>
       <Button
         ref={createGroupButtonRef}
@@ -106,8 +107,8 @@ const EMRInvestigationAccordion = forwardRef(({
       </Button>
       <EMRGroupDropdown
         options={groupOptions}
-        selectedGroups={selectedGroup ? [selectedGroup] : []}
-        onGroupChange={(groups) => onGroupChange(groups[0] || null)}
+        selectedGroups={selectedGroups || (selectedGroup ? [selectedGroup] : [])}
+        onGroupChange={(groups) => onGroupChange?.(groups)}
         onDeleteGroup={onDeleteGroup}
         placeholder="Select Group"
         className="investigation-group-dropdown"
@@ -116,12 +117,26 @@ const EMRInvestigationAccordion = forwardRef(({
     </>
   ) : null;
 
+  const formatRefRange = (raw) => {
+    if (!raw || !raw.toString().trim()) return '-';
+    const str = raw.toString().trim();
+    const parts = str.split(/\s*[-–—]\s*/);
+    if (parts.length >= 2) {
+      const minVal = parseFloat(parts[0]);
+      const maxVal = parseFloat(parts[1]);
+      if (!isNaN(minVal) && !isNaN(maxVal) && minVal >= maxVal) {
+        return parts[0] || '-';
+      }
+    }
+    return str;
+  };
+
   const getPreviewLabel = (inv) => {
     const parameter = inv?.parameter || inv?.name || inv?.label || inv?.value;
     if (parameter?.trim?.()) return parameter.trim();
     const resultParts = [inv?.result, inv?.unit].filter((part) => part?.trim?.());
     if (resultParts.length) return resultParts.join(" ");
-    if (inv?.ref_range?.trim?.()) return `Ref. ${inv.ref_range.trim()}`;
+    if (inv?.ref_range?.trim?.()) return `Ref. ${formatRefRange(inv.ref_range)}`;
     return "";
   };
 
@@ -161,13 +176,13 @@ const EMRInvestigationAccordion = forwardRef(({
               </div>
             ))}
           </div>
-          {previewInvestigations.slice(0, 3).map((inv, i) => (
+          {previewInvestigations.map((inv, i) => (
             <div key={inv.id || i} className="investigation-collapsed-table-row">
               <div className="investigation-collapsed-table-cell"><HolderOutlined style={{ color: '#9CA3AF' }} /></div>
               <div className="investigation-collapsed-table-cell">{inv.parameter || inv.name || 'Test'}</div>
               <div className="investigation-collapsed-table-cell">{inv.result || '-'}</div>
               <div className="investigation-collapsed-table-cell">{inv.unit || '-'}</div>
-              <div className="investigation-collapsed-table-cell">{inv.ref_range || '-'}</div>
+              <div className="investigation-collapsed-table-cell">{formatRefRange(inv.ref_range)}</div>
               {(pastDateColumns || []).map(col => (
                 <div key={col.id} className="investigation-collapsed-table-cell">
                   {inv[`past_result_${col.id}`] || '-'}
@@ -218,7 +233,7 @@ const EMRInvestigationAccordion = forwardRef(({
             <div className="investigation-th investigation-th-parameter">Parameter</div>
             <div className="investigation-th investigation-th-ref">Ref Range</div>
             <div className="investigation-th investigation-th-unit">Unit</div>
-            <div className="investigation-th investigation-th-result">Result</div>
+            <div className="investigation-th investigation-th-result">Result <span style={{ color: "#EF4444" }}>*</span></div>
 
             {/* One column per past date */}
             {showDateRange && (pastDateColumns || []).map((col) => (
@@ -236,7 +251,7 @@ const EMRInvestigationAccordion = forwardRef(({
                   // Only past dates (including today) are selectable
                   disabledDate={(current) => current && current > dayjs().endOf('day')}
                   className="investigation-datepicker-custom"
-                  popupClassName="investigation-datepicker-popup"
+                  classNames={{ popup: { root: 'investigation-datepicker-popup' } }}
                   placeholder="Select past date"
                   style={{
                     background: 'transparent',
@@ -312,11 +327,14 @@ const EMRInvestigationAccordion = forwardRef(({
             className="investigation-search-input"
             value={searchValue}
             onChange={(e) => {
-              onSearchChange(e.target.value);
-              setShowSuggestions(true);
+              const val = e.target.value;
+              onSearchChange(val);
+              setShowSuggestions(Boolean(val && val.trim().length >= 1));
             }}
             onFocus={() => {
-              setShowSuggestions(true);
+              if (searchValue && searchValue.trim().length >= 1) {
+                setShowSuggestions(true);
+              }
               onSearchFocus?.();
             }}
             onKeyDown={(e) => {
@@ -335,7 +353,20 @@ const EMRInvestigationAccordion = forwardRef(({
                 } else {
                   const trimmed = (searchValue || '').trim();
                   if (trimmed) {
-                    onSearchSubmit?.(trimmed);
+                    const matchedGroup = (groupOptions || []).find(opt => {
+                      const val = typeof opt === 'string' ? opt : (opt?.value || opt?.label || '');
+                      return val.toLowerCase().trim() === trimmed.toLowerCase();
+                    });
+                    if (matchedGroup && onGroupChange) {
+                      const gVal = typeof matchedGroup === 'string' ? matchedGroup : (matchedGroup.value || matchedGroup.label);
+                      const current = selectedGroups || [];
+                      const next = current.includes(gVal) ? current : [...current, gVal];
+                      onGroupChange(next);
+                      onSearchChange?.('');
+                      message.success(`Applied group: ${gVal}`);
+                    } else {
+                      onSearchSubmit?.(trimmed);
+                    }
                   }
                   setShowSuggestions(false);
                 }
@@ -343,11 +374,32 @@ const EMRInvestigationAccordion = forwardRef(({
                 setShowSuggestions(false);
               }
             }}
+            onPaste={(e) => {
+              const pasted = e.clipboardData?.getData?.('text')?.trim();
+              if (pasted) {
+                const matchedGroup = (groupOptions || []).find(opt => {
+                  const val = typeof opt === 'string' ? opt : (opt?.value || opt?.label || '');
+                  return val.toLowerCase().trim() === pasted.toLowerCase();
+                });
+                if (matchedGroup && onGroupChange) {
+                  e.preventDefault();
+                  const gVal = typeof matchedGroup === 'string' ? matchedGroup : (matchedGroup.value || matchedGroup.label);
+                  const current = selectedGroups || [];
+                  const next = current.includes(gVal) ? current : [...current, gVal];
+                  onGroupChange(next);
+                  onSearchChange?.('');
+                  setShowSuggestions(false);
+                  message.success(`Applied group: ${gVal}`);
+                }
+              }
+            }}
             placeholder="Search & add investigation to table..."
+            maxLength={60}
             prefix={<SearchOutlined className="investigation-search-icon" />}
+            suffix={searchLoading ? <Spin size="small" style={{ color: "#0B57D0" }} /> : null}
           />
           {/* Search suggestions dropdown */}
-          {showSuggestions && searchOptions?.length > 0 && (
+          {showSuggestions && Boolean(searchValue?.trim()?.length >= 1) && searchOptions?.length > 0 && (
             <div className="investigation-search-suggestions">
               {searchOptions.map((option, index) => {
                 const confidence = option.data?.confidence ?? option.confidence;
@@ -357,10 +409,15 @@ const EMRInvestigationAccordion = forwardRef(({
                 return (
                   <div
                     key={index}
-                    className="investigation-suggestion-item"
-                    style={{ backgroundColor: highlightedIndex === index ? '#f0f5ff' : undefined }}
+                    className={`investigation-suggestion-item ${option.isSelected ? "is-selected" : ""}`}
+                    style={{ backgroundColor: highlightedIndex === index ? '#f0f5ff' : option.isSelected ? '#f0f9ff' : undefined }}
                     onMouseEnter={() => setHighlightedIndex(index)}
-                    onClick={() => {
+                    onClick={(e) => {
+                      const selection = window.getSelection()?.toString()?.trim();
+                      if (selection && selection.length > 0) {
+                        // User was highlighting/copying text, do NOT add to table
+                        return;
+                      }
                       onSearchSelect?.(option.value, option);
                       setShowSuggestions(false);
                     }}
@@ -369,16 +426,39 @@ const EMRInvestigationAccordion = forwardRef(({
                       <HighlightedText text={option.label || option.value} highlight={searchValue} />
                     </span>
                     {confPercent && (
-                      <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: '10px' }}>
+                      <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: option.isSelected ? '8px' : '0' }}>
                         {confPercent}
                       </span>
                     )}
                     {option.isSelected && (
-                      <span className="investigation-suggestion-badge" style={confPercent ? {} : { marginLeft: 'auto' }}>Added</span>
+                      <span className="investigation-suggestion-badge" style={confPercent ? {} : { marginLeft: 'auto' }}>
+                        ✓ Added
+                      </span>
                     )}
                   </div>
                 );
               })}
+              {searchValue?.trim() && (
+                <div
+                  className="investigation-suggestion-item"
+                  style={{
+                    color: '#0B57D0',
+                    cursor: isAdding ? 'not-allowed' : 'pointer',
+                    justifyContent: 'center',
+                    fontWeight: 500,
+                    borderTop: '1px solid #f0f0f0',
+                    opacity: isAdding ? 0.6 : 1
+                  }}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    if (!isAdding) handleAddAsNew();
+                  }}
+                >
+                  <span className="investigation-suggestion-text">
+                    {isAdding ? 'Adding...' : `Add "${searchValue.trim()}" as new`}
+                  </span>
+                </div>
+              )}
             </div>
           )}
           {/* Empty state */}
@@ -426,6 +506,7 @@ EMRInvestigationAccordion.propTypes = {
   onCreateGroup: PropTypes.func,
   createGroupButtonRef: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
   selectedGroup: PropTypes.string,
+  selectedGroups: PropTypes.array,
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
   onDeleteGroup: PropTypes.func,

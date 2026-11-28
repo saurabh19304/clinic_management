@@ -325,7 +325,32 @@
 }
 
 /* Tables */
-.medicine-table .ant-table-thead > tr > th,
+.medicine-table .ant-table-thead > tr > th {
+  background: #EEF3FA !important;
+  color: #4B5563 !important;
+  font-family: "Roboto", sans-serif;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 8px 10px !important;
+  border-bottom: 1px solid #CBD5E1 !important;
+}
+
+.medicine-table .ant-table-tbody > tr > td {
+  font-family: "Roboto", sans-serif;
+  font-size: 12px;
+  padding: 6px 10px !important;
+  border-bottom: 1px solid #E2E8F0;
+  vertical-align: top;
+}
+
+.medicine-table .ant-table-tbody > tr:hover > td {
+  background: #F1F5F9 !important;
+}
+
+.medicine-table .taper-step-row > td {
+  background-color: #F8FAFC !important;
+}
+
 .investigation-table .ant-table-thead > tr > th {
   background: #01549a !important;
   color: #ffffff !important;
@@ -336,7 +361,6 @@
   border: none;
 }
 
-.medicine-table .ant-table-tbody > tr > td,
 .investigation-table .ant-table-tbody > tr > td {
   font-family: "Roboto", sans-serif;
   font-size: 13px;
@@ -344,7 +368,6 @@
   border-bottom: 1px solid #f1f5f9;
 }
 
-.medicine-table .ant-table-tbody > tr:hover > td,
 .investigation-table .ant-table-tbody > tr:hover > td {
   background: #f8fbff;
 }

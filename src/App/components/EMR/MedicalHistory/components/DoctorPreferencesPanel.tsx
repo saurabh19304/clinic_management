@@ -37,9 +37,9 @@ export const DoctorPreferencesPanel: React.FC<DoctorPreferencesPanelProps> = ({
             return (
               <span
                 key={`${label}-${index}`}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-gray-200 rounded-full text-sm text-gray-700 bg-white"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-gray-200 rounded-full text-sm text-gray-700 bg-white max-w-full break-words whitespace-normal"
               >
-                {label}
+                <span className="break-words overflow-hidden">{label}</span>
                 {onRemoveChip && (
                   <button
                     onClick={() => onRemoveChip(item)}

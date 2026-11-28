@@ -64,6 +64,8 @@ function PrescriptionConfig() {
     formData.append("status", true);
     if (file) {
       formData.append("logo", file, file?.name);
+    } else if (file === "") {
+      formData.append("logo", "");
     }
 
     if (docSetting?.id) {
@@ -230,15 +232,30 @@ function PrescriptionConfig() {
         </div>
         <div className="col-md-4 d-flex p-0 m-0 my-2 flex-column">
           <h6>Clinic Logo</h6>
-          <div className="my-3">
-            <Image
-              src={docSetting?.logo}
-              style={{ height: "80px", width: "auto" }}
-            />
+          <div className="my-3 d-flex align-items-center gap-2">
+            {(file || docSetting?.logo) && (
+              <>
+                <Image
+                  src={file ? (typeof file === 'object' ? URL.createObjectURL(file) : file) : docSetting?.logo}
+                  style={{ height: "80px", width: "auto" }}
+                />
+                <Button
+                  danger
+                  size="small"
+                  onClick={() => {
+                    setFile("");
+                    setDocSetting(prev => ({ ...prev, logo: null }));
+                  }}
+                  style={{ marginLeft: 10 }}
+                >
+                  Remove Logo
+                </Button>
+              </>
+            )}
           </div>
           <Input
             onChange={(e) => {
-              setFile(e.target.files[0]);
+              setFile(e.target.files[0] || "");
             }}
             placeholder="Change Logo"
             type="file"

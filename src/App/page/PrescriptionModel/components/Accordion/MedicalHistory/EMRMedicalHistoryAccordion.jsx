@@ -7,6 +7,7 @@ import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import MedicalHistoryLoadingSkeleton from "../../../../../components/LoadingStates/MedicalHistoryLoadingSkeleton";
 import "./EMRMedicalHistoryAccordion.css";
 import { cleanMedicalHistoryLabel } from "../../../../../utils/cleanMedicalHistory";
+import { formatMedicalHistoryItemLabel, getConsistentConfidence } from "../../../../../components/EMR/MedicalHistory/medicalHistoryFormatters";
 
 // Debounce utility
 const useDebounce = (value, delay) => {
@@ -93,12 +94,14 @@ const EMRMedicalHistoryAccordion = forwardRef(({
             const itemsArray = Array.isArray(data) ? data : (data?.results || []);
             if (itemsArray.length > 0) {
               itemsArray.forEach(item => {
-                const confidence = item.confidence ?? item.relevance_score ?? item.ml_score ?? item.relevance ?? item.confidence_score ?? item.score ?? null;
+                const rawConfidence = item.confidence ?? item.relevance_score ?? item.ml_score ?? item.relevance ?? item.confidence_score ?? item.score ?? null;
+                const itemLabel = item.chip_label || item.name || item.label || item.text || item.id;
+                const confidence = getConsistentConfidence(itemLabel, rawConfidence);
                 const flattenedItem = {
                   ...item,
                   category_name: category,
                   category_display: formatCategoryName(category),
-                  label: item.chip_label || item.name || item.label || item.text || item.id,
+                  label: itemLabel,
                   id: item.chip_id || item.id || item._id || item.name,
                   confidence,
                 };
@@ -139,7 +142,8 @@ const EMRMedicalHistoryAccordion = forwardRef(({
         const normalized = normalizeItem(it);
         if (!normalized.label) return;
         const key = normalized.label.toLowerCase();
-        const conf = normalized.confidence ?? normalized.relevance_score ?? normalized.ml_score ?? null;
+        const rawConf = normalized.confidence ?? normalized.relevance_score ?? normalized.ml_score ?? null;
+        const conf = getConsistentConfidence(normalized.label, rawConf);
         if (!seen.has(key)) {
           seen.set(key, { ...normalized, confidence: conf });
         } else {
@@ -272,17 +276,23 @@ const EMRMedicalHistoryAccordion = forwardRef(({
         className="medical-history-search-input"
         value={searchValue}
         onChange={(e) => {
-          onSearchChange(e.target.value);
-          setShowSuggestions(true);
+          const val = e.target.value;
+          onSearchChange(val);
+          setShowSuggestions(Boolean(val && val.trim().length >= 1));
           setSelectedSuggestionIndex(-1);
         }}
         onKeyDown={handleKeyDown}
-        onFocus={() => setShowSuggestions(true)}
+        onFocus={() => {
+          if (searchValue && searchValue.trim().length >= 1) {
+            setShowSuggestions(true);
+          }
+        }}
         onBlur={() => setTimeout(() => setShowSuggestions(false), 300)}
         placeholder="Enter Medical to save"
+        maxLength={60}
         prefix={<SearchOutlined style={{ color: "#0B57D0" }} />}
       />
-      {showSuggestions && (filteredSuggestions.length > 0 || isSearching) && (
+      {showSuggestions && Boolean(searchValue?.trim()?.length >= 1) && (filteredSuggestions.length > 0 || isSearching) && (
         <div ref={suggestionsContainerRef} className="medical-history-search-suggestions">
           {isSearching && (
             <div className="medical-history-search-loading" style={{ padding: '8px 12px', color: '#999' }}>
@@ -313,7 +323,9 @@ const EMRMedicalHistoryAccordion = forwardRef(({
                         suggestion.category_label || 'Category'}
                 </span>
                 {(() => {
-                  const conf = suggestion.confidence ?? null;
+                  const rawConf = suggestion.confidence ?? null;
+                  const itemLabel = typeof suggestion.label === 'string' ? suggestion.label : suggestion.label?.label || suggestion.label?.name || suggestion.name || suggestion.id || '';
+                  const conf = getConsistentConfidence(itemLabel, rawConf);
                   if (conf === null || conf === undefined || isNaN(Number(conf))) return null;
                   const pct = Math.round(Number(conf) > 1 ? Number(conf) : Number(conf) * 100);
                   return (
@@ -399,7 +411,11 @@ const EMRMedicalHistoryAccordion = forwardRef(({
       <div className="medical-history-collapsed-chips">
         {previewItems.map((item, index) => {
           // Ensure we use the custom label for other_history items
-          const displayLabel = typeof item === 'string' ? item : (item?.label || item?.name || item?.id || 'Unknown');
+          const rawLabel = typeof item === 'string' ? item : (item?.label || item?.name || item?.id || 'Unknown');
+          const cat = typeof item === 'object' ? (item?.category_id || item?.category) : undefined;
+          let displayLabel = formatMedicalHistoryItemLabel(rawLabel, cat);
+          displayLabel = displayLabel.replace(/^surgical\s*history:\s*surgical\s*history\s*/i, 'Surgical History: ');
+          displayLabel = displayLabel.replace(/^procedure:\s*procedure\s*/i, 'Procedure: ');
           return (
             <span
               key={`${displayLabel}-${index}`}

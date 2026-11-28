@@ -39,6 +39,7 @@ const EMRInstructionsAccordion = forwardRef(({
   onCreateGroup,
   createGroupButtonRef,
   selectedGroup,
+  selectedGroups,
   onGroupChange,
   groupOptions,
   onDeleteGroup,
@@ -73,16 +74,14 @@ const EMRInstructionsAccordion = forwardRef(({
     const value = inputValue.trim();
     setIsAdding(true);
     try {
-      const res = await addEmrTrainingData('instructions', value);
-      if (res.success) {
-        message.success(res.message || "Added successfully.");
-        // Use the existing selection logic
-        if (onSearchSelect) {
-          // The component expects onSearchSelect(value, option)
-          onSearchSelect(value, { value, label: value });
-          setShowSuggestions(false);
-        }
+      addEmrTrainingData('instructions', value).catch(() => {});
+      if (onInputSave) {
+        onInputSave(null, value);
+      } else if (onSearchSelect) {
+        onSearchSelect(value, { value, label: value });
       }
+      onInputChange?.('');
+      setShowSuggestions(false);
     } catch (err) {
       message.error(err.error || 'Couldn\'t save, please try again.');
     } finally {
@@ -107,8 +106,8 @@ const EMRInstructionsAccordion = forwardRef(({
       </Button>
       <EMRGroupDropdown
         options={groupOptions}
-        selectedGroups={selectedGroup ? [selectedGroup] : []}
-        onGroupChange={(groups) => onGroupChange?.(groups[0] || null)}
+        selectedGroups={selectedGroups || (selectedGroup ? [selectedGroup] : [])}
+        onGroupChange={(groups) => onGroupChange?.(groups)}
         onDeleteGroup={onDeleteGroup}
         placeholder="Select Group"
         className="instruction-group-dropdown"
@@ -135,14 +134,14 @@ const EMRInstructionsAccordion = forwardRef(({
   const collapsedSummary = selectedInstructions?.length > 0 ? (
     <div className="instruction-collapsed-content">
       <div className="instruction-collapsed-chips">
-        {selectedInstructions?.map((item) => (
+        {selectedInstructions?.map((item, idx) => (
           <span
-            key={item}
+            key={typeof item === 'object' ? (item?.label || item?.name || item?.instruction || item?.value || idx) : item}
             className="instruction-collapsed-chip"
             style={{ cursor: "default" }}
             onClick={(e) => e.stopPropagation()}
           >
-            <span>{item}</span>
+            <span>{typeof item === 'object' ? (item?.label || item?.name || item?.instruction || item?.value || '') : String(item || '')}</span>
             <CloseOutlined
               style={{ fontSize: 11, marginLeft: 6, color: '#064e3b', cursor: "pointer" }}
               onClick={(e) => {
@@ -183,14 +182,14 @@ const EMRInstructionsAccordion = forwardRef(({
         {/* Selected items shown inside open panel for instant feedback */}
         {selectedInstructions?.length > 0 && (
           <div className="instruction-selected-row">
-            {selectedInstructions.map((item) => (
+            {selectedInstructions.map((item, idx) => (
               <span
-                key={item}
+                key={typeof item === 'object' ? (item?.label || item?.name || item?.instruction || item?.value || idx) : item}
                 className="instruction-collapsed-chip"
                 style={{ cursor: "default" }}
                 onClick={(e) => e.stopPropagation()}
               >
-                <span>{item}</span>
+                <span>{typeof item === 'object' ? (item?.label || item?.name || item?.instruction || item?.value || '') : String(item || '')}</span>
                 <CloseOutlined
                   style={{ fontSize: 11, marginLeft: 6, color: '#064e3b', cursor: "pointer" }}
                   onClick={(e) => {
@@ -214,11 +213,14 @@ const EMRInstructionsAccordion = forwardRef(({
             className="instruction-search-input"
             value={inputValue}
             onChange={(e) => {
-              onInputChange(e.target.value);
-              setShowSuggestions(true);
+              const val = e.target.value;
+              onInputChange(val);
+              setShowSuggestions(Boolean(val && val.trim().length >= 1));
             }}
             onFocus={() => {
-              setShowSuggestions(true);
+              if (inputValue && inputValue.trim().length >= 1) {
+                setShowSuggestions(true);
+              }
               onSearchFocus?.();
             }}
             onKeyDown={(e) => {
@@ -233,19 +235,23 @@ const EMRInstructionsAccordion = forwardRef(({
                   e.preventDefault();
                   const selectedOption = searchOptions[highlightedIndex];
                   onSearchSelect?.(selectedOption.value, selectedOption);
+                  onInputChange?.('');
                   setShowSuggestions(false);
                 } else if (onInputSave) {
-                  onInputSave(e);
+                  onInputSave(e, inputValue);
+                  onInputChange?.('');
+                  setShowSuggestions(false);
                 }
               } else if (e.key === 'Escape') {
                 setShowSuggestions(false);
               }
             }}
             placeholder="Search Instruction or enter new one"
+            maxLength={60}
             prefix={<SearchOutlined className="instruction-search-icon" />}
           />
           {/* Search suggestions dropdown */}
-          {showSuggestions && searchOptions?.length > 0 && (
+          {showSuggestions && Boolean(inputValue?.trim()?.length >= 1) && searchOptions?.length > 0 && (
             <div className="instruction-search-suggestions">
               {searchOptions.map((option, index) => {
                 const confidence = option.data?.confidence ?? option.confidence;
@@ -260,6 +266,7 @@ const EMRInstructionsAccordion = forwardRef(({
                     onMouseEnter={() => setHighlightedIndex(index)}
                     onClick={() => {
                       onSearchSelect?.(option.value, option);
+                      onInputChange?.('');
                       setShowSuggestions(false);
                     }}
                   >
@@ -324,6 +331,7 @@ EMRInstructionsAccordion.propTypes = {
   onCreateGroup: PropTypes.func,
   createGroupButtonRef: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
   selectedGroup: PropTypes.string,
+  selectedGroups: PropTypes.array,
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
   onDeleteGroup: PropTypes.func,

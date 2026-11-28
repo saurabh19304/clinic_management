@@ -68,3 +68,53 @@
 .emr-group-actions.is-active {
   width: auto !important;
 }
+
+/* Selected option highlight in dropdowns */
+.emr-group-row.is-selected-option,
+.is-selected-option {
+  background-color: #f0f9ff !important;
+  color: #0369a1 !important;
+  font-weight: 600 !important;
+  border-radius: 4px;
+}
+
+.ant-select-item-option-selected .emr-group-row {
+  background-color: #f0f9ff;
+  color: #0369a1;
+  font-weight: 600;
+}
+
+/* Highlighted search match text: bold black, clean transparent background */
+.highlight-text {
+  font-weight: 700 !important;
+  color: #000000 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  display: inline !important;
+}
+
+/* Route dropdown popup: small, compact width as requested */
+.emr-route-dropdown-popup {
+  width: 180px !important;
+  min-width: 160px !important;
+  max-width: 220px !important;
+}
+
+.emr-route-dropdown-popup .ant-select-dropdown {
+  width: 180px !important;
+  min-width: 160px !important;
+  max-width: 220px !important;
+}
+
+.emr-route-dropdown-popup .ant-select-item {
+  max-width: 220px !important;
+}
+
+.emr-route-dropdown-popup .ant-select-item-option-content {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+

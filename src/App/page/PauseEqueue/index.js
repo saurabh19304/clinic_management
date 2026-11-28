@@ -378,8 +378,14 @@ function PauseEqueue() {
       .finally(() => {
         clockIntervalRef.current = setInterval(() => {
           const currentTime = dayjs(Date.now() + serverTimeOffset.current);
-          setServerTime(currentTime);
-          setServerTimeFormatted(currentTime.format('hh:mm A'));
+          const newFormatted = currentTime.format('hh:mm A');
+          setServerTimeFormatted(prev => {
+            if (prev !== newFormatted) {
+              setServerTime(currentTime);
+              return newFormatted;
+            }
+            return prev;
+          });
         }, 1000);
       });
   }, []);
@@ -487,6 +493,8 @@ function PauseEqueue() {
   };
 
 
+  const lastStopwatchSaveRef = useRef(0);
+
   useEffect(() => {
     Object.entries(stopwatches).forEach(([patientId, timer]) => {
       if (timer.isRunning && !stopwatchIntervals[patientId]) {
@@ -505,7 +513,7 @@ function PauseEqueue() {
               }
             };
           });
-        }, 100);
+        }, 1000); // 1000ms aligns with MM:SS display format and cuts re-renders by 90%
 
         setStopwatchIntervals(prev => ({
           ...prev,
@@ -526,15 +534,26 @@ function PauseEqueue() {
 
   useEffect(() => {
     const key = `stopwatches_${selectedBranch}_${dayjs(selectedDate).format('YYYY-MM-DD')}`;
-    const dataToSave = {};
-    Object.entries(stopwatches).forEach(([id, timer]) => {
-      dataToSave[id] = {
-        isRunning: timer.isRunning,
-        accumulatedTime: timer.elapsedTime,
-        lastSavedTimestamp: Date.now()
-      };
-    });
-    localStorage.setItem(key, JSON.stringify(dataToSave));
+    const now = Date.now();
+    const hasRunning = Object.values(stopwatches).some(timer => timer?.isRunning);
+
+    // Save immediately if no timer is running (e.g. paused/reset) or every 5s while running
+    if (!hasRunning || now - lastStopwatchSaveRef.current >= 5000) {
+      lastStopwatchSaveRef.current = now;
+      const dataToSave = {};
+      Object.entries(stopwatches).forEach(([id, timer]) => {
+        dataToSave[id] = {
+          isRunning: timer.isRunning,
+          accumulatedTime: timer.elapsedTime,
+          lastSavedTimestamp: now
+        };
+      });
+      try {
+        localStorage.setItem(key, JSON.stringify(dataToSave));
+      } catch (e) {
+        console.warn("Failed to persist stopwatches to localStorage", e);
+      }
+    }
   }, [stopwatches, selectedBranch, selectedDate]);
 
 
@@ -558,11 +577,61 @@ function PauseEqueue() {
   };
 
 
+  const markPatientForReview = (apptDataOrId, reason = "Under review") => {
+    try {
+      const stored = JSON.parse(localStorage.getItem("welldone_review_patient_ids") || "[]");
+      const list = new Set(stored.map(String));
+      let apptId = null;
+      if (typeof apptDataOrId === 'object' && apptDataOrId !== null) {
+        const patientId = apptDataOrId?.patient || apptDataOrId?.patient_id || (typeof apptDataOrId?.patient === 'object' ? apptDataOrId?.patient?.id : null);
+        apptId = apptDataOrId?.id || apptDataOrId?.appointment_id;
+        if (patientId) list.add(String(patientId));
+        if (apptId) list.add(String(apptId));
+      } else if (apptDataOrId) {
+        apptId = apptDataOrId;
+        list.add(String(apptDataOrId));
+      }
+      localStorage.setItem("welldone_review_patient_ids", JSON.stringify(Array.from(list)));
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("review_patients_updated"));
+      }
+
+      // Sync with Backend API 5 (§5 PATCH)
+      if (apptId) {
+        axios
+          .patch(`/apiV1/patient-appointments/${apptId}/status/`, {
+            is_under_review: true,
+            review_reason: reason,
+          })
+          .catch((patchErr) => {
+            console.warn("Could not patch appointment review status to backend:", patchErr?.response?.data || patchErr?.message);
+          });
+      }
+    } catch (_e) {}
+  };
+
   const movePatient = (patient, value) => {
+    const targetId = typeof patient === 'object' ? patient?.id : patient;
+    if (value?.is_accepted) {
+      markPatientForReview(patient, "Completed consultation");
+    }
+
+    // Sync status with Backend API 5 (§5 PATCH)
+    if (targetId) {
+      const patchPayload = {};
+      if (value?.is_accepted) patchPayload.status = "completed";
+      else if (value?.is_delayed) patchPayload.status = "delayed";
+      if (Object.keys(patchPayload).length > 0) {
+        axios
+          .patch(`/apiV1/patient-appointments/${targetId}/status/`, patchPayload)
+          .catch((err) => console.warn("Failed to patch status on appointment:", err));
+      }
+    }
+
     const payload = {
       branch: selectedBranch,
       doctor: selectedDoctor,
-      id: patient,
+      id: targetId,
       ...value,
     };
     axios
@@ -1362,6 +1431,7 @@ function PauseEqueue() {
               setSkipData({
                 skip: true,
                 skipFunction: () => {
+                  markPatientForReview(data);
                   movePatient(data?.id, {
                     date: data?.appointment_date,
                     is_accepted: true,
@@ -1373,6 +1443,7 @@ function PauseEqueue() {
                 message: "Please pay to proceed!",
               });
             }
+            markPatientForReview(data);
             movePatient(data?.id, {
               date: data?.appointment_date,
               is_accepted: true,
@@ -1705,6 +1776,7 @@ function PauseEqueue() {
                       setSkipData({
                         skip: true,
                         skipFunction: () => {
+                          markPatientForReview(data);
                           movePatient(data?.id, {
                             date: data?.appointment_date,
                             is_accepted: true,
@@ -1716,6 +1788,7 @@ function PauseEqueue() {
                         message: "Please pay to proceed!",
                       });
                     }
+                    markPatientForReview(data);
                     movePatient(data?.id, {
                       date: data?.appointment_date,
                       is_accepted: true,
@@ -2349,14 +2422,26 @@ function PauseEqueue() {
             type="card"
             className="mb-3"
             tabBarExtraContent={
-              !isMobile && (
-                <Badge
-                  count={selectedTab === "0" ? queue?.delayed?.length : selectedTab === "1" ? queue?.equeue?.length : queue?.accepted?.length}
+              <Tooltip title="Reload Screen">
+                <Button
+                  shape="circle"
+                  type="primary"
+                  icon={<RedoOutlined />}
+                  loading={loadingQueue}
+                  onClick={() => {
+                    fetchQueue({
+                      date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
+                      date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
+                      doctor: selectedDoctor,
+                    });
+                  }}
                   style={{
-                    backgroundColor: selectedTab === "0" ? "#ff4d4f" : selectedTab === "1" ? "#1890ff" : "#52c41a",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
                   }}
                 />
-              )
+              </Tooltip>
             }
             items={[
               { label: "Delay", key: "0" },

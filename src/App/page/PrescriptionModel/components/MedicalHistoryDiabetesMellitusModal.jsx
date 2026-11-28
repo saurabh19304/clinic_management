@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Modal, Button, Segmented, Input } from "antd";
 import { CloseOutlined, DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 
-const NOTES_MAX = 500;
+const NOTES_MAX = 60;
 
 const MedicalHistoryDiabetesMellitusModal = ({
   open,
@@ -93,6 +93,7 @@ const MedicalHistoryDiabetesMellitusModal = ({
         <Input
           placeholder="Add location"
           value={location}
+          maxLength={60}
           onChange={(e) => setLocation(e.target.value)}
         />
       </div>
@@ -121,6 +122,7 @@ const MedicalHistoryDiabetesMellitusModal = ({
         <Input
           placeholder="Add any additional notes about this symptom"
           value={notes}
+          maxLength={NOTES_MAX}
           onChange={(e) => setNotes(e.target.value.slice(0, NOTES_MAX))}
         />
       </div>
@@ -134,6 +136,7 @@ const MedicalHistoryDiabetesMellitusModal = ({
             style={{ marginBottom: 8 }}
             placeholder="Add option"
             value={opt}
+            maxLength={60}
             onChange={(e) => handleMoreOptionChange(idx, e.target.value)}
           />
         ))}

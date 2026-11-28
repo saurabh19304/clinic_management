@@ -34,6 +34,9 @@ import {
 import dayjs from "dayjs";
 import axios from "axios";
 import "./VisitHistoryModal.css";
+import { formatCleanDuration } from "../../../utils/stringFunctions";
+import { calculateLmpEdoDiff } from "../../../utils/calculateEDO";
+import WhatsAppShareModal from "./WhatsAppShareModal";
 
 const { Title, Text } = Typography;
 
@@ -141,18 +144,90 @@ const parseVisitData = (raw) => {
   const medical_history = unpackMedicalHistoryItems(rawMedHistory);
 
   // 2. Vitals
-  let vitals =
+  let rawVitals =
     raw.vitals ||
+    raw.vital_sign ||
+    raw.vital_signs ||
+    raw.vital_signs_data ||
+    raw.vitals_data ||
     pBlob.vital_sign ||
     pBlob.vitals ||
-    raw.vital_sign ||
+    pBlob.vital_signs ||
+    pBlob.vital_signs_data ||
+    pBlob.vitals_data ||
+    raw.prescription?.vital_sign ||
+    raw.prescription?.vitals ||
+    pBlob.prescription?.vital_sign ||
+    pBlob.prescription?.vitals ||
     {};
-  if (typeof vitals === "string") {
+  if (typeof rawVitals === "string") {
     try {
-      vitals = JSON.parse(vitals);
+      rawVitals = JSON.parse(rawVitals);
     } catch (e) {
-      vitals = {};
+      rawVitals = {};
     }
+  }
+  if (Array.isArray(rawVitals)) {
+    rawVitals = rawVitals[0] || {};
+  }
+  let vitals = (rawVitals && typeof rawVitals === "object") ? { ...rawVitals } : {};
+
+  // Normalize vital aliases
+  if (!vitals.pulse && (vitals.heart_rate || vitals.hr)) {
+    vitals.pulse = vitals.heart_rate || vitals.hr;
+  }
+  if (!vitals.temperature && vitals.temp) {
+    vitals.temperature = vitals.temp;
+  }
+  if (!vitals.respiratory_rate && (vitals.rr || vitals.respiration_rate)) {
+    vitals.respiratory_rate = vitals.rr || vitals.respiration_rate;
+  }
+  if (!vitals.spo2 && (vitals.oxygen_saturation || vitals.sp_o2)) {
+    vitals.spo2 = vitals.oxygen_saturation || vitals.sp_o2;
+  }
+  if (!vitals.glucose_level && (vitals.blood_glucose || vitals.glucose)) {
+    vitals.glucose_level = vitals.blood_glucose || vitals.glucose;
+  }
+  if (vitals.high_bp && vitals.low_bp && !vitals.bp) {
+    vitals.bp = `${vitals.high_bp}/${vitals.low_bp}`;
+  } else if (vitals.bp && (!vitals.high_bp || !vitals.low_bp)) {
+    const bpParts = String(vitals.bp).split("/");
+    if (bpParts.length === 2) {
+      vitals.high_bp = bpParts[0].trim();
+      vitals.low_bp = bpParts[1].trim();
+    }
+  }
+
+  // Check whether ANY actual clinical vital signs were recorded during this visit
+  const hasClinicalVitals = Boolean(
+    (vitals.weight !== undefined && vitals.weight !== null && String(vitals.weight).trim() !== "") ||
+    (vitals.height !== undefined && vitals.height !== null && String(vitals.height).trim() !== "") ||
+    (vitals.temperature !== undefined && vitals.temperature !== null && String(vitals.temperature).trim() !== "") ||
+    (vitals.pulse !== undefined && vitals.pulse !== null && String(vitals.pulse).trim() !== "") ||
+    (vitals.high_bp !== undefined && vitals.high_bp !== null && String(vitals.high_bp).trim() !== "") ||
+    (vitals.low_bp !== undefined && vitals.low_bp !== null && String(vitals.low_bp).trim() !== "") ||
+    (vitals.bp !== undefined && vitals.bp !== null && String(vitals.bp).trim() !== "") ||
+    (vitals.spo2 !== undefined && vitals.spo2 !== null && String(vitals.spo2).trim() !== "") ||
+    (vitals.respiratory_rate !== undefined && vitals.respiratory_rate !== null && String(vitals.respiratory_rate).trim() !== "") ||
+    (vitals.glucose_level !== undefined && vitals.glucose_level !== null && String(vitals.glucose_level).trim() !== "") ||
+    (vitals.head_circumference !== undefined && vitals.head_circumference !== null && String(vitals.head_circumference).trim() !== "") ||
+    (vitals.waist !== undefined && vitals.waist !== null && String(vitals.waist).trim() !== "") ||
+    (vitals.hip !== undefined && vitals.hip !== null && String(vitals.hip).trim() !== "") ||
+    (vitals.bmi !== undefined && vitals.bmi !== null && String(vitals.bmi).trim() !== "") ||
+    (vitals.bsa !== undefined && vitals.bsa !== null && String(vitals.bsa).trim() !== "") ||
+    (vitals.quicki !== undefined && vitals.quicki !== null && String(vitals.quicki).trim() !== "") ||
+    (vitals.child !== undefined && vitals.child !== null && String(vitals.child).trim() !== "") ||
+    (vitals.child_pugh !== undefined && vitals.child_pugh !== null && String(vitals.child_pugh).trim() !== "") ||
+    (vitals.meld !== undefined && vitals.meld !== null && String(vitals.meld).trim() !== "") ||
+    (vitals.egfr !== undefined && vitals.egfr !== null && String(vitals.egfr).trim() !== "") ||
+    (vitals.lmp !== undefined && vitals.lmp !== null && String(vitals.lmp).trim() !== "") ||
+    (vitals.edo !== undefined && vitals.edo !== null && String(vitals.edo).trim() !== "") ||
+    (vitals.menstrual !== undefined && vitals.menstrual !== null && String(vitals.menstrual).trim() !== "")
+  );
+
+  // If NO clinical vitals were taken, do NOT treat inherited patient blood_group as a visit vital!
+  if (!hasClinicalVitals) {
+    vitals = null;
   }
 
   // 3. Complaints
@@ -212,9 +287,10 @@ const parseVisitData = (raw) => {
 
   // 5. Diagnosis
   const rawDiagnosis =
+    raw.diagnosis_data ||
+    pBlob.diagnosis_data ||
     raw.diagnosis ||
     pBlob.diagnosis ||
-    pBlob.diagnosis_data ||
     [];
   const diagnosis = (
     Array.isArray(rawDiagnosis)
@@ -227,14 +303,32 @@ const parseVisitData = (raw) => {
       if (!d) return "";
       if (typeof d === "string") return d.trim();
       return (
-        d.label ||
         d.name ||
-        d.symptomes ||
         d.diagnosis ||
+        d.label ||
+        d.symptomes ||
         JSON.stringify(d)
       ).trim();
     })
     .filter(Boolean);
+
+  const diagnosis_data = (
+    Array.isArray(rawDiagnosis)
+      ? rawDiagnosis
+      : rawDiagnosis
+      ? [rawDiagnosis]
+      : []
+  )
+    .map((d) => {
+      if (!d) return null;
+      if (typeof d === "string") return { id: d, name: d.trim(), diagnosis: d.trim() };
+      return {
+        id: d.id || d.diagnosis_id || d.name || d.label,
+        name: (d.name || d.diagnosis || d.label || d.symptomes || "").trim(),
+        diagnosis: (d.diagnosis || d.name || d.label || d.symptomes || "").trim(),
+      };
+    })
+    .filter((d) => d && Boolean(d.name || d.diagnosis));
 
   // 6. Medicines
   let rawMedicines =
@@ -242,22 +336,74 @@ const parseVisitData = (raw) => {
     pBlob.prescription ||
     pBlob.medicine_details ||
     pBlob.medicines ||
+    raw.medicine_details ||
+    pBlob.medicine_data ||
+    raw.medicine_data ||
+    pBlob.prescription?.prescription ||
+    pBlob.prescription?.medicines ||
+    pBlob.prescription?.medicine_details ||
     [];
   if (
     !Array.isArray(rawMedicines) &&
     typeof rawMedicines === "object" &&
     rawMedicines !== null
   ) {
-    rawMedicines = rawMedicines.prescription || [];
+    rawMedicines = rawMedicines.prescription || rawMedicines.medicines || rawMedicines.medicine_details || [];
   }
-  const medicines = Array.isArray(rawMedicines) ? rawMedicines : [];
+  const medicines = (Array.isArray(rawMedicines) ? rawMedicines : []).map(med => {
+    if (!med || typeof med !== "object") return med;
+    const comp = String(
+      med.composition_name ||
+      med.composition ||
+      med.generic_name ||
+      med.salt ||
+      med.drug_composition ||
+      med.data?.composition_name ||
+      med.data?.composition ||
+      med.data?.generic_name ||
+      med.data?.salt ||
+      med.additional?.composition_name ||
+      med.additional?.composition ||
+      med.composition_details ||
+      ""
+    ).trim();
+    return {
+      ...med,
+      drug_name: med.drug_name || med.name || med.product_name || "",
+      composition_name: comp,
+      composition: comp,
+    };
+  });
 
   // 7. Investigations
   const rawInvestigations =
-    raw.investigations || pBlob.investigations || [];
-  const investigations = Array.isArray(rawInvestigations)
-    ? rawInvestigations
-    : [];
+    raw.investigations || pBlob.investigations || raw.investigation || pBlob.investigation || raw.investigation_data || pBlob.investigation_data || [];
+  const investigations = (
+    Array.isArray(rawInvestigations) ? rawInvestigations : rawInvestigations ? [rawInvestigations] : []
+  ).map((inv) => {
+    if (!inv) return null;
+    let item = inv;
+    if (typeof item === 'string') {
+      try {
+        item = JSON.parse(item);
+      } catch (_e) {
+        item = { parameter: item };
+      }
+    }
+    const parameter = item?.parameter || item?.name || item?.investigation || item?.label || '';
+    if (!parameter) return null;
+    return {
+      ...item,
+      parameter,
+      name: parameter,
+      unit: item.unit || '',
+      ref_range: item.ref_range || item.reference_range || item.refRange || '',
+      reference_range: item.ref_range || item.reference_range || item.refRange || '',
+      result: item.result || '',
+      past_result: item.past_result || '',
+      date: item.date || raw.date || raw.created_at || '',
+    };
+  }).filter(Boolean);
 
   // 8. Advice
   const rawAdvice = raw.advice || pBlob.advice || [];
@@ -415,6 +561,7 @@ const parseVisitData = (raw) => {
     complaints,
     findings,
     diagnosis,
+    diagnosis_data,
     medicines,
     investigations,
     advice,
@@ -443,10 +590,14 @@ const VisitHistoryModal = ({
   visitData,
   patientId,
   onUseAsTemplate,
+  onSaveAsTemplate,
+  onCopyAll,
+  onPrint,
   onLastCaseFollowUp,
 }) => {
   const [loading, setLoading] = useState(false);
   const [visitDetails, setVisitDetails] = useState(null);
+  const [whatsappModalOpen, setWhatsappModalOpen] = useState(false);
 
   // Fetch visit details when modal opens
   useEffect(() => {
@@ -458,12 +609,36 @@ const VisitHistoryModal = ({
   }, [open, visitData?.id]);
 
   const fetchVisitDetails = async (visitId) => {
+    // If visitId is a client-side synthetic ID (e.g. visit_12345), use preloaded data directly
+    if (
+      !visitId ||
+      String(visitId).startsWith("visit_") ||
+      String(visitId).startsWith("local_") ||
+      String(visitId).startsWith("draft_") ||
+      isNaN(Number(visitId))
+    ) {
+      setVisitDetails(parseVisitData(visitData));
+      return;
+    }
     setLoading(true);
     try {
-      const response = await axios.get(`/apiV1/prescription/${visitId}/`);
-      setVisitDetails(parseVisitData(response.data));
+      let response = null;
+      try {
+        response = await axios.get(`/apiV1/prescription/${visitId}/`);
+      } catch (e1) {
+        const targetPatientId = patientId || visitData?.patient || visitData?.patient_id;
+        if (targetPatientId) {
+          response = await axios.get('/apiV1/prescription/', { params: { patient: targetPatientId, id: visitId } });
+        } else {
+          throw e1;
+        }
+      }
+      const rxData = Array.isArray(response?.data?.results)
+        ? response.data.results[0]
+        : (Array.isArray(response?.data) ? response.data[0] : response?.data);
+      setVisitDetails(parseVisitData(rxData || visitData));
     } catch (error) {
-      console.warn("Falling back to preloaded visit data:", error);
+      console.warn("Using preloaded visit data:", error?.message || error);
       setVisitDetails(parseVisitData(visitData));
     } finally {
       setLoading(false);
@@ -473,8 +648,20 @@ const VisitHistoryModal = ({
   // Copy data to clipboard
   const handleCopy = async (section, data) => {
     try {
+      let copyPayload = data;
+      const secLower = String(section || "").toLowerCase();
+      if (secLower.includes("investigation") && Array.isArray(data)) {
+        // Strip result when copying investigations; keep name, unit, and ref_range
+        copyPayload = data.map((inv) => {
+          const { result, past_result, ...rest } = inv || {};
+          return {
+            ...rest,
+            result: "",
+          };
+        });
+      }
       const text =
-        typeof data === "string" ? data : JSON.stringify(data, null, 2);
+        typeof copyPayload === "string" ? copyPayload : JSON.stringify(copyPayload, null, 2);
       await navigator.clipboard.writeText(text);
       message.success(`${section} copied to clipboard`);
     } catch (error) {
@@ -532,15 +719,43 @@ const VisitHistoryModal = ({
     if (!unpacked || unpacked.length === 0)
       return <Text type="secondary">No medical history recorded</Text>;
 
+    const categoryMap = new Map();
+    unpacked.forEach((item) => {
+      const raw = String(item).trim();
+      if (!raw || raw.startsWith("{") || raw.startsWith("[")) return;
+      const colonMatch = raw.match(/^([^:]+):\s*(.*)$/);
+      const categoryName = colonMatch ? colonMatch[1].trim() : "Medical Problem";
+      const categoryKey = categoryName.toLowerCase();
+      const issueName = colonMatch ? colonMatch[2].trim() : raw;
+      if (!issueName) return;
+
+      const issueKey = issueName.toLowerCase();
+      if (!categoryMap.has(categoryKey)) {
+        categoryMap.set(categoryKey, {
+          category: categoryName,
+          issues: [],
+          seenIssues: new Set(),
+        });
+      }
+      const catGroup = categoryMap.get(categoryKey);
+      if (!catGroup.seenIssues.has(issueKey)) {
+        catGroup.seenIssues.add(issueKey);
+        catGroup.issues.push(issueName);
+      }
+    });
+
+    if (categoryMap.size === 0) {
+      return <Text type="secondary">No medical history recorded</Text>;
+    }
+
     return (
       <div className="complaints-list" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-        {unpacked.map((item, index) => (
+        {Array.from(categoryMap.values()).map((group, index) => (
           <span
             key={index}
             style={{
               fontSize: '13px',
               fontWeight: 500,
-              color: '#0369A1',
               background: '#EFF6FF',
               padding: '4px 12px',
               borderRadius: '16px',
@@ -550,8 +765,9 @@ const VisitHistoryModal = ({
               gap: '6px'
             }}
           >
-            <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#0284C7', display: 'inline-block' }}></span>
-            {item}
+            <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#0284C7', display: 'inline-block', flexShrink: 0 }}></span>
+            <strong style={{ color: '#0369A1' }}>{group.category}:</strong>
+            <span style={{ color: '#1E3A8A' }}>{group.issues.join(", ")}</span>
           </span>
         ))}
       </div>
@@ -613,8 +829,8 @@ const VisitHistoryModal = ({
           <Tag className="vital-tag">
             <span className="vital-label">BP:</span>
             <span className="vital-value">
-              {vitals.low_bp && vitals.high_bp
-                ? `${vitals.low_bp}/${vitals.high_bp}`
+              {vitals.high_bp && vitals.low_bp
+                ? `${vitals.high_bp}/${vitals.low_bp}`
                 : vitals.bp}
             </span>
             <span className="vital-unit">{vitals.bp_unit || "mmHg"}</span>
@@ -688,7 +904,7 @@ const VisitHistoryModal = ({
         {vitals.edo && (
           <Tag className="vital-tag">
             <span className="vital-label">EDO:</span>
-            <span className="vital-value">{dayjs(vitals.edo).format('DD/MM/YYYY')}</span>
+            <span className="vital-value">{dayjs(vitals.edo).format('DD/MM/YYYY')}{calculateLmpEdoDiff(vitals.lmp, vitals.edo) ? ` ${calculateLmpEdoDiff(vitals.lmp, vitals.edo)}` : ''}</span>
           </Tag>
         )}
         {vitals.waist_hip && (
@@ -758,74 +974,344 @@ const VisitHistoryModal = ({
       <div className="diagnosis-list">
         {diagnosis.map((d, index) => (
           <Text key={index} className="diagnosis-item">
-            {typeof d === "object"
-              ? d?.label ||
-                d?.name ||
-                d?.symptomes ||
-                d?.diagnosis ||
-                JSON.stringify(d)
-              : d}
+            {typeof d === "object" && d !== null
+              ? (typeof d.label === "string" ? d.label :
+                 typeof d.name === "string" ? d.name :
+                 typeof d.symptomes === "string" ? d.symptomes :
+                 typeof d.diagnosis === "string" ? d.diagnosis :
+                 (typeof d.diagnosis === "object" && d.diagnosis !== null ? (d.diagnosis.diagnosis || d.diagnosis.name || d.diagnosis.label || JSON.stringify(d.diagnosis)) : JSON.stringify(d)))
+              : String(d || "")}
           </Text>
         ))}
       </div>
     );
   };
 
-  // Medicine table columns
+  // Helper to deduplicate and cleanly format duration string
+  const cleanDuration = (record) => {
+    return formatCleanDuration(record);
+  };
+
+
+  // Helper to flatten medicines with tapering dose steps
+  const flattenMedicinesWithTapering = (meds) => {
+    if (!Array.isArray(meds)) return [];
+    const result = [];
+    meds.forEach((med, medIdx) => {
+      if (!med) return;
+      const steps =
+        med.taperingSteps ||
+        med.taper_schedule ||
+        med.taperSteps ||
+        med.tapering_steps ||
+        med.steps ||
+        [];
+      const hasSteps = Array.isArray(steps) && steps.length > 0;
+      const isTapering = Boolean(
+        med.isTapering || med.is_tapering || hasSteps
+      );
+
+      const medComp =
+        med.composition_name ||
+        med.composition ||
+        med.generic_name ||
+        med.salt ||
+        med.drug_composition ||
+        med.data?.composition_name ||
+        med.data?.composition ||
+        med.data?.generic_name ||
+        med.data?.salt ||
+        med.additional?.composition_name ||
+        med.additional?.composition ||
+        "";
+
+      result.push({
+        ...med,
+        _id: med.id || `med-${medIdx}`,
+        _medNumber: medIdx + 1,
+        _isTaperStep: false,
+        _isParentTapering: isTapering && hasSteps,
+        _doseLabel: isTapering && hasSteps ? "Dose 1" : null,
+        composition_name: medComp,
+        composition: medComp,
+        unit: med.unit || med.strength || "",
+        quantity: med.quantity || med.qty || "",
+        date_range: med.date_range || med.dateRange || "",
+        dose_unit_mapping: med.dose_unit_mapping || med.doseUnitMapping || "",
+        notes: med.notes || med.note || med.internal_notes || med.internalNotes || "",
+        internal_notes: med.internal_notes || med.notes || med.note || med.internalNotes || "",
+        route: med.route || med.route_of_administration || "",
+        route_of_administration: med.route_of_administration || med.route || "",
+      });
+
+      if (isTapering && hasSteps) {
+        steps.forEach((step, stepIdx) => {
+          result.push({
+            ...step,
+            _id: `med-${medIdx}-step-${stepIdx}`,
+            _medNumber: medIdx + 1,
+            _isTaperStep: true,
+            _stepIndex: stepIdx,
+            _doseLabel: step.doseLabel || `Dose ${stepIdx + 2}`,
+            drug_name: med.drug_name || med.name || med.product_name,
+            type: med.type || med.drug_form || "Tab",
+            composition_name: medComp,
+            composition: medComp,
+            unit: step.unit || step.strength || med.unit || med.strength || "",
+            quantity: step.quantity || step.qty || "",
+            date_range: step.date_range || step.dateRange || "",
+            dose_unit_mapping: step.dose_unit_mapping || step.doseUnitMapping || med.dose_unit_mapping || med.doseUnitMapping || "",
+            notes: step.notes || step.note || step.internal_notes || step.internalNotes || "",
+            internal_notes: step.internal_notes || step.notes || step.note || step.internalNotes || "",
+            route: step.route || step.route_of_administration || med.route || med.route_of_administration || "",
+            route_of_administration: step.route_of_administration || step.route || med.route_of_administration || med.route || "",
+            instructions: step.instructions || step.instruction || step.Intake || "",
+            dosage_frequency: step.dosage_frequency || step.frequency || step.dosagePart || step.dosage || "",
+          });
+        });
+      }
+    });
+    return result;
+  };
+
+  // Medicine table columns - matching Prescription Preview layout
   const medicineColumns = [
     {
-      title: "Type",
-      dataIndex: "type",
-      key: "type",
-      width: 60,
-      render: (t, r) => t || r.drug_form || "Tab",
-    },
-    {
-      title: "Drug & Composition",
-      key: "drug",
+      title: "Drug name",
+      key: "drug_name",
+      width: "38%",
       render: (_, record) => {
+        if (record._isTaperStep) {
+          return (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                paddingLeft: "18px",
+              }}
+            >
+              <span
+                style={{
+                  color: "#0284C7",
+                  fontWeight: 700,
+                  fontSize: "13px",
+                }}
+              >
+                ↳
+              </span>
+              <span
+                style={{
+                  fontSize: "10.5px",
+                  background: "#E0F2FE",
+                  color: "#0369A1",
+                  border: "1px solid #BAE6FD",
+                  padding: "1px 6px",
+                  borderRadius: "3px",
+                  fontWeight: 600,
+                }}
+              >
+                {record._doseLabel || "Dose"}
+              </span>
+            </div>
+          );
+        }
+
         const nameStr =
           record.drug_name ||
           record.name ||
+          record.product_name ||
           (typeof record === "string" ? record : "");
-        const compStr = record.composition_name || "";
+        const typeStr = (record.type || record.drug_form || "").toUpperCase();
+        const compStr =
+          record.composition_name ||
+          record.composition ||
+          record.generic_name ||
+          record.salt ||
+          record.drug_composition ||
+          record.data?.composition_name ||
+          record.data?.composition ||
+          record.data?.generic_name ||
+          record.data?.salt ||
+          record.additional?.composition_name ||
+          record.additional?.composition ||
+          "";
+
+        return (
+          <div style={{ display: "flex", gap: "6px", alignItems: "flex-start" }}>
+            <span
+              style={{
+                fontSize: "11px",
+                color: "#64748b",
+                fontWeight: 600,
+                minWidth: "14px",
+                lineHeight: 1.35,
+              }}
+            >
+              {record._medNumber}.
+            </span>
+            <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+                <span
+                  style={{
+                    fontWeight: 700,
+                    fontSize: "12px",
+                    color: "#0F2547",
+                    lineHeight: 1.3,
+                  }}
+                >
+                  {typeStr ? `${typeStr}. ` : ""}
+                  {String(nameStr).toUpperCase()}
+                </span>
+                {record._doseLabel && (
+                  <span
+                    style={{
+                      fontSize: "9.5px",
+                      background: "#FFFBEB",
+                      color: "#B45309",
+                      border: "1px solid #FDE68A",
+                      padding: "1px 5px",
+                      borderRadius: "3px",
+                      fontWeight: 600,
+                    }}
+                  >
+                    {record._doseLabel}
+                  </span>
+                )}
+              </div>
+              {compStr && (
+                <div
+                  style={{
+                    fontSize: "10.5px",
+                    fontWeight: 600,
+                    color: "#334155",
+                    lineHeight: 1.3,
+                    marginTop: "1px",
+                    wordBreak: "break-word",
+                    whiteSpace: "normal",
+                  }}
+                  title={compStr}
+                >
+                  {compStr.length > 80 ? compStr.slice(0, 80) + '....' : compStr}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      title: "Dosage",
+      key: "dosage",
+      width: "18%",
+      render: (_, record) => {
+        const dosageStr =
+          record.dosage_frequency ||
+          record.frequency ||
+          record.dosage ||
+          "—";
+        return (
+          <span
+            style={{
+              fontSize: "12px",
+              fontWeight: 600,
+              color: "#1e293b",
+            }}
+          >
+            {dosageStr}
+          </span>
+        );
+      },
+    },
+    {
+      title: "Instructions",
+      key: "instructions",
+      width: "30%",
+      render: (_, record) => {
+        const instruction =
+          record.instructions ||
+          record.instruction ||
+          record.Intake ||
+          "";
+        const rawNote = record.internal_notes || record.notes || record.note || "";
+        const note = typeof rawNote === "object" && rawNote !== null ? (rawNote.title || rawNote.note || rawNote.label || rawNote.value || "") : String(rawNote || "").trim();
+        const route = record.route_of_administration || record.route || "";
+        const qty = record.quantity || record.qty;
+        const unit = record.unit || record.strength;
+        const dateRange = record.date_range || record.dateRange;
+        const doseMapping = record.dose_unit_mapping || record.doseUnitMapping;
+
+        const hasInstruction = instruction && instruction !== "—" && String(instruction).trim() !== "";
+        const hasNote = Boolean(note && note.toLowerCase() !== String(instruction).trim().toLowerCase());
+        const hasRoute = Boolean(route && String(route).trim() !== "");
+        if (
+          !hasInstruction &&
+          !hasNote &&
+          !hasRoute &&
+          !qty &&
+          !unit &&
+          !dateRange &&
+          !doseMapping
+        ) {
+          return <span style={{ color: "#9CA3AF" }}>—</span>;
+        }
 
         return (
           <div
-            style={{ display: "flex", flexDirection: "column", gap: "4px" }}
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "3px",
+              textAlign: "left",
+            }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <Text
-                style={{ fontWeight: 600, color: "#0F172A" }}
-                className="drug-name"
+            {hasInstruction && (
+              <div
+                style={{
+                  fontWeight: 500,
+                  color: "#111827",
+                  fontSize: "12px",
+                  lineHeight: 1.35,
+                }}
               >
-                {nameStr}
-              </Text>
-              {record.isTapering && (
-                <Tag
-                  color="warning"
-                  style={{
-                    fontSize: "10px",
-                    margin: 0,
-                    padding: "0 4px",
-                    lineHeight: "16px",
-                  }}
-                >
-                  Tapering
-                </Tag>
-              )}
-            </div>
-            {compStr && (
-              <div style={{ fontSize: "11px", color: "#6B7280" }}>
-                {compStr}
+                {instruction}
               </div>
             )}
-            {(record.route_of_administration ||
-              record.quantity ||
-              record.unit ||
-              record.date_range ||
-              record.internal_notes ||
-              record.dose_unit_mapping) && (
+            {note && (
+              <div
+                style={{
+                  fontSize: "11px",
+                  color: "#475569",
+                  lineHeight: 1.3,
+                  display: "flex",
+                  alignItems: "baseline",
+                  gap: "4px",
+                }}
+              >
+                <span style={{ fontWeight: 600, color: "#334155", flexShrink: 0 }}>
+                  Note:
+                </span>
+                <span>{note}</span>
+              </div>
+            )}
+            {route && (
+              <div
+                style={{
+                  fontSize: "11px",
+                  color: "#475569",
+                  lineHeight: 1.3,
+                  display: "flex",
+                  alignItems: "baseline",
+                  gap: "4px",
+                }}
+              >
+                <span style={{ fontWeight: 600, color: "#334155", flexShrink: 0 }}>
+                  Route:
+                </span>
+                <span>{route}</span>
+              </div>
+            )}
+            {(qty || unit || dateRange || doseMapping) && (
               <div
                 style={{
                   display: "flex",
@@ -834,7 +1320,7 @@ const VisitHistoryModal = ({
                   marginTop: "2px",
                 }}
               >
-                {record.route_of_administration && (
+                {qty && (
                   <span
                     style={{
                       fontSize: "10px",
@@ -846,10 +1332,10 @@ const VisitHistoryModal = ({
                       fontWeight: 500,
                     }}
                   >
-                    Route: {record.route_of_administration}
+                    Qty: {qty}
                   </span>
                 )}
-                {record.quantity && (
+                {unit && (
                   <span
                     style={{
                       fontSize: "10px",
@@ -861,10 +1347,10 @@ const VisitHistoryModal = ({
                       fontWeight: 500,
                     }}
                   >
-                    Qty: {record.quantity}
+                    Strength: {unit}
                   </span>
                 )}
-                {record.unit && (
+                {dateRange && (
                   <span
                     style={{
                       fontSize: "10px",
@@ -876,10 +1362,10 @@ const VisitHistoryModal = ({
                       fontWeight: 500,
                     }}
                   >
-                    Strength: {record.unit}
+                    ({dateRange})
                   </span>
                 )}
-                {record.date_range && (
+                {doseMapping && (
                   <span
                     style={{
                       fontSize: "10px",
@@ -891,37 +1377,7 @@ const VisitHistoryModal = ({
                       fontWeight: 500,
                     }}
                   >
-                    Dates: {record.date_range}
-                  </span>
-                )}
-                {record.dose_unit_mapping && (
-                  <span
-                    style={{
-                      fontSize: "10px",
-                      background: "#F8FAFC",
-                      color: "#475569",
-                      border: "1px solid #E2E8F0",
-                      padding: "1px 5px",
-                      borderRadius: "3px",
-                      fontWeight: 500,
-                    }}
-                  >
-                    Dose Mapping: {record.dose_unit_mapping}
-                  </span>
-                )}
-                {record.internal_notes && (
-                  <span
-                    style={{
-                      fontSize: "10px",
-                      background: "#FFF1F2",
-                      color: "#E11D48",
-                      border: "1px solid #FECDD3",
-                      padding: "1px 5px",
-                      borderRadius: "3px",
-                      fontWeight: 500,
-                    }}
-                  >
-                    Note: {record.internal_notes}
+                    Mapping: {doseMapping}
                   </span>
                 )}
               </div>
@@ -931,26 +1387,23 @@ const VisitHistoryModal = ({
       },
     },
     {
-      title: "Dosage frequency",
-      dataIndex: "dosage_frequency",
-      key: "dosage_frequency",
-      width: 120,
-      render: (df, r) => df || r.frequency || "-",
-    },
-    {
-      title: "Instruction",
-      dataIndex: "instructions",
-      key: "instructions",
-      width: 100,
-      render: (ins, r) => ins || r.Intake || "-",
-    },
-    {
       title: "Duration",
-      dataIndex: "duration",
       key: "duration",
-      width: 100,
-      render: (d, r) =>
-        d ? `${d} ${r.duration_type || r.durationType || ""}`.trim() : "-",
+      width: "14%",
+      align: "right",
+      render: (_, record) => (
+        <span
+          style={{
+            fontSize: "12px",
+            fontWeight: 600,
+            color: "#111827",
+            textAlign: "right",
+            display: "block",
+          }}
+        >
+          {cleanDuration(record)}
+        </span>
+      ),
     },
   ];
 
@@ -990,6 +1443,45 @@ const VisitHistoryModal = ({
       key: "date",
       width: 100,
       render: (date) => (date ? dayjs(date).format("DD MMM YYYY") : "-"),
+    },
+    {
+      title: "Past Results",
+      key: "past_results",
+      width: 180,
+      render: (_, r) => {
+        let pastStr = "";
+        if (Array.isArray(r.past_results) && r.past_results.length > 0) {
+          const validPasts = r.past_results.filter((pr) => pr && pr.value && String(pr.value).trim() !== "");
+          if (validPasts.length > 0) {
+            pastStr = validPasts
+              .map((pr) => {
+                const d = pr.date && String(pr.date).trim() ? String(pr.date).trim() : "";
+                const u = r.unit && !String(pr.value).includes(r.unit) ? ` ${r.unit}` : "";
+                const val = `${String(pr.value).trim()}${u}`;
+                return d ? `${d} : ${val}` : val;
+              })
+              .join(", ");
+          }
+        } else if (r.past_result && String(r.past_result).trim() !== "") {
+          const u = r.unit && !String(r.past_result).includes(r.unit) ? ` ${r.unit}` : "";
+          const d = (r.past_date || r.date) && String(r.past_date || r.date).trim() ? String(r.past_date || r.date).trim() : "";
+          const val = `${String(r.past_result).trim()}${u}`;
+          pastStr = d ? `${d} : ${val}` : val;
+        } else {
+          const pastKeys = Object.keys(r).filter(
+            (k) => k.startsWith("past_result_") && r[k] && String(r[k]).trim() !== ""
+          );
+          if (pastKeys.length > 0) {
+            const u = r.unit ? ` ${r.unit}` : "";
+            pastStr = pastKeys.map((k) => `${String(r[k]).trim()}${u}`).join(", ");
+          }
+        }
+        return pastStr ? (
+          <span style={{ fontSize: "11px", color: "#475569" }}>{pastStr}</span>
+        ) : (
+          "—"
+        );
+      },
     },
     {
       title: "",
@@ -1179,30 +1671,59 @@ const VisitHistoryModal = ({
               <Button
                 type="default"
                 className="action-btn"
-                onClick={() => handleCopyToForm(data)}
+                onClick={() => {
+                  if (onUseAsTemplate) {
+                    onUseAsTemplate(data);
+                  } else {
+                    handleCopyToForm(data);
+                  }
+                }}
               >
-                Use as template
+                Use Template
+              </Button>
+              <Button
+                type="default"
+                className="action-btn"
+                onClick={() => {
+                  if (onSaveAsTemplate) {
+                    onSaveAsTemplate(data);
+                  }
+                }}
+              >
+                Save as Template
               </Button>
               <Button
                 type="default"
                 className="action-btn primary"
                 onClick={() => {
-                  onLastCaseFollowUp?.(data);
-                  handleCopyToForm(data);
+                  if (onCopyAll) {
+                    onCopyAll(data);
+                  } else {
+                    handleCopy("Prescription Details", data);
+                  }
                 }}
               >
-                Last case follow up
+                Copy All
               </Button>
+
               <Button
                 type="text"
                 icon={<PrinterOutlined className="action-icon" />}
                 className="icon-btn"
-                onClick={() => handleCopy("Prescription Report", data)}
+                title="Print Prescription"
+                onClick={() => {
+                  if (onPrint) {
+                    onPrint(data || visitDetails || visitData);
+                  } else {
+                    handleCopy("Prescription Report", data);
+                  }
+                }}
               />
               <Button
                 type="text"
                 icon={<WhatsAppOutlined className="action-icon whatsapp" />}
                 className="icon-btn"
+                onClick={() => setWhatsappModalOpen(true)}
               />
             </div>
           </div>
@@ -1218,29 +1739,35 @@ const VisitHistoryModal = ({
             children: renderMedicalHistory(data?.medical_history),
           })}
 
-          {/* 2. Vitals Signs */}
+          {/* 2. Vital Signs */}
           {renderSection({
-            title: "Vitals Signs",
+            title: "Vital Signs",
             icon: HeartOutlined,
             copyData: data?.vitals,
             children: renderVitals(data?.vitals),
           })}
 
-          {/* 3. Complaints */}
+          {/* 3. Complaints (Symptoms) */}
           {renderSection({
-            title: "Complaints",
+            title: "Complaints (Symptoms)",
             icon: FileTextOutlined,
             copyData: data?.complaints,
             children: renderComplaints(data?.complaints),
           })}
 
-          {/* 4. Findings */}
-          {renderSection({
-            title: "Findings",
-            icon: AuditOutlined,
-            copyData: data?.findings,
-            children: renderFindings(data?.findings),
-          })}
+          {/* 4. Findings & Observations */}
+          {(() => {
+            const fList = Array.isArray(data?.findings) ? data.findings : (data?.findings ? [data.findings] : []);
+            const oList = Array.isArray(data?.observations) ? data.observations : (data?.observations ? [data.observations] : []);
+            const combined = [...fList, ...oList];
+            if (combined.length === 0) return null;
+            return renderSection({
+              title: "Findings & Observations",
+              icon: AuditOutlined,
+              copyData: combined,
+              children: renderFindings(combined),
+            });
+          })()}
 
           {/* 5. Diagnosis */}
           {renderSection({
@@ -1299,18 +1826,50 @@ const VisitHistoryModal = ({
               <div className="section-body full-width">
                 <div className="section-title">Medicines</div>
                 <Table
-                  dataSource={data?.medicines || []}
+                  dataSource={flattenMedicinesWithTapering(data?.medicines)}
                   columns={medicineColumns}
                   pagination={false}
                   size="small"
                   className="medicine-table"
-                  rowKey={(r, i) => r.id || `med-${i}`}
+                  rowKey={(r, i) => r._id || r.id || `med-${i}`}
+                  rowClassName={(record) =>
+                    record._isTaperStep ? "taper-step-row" : "parent-medicine-row"
+                  }
                 />
+                {(() => {
+                  const mNote =
+                    data?.medicinal_note ||
+                    data?.medicinalNote ||
+                    data?.medical_note ||
+                    data?.internal_notes ||
+                    data?.medicine_note ||
+                    data?.medicine_notes ||
+                    data?.medicine_json?.notes;
+                  if (!mNote || !String(mNote).trim()) return null;
+                  return (
+                    <div
+                      style={{
+                        marginTop: "10px",
+                        fontSize: "13px",
+                        color: "#475569",
+                        background: "#F8FAFC",
+                        padding: "8px 12px",
+                        borderRadius: "6px",
+                        border: "1px solid #BFDBFE",
+                      }}
+                    >
+                      <span style={{ fontWeight: 600, color: "#0F172A" }}>
+                        Medicine Note:{" "}
+                      </span>
+                      {typeof mNote === "object" ? (mNote.note || "") : String(mNote)}
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           </Card>
 
-          {/* 8. Investigation */}
+          {/* 8. Investigations */}
           <Card
             className="visit-history-section investigation-section"
             loading={loading}
@@ -1333,7 +1892,7 @@ const VisitHistoryModal = ({
                 <ExperimentOutlined className="section-icon" />
               </div>
               <div className="section-body full-width">
-                <div className="section-title">Investigation</div>
+                <div className="section-title">Investigations</div>
                 <Table
                   dataSource={data?.investigations || []}
                   columns={investigationColumns}
@@ -1346,7 +1905,35 @@ const VisitHistoryModal = ({
             </div>
           </Card>
 
-          {/* 9. Advice */}
+          {/* 9. Follow-up / Next Visit & Notes */}
+          {(() => {
+            const effMedNote =
+              data?.medicinal_note ||
+              data?.medicinalNote ||
+              data?.medical_note ||
+              data?.internal_notes ||
+              data?.medicine_note ||
+              data?.medicine_notes ||
+              data?.medicine_json?.notes;
+            return renderSection({
+              title: "Follow-up / Next Visit & Notes",
+              icon: NotificationOutlined,
+              copyData: {
+                follow_up_date: data?.follow_up_date,
+                followup_note: data?.followup_note,
+                medicinal_note: effMedNote,
+                notes: data?.notes,
+              },
+              children: renderFollowUpAndNotes(
+                data?.follow_up_date,
+                data?.followup_note,
+                effMedNote,
+                data?.notes
+              ),
+            });
+          })()}
+
+          {/* 10. Advice */}
           {renderSection({
             title: "Advice",
             icon: BulbOutlined,
@@ -1354,7 +1941,7 @@ const VisitHistoryModal = ({
             children: renderAdviceList(data?.advice),
           })}
 
-          {/* 10. Instructions */}
+          {/* 11. Instructions */}
           {renderSection({
             title: "Instructions",
             icon: FileDoneOutlined,
@@ -1362,33 +1949,22 @@ const VisitHistoryModal = ({
             children: renderAdviceList(data?.instructions),
           })}
 
-          {/* 11. Diagnostic Tests */}
+          {/* 12. Diagnostic test */}
           {renderSection({
-            title: "Diagnostic Tests",
+            title: "Diagnostic test",
             icon: ScheduleOutlined,
             copyData: data?.tests_for_next_visit,
             children: renderTests(data?.tests_for_next_visit),
           })}
-
-          {/* 12. Follow Up & Notes */}
-          {renderSection({
-            title: "Follow Up & Notes",
-            icon: NotificationOutlined,
-            copyData: {
-              follow_up_date: data?.follow_up_date,
-              followup_note: data?.followup_note,
-              medicinal_note: data?.medicinal_note,
-              notes: data?.notes,
-            },
-            children: renderFollowUpAndNotes(
-              data?.follow_up_date,
-              data?.followup_note,
-              data?.medicinal_note,
-              data?.notes
-            ),
-          })}
         </div>
       </div>
+      <WhatsAppShareModal
+        open={whatsappModalOpen}
+        onClose={() => setWhatsappModalOpen(false)}
+        visit={data}
+        patient={visitData?.patient || {}}
+        doctor={data?.doctor || { name: data?.doctor_name }}
+      />
     </Drawer>
   );
 };
@@ -1399,6 +1975,8 @@ VisitHistoryModal.propTypes = {
   visitData: PropTypes.object,
   patientId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
   onUseAsTemplate: PropTypes.func,
+  onSaveAsTemplate: PropTypes.func,
+  onCopyAll: PropTypes.func,
   onLastCaseFollowUp: PropTypes.func,
 };
 

@@ -3,7 +3,7 @@ import axios from "axios";
 import PrescriptionPreview from "../PrescriptionPreview";
 import PrescriptionCanvasView from "../components/PrescriptionCanvasView";
 import "../index.css";
-import { Button, Form, Input, Modal, Select, Space, Spin, Tooltip, Dropdown, Alert } from "antd";
+import { Button, Form, Input, Modal, Select, Space, Spin, Tooltip, Dropdown, Alert, Segmented } from "antd";
 import {
   GlobalOutlined,
   LeftOutlined,
@@ -23,12 +23,21 @@ import {
   translatePrescriptionForPreview,
 } from "../../../utils/getTranslations";
 import { useData } from "../../../../context/data-context";
+import {
+  cleanDoctorId,
+  extractMasterSettingsData,
+  buildNormalizedSettingsObj,
+  saveRxSettingsLocally,
+  loadRxSettingsLocally,
+} from "../../../utils/rxSettingsStorage";
 
 function PrescriptionViewStep({
   appointment_number,
   patient,
   doctor,
   vitalSigns,
+  calculatorConfigs = null,
+  vitalSettingRows = null,
   diagnosis,
   summary,
   prescription,
@@ -48,9 +57,11 @@ function PrescriptionViewStep({
   setNameModal,
   templateLoading,
   templateAdded,
+  hideSaveTemplate = false,
   handlePrintAndSave,
   onSubmit,
   settings,
+  emrSettings,
   followupNote,
   submitLoading,
   referredDoctor,
@@ -58,81 +69,98 @@ function PrescriptionViewStep({
   medicinalNote,
   investigations = [],
   prescriptionId,
+  isVaccination = false,
+  secondDoctor = null,
+  doctorsList = null,
+  reasonForVisit = "",
+  nextVaccine = "",
+  dueDate = "",
+  nextVisit = "",
+  format = null,
+  prescriptionDetails = null,
+  onClose,
+  onPrint,
+  onSavePrescription,
+  vaccinePrintScope = "latest",
+  onVaccinePrintScopeChange = null,
 }) {
   const [form] = useForm();
   const dataValue = useData();
-  const { settings: config } = dataValue?.dataState;
-  const doctorId = dataValue?.dataState?.selectedDoctor;
+
+  // Support both direct props and nested prescriptionDetails object
+  const effPrescription = (prescription && prescription.length > 0) ? prescription : (prescriptionDetails?.prescription || []);
+  const effDiagnosis = diagnosis !== undefined ? diagnosis : prescriptionDetails?.diagnosis;
+  const effSummary = summary !== undefined ? summary : prescriptionDetails?.summary;
+  const effRevisit = revisit !== undefined ? revisit : (prescriptionDetails?.revisit || prescriptionDetails?.next_follow_up || "");
+  const effIsVaccination = Boolean(isVaccination || prescriptionDetails?.isVaccination);
+  const effReasonForVisit = reasonForVisit || prescriptionDetails?.reasonForVisit || "";
+  const effNextVaccine = nextVaccine || prescriptionDetails?.nextVaccine || "";
+  const effDueDate = dueDate || prescriptionDetails?.dueDate || "";
+  const effNextVisit = nextVisit || prescriptionDetails?.nextVisit || "";
+  const effDoctorsList = doctorsList || prescriptionDetails?.doctorsList || null;
+  const effSecondDoctor = secondDoctor || prescriptionDetails?.secondDoctor || null;
+  const effFormat = format || prescriptionDetails?.format || null;
+  const [internalReferredDoctor, setInternalReferredDoctor] = useState(referredDoctor || null);
+  const effectiveReferredDoctor = referredDoctor !== undefined ? referredDoctor : internalReferredDoctor;
+  const handleSetReferredDoctor = typeof setReferredDoctor === "function" ? setReferredDoctor : setInternalReferredDoctor;
+
+  const effVitalSigns = useMemo(() => {
+    const base = vitalSigns || prescriptionDetails?.vital_sign || prescriptionDetails?.vitalSigns || {};
+    if (effectiveReferredDoctor?.name) {
+      return { ...base, referred_by: effectiveReferredDoctor.name };
+    }
+    return base;
+  }, [vitalSigns, prescriptionDetails, effectiveReferredDoctor]);
+
+  const handleBack = editAgain || onClose;
+  const handlePrint = handlePrintAndSave || onPrint;
+  const handleSubmit = onSubmit || onSavePrescription || handlePrint;
+  const { settings: config } = dataValue?.dataState || {};
+  const rawDoctorId = dataValue?.dataState?.selectedDoctor;
+  const doctorId =
+    (typeof rawDoctorId === "object" ? rawDoctorId?.id : rawDoctorId) ||
+    dataValue?.dataState?.selectedDoctorDetails?.id ||
+    localStorage.getItem("selectedDoctor");
+  const effectiveDoctorId = cleanDoctorId(doctorId);
+
+  const effectiveSettings = useMemo(() => {
+    const cached = loadRxSettingsLocally(effectiveDoctorId);
+    return {
+      ...cached,
+      ...(config || {}),
+      ...(settings || {}),
+    };
+  }, [effectiveDoctorId, config, settings]);
 
   useEffect(() => {
-    if (!config && doctorId) {
+    if (!config?.id && effectiveDoctorId) {
       axios
-        .get("/apiV1/master-settings/", { params: { doctor: doctorId } })
+        .get("/apiV1/master-settings/", { params: { doctor: effectiveDoctorId } })
         .then((res) => {
-          if (res?.data?.length > 0) {
-            const data = res?.data[0];
-            const boundedFontSize = Math.min(
-              18,
-              Math.max(8, Number(data?.font_size) || 14)
-            );
-            const settingsObj = {
-              id: data?.id,
-              fontSize: boundedFontSize,
-              customLayout: data?.custom_layout,
-              pageSize: data?.page_size_type,
-              topMargin: data?.top_margin,
-              bottomMargin: data?.bottom_margin,
-              leftMargin: data?.left_margin,
-              rightMargin: data?.right_margin,
-              format: data?.prescription_format || data?.prescription_formate || "classic",
-              language: data?.communication_language,
-              showBackground: data?.show_background,
-              headerImage: data?.header_image,
-              footerImage: data?.footer_image,
-              backgroundGraphics: data?.background_graphics,
-              signature: data?.signature,
-              communicationLanguage: data?.communication_language,
-              prescription_type: data?.prescription_type,
-              analogImage: data?.analog_image,
-              analogDetails: data?.analog_details ?? {
-                height: 2000,
-                width: 1414,
-              },
-              headerHeight: data?.header_height,
-              useHeaderHeight: data?.use_header_height ?? false,
-              footerHeight: data?.footer_height,
-              useFooterHeight: data?.use_footer_height ?? false,
-              watermarkIntensity: data?.watermark_intensity ?? 50,
-              useCustomWatermark: data?.use_custom_watermark ?? true,
-            };
-            dataValue.dispatch({
-              type: "SET_STATE",
-              payload: {
-                key: "settings",
-                value: settingsObj,
-              },
-            });
+          const data = extractMasterSettingsData(res?.data);
+          if (data) {
+            const cached = loadRxSettingsLocally(effectiveDoctorId);
+            const settingsObj = buildNormalizedSettingsObj(data, cached);
+            saveRxSettingsLocally(settingsObj, effectiveDoctorId, dataValue.dispatch);
           }
         })
         .catch((err) => console.log(err, "err of master setting"));
     }
-  }, [config, doctorId, dataValue]);
-  const [previewLanguage, setPreviewLanguage] = useState(config?.language ?? 'en');
+  }, [config?.id, effectiveDoctorId, dataValue]);
+
+  // Always default preview language to English ('en') on open
+  const [previewLanguage, setPreviewLanguage] = useState('en');
   const [isTranslating, setIsTranslating] = useState(false);
   const [rateLimitError, setRateLimitError] = useState(false);
 
-  const currentLanguage = config?.language ?? 'en';
   const isEn = !previewLanguage || previewLanguage === 'en';
 
-  // Cache localStorage preference check to avoid reading on every resize
-  const hasViewPreferenceRef = useRef(
-    typeof window !== 'undefined' && !!localStorage.getItem('prescriptionViewPreference')
-  );
+  // Ensure preview resets to English every time
+  useEffect(() => {
+    setPreviewLanguage('en');
+    setRateLimitError(false);
+  }, [patient?.id, appointment_number]);
 
-  // Canvas view state - auto-enable on mobile/tablet (< 1024px)
-  const [useCanvasView, setUseCanvasView] = useState(() =>
-    typeof window !== 'undefined' && window.innerWidth < 1024
-  );
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' && window.innerWidth < 768
   );
@@ -140,7 +168,7 @@ function PrescriptionViewStep({
     typeof window !== 'undefined' && window.innerWidth >= 768 && window.innerWidth < 1024
   );
 
-  // Handle window resize for responsive view switching
+  // Handle window resize for responsive state without overriding view mode
   useEffect(() => {
     const handleResize = () => {
       const width = window.innerWidth;
@@ -148,17 +176,13 @@ function PrescriptionViewStep({
       const tablet = width >= 768 && width < 1024;
       setIsMobile(mobile);
       setIsTablet(tablet);
-
-      // Auto-switch to canvas on mobile/tablet, keep HTML on desktop
-      // Only auto-switch if user hasn't manually toggled
-      if (!hasViewPreferenceRef.current) {
-        setUseCanvasView(mobile || tablet);
-      }
     };
 
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
+
+  let isSupportedLanguagesSupported = process.env.REACT_APP_ENABLE_TRANSLATION_LANGUAGES === 'true';
 
   const DEFAULT_LANGUAGE_OPTIONS = [
     { value: 'en', label: '🇬🇧 English' },
@@ -178,6 +202,7 @@ function PrescriptionViewStep({
 
   // 1. Fetch supported languages from backend dynamically
   useEffect(() => {
+    if (!isSupportedLanguagesSupported) return;
     let isMounted = true;
     axios
       .get('/apiV1/prescription/supported-languages/')
@@ -203,7 +228,9 @@ function PrescriptionViewStep({
         }
       })
       .catch((err) => {
-        console.warn('Could not load supported languages from backend, using fallback:', err);
+        if (err?.response?.status === 404 || err?.response?.status === 501) {
+          isSupportedLanguagesSupported = false;
+        }
       });
 
     return () => {
@@ -212,7 +239,19 @@ function PrescriptionViewStep({
   }, []);
 
   function saveTemplate(value) {
-    saveAsTemplate(value?.title);
+    saveAsTemplate(value?.title, {
+      prescription,
+      symptoms,
+      diagnosis,
+      findings,
+      investigations,
+      tests,
+      advice,
+      instruction,
+      summary,
+      medicinalNote,
+      revisit,
+    });
   }
 
   const [translatedData, setTranslatedData] = useState({
@@ -238,39 +277,43 @@ function PrescriptionViewStep({
     return prescriptionData.map((med) => {
       const transformedMed = { ...med };
 
-      const isTapering = med.isTapering || med.is_tapering;
-      const steps = isTapering ? (med.taperingSteps || med.taper_schedule) : null;
-      const hasBaseData = medicineHasBaseData(med);
+      const isTapering = Boolean(med.isTapering || med.is_tapering);
+      const steps = isTapering ? (med.taperingSteps || med.taper_schedule || med.tapering_schedule || med.tapering_steps || med.steps) : null;
 
-      if (isTapering && steps && steps.length > 0 && hasBaseData) {
+      if (isTapering && steps && steps.length > 0) {
+        transformedMed.isTapering = true;
+        transformedMed.is_tapering = true;
         transformedMed.showBaseAndTapering = true;
         transformedMed.taperingSteps = steps;
+        transformedMed.tapering_schedule = steps;
+        transformedMed.taper_schedule = steps;
+      } else {
+        transformedMed.isTapering = false;
+        transformedMed.is_tapering = false;
       }
 
       return transformedMed;
     });
   };
 
-  const transformedPrescription = transformPrescriptionForPreview(prescription);
-
   // Stabilize data dependencies to prevent new object references on each parent render from cancelling translation
   const serializedTranslationInput = useMemo(() => {
     try {
       return JSON.stringify({
-        prescription,
+        prescription: effPrescription,
         instruction,
         advice,
         symptoms,
-        diagnosis,
+        diagnosis: effDiagnosis,
         findings,
         observations,
-        summary,
+        summary: effSummary,
         medicalHistory,
       });
     } catch (e) {
       return "";
     }
-  }, [prescription, instruction, advice, symptoms, diagnosis, findings, observations, summary, medicalHistory]);
+  }, [effPrescription, instruction, advice, symptoms, effDiagnosis, findings, observations, effSummary, medicalHistory]);
 
   // Comprehensive translation effect — fires when previewLanguage changes or data changes
   useEffect(() => {
@@ -284,14 +327,14 @@ function PrescriptionViewStep({
       if (!targetLang || targetLang === 'en') {
         setRateLimitError(false);
         setTranslatedData({
-          prescription: transformPrescriptionForPreview(prescription),
+          prescription: effIsVaccination ? effPrescription : transformPrescriptionForPreview(effPrescription),
           instruction,
           advice,
           symptoms,
-          diagnosis,
+          diagnosis: effDiagnosis,
           findings,
           observations,
-          summary,
+          summary: effSummary,
           medicalHistory,
         });
         return;
@@ -301,15 +344,9 @@ function PrescriptionViewStep({
       try {
         const result = await translatePrescriptionForPreview(
           {
-            prescription: transformPrescriptionForPreview(prescription),
+            prescription: effIsVaccination ? effPrescription : transformPrescriptionForPreview(effPrescription),
             instruction: Array.isArray(instruction) ? instruction : (typeof instruction === 'string' && instruction.trim() ? [instruction] : []),
-            advice: Array.isArray(advice) ? advice : (typeof advice === 'string' && advice.trim() ? [advice] : []),
-            symptoms: Array.isArray(symptoms) ? symptoms : (typeof symptoms === 'string' && symptoms.trim() ? [symptoms] : []),
-            diagnosis: Array.isArray(diagnosis) ? diagnosis : (typeof diagnosis === 'string' && diagnosis.trim() ? [diagnosis] : []),
-            findings: Array.isArray(findings) ? findings : (typeof findings === 'string' && findings.trim() ? [findings] : []),
-            observations: Array.isArray(observations) ? observations : (typeof observations === 'string' && observations.trim() ? [observations] : []),
-            summary: typeof summary === 'string' ? summary : Array.isArray(summary) ? summary.join(", ") : '',
-            medicalHistory: Array.isArray(medicalHistory) ? medicalHistory : (typeof medicalHistory === 'string' && medicalHistory.trim() ? [medicalHistory] : []),
+            followup_note: followupNote || prescriptionDetails?.followup_note || prescriptionDetails?.followupNote || '',
           },
           targetLang,
           prescriptionId,
@@ -324,40 +361,36 @@ function PrescriptionViewStep({
 
         setRateLimitError(false);
         setTranslatedData({
-          prescription: result?.prescription || transformPrescriptionForPreview(prescription),
+          prescription: result?.prescription || (effIsVaccination ? effPrescription : transformPrescriptionForPreview(effPrescription)),
           instruction: result?.instruction || instruction,
+          followup_note: result?.followup_note || followupNote,
+          followupNote: result?.followupNote || followupNote,
           advice: advice,
-          symptoms: result?.symptoms || symptoms,
-          diagnosis: result?.diagnosis || diagnosis,
-          findings: result?.findings || findings,
-          observations: result?.observations || observations,
-          summary: result?.summary || summary,
-          medicalHistory: result?.medicalHistory || medicalHistory,
-          translated_prescription: result?.translated_prescription || result,
-          translated_data: result?.translated_data || result,
+          symptoms: symptoms,
+          diagnosis: effDiagnosis,
+          findings: findings,
+          observations: observations,
+          summary: effSummary,
+          medicalHistory: medicalHistory,
         });
       } catch (err) {
         if (cancelled) return;
-        if (err?.isRateLimit) {
-          setRateLimitError(true);
-        } else {
-          console.error('Translation failed, using original data:', err);
-        }
+        setRateLimitError(true);
         setTranslatedData({
-          prescription: transformPrescriptionForPreview(prescription),
+          prescription: effIsVaccination ? effPrescription : transformPrescriptionForPreview(effPrescription),
           instruction,
           advice,
           symptoms,
-          diagnosis,
+          diagnosis: effDiagnosis,
           findings,
           observations,
-          summary,
+          summary: effSummary,
           medicalHistory,
         });
       } finally {
         if (!cancelled) setIsTranslating(false);
       }
-    }, 250);
+    }, 150);
 
     return () => {
       cancelled = true;
@@ -366,83 +399,24 @@ function PrescriptionViewStep({
   }, [
     previewLanguage,
     serializedTranslationInput,
-    prescriptionId,
     doctorId,
     doctor?.id,
     patient?.id,
-    appointment_number
+    patient?.appointment_id,
+    appointment_number,
+    prescriptionId,
+    effIsVaccination,
   ]);
+
+  const transformedPrescription = useMemo(() => {
+    return effIsVaccination ? effPrescription : transformPrescriptionForPreview(effPrescription);
+  }, [effPrescription, effIsVaccination]);
 
   const handleLanguageChange = useCallback((lang) => {
     setPreviewLanguage(lang);
     if (lang === 'en') setRateLimitError(false);
-    const updatedSettings = { ...(config ?? {}), language: lang };
-    dataValue?.dispatch({
-      type: 'SET_STATE',
-      payload: { key: 'settings', value: updatedSettings },
-    });
+  }, []);
 
-    // Persist preferred language preference
-    const patientId = patient?.id;
-    const docId = doctorId || doctor?.id;
-    if (patientId) {
-      axios.put(`/apiV1/patient/${patientId}/preferred-language/`, {
-        language: lang,
-        preferred_language: lang,
-      }).catch(() => {});
-    }
-    if (docId) {
-      axios.put(`/apiV1/doctor/${docId}/preferred-language/`, {
-        language: lang,
-        preferred_language: lang,
-      }).catch(() => {});
-    }
-  }, [config, dataValue, patient?.id, doctorId, doctor?.id]);
-
-  // Pre-select preferred language for patient or doctor on mount (ONCE only)
-  useEffect(() => {
-    let isMounted = true;
-    const patientId = patient?.id;
-    const docId = doctorId || doctor?.id;
-    if (!patientId && !docId) return;
-
-    const loadPreferredLanguage = async () => {
-      try {
-        if (patientId) {
-          const patRes = await axios.get(`/apiV1/patient/${patientId}/preferred-language/`);
-          const lang = patRes.data?.preferred_language || patRes.data?.language;
-          if (isMounted && lang && lang !== 'en') {
-            setPreviewLanguage(lang);
-            return;
-          }
-        }
-        if (docId) {
-          const docRes = await axios.get(`/apiV1/doctor/${docId}/preferred-language/`);
-          const lang = docRes.data?.preferred_language || docRes.data?.language;
-          if (isMounted && lang && lang !== 'en') {
-            setPreviewLanguage(lang);
-            return;
-          }
-        }
-      } catch (err) {
-        // Silently ignore if preference endpoint is unavailable
-      }
-    };
-
-    loadPreferredLanguage();
-    return () => {
-      isMounted = false;
-    };
-  }, [patient?.id, doctorId, doctor?.id]);
-
-  const toggleCanvasView = () => {
-    const newValue = !useCanvasView;
-    setUseCanvasView(newValue);
-    // Store preference so auto-switch doesn't override it
-    localStorage.setItem('prescriptionViewPreference', newValue ? 'canvas' : 'html');
-    // Update ref so resize handler respects the new preference
-    hasViewPreferenceRef.current = true;
-  };
 
   const memoizedAdvice = React.useMemo(() => translatedData.advice?.filter((each) => each?.length > 0), [translatedData.advice]);
   const memoizedInstruction = React.useMemo(() => translatedData.instruction?.filter(
@@ -458,7 +432,7 @@ function PrescriptionViewStep({
               <Space size={10} wrap>
                 <Button
                   className="prescription-figma-toolbar-btn"
-                  onClick={editAgain}
+                  onClick={handleBack}
                   icon={
                     <svg width="18" height="18" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ display: "inline-flex", alignItems: "center" }}>
                       <path d="M5 4L2 7L5 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -466,13 +440,25 @@ function PrescriptionViewStep({
                     </svg>
                   }
                 >
-                  Edit again
+                  {effIsVaccination ? "Back to Chart" : "Edit again"}
                 </Button>
-                {!templateAdded && (
+                {effIsVaccination && typeof onVaccinePrintScopeChange === "function" && (
+                  <Segmented
+                    size="middle"
+                    options={[
+                      { label: "Vaccinated Dose & Next Scheduled", value: "latest" },
+                      { label: "All Vaccinated Doses", value: "all" },
+                    ]}
+                    value={vaccinePrintScope || "latest"}
+                    onChange={onVaccinePrintScopeChange}
+                    style={{ background: "#F1F5F9", fontWeight: 600, fontSize: 12.5 }}
+                  />
+                )}
+                {!effIsVaccination && !hideSaveTemplate && Boolean(saveAsTemplate) && !templateAdded && (
                   <Button
                     className="prescription-figma-toolbar-btn"
                     onClick={() => {
-                      setNameModal(true);
+                      if (typeof setNameModal === "function") setNameModal(true);
                     }}
                     icon={<SaveOutlined />}
                     style={{ height: 32, display: 'inline-flex', alignItems: 'center', gap: 6 }}
@@ -512,45 +498,27 @@ function PrescriptionViewStep({
                   />
                 )}
               </Space>
-              {(isMobile || isTablet) && (
-                <Space align="center" size={10} wrap style={{ marginLeft: 10 }}>
-                  <Tooltip
-                    title={
-                      useCanvasView
-                        ? "Switch to HTML view"
-                        : "Switch to Canvas view (optimized for mobile)"
-                    }
-                  >
-                    <Button
-                      size="small"
-                      icon={useCanvasView ? <DesktopOutlined /> : <MobileOutlined />}
-                      onClick={toggleCanvasView}
-                      type={useCanvasView ? "primary" : "default"}
-                    >
-                      {useCanvasView ? "HTML" : "Canvas"}
-                    </Button>
-                  </Tooltip>
-                </Space>
-              )}
             </div>
 
             <Space size={10} wrap className="prescription-preview-page-toolbar__right">
-              <Button
-                className="prescription-figma-toolbar-btn"
-                loading={submitLoading}
-                onClick={() => onSubmit(false, false, previewLanguage)}
-                style={{ height: 32, display: 'inline-flex', alignItems: 'center', padding: '0 16px' }}
-              >
-                Submit
-              </Button>
+              {!effIsVaccination && (
+                <Button
+                  className="prescription-figma-toolbar-btn"
+                  loading={submitLoading}
+                  onClick={() => handleSubmit && handleSubmit(false, false, previewLanguage, translatedData)}
+                  style={{ height: 32, display: 'inline-flex', alignItems: 'center', padding: '0 16px' }}
+                >
+                  Submit
+                </Button>
+              )}
               <Button
                 className="prescription-figma-submit-print"
                 icon={<PrinterOutlined />}
                 type="primary"
                 loading={submitLoading}
-                onClick={() => handlePrintAndSave(previewLanguage)}
+                onClick={() => handlePrint && handlePrint(previewLanguage, translatedData, effectiveReferredDoctor)}
               >
-                Submit &amp; Print
+                {effIsVaccination ? "Print Vaccination Record" : "Submit & Print"}
               </Button>
             </Space>
           </div>
@@ -559,74 +527,57 @@ function PrescriptionViewStep({
 
       <div className="prescription-preview-step__main">
         <div className="prescription-preview-step__pdf-column">
-          {useCanvasView ? (
-            <div className="prescription-preview-step__canvas-wrap">
-              <PrescriptionCanvasView
-                doctor={doctor}
-                patient={patient}
-                appointment_number={appointment_number}
-                date={date}
-                vitalSigns={vitalSigns}
-                symptoms={symptoms}
-                findings={findings}
-                observations={observations}
-                diagnosis={diagnosis}
-                summary={summary}
-                prescription={isEn ? transformedPrescription : (translatedData?.prescription || transformedPrescription)}
-                medicalHistory={medicalHistory}
-                advice={memoizedAdvice}
-                instruction={isEn ? memoizedInstruction : (translatedData?.instruction?.length ? translatedData.instruction : memoizedInstruction)}
-                revisit={revisit}
-                tests={tests}
-                investigations={investigations}
-                followupNote={followupNote}
-                clinicDetails={clinicDetails}
-                medicinalNote={medicinalNote}
-                language={previewLanguage}
-                translatedRx={translatedData}
-                onClose={editAgain}
-              />
+          <div className="prescription-preview-step__pdf-shell">
+            <div className="prescription-preview-step__pdf-heading">
+              <span className="prescription-preview-step__pdf-title">
+                {effIsVaccination ? "Vaccination Record Preview" : "Preview"}
+              </span>
             </div>
-          ) : (
-            <div className="prescription-preview-step__pdf-shell">
-              <div className="prescription-preview-step__pdf-heading">
-                <span className="prescription-preview-step__pdf-title">Preview</span>
-              </div>
-              <div className="prescription-preview-step__pdf-scroll">
-                <div className="prescription-preview-step__pdf-inner">
-                  <PrescriptionPreview
-                    {...config}
-                    appointment_number={appointment_number}
-                    patient={patient}
-                    doctor={doctor}
-                    vitalSigns={vitalSigns}
-                    diagnosis={diagnosis}
-                    summary={summary}
-                    prescription={isEn ? transformedPrescription : (translatedData?.prescription || transformedPrescription)}
-                    medicinalNote={medicinalNote}
-                    clinicDetails={clinicDetails}
-                    instruction={isEn ? memoizedInstruction : (translatedData?.instruction?.length ? translatedData.instruction : memoizedInstruction)}
-                    tests={tests}
-                    investigations={investigations}
-                    findings={findings}
-                    observations={observations}
-                    symptoms={symptoms}
-                    medicalHistory={medicalHistory}
-                    revisit={revisit}
-                    advice={memoizedAdvice}
-                    date={date}
-                    language={previewLanguage}
-                    followupNote={followupNote}
-                    translatedRx={translatedData}
-                  />
-                </div>
+            <div className="prescription-preview-step__pdf-scroll">
+              <div className="prescription-preview-step__pdf-inner">
+                <PrescriptionPreview
+                  emrSettings={emrSettings}
+                  {...effectiveSettings}
+                  settings={effectiveSettings}
+                  appointment_number={appointment_number}
+                  patient={patient}
+                  doctor={doctor}
+                  vitalSigns={effVitalSigns}
+                  calculatorConfigs={calculatorConfigs}
+                  vitalSettingRows={vitalSettingRows}
+                  diagnosis={effDiagnosis}
+                  summary={effSummary}
+                  prescription={isEn ? transformedPrescription : (translatedData?.prescription || transformedPrescription)}
+                  medicinalNote={medicinalNote}
+                  clinicDetails={clinicDetails}
+                  instruction={isEn ? memoizedInstruction : (translatedData?.instruction?.length ? translatedData.instruction : memoizedInstruction)}
+                  tests={tests}
+                  investigations={investigations}
+                  findings={findings}
+                  observations={observations}
+                  symptoms={symptoms}
+                  medicalHistory={medicalHistory}
+                  revisit={effRevisit}
+                  advice={memoizedAdvice}
+                  date={date}
+                  language={previewLanguage}
+                  followupNote={isEn ? followupNote : (translatedData?.followup_note || translatedData?.followupNote || followupNote)}
+                  translatedRx={translatedData}
+                  isVaccination={effIsVaccination}
+                  secondDoctor={effSecondDoctor}
+                  doctorsList={effDoctorsList}
+                  reasonForVisit={effReasonForVisit}
+                  nextVaccine={effNextVaccine}
+                  dueDate={effDueDate}
+                  nextVisit={effNextVisit}
+                  format={effFormat || effectiveSettings?.format || config?.format}
+                />
               </div>
             </div>
-          )}
+          </div>
         </div>
 
-        {!(useCanvasView && isMobile) && (
-          <aside className="prescription-preview-step__referral-column">
+        <aside className="prescription-preview-step__referral-column">
             <DoctorReferral
               doctorName={`Dr. ${[
                 doctor?.first_name || "",
@@ -640,14 +591,14 @@ function PrescriptionViewStep({
                 patient?.middle_name ?? "",
                 patient?.last_name ?? "",
               ]?.join(" ")}
-              selectedCard={referredDoctor}
-              setSelectedCard={setReferredDoctor}
+              selectedCard={effectiveReferredDoctor}
+              setSelectedCard={handleSetReferredDoctor}
             />
           </aside>
-        )}
       </div>
 
-      <Modal
+      {!hideSaveTemplate && Boolean(saveAsTemplate) && (
+        <Modal
         className="create-template-modal"
         open={nameModal}
         onCancel={() => setNameModal(false)}
@@ -696,29 +647,58 @@ function PrescriptionViewStep({
             Template Summary
           </div>
           <div style={{ fontSize: '13px', color: '#334155', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {translatedData?.symptoms?.length > 0 && (
+            {((translatedData?.symptoms?.length > 0 ? translatedData.symptoms : symptoms) || []).length > 0 && (
               <div>
-                <strong>Complaint / Symptoms -</strong> {translatedData.symptoms.map(s => s?.symptom || s?.name || s).filter(Boolean).join(', ')}
+                <strong>Complaint / Symptoms -</strong> {((translatedData?.symptoms?.length > 0 ? translatedData.symptoms : symptoms) || []).map(s => typeof s === 'string' ? s : (s?.symptom || s?.symptomes || s?.name || s?.label || '')).filter(Boolean).join(', ')}
               </div>
             )}
-            {translatedData?.diagnosis?.length > 0 && (
+            {((translatedData?.findings?.length > 0 ? translatedData.findings : findings) || []).length > 0 && (
               <div>
-                <strong>Diagnosis -</strong> {translatedData.diagnosis.map(d => d?.diagnosis || d?.name || d).filter(Boolean).join(', ')}
+                <strong>Findings -</strong> {((translatedData?.findings?.length > 0 ? translatedData.findings : findings) || []).map(f => typeof f === 'object' && f !== null ? (f.label || f.name || f.value || f.finding || '') : String(f || '')).filter(Boolean).join(', ')}
               </div>
             )}
-            {translatedData?.prescription?.length > 0 && (
+            {((translatedData?.diagnosis?.length > 0 ? translatedData.diagnosis : diagnosis) || []).length > 0 && (
               <div>
-                <strong>Medicines -</strong> {translatedData.prescription.map(p => p?.drug_name || p?.product_name || p?.medicine_name || p).filter(Boolean).join(', ')}
+                <strong>Diagnosis -</strong> {((translatedData?.diagnosis?.length > 0 ? translatedData.diagnosis : diagnosis) || []).map(d => typeof d === 'string' ? d : (d?.diagnosis || d?.symptoms || d?.symptomes || d?.name || d?.label || '')).filter(Boolean).join(', ')}
               </div>
             )}
-            {tests?.length > 0 && (
+            {((translatedData?.prescription?.length > 0 ? translatedData.prescription : prescription) || []).length > 0 && (
               <div>
-                <strong>Diagnostic -</strong> {tests.map(t => t?.test_name || t?.name || t?.test || t).filter(Boolean).join(', ')}
+                <strong>Medicines -</strong> {((translatedData?.prescription?.length > 0 ? translatedData.prescription : prescription) || []).map(p => p?.drug_name || p?.product_name || p?.medicine_name || (typeof p === 'string' ? p : '')).filter(Boolean).join(', ')}
               </div>
             )}
-            {translatedData?.instruction?.length > 0 && (
+            {(investigations || []).filter(inv => inv && (inv.parameter || inv.name)).length > 0 && (
               <div>
-                <strong>Instruction -</strong> {translatedData.instruction.map(i => i?.instruction || i?.name || i).filter(Boolean).join(', ')}
+                <strong>Investigations -</strong> {(investigations || []).filter(inv => inv && (inv.parameter || inv.name)).map(inv => {
+                  const param = inv.parameter || inv.name || '';
+                  const details = [inv.ref_range || inv.reference_range || inv.refRange, inv.unit].filter(Boolean).join(' ');
+                  return details ? `${param} (${details})` : param;
+                }).join(', ')}
+              </div>
+            )}
+            {(tests || []).length > 0 && (
+              <div>
+                <strong>Diagnostic Tests -</strong> {(tests || []).map(t => typeof t === 'object' && t !== null ? (t?.test_name || t?.name || t?.test || '') : String(t || '')).filter(Boolean).join(', ')}
+              </div>
+            )}
+            {((translatedData?.advice?.length > 0 ? translatedData.advice : advice) || []).length > 0 && (
+              <div>
+                <strong>Advice -</strong> {((translatedData?.advice?.length > 0 ? translatedData.advice : advice) || []).map(a => typeof a === 'object' && a !== null ? (a?.label || a?.name || a?.advice || '') : String(a || '')).filter(Boolean).join(', ')}
+              </div>
+            )}
+            {((translatedData?.instruction?.length > 0 ? translatedData.instruction : instruction) || []).length > 0 && (
+              <div>
+                <strong>Instruction -</strong> {((translatedData?.instruction?.length > 0 ? translatedData.instruction : instruction) || []).map(i => typeof i === 'string' ? i : (i?.instruction || i?.name || i?.label || '')).filter(Boolean).join(', ')}
+              </div>
+            )}
+            {revisit && (
+              <div>
+                <strong>Next Follow-up -</strong> {revisit}
+              </div>
+            )}
+            {(summary || (typeof medicinalNote === 'string' ? medicinalNote : medicinalNote?.note)) && (
+              <div>
+                <strong>Notes / Summary -</strong> {[summary, typeof medicinalNote === 'string' ? medicinalNote : medicinalNote?.note].filter(Boolean).join(' | ')}
               </div>
             )}
           </div>
@@ -749,7 +729,8 @@ function PrescriptionViewStep({
             Submit
           </Button>
         </div>
-      </Modal>
+        </Modal>
+      )}
     </div>
   );
 }

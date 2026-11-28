@@ -1,12 +1,12 @@
 
 
 import React, { useEffect, useState } from "react";
-import { CalendarOutlined, FilterOutlined, LogoutOutlined, UserOutlined, QuestionCircleOutlined } from "@ant-design/icons";
+import { CalendarOutlined, FilterOutlined, LogoutOutlined, UserOutlined, QuestionCircleOutlined, MenuOutlined } from "@ant-design/icons";
 import { Layout, Button, Avatar, Space, Drawer, Flex } from "antd";
 import { useAuth } from "../../../../../context/auth-context";
 import Branch from "./Branch";
 
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import timeProvider from "../../../../utils/timeProvider";
 import { useSubscriptionData } from "../../../../../context/subscription-data-context";
 import NotificationBell from "../../../UtilComponents/NotificationBell";
@@ -21,6 +21,15 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
   const [filterOpen, setFilterOpen] = useState(false);
   const [profileDrawerOpen, setProfileDrawerOpen] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const pathStr = (location?.pathname || window.location.pathname || "").toLowerCase();
+  const searchStr = (location?.search || window.location.search || "").toLowerCase();
+  const isVaccinationOrCaseStudy =
+    pathStr.includes('/vaccination') ||
+    pathStr.includes('/prescription') ||
+    pathStr.includes('/patient-profile/details') ||
+    searchStr.includes('vaccination');
 
   const calculateSubscriptionRemainingTime= () => {
     const remainingTime = getSubscriptionRemainingDays();
@@ -45,16 +54,41 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
         }
       `}</style>
       <Header
-        className="d-flex justify-content-end align-items-center px-3"
+        className="d-flex justify-content-between align-items-center px-3"
         style={{
-          padding: '0 24px',
+          padding: '0 20px',
           height: "80px",
           lineHeight: "80px",
           background: colorBgContainer,
           ...style,
         }}
       >
-        <div className="d-flex align-items-center" style={{ gap: "20px" }}>
+        {/* Mobile Sidebar Toggle Button */}
+        <div className="d-flex align-items-center">
+          <div className="d-block d-md-none">
+            <Button
+              type="text"
+              aria-label="Toggle Sidebar"
+              icon={<MenuOutlined style={{ fontSize: "20px", color: "#1E293B" }} />}
+              onClick={() => setCollapsed(!collapsed)}
+              style={{
+                width: "40px",
+                height: "40px",
+                padding: 0,
+                borderRadius: "8px",
+                border: "1px solid #E2E8F0",
+                background: "#FFFFFF",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
+                boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
+              }}
+            />
+          </div>
+        </div>
+
+        <div className="d-flex align-items-center ms-auto" style={{ gap: "14px" }}>
           <NotificationBell />
             {currUserData?.roles?.id !== 1 && (
               <>
@@ -74,7 +108,7 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
               </>
             )}
 
-            {currUserData?.roles?.id !== 3 && (
+            {!isVaccinationOrCaseStudy && currUserData?.roles?.id !== 3 && (
               <>
                 <div className="d-none d-md-block">
                   <Button
@@ -114,43 +148,45 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
                 </div>
               </>
             )}
-                <a
-                  className="abha-link"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                textDecoration: "none",
-                color: "#003366",
-                fontWeight: "bold",
-                fontSize: "14px",
-              }}
-              onClick={(e) => {
-                e.preventDefault();
-                navigate("/abha");
-              }}
-              href="/abha"
-            >
-              <img
+            {!isVaccinationOrCaseStudy && (
+              <a
+                className="abha-link"
                 style={{
-                  width: "42px",
-                  height: "42px",
-                  cursor: "pointer",
-                  objectFit: "contain",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  textDecoration: "none",
+                  color: "#003366",
+                  fontWeight: "bold",
+                  fontSize: "14px",
                 }}
-                alt="ABHA Logo"
-                src={ABHALogo}
-              />
-              <span style={{
-                fontFamily: "Roboto, sans-serif",
-                fontWeight: 700,
-                fontSize: "16px",
-                lineHeight: "100%",
-                letterSpacing: "-0.02em",
-                color: "#1E293B",
-                display: window.innerWidth < 840 ? "none" : "inline",
-              }}>Create ABHA</span>
-            </a>
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate("/abha");
+                }}
+                href="/abha"
+              >
+                <img
+                  style={{
+                    width: "42px",
+                    height: "42px",
+                    cursor: "pointer",
+                    objectFit: "contain",
+                  }}
+                  alt="ABHA Logo"
+                  src={ABHALogo}
+                />
+                <span style={{
+                  fontFamily: "Roboto, sans-serif",
+                  fontWeight: 700,
+                  fontSize: "16px",
+                  lineHeight: "100%",
+                  letterSpacing: "-0.02em",
+                  color: "#1E293B",
+                  display: window.innerWidth < 840 ? "none" : "inline",
+                }}>Create ABHA</span>
+              </a>
+            )}
             <div role="button" onClick={() => setProfileDrawerOpen(true)}>
               {(() => {
                 // Fixed colors array - each doctor gets consistent color based on their ID/name

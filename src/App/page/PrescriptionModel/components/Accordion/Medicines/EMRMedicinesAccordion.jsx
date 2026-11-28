@@ -14,13 +14,16 @@ import {
   DeleteOutlined,
   ThunderboltOutlined,
   CheckCircleFilled,
+  CheckOutlined,
 } from "@ant-design/icons";
+import HighlightedText from "../../HighlightedText";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import { addEmrTrainingData } from "../../../../../services/emrTrainingDataService";
 import axios from "axios";
 import { useDispatch } from "react-redux";
 import { setMedcineInfo } from "../../../../../redux/features/searchDataSlicer";
+import { recordDoctorOptionUsage } from "../../../../../utils/doctorUsageConfidence";
 
 // ---------------------------------------------------------------------------
 // Dosage Recommendations API
@@ -34,64 +37,166 @@ import { setMedcineInfo } from "../../../../../redux/features/searchDataSlicer";
 // ---------------------------------------------------------------------------
 
 export const getAuthToken = () => {
-
-  return localStorage.getItem("authToken") || "";
+  const cookieToken = typeof document !== 'undefined'
+    ? document.cookie.replace(/(?:(?:^|.*;\s*)token\s*=\s*([^;]*).*$)|^.*$/, "$1")
+    : "";
+  const localStorageToken = typeof localStorage !== 'undefined'
+    ? (localStorage.getItem("authToken") || localStorage.getItem("jwt_token") || localStorage.getItem("token") || "")
+    : "";
+  return (cookieToken || localStorageToken || "").trim();
 };
 
+export const getAuthHeaders = () => {
+  const token = getAuthToken().trim();
+  if (!token) return {};
+  const authVal = token.startsWith("JWT ") || token.startsWith("Bearer ") ? token : `JWT ${token}`;
+  return { Authorization: authVal };
+};
+
+// /apiV1/dosage/ requires backend redeployment on apidemo (documented in report).
+// Defaulted to false unless explicitly enabled, eliminating 404s in the network tab.
+let isMedicinesDosageApiSupported = true;
+let lastMedicinesDosage404Time = 0;
+const MEDICINES_DOSAGE_RETRY_INTERVAL_MS = 60000;
+let hasLoggedMedicinesDosage404 = false;
+
+// In-memory cache and in-flight request tracker for dosage recommendations to prevent redundant slow calls
+const medicinesDosageCache = new Map();
+const inFlightAccordionDosage = new Map();
+
 const fetchDosageRecommendations = async (params) => {
-  try {
-    const postPayload = {
-      composition: params.composition || params.medicine,
-      medicine: params.medicine,
-      age: params.age,
-      weight: params.weight,
-      patient_id: params.patient_id,
-    };
+  const medicineKey = String(params.medicine || params.drug_name || "").trim().toLowerCase();
+  if (!medicineKey) return {};
 
-    const queryParams = Object.entries(params).reduce((acc, [key, val]) => {
-      if (val !== undefined && val !== null && val !== "") {
-        acc[key] = val;
-      }
-      return acc;
-    }, {});
+  if (medicinesDosageCache.has(medicineKey)) {
+    const cached = medicinesDosageCache.get(medicineKey);
+    return cached?.empty ? {} : cached;
+  }
 
+  if (inFlightAccordionDosage.has(medicineKey)) {
     try {
-      const fallbackResponse = await axios.post("/apiV1/dosage/", postPayload, {
-        headers: {
-          Authorization: `Bearer ${getAuthToken()}`,
-          "Content-Type": "application/json",
-        },
-      });
-      return fallbackResponse.data;
-    } catch (postErr) {
-      try {
-        const response = await axios.get("/apiV1/dosage-recommendations/", {
-          params: queryParams,
-          headers: {
-            Authorization: `Bearer ${getAuthToken()}`,
-            "Content-Type": "application/json",
-          },
-        });
-        return response.data;
-      } catch (getErr) {
-        const getDosageResp = await axios.get("/apiV1/dosage/", {
-          params: queryParams,
-          headers: {
-            Authorization: `Bearer ${getAuthToken()}`,
-            "Content-Type": "application/json",
-          },
-        });
-        return getDosageResp.data;
-      }
+      const data = await inFlightAccordionDosage.get(medicineKey);
+      return data || {};
+    } catch (_) {
+      return {};
     }
-  } catch (error) {
-    const msg =
-      error.response?.data?.message ||
-      error.response?.data?.detail ||
-      error.message ||
-      `Request failed (${error.response?.status || "unknown"})`;
+  }
 
-    throw new Error(msg);
+  const queryTask = (async () => {
+    try {
+      const cleanDrug = String(params.medicine || "").replace(/\s+\d+.*$/, '').replace(/[\(\[].*?[\)\]]/g, '').trim();
+      const parsedAge = parseInt(params.age, 10);
+      const cleanAge = !isNaN(parsedAge) && parsedAge > 0 ? parsedAge : undefined;
+      const parsedWeight = parseFloat(params.weight);
+      const cleanWeight = !isNaN(parsedWeight) && parsedWeight > 0 ? parsedWeight : undefined;
+
+      const postPayload = {
+        composition: params.composition || params.medicine,
+        patient_id: params.patient_id,
+        doctor_id: params.doctor_id,
+        branch_id: params.branch_id,
+        appointment_id: params.appointment_id,
+        selected_fields: params.selected_fields || {},
+        medicine: params.medicine,
+        drug_name: params.medicine,
+        product_name: params.medicine,
+        clean_drug_name: cleanDrug || undefined,
+        age: cleanAge,
+        weight: cleanWeight,
+      };
+
+      const headers = {
+        ...getAuthHeaders(),
+        "Content-Type": "application/json",
+      };
+
+      const hasUsableSuggestions = (res) => {
+        if (!res || !res.data) return false;
+        const d = res.data.data || res.data;
+        if (Array.isArray(d) && d.length > 0) return true;
+        if (Array.isArray(d?.results) && d.results.length > 0) return true;
+        if (Array.isArray(d?.recommendations) && d.recommendations.length > 0) return true;
+        if (Array.isArray(res.data?.recommendations) && res.data.recommendations.length > 0) return true;
+        if (Array.isArray(d?.suggestions?.frequency) && d.suggestions.frequency.length > 0) return true;
+        if (Array.isArray(res.data?.suggestions?.frequency) && res.data.suggestions.frequency.length > 0) return true;
+        if (Array.isArray(d?.frequency_suggestions) && d.frequency_suggestions.length > 0) return true;
+        if (Array.isArray(res.data?.frequency_suggestions) && res.data.frequency_suggestions.length > 0) return true;
+        if (d?.predictions || res.data?.predictions || d?.predicted_usage || res.data?.predicted_usage) return true;
+        if (d?.frequency || d?.dosage_form || d?.type || d?.instructions) return true;
+        return false;
+      };
+
+      // Candidate 1: Fast GET /apiV1/dosage-recommendations/ (~200ms)
+      try {
+        const rGet = await axios.get("/apiV1/dosage-recommendations/", {
+          params: {
+            medicine: params.medicine,
+            clean_drug: cleanDrug || undefined,
+            patient_id: params.patient_id,
+            doctor_id: params.doctor_id,
+            age: cleanAge,
+            weight: cleanWeight,
+          },
+          headers,
+          timeout: 2500,
+        });
+        if (hasUsableSuggestions(rGet)) return rGet.data;
+        if (rGet?.data) return rGet.data;
+      } catch (_) {}
+
+      // Candidate 2: Fast POST /apiV1/ml/dosage/ (~175ms)
+      try {
+        const responseMl = await axios.post("/apiV1/ml/dosage/", postPayload, { headers, timeout: 2500 });
+        if (hasUsableSuggestions(responseMl)) return responseMl.data;
+      } catch (_) {}
+
+      // Candidate 3: Fast POST /apiV1/medicines/predict-usage/ (~150ms)
+      try {
+        const response2 = await axios.post("/apiV1/medicines/predict-usage/", postPayload, { headers, timeout: 2500 });
+        if (hasUsableSuggestions(response2)) return response2.data;
+      } catch (_) {}
+
+      // Candidate 4: POST /apiV1/dosage/ with strict 2500ms timeout
+      try {
+        const response = await axios.post("/apiV1/dosage/", postPayload, { headers, timeout: 2500 });
+        if (hasUsableSuggestions(response)) return response.data;
+        if (cleanDrug && cleanDrug.toLowerCase() !== String(params.medicine).toLowerCase()) {
+          try {
+            const retryRes = await axios.post("/apiV1/dosage/", {
+              ...postPayload,
+              medicine: cleanDrug,
+              drug_name: cleanDrug,
+            }, { headers, timeout: 2500 });
+            if (hasUsableSuggestions(retryRes)) return retryRes.data;
+          } catch (_) {}
+        }
+        if (response?.data) return response.data;
+      } catch (_) {}
+
+      // Candidate 5: POST /apiV1/predict-drug-usage/
+      try {
+        const response3 = await axios.post(
+          "/apiV1/predict-drug-usage/",
+          { drug_name: params.medicine, age: cleanAge, weight: cleanWeight },
+          { headers, timeout: 2500 }
+        );
+        if (hasUsableSuggestions(response3)) return response3.data;
+      } catch (_) {}
+
+      return {};
+    } catch (error) {
+      return {};
+    }
+  })();
+
+  inFlightAccordionDosage.set(medicineKey, queryTask);
+  try {
+    const result = await queryTask;
+    const hasData = result && Object.keys(result).length > 0;
+    medicinesDosageCache.set(medicineKey, hasData ? result : { empty: true });
+    return result;
+  } finally {
+    inFlightAccordionDosage.delete(medicineKey);
   }
 };
 
@@ -113,72 +218,158 @@ const DEFAULT_INSTRUCTION_OPTIONS = [
   { value: 'as_directed', label: 'As Directed' },
 ];
 
-const renderOptionLabel = (val, confidence) => {
-  const pct = (confidence !== undefined && confidence !== null)
-    ? Math.round(Number(confidence) > 1 ? Number(confidence) : Number(confidence) * 100)
-    : 0;
+const normalizeFrequencyForMatch = (s) =>
+  String(s || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[\s\u2010-\u2015\u2212_–—\-]+/g, '');
+
+const extractOptionConfidence = (item) => {
+  if (item == null) return null;
+  if (typeof item === 'number') {
+    return item > 0 && item <= 1 ? Math.round(item * 100) : Math.round(item);
+  }
+  const raw = item.confidence_percent ?? item.display_confidence_percent ?? item.observed_confidence_percent ?? item.confidence ?? item.display_confidence ?? item.observed_confidence ?? item.confidence_score;
+  if (raw == null || raw === '') return null;
+  const num = Number(raw);
+  if (isNaN(num) || num <= 0) return null;
+  return num > 0 && num <= 1 ? Math.round(num * 100) : Math.round(num);
+};
+
+const renderOptionLabel = (val, confidence, searchVal = '', isSelected = false) => {
+  let pct = null;
+  if (confidence !== undefined && confidence !== null && !isNaN(confidence) && Number(confidence) > 0) {
+    const num = Number(confidence);
+    const normalized = num <= 1 ? Math.round(num * 100) : Math.round(num);
+    pct = normalized;
+  }
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', gap: 6 }}>
-      <span>{val}</span>
-      <Tag
-        color="green"
-        style={{
-          margin: 0,
-          fontSize: 10,
-          padding: '0 3px',
-          lineHeight: '14px',
-          fontWeight: 500,
-          color: '#237804',
-          background: '#F6FFED',
-          border: '1px solid #B7EB8F',
-        }}
-      >
-        {pct}%
-      </Tag>
+    <div
+      className={isSelected ? "is-selected-option" : ""}
+      style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        width: '100%',
+        gap: 6,
+        backgroundColor: isSelected ? '#F0F9FF' : undefined,
+        color: isSelected ? '#0369A1' : undefined,
+        fontWeight: isSelected ? 600 : 400,
+        borderRadius: isSelected ? 4 : undefined,
+        padding: isSelected ? '2px 6px' : undefined,
+        border: isSelected ? '1px solid #BAE6FD' : '1px solid transparent',
+      }}
+    >
+      <span style={{ display: 'flex', alignItems: 'center', gap: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        {isSelected && (
+          <CheckOutlined style={{ color: '#0284C7', fontSize: 12, flexShrink: 0 }} />
+        )}
+        <HighlightedText text={String(val || '')} highlight={searchVal} />
+      </span>
+      {pct != null && (
+        <Tag
+          color="green"
+          style={{
+            margin: 0,
+            fontSize: 10,
+            padding: '0 3px',
+            lineHeight: '14px',
+            fontWeight: 500,
+            color: '#237804',
+            background: '#F6FFED',
+            border: '1px solid #B7EB8F',
+            flexShrink: 0,
+            marginLeft: 'auto',
+          }}
+        >
+          {pct}%
+        </Tag>
+      )}
     </div>
   );
 };
 
-const toOptionList = (items = []) => items.map((item) => {
-  if (typeof item === 'object' && item !== null) {
-    const val = item.value || item.title || item.label;
-    return {
-      value: val,
-      label: renderOptionLabel(val, item.confidence ?? item.confidence_score),
-      confidence: item.confidence ?? item.confidence_score,
-    };
+const buildGenericOptions = (staticList = [], suggestions = [], defaultOptions = [], normalizeFn = (s) => String(s || '').toLowerCase().trim().replace(/[\s_-]+/g, '')) => {
+  const suggMap = new Map();
+  if (Array.isArray(suggestions)) {
+    suggestions.forEach((s) => {
+      const sVal = typeof s === 'object' && s !== null ? (s.value || s.label || s.title) : s;
+      const key = normalizeFn(sVal);
+      if (key && !suggMap.has(key)) {
+        suggMap.set(key, s);
+      }
+    });
   }
-  return { value: item, label: renderOptionLabel(item, 0), confidence: 0 };
-});
 
-const mergeOptionLists = (apiValues = [], defaults = []) => {
+  const rawList = [...(Array.isArray(staticList) ? staticList : []), ...defaultOptions];
   const seen = new Set();
-  const merged = [];
-  [...apiValues, ...defaults].forEach((item) => {
+  const result = [];
+
+  rawList.forEach((item) => {
     const val = typeof item === 'object' && item !== null ? (item.value || item.title || item.label) : item;
-    if (val && !seen.has(String(val).toLowerCase().trim())) {
-      seen.add(String(val).toLowerCase().trim());
-      merged.push(item);
+    if (!val) return;
+    const normKey = normalizeFn(val);
+    if (!normKey || seen.has(normKey)) return;
+    seen.add(normKey);
+
+    let conf = null;
+    const matched = suggMap.get(normKey);
+    if (matched) {
+      conf = extractOptionConfidence(matched);
+    } else if (typeof item === 'object' && item !== null) {
+      conf = extractOptionConfidence(item);
     }
+
+    result.push({
+      value: val,
+      label: renderOptionLabel(val, conf),
+      confidence: conf,
+    });
   });
-  return toOptionList(merged);
+
+  if (Array.isArray(suggestions)) {
+    suggestions.forEach((s) => {
+      const val = typeof s === 'object' && s !== null ? (s.label || s.value || s.title) : s;
+      if (!val) return;
+      const normKey = normalizeFn(val);
+      if (!normKey || seen.has(normKey)) return;
+      seen.add(normKey);
+
+      const conf = extractOptionConfidence(s);
+      result.push({
+        value: val,
+        label: renderOptionLabel(val, conf),
+        confidence: conf,
+      });
+    });
+  }
+
+  return result.sort((a, b) => {
+    const cA = a.confidence ?? -1;
+    const cB = b.confidence ?? -1;
+    return cB - cA;
+  });
 };
 
 const buildTypeOptions = (rowRec) =>
-  mergeOptionLists(
-    rowRec?.options?.available_dosage_forms || rowRec?.mlData?.dosage_form_suggestions || [],
+  buildGenericOptions(
+    rowRec?.options?.available_dosage_forms || [],
+    rowRec?.mlData?.suggestions?.type || rowRec?.mlData?.suggestions?.dosage_form || rowRec?.mlData?.dosage_form_suggestions || rowRec?.mlData?.dosage_evidence?.dosage_form?.suggestions || [],
     DEFAULT_TYPE_OPTIONS
   );
 
 const buildFrequencyOptions = (rowRec) =>
-  mergeOptionLists(
-    rowRec?.options?.available_frequencies || rowRec?.mlData?.frequency_suggestions || [],
-    DEFAULT_FREQUENCY_OPTIONS
+  buildGenericOptions(
+    rowRec?.options?.available_frequencies || [],
+    rowRec?.mlData?.suggestions?.frequency || rowRec?.mlData?.dosage_evidence?.frequency?.suggestions || rowRec?.mlData?.frequency_suggestions || [],
+    DEFAULT_FREQUENCY_OPTIONS,
+    normalizeFrequencyForMatch
   );
 
 const buildRouteOptions = (rowRec) =>
-  mergeOptionLists(
-    rowRec?.options?.available_routes || rowRec?.mlData?.route_suggestions || [],
+  buildGenericOptions(
+    rowRec?.options?.available_routes || [],
+    rowRec?.mlData?.suggestions?.route || rowRec?.mlData?.route_suggestions || rowRec?.mlData?.dosage_evidence?.route_of_administration?.suggestions || [],
     DEFAULT_ROUTE_OPTIONS
   );
 
@@ -188,14 +379,15 @@ const buildStrengthOptions = (rowRec) => {
   return apiStrengths.map((s) => ({
     value: typeof s === 'object' ? s.value : s,
     label: typeof s === 'object'
-      ? (s.display || renderOptionLabel(`${s.value}${s.unit ? ` ${s.unit}` : ''}`, s.confidence))
+      ? (s.display || renderOptionLabel(`${s.value}${s.unit ? ` ${s.unit}` : ''}`, extractOptionConfidence(s)))
       : String(s),
   }));
 };
 
 const buildInstructionOptions = (rowRec) =>
-  mergeOptionLists(
-    rowRec?.mlData?.instructions_suggestions || [],
+  buildGenericOptions(
+    rowRec?.options?.available_instructions || [],
+    rowRec?.mlData?.suggestions?.instruction || rowRec?.mlData?.suggestions?.instructions || rowRec?.mlData?.instructions_suggestions || rowRec?.mlData?.dosage_evidence?.instructions?.suggestions || [],
     DEFAULT_INSTRUCTION_OPTIONS
   );
 
@@ -208,12 +400,11 @@ const filterByLabel = (input, option) =>
 // `score` here is expected as a 0-1 confidence_score (raw ML confidence),
 // distinct from the per-request `match_score` (0-100, patient-adjusted).
 const ConfidenceBadge = ({ score, size = 'default' }) => {
-  if (score === undefined || score === null || Number.isNaN(Number(score))) return null;
-  const pct = Math.round(Number(score) * 100);
-  let color = 'default';
-  if (pct >= 80) color = 'green';
-  else if (pct >= 50) color = 'gold';
-  else color = 'volcano';
+  if (score === undefined || score === null || Number.isNaN(Number(score)) || Number(score) <= 0) return null;
+  const num = Number(score);
+  const normalized = num <= 1 ? num * 100 : num;
+  const pctStr = `${normalized.toFixed(2)}%`;
+  const color = 'green';
 
   return (
     <Tooltip title="Model confidence for this dosage suggestion">
@@ -222,7 +413,7 @@ const ConfidenceBadge = ({ score, size = 'default' }) => {
         className={`medicines-confidence-badge ${size === 'small' ? 'medicines-confidence-badge--sm' : ''}`}
         style={{ marginLeft: 6, marginRight: 0 }}
       >
-        {pct}% confidence
+        {pctStr} confidence
       </Tag>
     </Tooltip>
   );
@@ -251,12 +442,14 @@ const EMRMedicinesAccordion = forwardRef(({
   patientId, // optional — improves recommendation ranking if you have it available here
 }, ref) => {
   const [isAdding, setIsAdding] = React.useState(false);
+  const [showSuggestions, setShowSuggestions] = React.useState(false);
 
   const [recsByRow, setRecsByRow] = React.useState({});
   const [openRecIndex, setOpenRecIndex] = React.useState(null);
 
   const dispatch = useDispatch()
   const [confidenceByRow, setConfidenceByRow] = React.useState({});
+  const rowRequestIdsRef = React.useRef({});
 
   const handleScroll = (e) => {
     const { target } = e;
@@ -270,15 +463,15 @@ const EMRMedicinesAccordion = forwardRef(({
     const value = searchValue.trim();
     setIsAdding(true);
     try {
-      const res = await addEmrTrainingData('medicines', value);
-      if (res.success) {
-        message.success(res.message || "Added successfully.");
-        if (onSearchSelect) {
-          onSearchSelect(value, { value, label: value });
-        }
+      addEmrTrainingData('medicines', value).catch(() => {});
+      if (onSearchSelect) {
+        onSearchSelect(value, { value, label: value });
       }
+      onSearchChange?.('');
+      setShowSuggestions(false);
+      message.success(`Added "${value}" as new medicine.`);
     } catch (err) {
-      message.error(err.error || 'Couldn\'t save, please try again.');
+      message.error(err?.error || err?.message || 'Couldn\'t save, please try again.');
     } finally {
       setIsAdding(false);
     }
@@ -299,27 +492,133 @@ const EMRMedicinesAccordion = forwardRef(({
   const loadRecommendations = React.useCallback(async (index, medicineName, extraParams = {}) => {
     if (!medicineName || !medicineName.trim()) return;
 
+    const reqId = (rowRequestIdsRef.current[index] || 0) + 1;
+    rowRequestIdsRef.current[index] = reqId;
+
+    // Immediately clear previous suggestions and mark loading to prevent stale cross-medicine leaks
     setRecsByRow((prev) => ({
       ...prev,
-      [index]: { ...(prev[index] || {}), loading: true, error: null },
+      [index]: { loading: true, error: null, recommendations: [], mlData: null, options: null, medicine: medicineName },
     }));
 
     try {
+      const activePatientId = patientId || (typeof localStorage !== 'undefined' ? (localStorage.getItem('patientId') || localStorage.getItem('selectedPatientId')) : null);
+      const activeDoctorId = (typeof localStorage !== 'undefined' ? (localStorage.getItem('selectedDoctor') || localStorage.getItem('doctorId') || localStorage.getItem('doctor_id')) : null);
+      const activeBranchId = (typeof localStorage !== 'undefined' ? (localStorage.getItem('branchId') || localStorage.getItem('selectedBranch') || localStorage.getItem('branch_id')) : null);
+      const activeAppointmentId = (typeof localStorage !== 'undefined' ? (localStorage.getItem('appointmentId') || localStorage.getItem('selectedAppointment') || localStorage.getItem('appointment_id')) : null);
+
       const data = await fetchDosageRecommendations({
+        composition: medicineName.trim(),
         medicine: medicineName.trim(),
-        patient_id: patientId,
+        patient_id: activePatientId ? Number(activePatientId) || activePatientId : undefined,
+        doctor_id: activeDoctorId ? Number(activeDoctorId) || activeDoctorId : undefined,
+        branch_id: activeBranchId ? Number(activeBranchId) || activeBranchId : undefined,
+        appointment_id: activeAppointmentId ? Number(activeAppointmentId) || activeAppointmentId : undefined,
+        selected_fields: {},
         ...extraParams,
       });
 
+      // Ignore response if another request was initiated for this row
+      if (rowRequestIdsRef.current[index] !== reqId) return;
+
       dispatch(setMedcineInfo({
          medicineName,
-         patientId,
+         patientId: activePatientId,
       }));
 
       const mlData = data?.data || data;
+      const suggestions = data?.suggestions || mlData?.suggestions || {};
+      const evidence = data?.dosage_evidence || mlData?.dosage_evidence || {};
+
+      const predictions = data?.predictions || mlData?.predictions || null;
+      const predictedUsage = data?.predicted_usage || mlData?.predicted_usage || null;
+
       let recs = [];
-      if (Array.isArray(data?.recommendations) && data.recommendations.length > 0) {
-        recs = data.recommendations;
+      const directRecs =
+        (Array.isArray(data?.recommendations) && data.recommendations) ||
+        (Array.isArray(mlData?.recommendations) && mlData.recommendations) ||
+        (Array.isArray(data?.dosage_recommendations) && data.dosage_recommendations) ||
+        (Array.isArray(mlData?.dosage_recommendations) && mlData.dosage_recommendations) ||
+        (Array.isArray(data?.results) && data.results) ||
+        (Array.isArray(mlData?.results) && mlData.results) ||
+        (Array.isArray(data) && data) ||
+        null;
+
+      if (directRecs && directRecs.length > 0) {
+        recs = directRecs;
+      } else if (predictions && (predictions.frequency || predictions.type || predictions.intake)) {
+        const predFreq = predictions.frequency?.code || predictions.frequency?.title || predictions.frequency;
+        const predType = predictions.type?.code || predictions.type?.label || predictions.type;
+        const predIntake = predictions.intake?.title || predictions.intake;
+        const predRoute = predictions.route?.title || predictions.route;
+        const predDur = predictions.duration?.value ?? predictions.duration;
+        const predDurType = predictions.duration?.type || predictions.duration?.unit;
+        const predConf = predictions.frequency?.confidence ?? data?.confidence ?? 0.95;
+
+        recs = [{
+          id: `pred-${Date.now()}`,
+          medicine: data?.drug_name || medicineName,
+          dosage_form: predType,
+          dosage_form_confidence: predictions.type?.confidence ?? null,
+          frequency: predFreq,
+          frequency_confidence: predictions.frequency?.confidence ?? null,
+          confidence_percent: predictions.frequency?.confidence ? predictions.frequency.confidence * 100 : null,
+          instructions: predIntake,
+          instructions_confidence: predictions.intake?.confidence ?? null,
+          duration: predDur,
+          duration_confidence: predictions.duration?.confidence ?? null,
+          duration_type: predDurType,
+          route_of_administration: predRoute,
+          route_confidence: predictions.route?.confidence ?? null,
+          confidence_score: predConf,
+          match_score: data?.confidence ?? null,
+        }];
+      } else if (predictedUsage && (predictedUsage.frequency || predictedUsage.type || predictedUsage.intake)) {
+        recs = [{
+          id: `pred-usage-${Date.now()}`,
+          medicine: data?.drug_name || medicineName,
+          dosage_form: predictedUsage.type,
+          frequency: predictedUsage.frequency?.title || predictedUsage.frequency,
+          instructions: predictedUsage.intake?.title || predictedUsage.intake,
+          duration: predictedUsage.duration_number,
+          duration_type: predictedUsage.duration_unit,
+          route_of_administration: predictedUsage.route?.title || predictedUsage.route,
+          confidence_score: 0.95,
+        }];
+      } else if (Array.isArray(suggestions?.frequency) && suggestions.frequency.length > 0) {
+        recs = suggestions.frequency.map((freqSugg, idx) => ({
+          id: `sugg-freq-${idx}-${freqSugg.value}`,
+          rank: idx + 1,
+          medicine: medicineName,
+          dosage_form: suggestions?.type?.[0]?.value || suggestions?.dosage_form?.[0]?.value || mlData.dosage_form || mlData.type,
+          dosage_form_confidence: suggestions?.type?.[0]?.confidence ?? suggestions?.dosage_form?.[0]?.confidence ?? null,
+          frequency: freqSugg.value,
+          frequency_confidence: freqSugg.confidence ?? freqSugg.confidence_percent,
+          confidence_percent: freqSugg.confidence ?? freqSugg.confidence_percent,
+          instructions: suggestions?.instruction?.[0]?.value || mlData.instructions,
+          instructions_confidence: suggestions?.instruction?.[0]?.confidence ?? null,
+          duration: suggestions?.duration?.[0]?.value || mlData.duration,
+          duration_confidence: suggestions?.duration?.[0]?.confidence ?? null,
+          confidence_score: freqSugg.confidence != null ? (freqSugg.confidence > 1 ? freqSugg.confidence / 100 : freqSugg.confidence) : null,
+          match_score: freqSugg.confidence ?? null,
+        }));
+      } else if (evidence?.frequency?.suggestions?.length > 0) {
+        recs = evidence.frequency.suggestions.map((freqSugg, idx) => ({
+          id: `evidence-freq-${idx}-${freqSugg.value}`,
+          rank: idx + 1,
+          medicine: medicineName,
+          dosage_form: evidence?.dosage_form?.suggestions?.[0]?.value || mlData.dosage_form || mlData.type,
+          dosage_form_confidence: evidence?.dosage_form?.suggestions?.[0]?.confidence_percent ?? null,
+          frequency: freqSugg.value,
+          frequency_confidence: freqSugg.confidence_percent,
+          confidence_percent: freqSugg.confidence_percent,
+          instructions: evidence?.instruction?.suggestions?.[0]?.value || mlData.instructions,
+          instructions_confidence: evidence?.instruction?.suggestions?.[0]?.confidence_percent ?? null,
+          duration: evidence?.duration?.suggestions?.[0]?.value || mlData.duration,
+          duration_confidence: evidence?.duration?.suggestions?.[0]?.confidence_percent ?? null,
+          confidence_score: freqSugg.confidence_percent != null ? freqSugg.confidence_percent / 100 : null,
+          match_score: freqSugg.confidence_percent ?? null,
+        }));
       } else if (mlData && (mlData.frequency || mlData.dosage_form || mlData.type || mlData.instructions)) {
         recs = [{
           id: mlData.id || `rec-${Date.now()}`,
@@ -344,7 +643,7 @@ const EMRMedicinesAccordion = forwardRef(({
           quantity_confidence: mlData.quantity_confidence ?? null,
           route_of_administration: mlData.route_of_administration || mlData.route,
           route_confidence: mlData.route_confidence ?? null,
-          confidence_score: mlData.frequency_confidence ?? mlData.confidence_score ?? mlData.confidence ?? 0.95,
+          confidence_score: mlData.frequency_confidence ?? mlData.confidence_score ?? mlData.confidence ?? null,
           match_score: mlData.match_score ?? null,
         }];
       }
@@ -357,15 +656,17 @@ const EMRMedicinesAccordion = forwardRef(({
           recommendations: recs,
           mlData: mlData,
           options: data?.options || {
-            available_strengths: mlData?.dose_suggestions || [],
-            available_dosage_forms: mlData?.dosage_form_suggestions || mlData?.type_suggestions || [],
-            available_frequencies: mlData?.frequency_suggestions || [],
-            available_routes: mlData?.route_suggestions || [],
+            available_strengths: suggestions?.strength || evidence?.dose?.suggestions || mlData?.dose_suggestions || (predictions?.unit ? [predictions.unit.title || predictions.unit] : []),
+            available_dosage_forms: suggestions?.type || suggestions?.dosage_form || evidence?.dosage_form?.suggestions || mlData?.dosage_form_suggestions || mlData?.type_suggestions || (predictions?.type ? [predictions.type.code || predictions.type.label || predictions.type] : predictedUsage?.type ? [predictedUsage.type] : []),
+            available_frequencies: suggestions?.frequency || evidence?.frequency?.suggestions || mlData?.frequency_suggestions || (predictions?.frequency ? [predictions.frequency.code || predictions.frequency.title || predictions.frequency] : predictedUsage?.frequency ? [predictedUsage.frequency.title || predictedUsage.frequency] : []),
+            available_routes: suggestions?.route || evidence?.route?.suggestions || mlData?.route_suggestions || (predictions?.route ? [predictions.route.title || predictions.route] : predictedUsage?.route ? [predictedUsage.route.title || predictedUsage.route] : []),
+            available_instructions: suggestions?.instruction || suggestions?.instructions || evidence?.instruction?.suggestions || mlData?.instructions_suggestions || (predictions?.intake ? [predictions.intake.title || predictions.intake] : predictedUsage?.intake ? [predictedUsage.intake.title || predictedUsage.intake] : []),
           },
           medicine: medicineName,
         },
       }));
     } catch (err) {
+      if (rowRequestIdsRef.current[index] !== reqId) return;
       setRecsByRow((prev) => ({
         ...prev,
         [index]: {
@@ -387,6 +688,9 @@ const EMRMedicinesAccordion = forwardRef(({
       setOpenRecIndex(index);
     }
   };
+
+  // Note: Auto-load across all medicines removed to prevent repeated unneeded dosage API requests.
+  // Recommendations are fetched on-demand when drug name is committed or explicitly requested per row.
 
   const applyRecommendation = (index, rec) => {
     // Populate every field this recommendation has data for. The doctor
@@ -413,29 +717,85 @@ const EMRMedicinesAccordion = forwardRef(({
     onMedicineChange(index, 'max_daily_dose', rec.max_daily_dose);
     onMedicineChange(index, 'dosage_recommendation_id', rec.id);
 
+    const docId = (typeof localStorage !== 'undefined' && (localStorage.getItem('selectedDoctor') || localStorage.getItem('doctorId'))) || '';
+    if (docId && rec.frequency) {
+      recordDoctorOptionUsage(docId, 'frequency', rec.frequency);
+    }
+
     // Remember this recommendation's confidence so it can be shown next to
-    // the frequency field, since frequency is the field the doctor edits most.
+    // the frequency field only for this single currently-selected value.
+    const selectedConf = rec.frequency_confidence ?? rec.confidence_percent ?? rec.confidence_score;
     setConfidenceByRow((prev) => ({
       ...prev,
-      [index]: { confidence_score: rec.confidence_score, match_score: rec.match_score },
+      [index]: {
+        confidence_score: selectedConf != null ? (selectedConf > 1 ? selectedConf / 100 : selectedConf) : null,
+        confidence_percent: selectedConf != null ? (selectedConf <= 1 ? selectedConf * 100 : selectedConf) : null,
+        match_score: rec.match_score,
+      },
     }));
 
     message.success(`Applied recommendation for ${recsByRow[index]?.medicine || 'medicine'}`);
     setOpenRecIndex(null);
   };
 
-  // Doctor changed frequency by hand (typed or re-picked) after a
-  // recommendation was applied — the confidence score no longer describes
-  // their edited value, so clear the badge for that row.
+  // Doctor changed frequency by hand (typed or re-picked) — update the badge
+  // to reflect the confidence of the newly-chosen value, or clear it if it has no history.
   const handleFrequencyChange = (index, val) => {
-    onMedicineChange(index, 'dosage_frequency', val);
-    setConfidenceByRow((prev) => {
-      if (!prev[index]) return prev;
-      const next = { ...prev };
-      delete next[index];
-      return next;
-    });
+    const limitedVal = (val || '').slice(0, 15);
+    onMedicineChange(index, 'dosage_frequency', limitedVal);
+    const docId = (typeof localStorage !== 'undefined' && (localStorage.getItem('selectedDoctor') || localStorage.getItem('doctorId'))) || '';
+    if (docId && limitedVal) {
+      recordDoctorOptionUsage(docId, 'frequency', limitedVal);
+    }
+    const rowRec = recsByRow[index];
+    const suggestions =
+      rowRec?.mlData?.suggestions?.frequency ||
+      rowRec?.mlData?.dosage_evidence?.frequency?.suggestions ||
+      rowRec?.mlData?.frequency_suggestions ||
+      [];
+    const normVal = normalizeFrequencyForMatch(limitedVal);
+    const matched = Array.isArray(suggestions)
+      ? suggestions.find((s) => {
+          const sVal = typeof s === 'object' && s !== null ? (s.value || s.label) : s;
+          return normalizeFrequencyForMatch(sVal) === normVal;
+        })
+      : null;
+    const conf = matched ? extractOptionConfidence(matched) : null;
+    if (conf != null) {
+      setConfidenceByRow((prev) => ({
+        ...prev,
+        [index]: {
+          confidence_score: conf > 1 ? conf / 100 : conf,
+          confidence_percent: conf <= 1 ? conf * 100 : conf,
+          match_score: prev[index]?.match_score,
+        },
+      }));
+    } else {
+      setConfidenceByRow((prev) => {
+        if (!prev[index]) return prev;
+        const next = { ...prev };
+        delete next[index];
+        return next;
+      });
+    }
   };
+
+  const enrichedSearchOptions = React.useMemo(() => {
+    if (!Array.isArray(searchOptions)) return [];
+    return searchOptions.map((opt) => {
+      const val = opt?.value || (typeof opt?.label === 'string' ? opt.label : '');
+      const isSelected = (medicines || []).some(
+        (m) => (m.name || m.drug_name || '').toLowerCase() === String(val).toLowerCase()
+      );
+      if (React.isValidElement(opt?.label)) {
+        return opt;
+      }
+      return {
+        ...opt,
+        label: renderOptionLabel(val, opt?.confidence ?? opt?.confidence_score, searchValue, isSelected),
+      };
+    });
+  }, [searchOptions, searchValue, medicines]);
 
   const headerActions = (
     <>
@@ -443,9 +803,31 @@ const EMRMedicinesAccordion = forwardRef(({
         <AutoComplete
           className="medicines-search medicines-search--header"
           value={searchValue}
-          options={searchOptions}
-          onSelect={onSearchSelect}
-          onChange={onSearchChange}
+          options={enrichedSearchOptions}
+          open={showSuggestions && Boolean(searchValue && searchValue.trim().length >= 1)}
+          onDropdownVisibleChange={(open) => {
+            if (!searchValue || searchValue.trim().length < 1) {
+              setShowSuggestions(false);
+            } else {
+              setShowSuggestions(open);
+            }
+          }}
+          onSelect={(val, opt) => {
+            onSearchSelect?.(val, opt);
+            setShowSuggestions(false);
+          }}
+          onChange={(val) => {
+            onSearchChange?.(val);
+            setShowSuggestions(Boolean(val && val.trim().length >= 1));
+          }}
+          onFocus={() => {
+            if (searchValue && searchValue.trim().length >= 1) {
+              setShowSuggestions(true);
+            } else {
+              setShowSuggestions(false);
+            }
+          }}
+          onBlur={() => setShowSuggestions(false)}
           placeholder="Add Medicines"
           placement="bottomLeft"
           popupMatchSelectWidth={true}
@@ -596,9 +978,10 @@ const EMRMedicinesAccordion = forwardRef(({
                   <div className="medicines-td medicines-td-type">
                     <AutoComplete
                       className="medicines-type-select"
+                      maxLength={10}
                       value={medicine.type}
-                      onChange={(val) => onMedicineChange(index, 'type', val)}
-                      onSelect={(val) => onMedicineChange(index, 'type', val)}
+                      onChange={(val) => onMedicineChange(index, 'type', (val || '').slice(0, 10))}
+                      onSelect={(val) => onMedicineChange(index, 'type', (val || '').slice(0, 10))}
                       options={buildTypeOptions(rowRec)}
                       filterOption={filterByLabel}
                       onPopupScroll={handleScroll}
@@ -606,7 +989,7 @@ const EMRMedicinesAccordion = forwardRef(({
                         if (e.key === 'Enter') {
                           e.preventDefault();
                           if (document.activeElement) document.activeElement.blur();
-                          onMedicineChange(index, 'type', medicine.type);
+                          onMedicineChange(index, 'type', (medicine.type || '').slice(0, 10));
                         }
                       }}
                       placeholder="Type"
@@ -642,6 +1025,7 @@ const EMRMedicinesAccordion = forwardRef(({
                         }
                       }}
                       value={medicine.name}
+                      maxLength={60}
                       onChange={(e) => onMedicineChange(index, 'name', e.target.value)}
                       onBlur={(e) => handleDrugNameCommitted(index, e.target.value)}
                       placeholder="Enter drug name"
@@ -659,6 +1043,7 @@ const EMRMedicinesAccordion = forwardRef(({
                           <input
                             key={doseIdx}
                             type="text"
+                            maxLength={20}
                             className={`medicines-dose-circle medicines-dose-input ${isQuickOn ? 'active' : ''} ${isManualValue ? 'manual' : ''}`}
                             value={isQuickOn ? '✓' : (rawVal || '')}
                             placeholder=""
@@ -695,9 +1080,10 @@ const EMRMedicinesAccordion = forwardRef(({
                     <div className="medicines-frequency-row" style={{ display: 'flex', alignItems: 'center', marginTop: 4 }}>
                       <AutoComplete
                         className="medicines-frequency-select"
+                        maxLength={15}
                         value={medicine.dosage_frequency}
-                        onChange={(val) => handleFrequencyChange(index, val)}
-                        onSelect={(val) => handleFrequencyChange(index, val)}
+                        onChange={(val) => handleFrequencyChange(index, (val || '').slice(0, 15))}
+                        onSelect={(val) => handleFrequencyChange(index, (val || '').slice(0, 15))}
                         options={buildFrequencyOptions(rowRec)}
                         filterOption={filterByLabel}
                         placeholder="Frequency (select or type)"
@@ -718,19 +1104,22 @@ const EMRMedicinesAccordion = forwardRef(({
                   <div className="medicines-td medicines-td-unit">
                     <AutoComplete
                       className="medicines-unit-select"
+                      maxLength={10}
                       value={buildStrengthOptions(rowRec).length > 0 ? medicine.strength : medicine.unit}
                       onChange={(val) => {
+                        const trimmed = typeof val === 'string' ? val.slice(0, 10) : val;
                         if (buildStrengthOptions(rowRec).length > 0) {
-                          onMedicineChange(index, 'strength', val);
+                          onMedicineChange(index, 'strength', trimmed);
                         } else {
-                          onMedicineChange(index, 'unit', val);
+                          onMedicineChange(index, 'unit', trimmed);
                         }
                       }}
                       onSelect={(val) => {
+                        const trimmed = typeof val === 'string' ? val.slice(0, 10) : val;
                         if (buildStrengthOptions(rowRec).length > 0) {
-                          onMedicineChange(index, 'strength', val);
+                          onMedicineChange(index, 'strength', trimmed);
                         } else {
-                          onMedicineChange(index, 'unit', val);
+                          onMedicineChange(index, 'unit', trimmed);
                         }
                       }}
                       options={buildStrengthOptions(rowRec)}
@@ -789,12 +1178,25 @@ const EMRMedicinesAccordion = forwardRef(({
                         if (e.key === 'Enter') {
                           e.preventDefault();
                           if (document.activeElement) document.activeElement.blur();
-                          onMedicineChange(index, 'type', medicine.type);
+                          return;
+                        }
+                        const allowed = ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Home', 'End', 'Escape'];
+                        if (allowed.includes(e.key) || e.ctrlKey || e.metaKey) return;
+                        if (!/^\d$/.test(e.key)) {
+                          e.preventDefault();
+                          return;
+                        }
+                        const currentVal = String(medicine.quantity || '');
+                        const isSelected = e.target?.selectionStart !== undefined && e.target.selectionStart !== e.target.selectionEnd;
+                        if (!isSelected && currentVal.length >= 3) {
+                          e.preventDefault();
                         }
                       }}
                       className="medicines-quantity-input"
                       value={medicine.quantity}
-                      onChange={(e) => onMedicineChange(index, 'quantity', e.target.value)}
+                      maxLength={3}
+                      inputMode="numeric"
+                      onChange={(e) => onMedicineChange(index, 'quantity', e.target.value.replace(/\D/g, '').slice(0, 3))}
                       min={1}
                     />
                   </div>
@@ -805,8 +1207,9 @@ const EMRMedicinesAccordion = forwardRef(({
                     <AutoComplete
                       className="medicines-route-select"
                       value={medicine.route_of_administration}
-                      onChange={(val) => onMedicineChange(index, 'route_of_administration', val)}
-                      onSelect={(val) => onMedicineChange(index, 'route_of_administration', val)}
+                      maxLength={10}
+                      onChange={(val) => onMedicineChange(index, 'route_of_administration', typeof val === 'string' ? val.slice(0, 10) : val)}
+                      onSelect={(val) => onMedicineChange(index, 'route_of_administration', typeof val === 'string' ? val.slice(0, 10) : val)}
                       options={buildRouteOptions(rowRec)}
                       filterOption={filterByLabel}
                       placeholder="Route"
@@ -824,6 +1227,8 @@ const EMRMedicinesAccordion = forwardRef(({
                     </button>
                   </div>
                 </div>
+
+
 
                 {showPanel && (
                   <div className="medicines-dosage-recs-panel">

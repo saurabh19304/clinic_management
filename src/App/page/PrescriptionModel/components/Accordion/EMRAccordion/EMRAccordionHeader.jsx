@@ -28,6 +28,7 @@ const EMRAccordionHeader = ({
 
       <div
         className="clinic-notes-accordion-header-right ms-auto d-flex align-items-center"
+        onClick={(e) => e.stopPropagation()}
       >
         {isOpen ? (
           <>

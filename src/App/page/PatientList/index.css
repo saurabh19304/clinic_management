@@ -1,0 +1,1986 @@
+/* 
+
+
+ .patient-list-page {
+  width: 100%;
+  min-height: 100%;
+  background: #f4f8fc;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.patient-list-container {
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.patient-header-card {
+  width: 100%;
+  min-height: 80px;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 20px 24px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid #e6eef5;
+  box-shadow: 0 2px 8px rgba(28, 72, 112, 0.05);
+  margin-bottom: 16px;
+}
+
+.patient-page-title {
+  margin: 0;
+  padding: 0;
+  color: #07345d;
+  font-size: 26px;
+  line-height: 30px;
+  font-weight: 700;
+}
+
+.patient-page-subtitle {
+  margin: 4px 0 0 0;
+  padding: 0;
+  color: #8195a8;
+  font-size: 16px;
+  line-height: 20px;
+}
+
+.add-patient-button {
+  height: 42px ;
+  background: #0867b9 ;
+  border-color: #0867b9 ;
+  border-radius: 8px ;
+  padding: 0 17px ;
+  font-size: 13px ;
+  font-weight: 600 ;
+  box-shadow: none ;
+}
+
+.add-patient-button:hover,
+.add-patient-button:focus {
+  background: #075a9f ;
+  border-color: #075a9f ;
+}
+
+.patient-table-card {
+  width: 100%;
+  background: #ffffff;
+  border-radius: 16px;
+  border: 1px solid #e6eef5;
+  box-shadow: 0 2px 8px rgba(28, 72, 112, 0.05);
+  padding: 16px 16px 8px 16px;
+  box-sizing: border-box;
+}
+
+.patient-table-toolbar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.patient-search-input {
+  width: 320px ;
+  height: 40px ;
+  border-radius: 10px ;
+  border: 1.5px solid #006CC7 ;
+  box-shadow: 0 2px 8px rgba(0, 108, 199, 0.12) ;
+  font-size: 14px ;
+  color: #34495e;
+  background-color: #FFFFFF ;
+  transition: all 0.2s ease ;
+}
+
+.patient-search-input:hover {
+  border-color: #8fb7d7 ;
+}
+
+.patient-search-input:focus,
+.patient-search-input.ant-input-affix-wrapper-focused {
+  border-color: #3c91cc ;
+  box-shadow: 0 0 0 2px rgba(60, 145, 204, 0.08) ;
+}
+
+.patient-search-input .ant-input {
+  font-size: 12px ;
+}
+
+.patient-search-input .ant-input::placeholder {
+  color: #8195a8;
+  font-size: 14px;
+}
+
+.patient-search-input .anticon {
+  color: #71889c;
+}
+
+.import-export-button {
+  height: 38px ;
+  border-radius: 7px ;
+  background: #0867b9 ;
+  border-color: #0867b9 ;
+  color: #ffffff ;
+  font-size: 13px ;
+  font-weight: 600 ;
+  padding: 0 16px ;
+  box-shadow: none ;
+}
+
+.import-export-button:hover,
+.import-export-button:focus {
+  background: #075a9f ;
+  border-color: #075a9f ;
+  color: #ffffff ;
+}
+
+.patient-table {
+  width: 100%;
+}
+
+.patient-table .ant-table {
+  background: transparent ;
+}
+
+.patient-table .ant-table-container {
+  border: none ;
+}
+
+.patient-table .ant-table-thead > tr > th {
+  background: #f5f8fb ;
+  color: #6e879c ;
+  font-size: 13px ;
+  font-weight: 700 ;
+  letter-spacing: 0.15px;
+  height: 38px;
+  padding: 8px 13px ;
+  border-bottom: 1px solid #e6edf3 ;
+  white-space: nowrap;
+}
+
+.patient-table .ant-table-thead > tr > th::before {
+  display: none ;
+}
+
+.patient-table .ant-table-tbody > tr > td {
+  background: #ffffff ;
+  color: #30465a;
+  font-size: 14px;
+  height: 50px;
+  padding: 8px 13px ;
+  border-bottom: 1px solid #e8eef3 ;
+}
+
+.patient-table .ant-table-tbody > tr:hover > td {
+  background: #f9fcff ;
+}
+
+.patient-table .ant-table-cell {
+  vertical-align: middle;
+}
+
+.patient-name-wrapper {
+  display: flex;
+  align-items: center;
+  min-width: 210px;
+  gap: 10px;
+}
+
+.patient-avatar {
+  flex-shrink: 0;
+  background: #dce9f2 ;
+  color: #356582 ;
+  font-size: 13px ;
+  font-weight: 600 ;
+}
+
+.patient-details {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.patient-name-row {
+  display: flex;
+  align-items: center;
+  min-height: 18px;
+}
+
+.patient-name {
+  color: #0867b9 ;
+  font-size: 13px ;
+  font-weight: 600 ;
+  white-space: nowrap;
+}
+
+.patient-basic-info {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 1px;
+  color: #70879a;
+  font-size: 11px;
+}
+
+.patient-basic-info span {
+  white-space: nowrap;
+}
+
+.table-text {
+  color: #3d5366 ;
+  font-size: 13px ;
+  font-weight: 400 ;
+}
+
+.abha-status-tag {
+  display: inline-flex ;
+  align-items: center;
+  justify-content: center;
+  border-radius: 15px ;
+  min-height: 25px;
+  padding: 2px 11px ;
+  font-size: 13px ;
+  font-weight: 500 ;
+  margin: 0 ;
+  border: none ;
+    transform: translateX(-15px);
+
+}
+
+.abha-status-tag.verified {
+  background: #e3f6ee ;
+  color: #14966a ;
+}
+
+.abha-status-tag.verified .anticon {
+  color: #14966a ;
+}
+
+.abha-status-tag.not-verified {
+  background: #fff2dc ;
+  color: #d28a22 ;
+}
+
+.abha-status-tag.not-verified .anticon {
+  color: #d28a22 ;
+}
+
+.action-buttons {
+  display: flex !important;
+  align-items: center;
+  gap: 6px !important;
+}
+
+.patient-action-btn {
+  height: 28px !important;
+  min-width: 62px;
+  border-radius: 7px !important;
+  border: 1px solid #d8e5ef !important;
+  background: #ffffff !important;
+  color: #0867b9 !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  padding: 0 9px !important;
+  box-shadow: none !important;
+}
+
+.patient-action-btn:hover,
+.patient-action-btn:focus {
+  color: #075a9f !important;
+  border-color: #8db9d8 !important;
+  background: #f7fbfe !important;
+}
+
+.patient-action-btn .anticon {
+  font-size: 11px;
+}
+
+.patient-table .ant-pagination {
+  margin: 14px 4px 5px !important;
+}
+
+.patient-table .ant-pagination-item {
+  border-radius: 6px !important;
+  border-color: #dce7ef !important;
+  min-width: 28px;
+  height: 28px;
+  line-height: 26px;
+}
+
+.patient-table .ant-pagination-item a {
+  color: #607b91;
+  font-size: 11px;
+}
+
+.patient-table .ant-pagination-item-active {
+  background: #0867b9 !important;
+  border-color: #0867b9 !important;
+}
+
+.patient-table .ant-pagination-item-active a {
+  color: #ffffff !important;
+}
+
+.patient-table .ant-pagination-prev,
+.patient-table .ant-pagination-next {
+  min-width: 28px;
+  height: 28px;
+}
+
+.patient-table .ant-pagination-options {
+  font-size: 11px;
+}
+
+.patient-table .ant-spin-container {
+  min-height: 200px;
+}
+
+.patient-table .ant-empty-description {
+  color: #8195a8;
+  font-size: 12px;
+}
+
+.patient-list-error {
+  padding: 24px;
+}
+
+@media (max-width: 900px) {
+  .patient-list-page {
+    padding: 16px;
+  }
+
+  .patient-header-card {
+    padding: 18px;
+  }
+
+  .patient-table-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .patient-search-input {
+    width: 100% !important;
+  }
+
+  .import-export-button {
+    width: fit-content;
+    align-self: flex-end;
+  }
+}
+
+@media (max-width: 600px) {
+  .patient-list-page {
+    padding: 10px;
+  }
+
+  .patient-header-card {
+    min-height: auto;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 15px;
+  }
+
+  .add-patient-button {
+    width: 100%;
+  }
+
+  .patient-table-card {
+    padding: 12px 8px 5px;
+  }
+
+  .patient-name-wrapper {
+    min-width: 180px;
+  }
+
+  .patient-table .ant-table-thead > tr > th {
+    font-size: 9px !important;
+  }
+
+  .patient-table .ant-table-tbody > tr > td {
+    font-size: 11px;
+  }
+}
+
+
+.patient-table .ant-table-tbody > tr > td:last-child {
+  padding-left: 0 !important;
+  padding-right: 40px !important;
+}
+
+.patient-table .ant-table-thead > tr > th:last-child {
+  padding-left: 0 !important;
+  padding-right: 40px !important;
+}
+
+.action-buttons {
+  justify-content: flex-start !important;
+  margin-left: 0 !important;
+  transform: translateX(-5px);
+}
+ 
+
+
+
+.edit-patient-not-verified {
+  margin-left: auto;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 15px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #c2410c;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(194, 65, 12, 0.06);
+}
+
+.edit-patient-not-verified .anticon {
+  font-size: 14px;
+  color: #ea580c;
+}
+
+
+.import-export-modal .ant-modal-content {
+  padding: 0 !important;
+  border-radius: 14px !important;
+  overflow: hidden;
+}
+
+.import-export-modal .ant-modal-body {
+  padding: 0 !important;
+}
+
+.import-export-wrapper {
+  display: flex;
+  gap: 20px;
+  padding: 18px;
+  background: #ffffff;
+}
+
+.import-export-card {
+  width: 50%;
+  min-height: 350px;
+  background: #ffffff;
+  border: 1px solid #e1e8ef;
+  border-radius: 13px;
+  padding: 14px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+.import-export-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #243b53;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+
+.import-export-close {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid #d7e5ef;
+  background: #ffffff;
+  color: #0867b9;
+  font-size: 18px;
+  line-height: 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.import-export-tabs {
+  height: 29px;
+  padding: 2px;
+  border-radius: 16px;
+  background: #f0f4fa;
+  display: flex;
+  margin-bottom: 15px;
+}
+
+.import-export-tab {
+  flex: 1;
+  border: none;
+  background: transparent;
+  border-radius: 15px;
+  color: #657c91;
+  font-size: 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.import-export-tab.active {
+  background: #ffffff;
+  color: #0867b9;
+  box-shadow: 0 1px 5px rgba(8, 103, 185, 0.18);
+}
+
+.import-upload-box {
+  height: 138px;
+  border: 1px dashed #4799db;
+  border-radius: 12px;
+  background: #eef8ff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  margin-bottom: auto;
+}
+
+.upload-folder-icon {
+  font-size: 36px;
+  color: #d7a83c;
+  margin-bottom: 8px;
+}
+
+.upload-main-text {
+  color: #54758d;
+  font-size: 9px;
+  margin-bottom: 3px;
+}
+
+.upload-sub-text {
+  color: #6f8ba0;
+  font-size: 8px;
+}
+
+.import-export-download-btn {
+  width: 100%;
+  height: 28px;
+  margin-top: 16px;
+  border: none;
+  border-radius: 6px;
+  background: #0867b9;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.import-export-download-btn:hover {
+  background: #075a9f;
+}
+
+.export-options {
+  flex: 1;
+}
+
+.export-title {
+  color: #263b4e;
+  font-size: 11px;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+
+.export-radio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #607b91;
+  font-size: 10px;
+  margin-bottom: 13px;
+  cursor: pointer;
+}
+
+.export-radio input {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #718da0;
+  border-radius: 50%;
+  margin: 0;
+  position: relative;
+  cursor: pointer;
+}
+
+.export-radio input:checked {
+  border-color: #0867b9;
+}
+
+.export-radio input:checked::after {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #0867b9;
+  top: 2px;
+  left: 2px;
+}
+
+@media (max-width: 700px) {
+  .import-export-wrapper {
+    flex-direction: column;
+  }
+
+  .import-export-card {
+    width: 100%;
+  }
+}
+
+
+
+
+.import-export-modal {
+  width: 540px !important;
+  max-width: calc(100vw - 40px);
+}
+
+.import-export-modal .ant-modal-close {
+  display: none !important;
+}
+
+.import-export-modal .ant-modal-content {
+  padding: 0 !important;
+  border-radius: 14px !important;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: 0 10px 35px rgba(20, 55, 85, 0.18);
+}
+
+.import-export-modal .ant-modal-body {
+  padding: 0 !important;
+}
+
+.import-export-single-card {
+  width: 100%;
+  min-height: 350px;
+  padding: 20px;
+  box-sizing: border-box;
+  background: #ffffff;
+  border-radius: 14px;
+}
+
+.import-export-card-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  margin-bottom: 16px;
+
+  color: #263b4e;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.import-export-close {
+  width: 28px;
+  height: 28px;
+
+  border-radius: 50%;
+  border: 1px solid #d7e5ef;
+
+  background: #ffffff;
+  color: #0867b9;
+
+  font-size: 19px;
+  line-height: 1;
+
+  cursor: pointer;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 0;
+}
+
+.import-export-close:hover {
+  border-color: #0867b9;
+  color: #0867b9;
+  background: #f7fbfe;
+}
+
+.import-export-tabs {
+  width: 100%;
+  height: 38px;
+
+  padding: 3px;
+
+  display: flex;
+  align-items: center;
+
+  background: #f0f4fa;
+  border-radius: 20px;
+
+  box-sizing: border-box;
+  margin-bottom: 20px;
+}
+
+.import-export-tab {
+  flex: 1;
+  height: 32px;
+
+  border: none;
+  border-radius: 17px;
+
+  background: transparent;
+
+  color: #607b91;
+
+  font-size: 12px;
+  font-weight: 500;
+
+  cursor: pointer;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  transition: all 0.2s ease;
+}
+
+.import-export-tab .anticon {
+  font-size: 12px;
+}
+
+.import-export-tab.active {
+  background: #ffffff;
+  color: #0867b9;
+
+  box-shadow: 0 1px 6px rgba(8, 103, 185, 0.18);
+}
+
+.import-upload-box {
+  width: 100%;
+  height: 165px;
+
+  border: 1px dashed #4799db;
+  border-radius: 12px;
+
+  background: #eef8ff;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  text-align: center;
+
+  cursor: pointer;
+
+  box-sizing: border-box;
+
+  transition: all 0.2s ease;
+}
+
+.import-upload-box:hover {
+  border-color: #0867b9;
+  background: #eaf6ff;
+}
+
+.upload-folder-icon {
+  font-size: 42px;
+  color: #d3a438;
+
+  margin-bottom: 12px;
+}
+
+.upload-main-text {
+  color: #54758d;
+
+  font-size: 11px;
+  font-weight: 400;
+
+  margin-bottom: 5px;
+
+  max-width: 320px;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload-sub-text {
+  color: #718ba0;
+
+  font-size: 10px;
+}
+
+.export-options {
+  width: 100%;
+  min-height: 180px;
+}
+.export-title {
+  color: #263b4e;
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+.export-radio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  color: #5f7b91;
+  font-size: 14px;
+  font-weight: 400;
+
+  margin-bottom: 24px !important;
+
+  cursor: pointer;
+}
+
+.export-radio:last-child {
+  margin-bottom: 0 !important;
+}
+
+.export-radio input {
+  appearance: none;
+  -webkit-appearance: none;
+
+  width: 20px;
+  height: 20px;
+
+  margin: 0;
+
+  border: 2px solid #7895a8;
+  border-radius: 50%;
+
+  background: #ffffff;
+
+  position: relative;
+  flex-shrink: 0;
+
+  cursor: pointer;
+}
+
+.export-radio input:checked {
+  border-color: #0874c9;
+}
+
+.export-radio input:checked::after {
+  content: "";
+
+  position: absolute;
+
+  width: 9px;
+  height: 9px;
+
+  border-radius: 50%;
+
+  background: #0874c9;
+
+  top: 3.5px;
+  left: 3.5px;
+}
+
+.export-radio span {
+  line-height: 20px;
+}
+
+.import-export-download-btn {
+  width: 100%;
+  height: 36px;
+
+  margin-top: 18px;
+
+  border: none;
+  border-radius: 7px;
+
+  background: #0867b9;
+  color: #ffffff;
+
+  font-size: 12px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 7px;
+
+  transition: background 0.2s ease;
+}
+
+.import-export-download-btn:hover {
+  background: #075a9f;
+}
+
+.import-export-download-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+
+
+@media (max-width: 600px) {
+  .import-export-modal {
+    width: calc(100vw - 24px) !important;
+    max-width: calc(100vw - 24px);
+  }
+
+  .import-export-single-card {
+    padding: 16px;
+  }
+}
+
+
+
+
+.import-buttons-wrapper {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.sample-sheet-btn {
+  flex: 1;
+  height: 42px;
+  border: 1px solid #2f80ed;
+  background: #ffffff;
+  color: #2f80ed;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.sample-sheet-btn:hover {
+  background: #f0f7ff;
+}
+
+.import-buttons-wrapper .import-export-download-btn {
+  flex: 1;
+  margin-top: 0;
+} */
+
+
+
+
+
+
+ .patient-list-page {
+  width: 100%;
+  min-height: 100%;
+  background: #f4f8fc;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.patient-list-container {
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.patient-header-card {
+  width: 100%;
+  min-height: 80px;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 20px 24px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid #e6eef5;
+  box-shadow: 0 2px 8px rgba(28, 72, 112, 0.05);
+  margin-bottom: 16px;
+}
+
+.patient-page-title {
+  margin: 0;
+  padding: 0;
+  color: #07345d;
+  font-size: 29px;
+  line-height: 30px;
+  font-weight: 700;
+}
+
+.patient-page-subtitle {
+  margin: 4px 0 0 0;
+  padding: 0;
+  color: #8195a8;
+  font-size: 19px;
+  line-height: 20px;
+}
+
+.add-patient-button {
+  height: 42px ;
+  background: #0867b9 ;
+  border-color: #0867b9 ;
+  border-radius: 8px ;
+  padding: 0 17px ;
+  font-size: 16px ;
+  font-weight: 600 ;
+  box-shadow: none ;
+}
+
+.add-patient-button:hover,
+.add-patient-button:focus {
+  background: #075a9f ;
+  border-color: #075a9f ;
+}
+
+.patient-table-card {
+  width: 100%;
+  background: #ffffff;
+  border-radius: 16px;
+  border: 1px solid #e6eef5;
+  box-shadow: 0 2px 8px rgba(28, 72, 112, 0.05);
+  padding: 16px 16px 8px 16px;
+  box-sizing: border-box;
+}
+
+.patient-table-toolbar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.patient-search-input {
+  width: 285px ;
+  height: 40px ;
+  border-radius: 20px ;
+  border: 1px solid #d9e5ef ;
+  box-shadow: none ;
+  font-size: 16px ;
+  color: #34495e;
+}
+
+.patient-search-input:hover {
+  border-color: #8fb7d7 ;
+}
+
+.patient-search-input:focus,
+.patient-search-input.ant-input-affix-wrapper-focused {
+  border-color: #3c91cc ;
+  box-shadow: 0 0 0 2px rgba(60, 145, 204, 0.08) ;
+}
+
+.patient-search-input .ant-input {
+  font-size: 15px ;
+}
+
+.patient-search-input .ant-input::placeholder {
+  color: #8195a8;
+  font-size: 17px;
+}
+
+.patient-search-input .anticon {
+  color: #71889c;
+}
+
+.import-export-button {
+  height: 38px ;
+  border-radius: 7px ;
+  background: #0867b9 ;
+  border-color: #0867b9 ;
+  color: #ffffff ;
+  font-size: 16px ;
+  font-weight: 600 ;
+  padding: 0 16px ;
+  box-shadow: none ;
+}
+
+.import-export-button:hover,
+.import-export-button:focus {
+  background: #075a9f ;
+  border-color: #075a9f ;
+  color: #ffffff ;
+}
+
+.patient-table {
+  width: 100%;
+}
+
+.patient-table .ant-table {
+  background: transparent ;
+}
+
+.patient-table .ant-table-container {
+  border: none ;
+}
+
+.patient-table .ant-table-thead > tr > th {
+  background: #f5f8fb ;
+  color: #6e879c ;
+  font-size: 16px ;
+  font-weight: 700 ;
+  letter-spacing: 0.15px;
+  height: 38px;
+  padding: 8px 13px ;
+  border-bottom: 1px solid #e6edf3 ;
+  white-space: nowrap;
+}
+
+.patient-table .ant-table-thead > tr > th::before {
+  display: none ;
+}
+
+.patient-table .ant-table-tbody > tr > td {
+  background: #ffffff ;
+  color: #30465a;
+  font-size: 17px;
+  height: 50px;
+  padding: 8px 13px ;
+  border-bottom: 1px solid #e8eef3 ;
+}
+
+.patient-table .ant-table-tbody > tr:hover > td {
+  background: #f9fcff ;
+}
+
+.patient-table .ant-table-cell {
+  vertical-align: middle;
+}
+
+.patient-name-wrapper {
+  display: flex;
+  align-items: center;
+  min-width: 210px;
+  gap: 10px;
+}
+
+.patient-avatar {
+  flex-shrink: 0;
+  background: #dce9f2 ;
+  color: #356582 ;
+  font-size: 16px ;
+  font-weight: 600 ;
+}
+
+.patient-details {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.patient-name-row {
+  display: flex;
+  align-items: center;
+  min-height: 18px;
+}
+
+.patient-name {
+  color: #0867b9 ;
+  font-size: 16px ;
+  font-weight: 600 ;
+  white-space: nowrap;
+}
+
+.patient-basic-info {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 1px;
+  color: #70879a;
+  font-size: 14px;
+}
+
+.patient-basic-info span {
+  white-space: nowrap;
+}
+
+.table-text {
+  color: #3d5366 ;
+  font-size: 16px ;
+  font-weight: 400 ;
+}
+
+.abha-status-tag {
+  display: inline-flex ;
+  align-items: center;
+  justify-content: center;
+  border-radius: 15px ;
+  min-height: 25px;
+  padding: 2px 11px ;
+  font-size: 16px ;
+  font-weight: 500 ;
+  margin: 0 ;
+  border: none ;
+    transform: translateX(-15px);
+
+}
+
+.abha-status-tag.verified {
+  background: #e3f6ee ;
+  color: #14966a ;
+}
+
+.abha-status-tag.verified .anticon {
+  color: #14966a ;
+}
+
+.abha-status-tag.not-verified {
+  background: #fff2dc ;
+  color: #d28a22 ;
+}
+
+.abha-status-tag.not-verified .anticon {
+  color: #d28a22 ;
+}
+
+.action-buttons {
+  display: flex !important;
+  align-items: center;
+  gap: 6px !important;
+}
+
+.patient-action-btn {
+  height: 28px !important;
+  min-width: 62px;
+  border-radius: 7px !important;
+  border: 1px solid #d8e5ef !important;
+  background: #ffffff !important;
+  color: #0867b9 !important;
+  font-size: 16px !important;
+  font-weight: 500 !important;
+  padding: 0 9px !important;
+  box-shadow: none !important;
+}
+
+.patient-action-btn:hover,
+.patient-action-btn:focus {
+  color: #075a9f !important;
+  border-color: #8db9d8 !important;
+  background: #f7fbfe !important;
+}
+
+.patient-action-btn .anticon {
+  font-size: 14px;
+}
+
+.patient-table .ant-pagination {
+  margin: 14px 4px 5px !important;
+}
+
+.patient-table .ant-pagination-item {
+  border-radius: 6px !important;
+  border-color: #dce7ef !important;
+  min-width: 28px;
+  height: 28px;
+  line-height: 26px;
+}
+
+.patient-table .ant-pagination-item a {
+  color: #607b91;
+  font-size: 14px;
+}
+
+.patient-table .ant-pagination-item-active {
+  background: #0867b9 !important;
+  border-color: #0867b9 !important;
+}
+
+.patient-table .ant-pagination-item-active a {
+  color: #ffffff !important;
+}
+
+.patient-table .ant-pagination-prev,
+.patient-table .ant-pagination-next {
+  min-width: 28px;
+  height: 28px;
+}
+
+.patient-table .ant-pagination-options {
+  font-size: 14px;
+}
+
+.patient-table .ant-spin-container {
+  min-height: 200px;
+}
+
+.patient-table .ant-empty-description {
+  color: #8195a8;
+  font-size: 15px;
+}
+
+.patient-list-error {
+  padding: 24px;
+}
+
+@media (max-width: 900px) {
+  .patient-list-page {
+    padding: 16px;
+  }
+
+  .patient-header-card {
+    padding: 18px;
+  }
+
+  .patient-table-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .patient-search-input {
+    width: 100% !important;
+  }
+
+  .import-export-button {
+    width: fit-content;
+    align-self: flex-end;
+  }
+}
+
+@media (max-width: 600px) {
+  .patient-list-page {
+    padding: 10px;
+  }
+
+  .patient-header-card {
+    min-height: auto;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 15px;
+  }
+
+  .add-patient-button {
+    width: 100%;
+  }
+
+  .patient-table-card {
+    padding: 12px 8px 5px;
+  }
+
+  .patient-name-wrapper {
+    min-width: 180px;
+  }
+
+  .patient-table .ant-table-thead > tr > th {
+    font-size: 12px !important;
+  }
+
+  .patient-table .ant-table-tbody > tr > td {
+    font-size: 14px;
+  }
+}
+
+
+.patient-table .ant-table-tbody > tr > td:last-child {
+  padding-left: 0 !important;
+  padding-right: 40px !important;
+}
+
+.patient-table .ant-table-thead > tr > th:last-child {
+  padding-left: 0 !important;
+  padding-right: 40px !important;
+}
+
+.action-buttons {
+  justify-content: flex-start !important;
+  margin-left: 0 !important;
+  transform: translateX(-5px);
+}
+ 
+
+
+
+.edit-patient-not-verified {
+  margin-left: auto;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 15px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #c2410c;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(194, 65, 12, 0.06);
+}
+
+.edit-patient-not-verified .anticon {
+  font-size: 14px;
+  color: #ea580c;
+}
+
+
+/* =========================
+   IMPORT / EXPORT MODAL
+   ========================= */
+
+.import-export-modal .ant-modal-content {
+  padding: 0 !important;
+  border-radius: 14px !important;
+  overflow: hidden;
+}
+
+.import-export-modal .ant-modal-body {
+  padding: 0 !important;
+}
+
+.import-export-wrapper {
+  display: flex;
+  gap: 20px;
+  padding: 18px;
+  background: #ffffff;
+}
+
+.import-export-card {
+  width: 50%;
+  min-height: 350px;
+  background: #ffffff;
+  border: 1px solid #e1e8ef;
+  border-radius: 13px;
+  padding: 14px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+.import-export-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #243b53;
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+
+.import-export-close {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid #d7e5ef;
+  background: #ffffff;
+  color: #0867b9;
+  font-size: 21px;
+  line-height: 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.import-export-tabs {
+  height: 29px;
+  padding: 2px;
+  border-radius: 16px;
+  background: #f0f4fa;
+  display: flex;
+  margin-bottom: 15px;
+}
+
+.import-export-tab {
+  flex: 1;
+  border: none;
+  background: transparent;
+  border-radius: 15px;
+  color: #657c91;
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.import-export-tab.active {
+  background: #ffffff;
+  color: #0867b9;
+  box-shadow: 0 1px 5px rgba(8, 103, 185, 0.18);
+}
+
+.import-upload-box {
+  height: 138px;
+  border: 1px dashed #4799db;
+  border-radius: 12px;
+  background: #eef8ff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  margin-bottom: auto;
+}
+
+.upload-folder-icon {
+  font-size: 39px;
+  color: #d7a83c;
+  margin-bottom: 8px;
+}
+
+.upload-main-text {
+  color: #54758d;
+  font-size: 12px;
+  margin-bottom: 3px;
+}
+
+.upload-sub-text {
+  color: #6f8ba0;
+  font-size: 11px;
+}
+
+.import-export-download-btn {
+  width: 100%;
+  height: 28px;
+  margin-top: 16px;
+  border: none;
+  border-radius: 6px;
+  background: #0867b9;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.import-export-download-btn:hover {
+  background: #075a9f;
+}
+
+.export-options {
+  flex: 1;
+}
+
+.export-title {
+  color: #263b4e;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+
+.export-radio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #607b91;
+  font-size: 13px;
+  margin-bottom: 13px;
+  cursor: pointer;
+}
+
+.export-radio input {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #718da0;
+  border-radius: 50%;
+  margin: 0;
+  position: relative;
+  cursor: pointer;
+}
+
+.export-radio input:checked {
+  border-color: #0867b9;
+}
+
+.export-radio input:checked::after {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #0867b9;
+  top: 2px;
+  left: 2px;
+}
+
+@media (max-width: 700px) {
+  .import-export-wrapper {
+    flex-direction: column;
+  }
+
+  .import-export-card {
+    width: 100%;
+  }
+}
+
+
+
+
+/* =========================================
+   IMPORT / EXPORT MODAL
+   ========================================= */
+
+.import-export-modal {
+  width: 540px !important;
+  max-width: calc(100vw - 40px);
+}
+
+/* Remove Ant Design's default close button.
+   We already have our own X button. */
+.import-export-modal .ant-modal-close {
+  display: none !important;
+}
+
+.import-export-modal .ant-modal-content {
+  padding: 0 !important;
+  border-radius: 14px !important;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: 0 10px 35px rgba(20, 55, 85, 0.18);
+}
+
+.import-export-modal .ant-modal-body {
+  padding: 0 !important;
+}
+
+/* Main card */
+
+.import-export-single-card {
+  width: 100%;
+  min-height: 350px;
+  padding: 20px;
+  box-sizing: border-box;
+  background: #ffffff;
+  border-radius: 14px;
+}
+
+/* Header */
+
+.import-export-card-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  margin-bottom: 16px;
+
+  color: #263b4e;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+/* Our single X */
+
+.import-export-close {
+  width: 28px;
+  height: 28px;
+
+  border-radius: 50%;
+  border: 1px solid #d7e5ef;
+
+  background: #ffffff;
+  color: #0867b9;
+
+  font-size: 22px;
+  line-height: 1;
+
+  cursor: pointer;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 0;
+}
+
+.import-export-close:hover {
+  border-color: #0867b9;
+  color: #0867b9;
+  background: #f7fbfe;
+}
+
+/* =========================================
+   IMPORT / EXPORT TOGGLE
+   ========================================= */
+
+.import-export-tabs {
+  width: 100%;
+  height: 38px;
+
+  padding: 3px;
+
+  display: flex;
+  align-items: center;
+
+  background: #f0f4fa;
+  border-radius: 20px;
+
+  box-sizing: border-box;
+  margin-bottom: 20px;
+}
+
+.import-export-tab {
+  flex: 1;
+  height: 32px;
+
+  border: none;
+  border-radius: 17px;
+
+  background: transparent;
+
+  color: #607b91;
+
+  font-size: 15px;
+  font-weight: 500;
+
+  cursor: pointer;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  transition: all 0.2s ease;
+}
+
+.import-export-tab .anticon {
+  font-size: 15px;
+}
+
+.import-export-tab.active {
+  background: #ffffff;
+  color: #0867b9;
+
+  box-shadow: 0 1px 6px rgba(8, 103, 185, 0.18);
+}
+
+/* =========================================
+   IMPORT
+   ========================================= */
+
+.import-upload-box {
+  width: 100%;
+  height: 165px;
+
+  border: 1px dashed #4799db;
+  border-radius: 12px;
+
+  background: #eef8ff;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  text-align: center;
+
+  cursor: pointer;
+
+  box-sizing: border-box;
+
+  transition: all 0.2s ease;
+}
+
+.import-upload-box:hover {
+  border-color: #0867b9;
+  background: #eaf6ff;
+}
+
+.upload-folder-icon {
+  font-size: 45px;
+  color: #d3a438;
+
+  margin-bottom: 12px;
+}
+
+.upload-main-text {
+  color: #54758d;
+
+  font-size: 14px;
+  font-weight: 400;
+
+  margin-bottom: 5px;
+
+  max-width: 320px;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload-sub-text {
+  color: #718ba0;
+
+  font-size: 13px;
+}
+
+/* =========================================
+   EXPORT
+   ========================================= */
+
+.export-options {
+  width: 100%;
+  min-height: 180px;
+}
+.export-title {
+  color: #263b4e;
+  font-size: 19px;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+.export-radio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  color: #5f7b91;
+  font-size: 17px;
+  font-weight: 400;
+
+  margin-bottom: 24px !important;
+
+  cursor: pointer;
+}
+
+.export-radio:last-child {
+  margin-bottom: 0 !important;
+}
+
+.export-radio input {
+  appearance: none;
+  -webkit-appearance: none;
+
+  width: 20px;
+  height: 20px;
+
+  margin: 0;
+
+  border: 2px solid #7895a8;
+  border-radius: 50%;
+
+  background: #ffffff;
+
+  position: relative;
+  flex-shrink: 0;
+
+  cursor: pointer;
+}
+
+.export-radio input:checked {
+  border-color: #0874c9;
+}
+
+.export-radio input:checked::after {
+  content: "";
+
+  position: absolute;
+
+  width: 9px;
+  height: 9px;
+
+  border-radius: 50%;
+
+  background: #0874c9;
+
+  top: 3.5px;
+  left: 3.5px;
+}
+
+.export-radio span {
+  line-height: 20px;
+}
+
+/* =========================================
+   BOTTOM BUTTON
+   ========================================= */
+
+.import-export-download-btn {
+  width: 100%;
+  height: 36px;
+
+  margin-top: 18px;
+
+  border: none;
+  border-radius: 7px;
+
+  background: #0867b9;
+  color: #ffffff;
+
+  font-size: 15px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 7px;
+
+  transition: background 0.2s ease;
+}
+
+.import-export-download-btn:hover {
+  background: #075a9f;
+}
+
+.import-export-download-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* =========================================
+   MOBILE
+   ========================================= */
+
+@media (max-width: 600px) {
+  .import-export-modal {
+    width: calc(100vw - 24px) !important;
+    max-width: calc(100vw - 24px);
+  }
+
+  .import-export-single-card {
+    padding: 16px;
+  }
+}
+
+
+
+.import-buttons-wrapper {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.sample-sheet-btn {
+  flex: 1;
+  height: 42px;
+  border: 1px solid #2f80ed;
+  background: #ffffff;
+  color: #2f80ed;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 17px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.sample-sheet-btn:hover {
+  background: #f0f7ff;
+}
+
+.import-buttons-wrapper .import-export-download-btn {
+  flex: 1;
+  margin-top: 0;
+}

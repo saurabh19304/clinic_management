@@ -3,7 +3,7 @@ import { check } from 'k6'
 
 
 function checkUser() {
-    const url = "https://staging-api.welldonehealth.in/apiV1/check-user-by-contact/?contact=8806010415"
+    const url = "https://apidemo.welldonehealth.in/apiV1/check-user-by-contact/?contact=8806010415"
 
     const payload = JSON.stringify({
         contact: 8806010415,

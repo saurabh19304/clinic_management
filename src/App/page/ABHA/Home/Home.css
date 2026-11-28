@@ -4,6 +4,11 @@
     padding: 1rem;
 }
 
+.back-button:hover {
+    transform: scale(1.05);
+    background-color: #ea580c !important;
+}
+
 
 .header-section {
     margin-top: 1rem;

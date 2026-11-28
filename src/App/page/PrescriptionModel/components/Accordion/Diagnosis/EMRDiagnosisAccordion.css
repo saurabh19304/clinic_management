@@ -116,27 +116,14 @@
   padding: 0 0 10px 0;
   gap: 10px;
   flex: 1;
-  overflow-x: auto;
-  overflow-y: hidden;
-  flex-wrap: nowrap;
+  overflow-x: visible;
+  overflow-y: visible;
+  flex-wrap: wrap;
   max-width: 100%;
-  scroll-behavior: smooth;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: #bfdbfe transparent;
 }
 
 .diagnosis-collapsed-chips::-webkit-scrollbar {
-  height: 4px;
-}
-
-.diagnosis-collapsed-chips::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.diagnosis-collapsed-chips::-webkit-scrollbar-thumb {
-  background: #bfdbfe;
-  border-radius: 2px;
+  display: none;
 }
 
 .diagnosis-collapsed-chip {

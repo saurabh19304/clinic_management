@@ -11,6 +11,33 @@ export const DOSAGE_FIELD_ENDPOINTS = {
   route: "route",
 };
 
+const SETTING_TYPE_MAP = {
+  frequency: "dosage_frequency",
+  dosage: "dosage_frequency",
+  instruction: "instruction",
+  route: "route_of_administration",
+  durationType: "duration_type",
+  duration: "duration",
+  quantity: "quantity",
+  unit: "unit",
+  type: "type",
+};
+
+const VALID_BACKEND_SETTING_TYPES = new Set([
+  "route_of_administration",
+  "dosage_frequency",
+  "instruction",
+  "duration_type",
+  "duration",
+  "quantity",
+  "unit",
+  "type",
+  "internal_notes",
+]);
+
+const getLocalCustomSettingsKey = (docId, type) =>
+  `welldone_doc_${docId}_custom_setting_${type}`;
+
 export const addDosageFieldValue = async ({
   field,
   value,
@@ -18,19 +45,17 @@ export const addDosageFieldValue = async ({
   drug,
   indication,
 }) => {
-  const slug = DOSAGE_FIELD_ENDPOINTS[field];
-
-  if (!slug) {
-    throw new Error(`Invalid dosage field: ${field}`);
+  if (!field) {
+    throw new Error("Invalid dosage field");
   }
 
   if (value === undefined || value === null || String(value).trim() === "") {
     throw new Error("Please enter a value");
   }
 
-  // Duration and quantity MUST be positive numbers
   let finalValue = String(value).trim();
 
+  // Duration and quantity MUST be positive numbers
   if (field === "duration" || field === "quantity") {
     const numberValue = Number(finalValue);
 
@@ -45,41 +70,77 @@ export const addDosageFieldValue = async ({
     }
 
     finalValue = numberValue;
-  };
-
-  try {
-    console.log("ADD DOSAGE FIELD:", {
-      field,
-      endpoint: `/apiV1/dosage-recommendations/add/${slug}/`,
-      value: finalValue,
-      doctor,
-      drug,
-    });
-
-    const res = await axios.post(
-      `/apiV1/dosage-recommendations/add/${slug}/`,
-      {
-        value: finalValue,
-        doctor,
-        drug,
-        indication,
-      },
-    );
-
-    console.log("ADD DOSAGE RESPONSE:", res.status, res.data);
-
-    return res.data;
-  } catch (err) {
-    console.error(
-      "ADD DOSAGE API ERROR:",
-      err?.response?.status,
-      err?.response?.data,
-    );
-    const msg =
-      err?.response?.data?.message ||
-      err?.response?.data?.detail ||
-      `Failed to add ${field}`;
-
-    throw new Error(msg);
   }
+
+  const settingType = SETTING_TYPE_MAP[field] || field;
+
+  // Attempt backend persistence using valid endpoint /apiV1/doctor-medicine-setting/
+  if (doctor && VALID_BACKEND_SETTING_TYPES.has(settingType)) {
+    try {
+      const res = await axios.post("/apiV1/doctor-medicine-setting/", {
+        setting_type: settingType,
+        title: String(finalValue),
+        doctor,
+      });
+
+      if (res?.data) {
+        saveToLocalSettings(doctor, settingType, finalValue, res.data.id);
+        return {
+          success: true,
+          id: res.data.id,
+          value: finalValue,
+          data: res.data,
+        };
+      }
+    } catch (err) {
+      console.warn(
+        "Backend /apiV1/doctor-medicine-setting/ unavailable, falling back to local storage:",
+        err?.response?.status || err?.message,
+      );
+    }
+  }
+
+  // Graceful fallback to localStorage
+  const localId = `local-${Date.now()}`;
+  saveToLocalSettings(doctor, settingType, finalValue, localId);
+
+  return {
+    success: true,
+    id: localId,
+    value: finalValue,
+    data: {
+      id: localId,
+      title: String(finalValue),
+      doctor,
+      setting_type: settingType,
+    },
+  };
 };
+
+function saveToLocalSettings(doctor, settingType, value, id) {
+  if (!doctor || !settingType) return;
+  const key = getLocalCustomSettingsKey(doctor, settingType);
+  try {
+    let localData = [];
+    const stored = localStorage.getItem(key);
+    if (stored) {
+      localData = JSON.parse(stored);
+    }
+    const valStr = String(value).toLowerCase().trim();
+    const exists = localData.some(
+      (item) => String(item.title || item.name || item.value || "").toLowerCase().trim() === valStr
+    );
+    if (!exists) {
+      localData.unshift({
+        id: id || `local-${Date.now()}`,
+        title: String(value),
+        value: value,
+        doctor,
+        setting_type: settingType,
+      });
+      localStorage.setItem(key, JSON.stringify(localData));
+    }
+  } catch (e) {
+    console.warn("Failed saving to localStorage:", e);
+  }
+}

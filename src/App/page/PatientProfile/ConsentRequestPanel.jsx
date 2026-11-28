@@ -26,13 +26,14 @@ import React, {
 import axios from 'axios';
 import dayjs from 'dayjs';
 import CareContextDisplay from './CareContextDisplay';
+import { getCareContextsCached, getAbdmPanelStatusCached, invalidateCareContextCache } from '../../services/careContextService';
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Constants
 // ──────────────────────────────────────────────────────────────────────────────
 
-const POLL_INTERVAL_MS = 5000;
-const MAX_POLL_ATTEMPTS = 48; // 4 minutes
+const POLL_INTERVAL_MS = 10000;
+const MAX_POLL_ATTEMPTS = 24; // 4 minutes (reduced polling frequency for AWS cost optimization)
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Inline SVG icons
@@ -207,63 +208,68 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
     pollCount.current = 0;
   }, []);
 
-  const fetchStatus = useCallback(async () => {
-    if (!patientId) return null;
-    try {
-      const { data } = await axios.get(
-        `/apiV1/abdm/panel/${patientId}/request-records/status/`
-      );
-      setConsentData(data);
-      return data;
-    } catch (e) {
-      if (e?.response?.status === 404) {
-        setConsentData({ status: 'NONE' });
-      }
+// /apiV1/abdm/panel/<id>/request-records/status/ is only queried if active or initiated
+let isAbdmPanelStatusSupported = process.env.REACT_APP_ENABLE_ABDM_PANEL_STATUS === 'true';
+
+  const fetchStatus = useCallback(async (force = false) => {
+    if (!patientId || !isLinked || (!force && !isAbdmPanelStatusSupported)) {
+      setConsentData({ status: 'NONE' });
       return null;
     }
-  }, [patientId]);
+    try {
+      const data = await getAbdmPanelStatusCached(patientId, force);
+      if (data) {
+        isAbdmPanelStatusSupported = true;
+        setConsentData(data);
+      } else {
+        setConsentData({ status: 'NONE' });
+      }
+      return data;
+    } catch (e) {
+      setConsentData({ status: 'NONE' });
+      return null;
+    }
+  }, [patientId, isLinked]);
 
-  const fetchCareContexts = useCallback(async () => {
-    if (!patientId) return;
+  const fetchCareContexts = useCallback(async (force = false) => {
+    if (!patientId || !isLinked) {
+      setCareContexts([]);
+      return;
+    }
     setContextsLoading(true);
     try {
-      const { data } = await axios.get(`/apiV1/patient/${patientId}/care-context/`);
-      const visits = data?.visits || [];
-      const mapped = visits.map(v => ({
-        id: v.visit_id || v.id,
-        date: v.visit_date || v.date,
-        type: v.visit_type || v.type,
-        records: v.records || []
-      }));
-      setCareContexts(mapped);
+      const mapped = await getCareContextsCached(patientId, force);
+      setCareContexts(mapped || []);
     } catch (err) {
-      console.error("Failed to fetch care contexts", err);
+      setCareContexts([]);
     } finally {
       setContextsLoading(false);
     }
-  }, [patientId]);
+  }, [patientId, isLinked]);
 
   const handleRefresh = useCallback(async () => {
     setPanelLoading(true);
-    fetchCareContexts(); // also refresh care contexts
-    const data = await fetchStatus();
+    invalidateCareContextCache(patientId);
+    await fetchCareContexts(true);
+    const data = await fetchStatus(true);
     if (data?.status?.toUpperCase() === 'GRANTED' && data?.consent_request_id) {
       if (onViewRecords) {
         onViewRecords(data.consent_request_id);
       }
     }
     setPanelLoading(false);
-  }, [fetchStatus, fetchCareContexts, onViewRecords]);
+  }, [patientId, fetchCareContexts, fetchStatus, onViewRecords]);
 
   const startPolling = useCallback(() => {
     clearPoll();
     pollRef.current = setInterval(async () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       pollCount.current += 1;
       if (pollCount.current > MAX_POLL_ATTEMPTS) {
         clearPoll();
         return;
       }
-      const data = await fetchStatus();
+      const data = await fetchStatus(true);
       const st = data?.status?.toUpperCase?.() || 'NONE';
       if (!['PENDING', 'REQUESTED', 'NONE'].includes(st)) {
         clearPoll();
@@ -271,27 +277,32 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
     }, POLL_INTERVAL_MS);
   }, [clearPoll, fetchStatus]);
 
-  // ── Initial load ─────────────────────────────────────────────────────────
+  // ── Initial load (runs only when patientId or isLinked changes) ───────────
 
   useEffect(() => {
     let mounted = true;
     (async () => {
       setPanelLoading(true);
-      await fetchCareContexts();
-      const data = await fetchStatus();
-      if (!mounted) return;
-      const st = data?.status?.toUpperCase?.() || 'NONE';
-      if (['PENDING', 'REQUESTED'].includes(st)) {
-        startPolling();
+      if (isLinked && patientId) {
+        await fetchCareContexts();
+        const data = await fetchStatus();
+        if (!mounted) return;
+        const st = data?.status?.toUpperCase?.() || 'NONE';
+        if (['PENDING', 'REQUESTED'].includes(st)) {
+          startPolling();
+        }
+      } else {
+        setConsentData({ status: 'NONE' });
+        setCareContexts([]);
       }
-      setPanelLoading(false);
+      if (mounted) setPanelLoading(false);
     })();
 
     return () => {
       mounted = false;
       clearPoll();
     };
-  }, [patientId, fetchStatus, fetchCareContexts, startPolling, clearPoll]);
+  }, [patientId, isLinked]);
 
   // ── "Request Medical Records" handler ────────────────────────────────────
 
@@ -304,7 +315,7 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
     try {
       const { data: postData } = await axios.post(`/apiV1/abdm/panel/${patientId}/request-records/`);
       console.log('[ConsentRequestPanel] POST response:', postData);
-      const statusData = await fetchStatus();
+      const statusData = await fetchStatus(true);
       console.log('[ConsentRequestPanel] Status after request:', statusData);
       startPolling();
     } catch (e) {

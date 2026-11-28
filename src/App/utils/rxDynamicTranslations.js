@@ -195,7 +195,623 @@ export const TAKE_MEDICINE_SUFFIXES = {
   ml: "മരുന്ന് കഴിക്കുക",
 };
 
-export const CLINICAL_PHRASE_TRANSLATIONS = {
+export const BASE_FREQUENCY_TRANSLATIONS = {
+  hi: {
+    "once a week": "सप्ताह में 1 बार",
+    "twice a week": "सप्ताह में 2 बार",
+    "thrice a week": "सप्ताह में 3 बार",
+    "three times a week": "सप्ताह में 3 बार",
+    "alternate day": "एक दिन छोड़कर",
+    "every alternate day": "एक दिन छोड़कर",
+    "every other day": "एक दिन छोड़कर",
+    "every 4 hours": "हर 4 घंटे में",
+    "every 6 hours": "हर 6 घंटे में",
+    "every 8 hours": "हर 8 घंटे में",
+    "every 12 hours": "हर 12 घंटे में",
+    "before sleep": "सोने से पहले",
+    "in the morning": "सुबह में",
+    "morning": "सुबह",
+    "in the evening": "शाम में",
+    "evening": "शाम",
+    "at noon": "दोपहर में",
+    "noon": "दोपहर",
+    "weekly once": "सप्ताह में एक बार",
+    "monthly once": "महीने में एक बार",
+    "once a month": "महीने में 1 बार",
+    "daily": "रोजाना",
+    "every day": "प्रतिदिन",
+  },
+  mr: {
+    "once a week": "आठवड्यातून 1 वेळा",
+    "twice a week": "आठवड्यातून 2 वेळा",
+    "thrice a week": "आठवड्यातून 3 वेळा",
+    "three times a week": "आठवड्यातून 3 वेळा",
+    "alternate day": "एक दिवस आड",
+    "every alternate day": "एक दिवस आड",
+    "every other day": "एक दिवस आड",
+    "every 4 hours": "दर 4 तासांनी",
+    "every 6 hours": "दर 6 तासांनी",
+    "every 8 hours": "दर 8 तासांनी",
+    "every 12 hours": "दर 12 तासांनी",
+    "before sleep": "झोपण्यापूर्वी",
+    "in the morning": "सकाळी",
+    "morning": "सकाळ",
+    "in the evening": "संध्याकाळी",
+    "evening": "संध्याकाळ",
+    "at noon": "दुपारी",
+    "noon": "दुपार",
+    "weekly once": "आठवड्यातून एकदा",
+    "monthly once": "महिन्यातून एकदा",
+    "once a month": "महिन्यातून 1 वेळा",
+    "daily": "दररोज",
+    "every day": "दररोज",
+  },
+  gu: {
+    "once a week": "અઠવાડિયામાં 1 વાર",
+    "twice a week": "અઠવાડિયામાં 2 વાર",
+    "thrice a week": "અઠવાડિયામાં 3 વાર",
+    "three times a week": "અઠવાડિયામાં 3 વાર",
+    "alternate day": "એક દિવસ છોડીને",
+    "every alternate day": "એક દિવસ છોડીને",
+    "every other day": "એક દિવસ છોડીને",
+    "every 4 hours": "દર 4 કલાકે",
+    "every 6 hours": "દર 6 કલાકે",
+    "every 8 hours": "દર 8 કલાકે",
+    "every 12 hours": "દર 12 કલાકે",
+    "before sleep": "સૂતા પહેલા",
+    "in the morning": "સવારે",
+    "morning": "સવાર",
+    "in the evening": "સાંજે",
+    "evening": "સાંજ",
+    "at noon": "બપોરે",
+    "noon": "બપોર",
+    "weekly once": "અઠવાડિયામાં એક વાર",
+    "monthly once": "મહિનામાં એક વાર",
+    "once a month": "મહિનામાં 1 વાર",
+    "daily": "દરરોજ",
+    "every day": "દરરોજ",
+  },
+  ta: {
+    "once a week": "வாரத்திற்கு 1 முறை",
+    "twice a week": "வாரத்திற்கு 2 முறை",
+    "thrice a week": "வாரத்திற்கு 3 முறை",
+    "three times a week": "வாரத்திற்கு 3 முறை",
+    "alternate day": "ஒரு நாள் விட்டு ஒரு நாள்",
+    "every alternate day": "ஒரு நாள் விட்டு ஒரு நாள்",
+    "every other day": "ஒரு நாள் விட்டு ஒரு நாள்",
+    "every 4 hours": "ஒவ்வொரு 4 மணி நேரத்திற்கும்",
+    "every 6 hours": "ஒவ்வொரு 6 மணி நேரத்திற்கும்",
+    "every 8 hours": "ஒவ்வொரு 8 மணி நேரத்திற்கும்",
+    "every 12 hours": "ஒவ்வொரு 12 மணி நேரத்திற்கும்",
+    "before sleep": "தூங்குவதற்கு முன்",
+    "in the morning": "காலையில்",
+    "morning": "காலை",
+    "in the evening": "மாலையில்",
+    "evening": "மாலை",
+    "at noon": "மதியம்",
+    "noon": "மதியம்",
+    "weekly once": "வாரத்திற்கு ஒரு முறை",
+    "monthly once": "மாதத்திற்கு ஒரு முறை",
+    "once a month": "மாதத்திற்கு 1 முறை",
+    "daily": "தினசரி",
+    "every day": "தினமும்",
+  },
+  te: {
+    "once a week": "వారానికి 1 సారి",
+    "twice a week": "వారానికి 2 సార్లు",
+    "thrice a week": "వారానికి 3 సార్లు",
+    "three times a week": "వారానికి 3 సార్లు",
+    "alternate day": "రోజు విడిచి రోజు",
+    "every alternate day": "రోజు విడిచి రోజు",
+    "every other day": "రోజు విడిచి రోజు",
+    "every 4 hours": "ప్రతి 4 గంటలకు",
+    "every 6 hours": "ప్రతి 6 గంటలకు",
+    "every 8 hours": "ప్రతి 8 గంటలకు",
+    "every 12 hours": "ప్రతి 12 గంటలకు",
+    "before sleep": "పడుకునే ముందు",
+    "in the morning": "ఉదయం",
+    "morning": "ఉదయం",
+    "in the evening": "సాయంత్రం",
+    "evening": "సాయంత్రం",
+    "at noon": "మధ్యాహ్నం",
+    "noon": "మధ్యాహ్నం",
+    "weekly once": "వారానికి ఒకసారి",
+    "monthly once": "నెలకు ఒకసారి",
+    "once a month": "నెలకు 1 సారి",
+    "daily": "రోజువారీ",
+    "every day": "ప్రతిరోజూ",
+  },
+  kn: {
+    "once a week": "ವಾರಕ್ಕೆ 1 ಬಾರಿ",
+    "twice a week": "ವಾರಕ್ಕೆ 2 ಬಾರಿ",
+    "thrice a week": "ವಾರಕ್ಕೆ 3 ಬಾರಿ",
+    "three times a week": "ವಾರಕ್ಕೆ 3 ಬಾರಿ",
+    "alternate day": "ದಿನ ಬಿಟ್ಟು ದಿನ",
+    "every alternate day": "ದಿನ ಬಿಟ್ಟು ದಿನ",
+    "every other day": "ದಿನ ಬಿಟ್ಟು ದಿನ",
+    "every 4 hours": "ಪ್ರತಿ 4 ಗಂಟೆಗೆ",
+    "every 6 hours": "ಪ್ರತಿ 6 ಗಂಟೆಗೆ",
+    "every 8 hours": "ಪ್ರತಿ 8 ಗಂಟೆಗೆ",
+    "every 12 hours": "ಪ್ರತಿ 12 ಗಂಟೆಗೆ",
+    "before sleep": "ಮಲಗುವ ಮುನ್ನ",
+    "in the morning": "ಬೆಳಿಗ್ಗೆ",
+    "morning": "ಬೆಳಿಗ್ಗೆ",
+    "in the evening": "ಸಂಜೆ",
+    "evening": "ಸಂಜೆ",
+    "at noon": "ಮಧ್ಯಾಹ್ನ",
+    "noon": "ಮಧ್ಯಾಹ್ನ",
+    "weekly once": "ವಾರಕ್ಕೆ ಒಮ್ಮೆ",
+    "monthly once": "ತಿಂಗಳಿಗೆ ಒಮ್ಮೆ",
+    "once a month": "ತಿಂಗಳಿಗೆ 1 ಬಾರಿ",
+    "daily": "ಪ್ರತಿದಿನ",
+    "every day": "ಪ್ರತಿದಿನ",
+  },
+  bn: {
+    "once a week": "সপ্তাহে ১ বার",
+    "twice a week": "সপ্তাহে ২ বার",
+    "thrice a week": "সপ্তাহে ৩ বার",
+    "three times a week": "সপ্তাহে ৩ বার",
+    "alternate day": "একদিন পর পর",
+    "every alternate day": "একদিন পর পর",
+    "every other day": "একদিন পর পর",
+    "every 4 hours": "প্রতি ৪ ঘণ্টা পর",
+    "every 6 hours": "প্রতি ৬ ঘণ্টা পর",
+    "every 8 hours": "প্রতি ৮ ঘণ্টা পর",
+    "every 12 hours": "প্রতি ১২ ঘণ্টা পর",
+    "before sleep": "ঘুমানোর আগে",
+    "in the morning": "সকালে",
+    "morning": "সকাল",
+    "in the evening": "সন্ধ্যায়",
+    "evening": "সন্ধ্যা",
+    "at noon": "দুপুরে",
+    "noon": "দুপুর",
+    "weekly once": "সপ্তাহে একবার",
+    "monthly once": "মাসে একবার",
+    "once a month": "মাসে ১ বার",
+    "daily": "প্রতিদিন",
+    "every day": "প্রতিদিন",
+  },
+  pa: {
+    "once a week": "ਹਫ਼ਤੇ ਵਿੱਚ 1 ਵਾਰ",
+    "twice a week": "ਹਫ਼ਤੇ ਵਿੱਚ 2 ਵਾਰ",
+    "thrice a week": "ਹਫ਼ਤੇ ਵਿੱਚ 3 ਵਾਰ",
+    "three times a week": "ਹਫ਼ਤੇ ਵਿੱਚ 3 ਵਾਰ",
+    "alternate day": "ਇੱਕ ਦਿਨ ਛੱਡ ਕੇ",
+    "every alternate day": "ਇੱਕ ਦਿਨ ਛੱਡ ਕੇ",
+    "every other day": "ਇੱਕ ਦਿਨ ਛੱਡ ਕੇ",
+    "every 4 hours": "ਹਰ 4 ਘੰਟੇ ਬਾਅਦ",
+    "every 6 hours": "ਹਰ 6 ਘੰਟੇ ਬਾਅਦ",
+    "every 8 hours": "ਹਰ 8 ਘੰਟੇ ਬਾਅਦ",
+    "every 12 hours": "ਹਰ 12 ਘੰਟੇ ਬਾਅਦ",
+    "before sleep": "ਸੌਣ ਤੋਂ ਪਹਿਲਾਂ",
+    "in the morning": "ਸਵੇਰੇ",
+    "morning": "ਸਵੇਰ",
+    "in the evening": "ਸ਼ਾਮ ਨੂੰ",
+    "evening": "ਸ਼ਾਮ",
+    "at noon": "ਦੁਪਹਿਰੇ",
+    "noon": "ਦੁਪਹਿਰ",
+    "weekly once": "ਹਫ਼ਤੇ ਵਿੱਚ ਇੱਕ ਵਾਰ",
+    "monthly once": "ਮਹੀਨੇ ਵਿੱਚ ਇੱਕ ਵਾਰ",
+    "once a month": "ਮਹੀਨੇ ਵਿੱਚ 1 ਵਾਰ",
+    "daily": "ਰੋਜ਼ਾਨਾ",
+    "every day": "ਹਰ ਰੋਜ਼",
+  },
+  ur: {
+    "once a week": "ہفتے میں 1 بار",
+    "twice a week": "ہفتے میں 2 بار",
+    "thrice a week": "ہفتے میں 3 بار",
+    "three times a week": "ہفتے میں 3 بار",
+    "alternate day": "ایک دن چھوڑ کر",
+    "every alternate day": "ایک دن چھوڑ کر",
+    "every other day": "ایک دن چھوڑ کر",
+    "every 4 hours": "ہر 4 گھنٹے بعد",
+    "every 6 hours": "ہر 6 گھنٹے بعد",
+    "every 8 hours": "ہر 8 گھنٹے بعد",
+    "every 12 hours": "ہر 12 گھنٹے بعد",
+    "before sleep": "سونے سے پہلے",
+    "in the morning": "صبح میں",
+    "morning": "صبح",
+    "in the evening": "شام میں",
+    "evening": "شام",
+    "at noon": "دوپہر میں",
+    "noon": "دوپہر",
+    "weekly once": "ہفتے میں ایک بار",
+    "monthly once": "مہینے میں ایک بار",
+    "once a month": "مہینے میں 1 بار",
+    "daily": "روزانہ",
+    "every day": "ہر روز",
+  },
+  ml: {
+    "once a week": "ആഴ്ചയിൽ 1 തവണ",
+    "twice a week": "ആഴ്ചയിൽ 2 തവണ",
+    "thrice a week": "ആഴ്ചയിൽ 3 തവണ",
+    "three times a week": "ആഴ്ചയിൽ 3 തവണ",
+    "alternate day": "ഒരു ദിവസം ഇടവിട്ട്",
+    "every alternate day": "ഒരു ദിവസം ഇടവിട്ട്",
+    "every other day": "ഒരു ദിവസം ഇടവിട്ട്",
+    "every 4 hours": "ഓരോ 4 മണിക്കൂറിലും",
+    "every 6 hours": "ഓരോ 6 മണിക്കൂറിലും",
+    "every 8 hours": "ഓരോ 8 മണിക്കൂറിലും",
+    "every 12 hours": "ഓരോ 12 മണിക്കൂറിലും",
+    "before sleep": "ഉറങ്ങുന്നതിനു മുൻപ്",
+    "in the morning": "രാവിലെ",
+    "morning": "രാവിലെ",
+    "in the evening": "വൈകുന്നേരം",
+    "evening": "വൈകുന്നേരം",
+    "at noon": "ഉച്ചയ്ക്ക്",
+    "noon": "ഉച്ച",
+    "weekly once": "ആഴ്ചയിൽ ഒരിക്കൽ",
+    "monthly once": "മാസത്തിൽ ഒരിക്കൽ",
+    "once a month": "മാസത്തിൽ 1 തവണ",
+    "daily": "ദിവസേന",
+    "every day": "ദിവസവും",
+  },
+};
+
+export const BASE_INSTRUCTION_TRANSLATIONS = {
+  hi: {
+    "if fever": "बुखार होने पर",
+    "day afternoon": "दिन दोपहर",
+    "with warm water": "गुनगुने पानी के साथ",
+    "with milk": "दूध के साथ",
+    "with food": "भोजन के साथ",
+    "empty stomach": "खाली पेट",
+    "at bedtime": "सोते समय",
+    "as directed": "निर्देशानुसार",
+    "apply gently": "धीरे से लगाएं",
+    "after breakfast": "नाश्ते के बाद",
+    "after lunch": "दोपहर के भोजन के बाद",
+    "after dinner": "रात के खाने के बाद",
+    "before breakfast": "नाश्ते से पहले",
+    "before dinner": "रात के खाने से पहले",
+    "empty stomach in morning": "सुबह खाली पेट",
+    "do not swallow": "निगलें नहीं",
+    "chew properly": "अच्छी तरह चबाएं",
+    "dissolve in water": "पानी में घोलें",
+    "apply locally": "प्रभावित जगह पर लगाएं",
+    "gargle twice daily": "दिन में दो बार गरारे करें",
+    "apply thin layer": "पतली परत लगाएं",
+    "shake well before use": "उपयोग से पहले अच्छी तरह हिलाएं",
+    "avoid sunlight after applying": "लगाने के बाद धूप से बचें",
+    "take with plenty of fluids": "खूब सारे तरल पदार्थ के साथ लें",
+    "for external use only": "केवल बाहरी उपयोग के लिए",
+    "instill 2 drops in each eye": "दोनों आंखों में 2-2 बूंद डालें",
+    "instill 2 drops in each ear": "दोनों कानों में 2-2 बूंद डालें",
+    "inhale deeply": "गहरी सांस अंदर खींचें",
+    "swallow whole": "पूरी गोली निगलें",
+    "do not crush or chew": "तोड़ें या चबाएं नहीं",
+    "rinse mouth after use": "उपयोग के बाद मुंह धोएं",
+    "take 30 mins before meals": "भोजन से 30 मिनट पहले लें",
+    "take 30 minutes before meals": "भोजन से 30 मिनट पहले लें",
+    "take 30 mins before food": "भोजन से 30 मिनट पहले लें",
+  },
+  mr: {
+    "if fever": "ताप आल्यास",
+    "day afternoon": "दिवसा दुपारी",
+    "with warm water": "कोमट पाण्यासोबत",
+    "with milk": "दुधासोबत",
+    "with food": "जेवणासोबत",
+    "empty stomach": "उपाशी पोटी",
+    "at bedtime": "झोपताना",
+    "as directed": "सल्ल्यानुसार",
+    "apply gently": "हळूवारपणे लावा",
+    "after breakfast": "नाश्त्यानंतर",
+    "after lunch": "दुपारच्या जेवणानंतर",
+    "after dinner": "रात्रीच्या जेवणानंतर",
+    "before breakfast": "नाश्त्यापूर्वी",
+    "before dinner": "रात्रीच्या जेवणापूर्वी",
+    "empty stomach in morning": "सकाळी उपाशी पोटी",
+    "do not swallow": "गिळू नका",
+    "chew properly": "व्यवस्थित चावून खा",
+    "dissolve in water": "पाण्यात विरघळवून घ्या",
+    "apply locally": "बाधित भागावर लावा",
+    "gargle twice daily": "दिवसातून दोनदा गुळण्या करा",
+    "apply thin layer": "पातळ थर लावा",
+    "shake well before use": "वापरण्यापूर्वी बाटली चांगली हलवा",
+    "avoid sunlight after applying": "लावल्यानंतर सूर्यप्रकाश टाळा",
+    "take with plenty of fluids": "भरपूर द्रवांसोबत घ्या",
+    "for external use only": "फक्त बाह्य वापरासाठी",
+    "instill 2 drops in each eye": "दोन्ही डोळ्यांत २-२ थेंब टाका",
+    "instill 2 drops in each ear": "दोन्ही कानांत २-२ थेंब टाका",
+    "inhale deeply": "दीर्घ श्वास घ्या",
+    "swallow whole": "गोळी पूर्ण गिळा",
+    "do not crush or chew": "बारीक करू नका किंवा चावू नका",
+    "rinse mouth after use": "वापरल्यानंतर तोंड धुवा",
+    "take 30 mins before meals": "जेवणापूर्वी ३० मिनिटे घ्या",
+    "take 30 minutes before meals": "जेवणापूर्वी ३० मिनिटे घ्या",
+    "take 30 mins before food": "जेवणापूर्वी ३० मिनिटे घ्या",
+  },
+  gu: {
+    "if fever": "તાવ આવે ત્યારે",
+    "day afternoon": "દિવસ બપોરે",
+    "with warm water": "હૂંફાળા પાણી સાથે",
+    "with milk": "દૂધ સાથે",
+    "with food": "ખોરાક સાથે",
+    "empty stomach": "ખાલી પેટે",
+    "at bedtime": "સૂતી વખતે",
+    "as directed": "સૂચના મુજબ",
+    "apply gently": "ધીમેથી લગાવો",
+    "after breakfast": "નાસ્તા પછી",
+    "after lunch": "બપોરના ભોજન પછી",
+    "after dinner": "રાત્રિના ભોજન પછી",
+    "before breakfast": "નાસ્તા પહેલાં",
+    "before dinner": "રાત્રિના ભોજન પહેલાં",
+    "empty stomach in morning": "સવારે ખાલી પેટે",
+    "do not swallow": "ગળવું નહીં",
+    "chew properly": "બરાબર ચાવીને ખાવ",
+    "dissolve in water": "પાણીમાં ઓગાળીને લો",
+    "apply locally": "અસરગ્રસ્ત ભાગ પર લગાવો",
+    "gargle twice daily": "દિવસમાં બે વાર કોગળા કરો",
+    "apply thin layer": "પાતળું પડ લગાવો",
+    "shake well before use": "વાપરતા પહેલાં બરાબર હલાવો",
+    "avoid sunlight after applying": "લગાવ્યા પછી તડકો ટાળો",
+    "take with plenty of fluids": "પુષ્કળ પ્રવાહી સાથે લો",
+    "for external use only": "માત્ર બહારના ઉપયોગ માટે",
+    "instill 2 drops in each eye": "બંને આંખમાં ૨-૨ ટીપાં નાખો",
+    "instill 2 drops in each ear": "બંને કાનમાં ૨-૨ ટીપાં નાખો",
+    "inhale deeply": "ઊંડો શ્વાસ લો",
+    "swallow whole": "આખી ગોળી ગળી જવી",
+    "do not crush or chew": "ભાંગવી કે ચાવવી નહીં",
+    "rinse mouth after use": "ઉપયોગ પછી મોં ધોઈ લો",
+    "take 30 mins before meals": "જમ્યા પહેલાં ૩૦ મિનિટ લો",
+    "take 30 minutes before meals": "જમ્યા પહેલાં ૩૦ મિનિટ લો",
+    "take 30 mins before food": "જમ્યા પહેલાં ૩૦ મિનિટ લો",
+  },
+  ta: {
+    "if fever": "காய்ச்சல் இருந்தால்",
+    "day afternoon": "பகல் மதியம்",
+    "with warm water": "வெதுவெதுப்பான நீருடன்",
+    "with milk": "பாலுடன்",
+    "with food": "உணவுடன்",
+    "empty stomach": "வெறும் வயிற்றில்",
+    "at bedtime": "படுக்கைக்கு முன்",
+    "as directed": "மருத்துவர் கூறியபடி",
+    "apply gently": "மெதுவாக தடவவும்",
+    "after breakfast": "காலை உணவுக்குப் பின்",
+    "after lunch": "மதிய உணவுக்குப் பின்",
+    "after dinner": "இரவு உணவுக்குப் பின்",
+    "before breakfast": "காலை உணவுக்கு முன்",
+    "before dinner": "இரவு உணவுக்கு முன்",
+    "empty stomach in morning": "காலையில் வெறும் வயிற்றில்",
+    "do not swallow": "விழுங்க வேண்டாம்",
+    "chew properly": "நன்றாக மென்று சாப்பிடவும்",
+    "dissolve in water": "தண்ணீரில் கரைத்து குடிக்கவும்",
+    "apply locally": "பாதிக்கப்பட்ட இடத்தில் தடவவும்",
+    "gargle twice daily": "ஒரு நாளைக்கு இருமுறை வாய் கொப்பளிக்கவும்",
+    "apply thin layer": "மெல்லிய படலமாக தடவவும்",
+    "shake well before use": "பயன்படுத்துவதற்கு முன் நன்றாக குலுக்கவும்",
+    "avoid sunlight after applying": "தடவிய பின் வெயிலில் செல்ல வேண்டாம்",
+    "take with plenty of fluids": "அதிக திரவங்களுடன் எடுத்துக்கொள்ளவும்",
+    "for external use only": "வெளிப்புற பயன்பாட்டிற்கு மட்டுமே",
+    "instill 2 drops in each eye": "ஒவ்வொரு கண்ணிலும் 2 சொட்டுகள் விடவும்",
+    "instill 2 drops in each ear": "ஒவ்வொரு காதிலும் 2 சொட்டுகள் விடவும்",
+    "inhale deeply": "ஆழமாக சுவாசிக்கவும்",
+    "swallow whole": "முழு மாத்திரையை விழுங்கவும்",
+    "do not crush or chew": "நசுக்கவோ அல்லது மெல்லவோ கூடாது",
+    "rinse mouth after use": "பயன்பாட்டிற்குப் பின் வாயைக் கொப்பளிக்கவும்",
+    "take 30 mins before meals": "உணவுக்கு 30 நிமிடங்களுக்கு முன் எடுக்கவும்",
+    "take 30 minutes before meals": "உணவுக்கு 30 நிமிடங்களுக்கு முன் எடுக்கவும்",
+    "take 30 mins before food": "உணவுக்கு 30 நிமிடங்களுக்கு முன் எடுக்கவும்",
+  },
+  te: {
+    "if fever": "జ్వరం వస్తే",
+    "day afternoon": "పగలు మధ్యాహ్నం",
+    "with warm water": "గోరువెచ్చని నీటితో",
+    "with milk": "పాలతో",
+    "with food": "ఆహారంతో పాటు",
+    "empty stomach": "ఖాళీ కడుపుతో",
+    "at bedtime": "పడుకునే ముందు",
+    "as directed": "సూచించిన విధంగా",
+    "apply gently": "సున్నితంగా రాయండి",
+    "after breakfast": "అల్పాహారం తర్వాత",
+    "after lunch": "మధ్యాహ్న భోజనం తర్వాత",
+    "after dinner": "రాత్రి భోజనం తర్వాత",
+    "before breakfast": "అల్పాహారానికి ముందు",
+    "before dinner": "రాత్రి భోజనానికి ముందు",
+    "empty stomach in morning": "ఉదయం ఖాళీ కడుపుతో",
+    "do not swallow": "మింగకూడదు",
+    "chew properly": "బాగా నమిలి తినండి",
+    "dissolve in water": "నీటిలో కరిగించి తాగండి",
+    "apply locally": "బాధిత ప్రదేశంలో రాయండి",
+    "gargle twice daily": "రోజుకు రెండుసార్లు పుక్కిలించండి",
+    "apply thin layer": "సన్నని పొరగా రాయండి",
+    "shake well before use": "ఉపయోగించే ముందు బాగా కదిలించండి",
+    "avoid sunlight after applying": "రాసిన తర్వాత ఎండ తగలకుండా చూసుకోండి",
+    "take with plenty of fluids": "ఎక్కువ ద్రవాలతో తీసుకోండి",
+    "for external use only": "బాహ్య వినియోగానికి మాత్రమే",
+    "instill 2 drops in each eye": "ప్రతి కంటిలో 2 చుక్కలు వేయండి",
+    "instill 2 drops in each ear": "ప్రతి చెవిలో 2 చుక్కలు వేయండి",
+    "inhale deeply": "లోతుగా శ్వాస తీసుకోండి",
+    "swallow whole": "పూర్తిగా మింగండి",
+    "do not crush or chew": "నలగగొట్టడం లేదా నమలడం చేయవద్దు",
+    "rinse mouth after use": "ఉపయోగించిన తర్వాత నోరు కడుక్కోండి",
+    "take 30 mins before meals": "భోజనానికి 30 నిమిషాల ముందు తీసుకోండి",
+    "take 30 minutes before meals": "భోజనానికి 30 నిమిషాల ముందు తీసుకోండి",
+    "take 30 mins before food": "భోజనానికి 30 నిమిషాల ముందు తీసుకోండి",
+  },
+  kn: {
+    "if fever": "ಜ್ವರ ಬಂದಾಗ",
+    "day afternoon": "ಹಗಲು ಮಧ್ಯಾಹ್ನ",
+    "with warm water": "ಬೆಚ್ಚಗಿನ ನೀರಿನೊಂದಿಗೆ",
+    "with milk": "ಹಾಲಿನೊಂದಿಗೆ",
+    "with food": "ಆಹಾರದೊಂದಿಗೆ",
+    "empty stomach": "ಖಾಲಿ ಹೊಟ್ಟೆಯಲ್ಲಿ",
+    "at bedtime": "ಮಲಗುವ ಮುನ್ನ",
+    "as directed": "ಸೂಚಿಸಿದಂತೆ",
+    "apply gently": "ಮೃದುವಾಗಿ ಹಚ್ಚಿ",
+    "after breakfast": "ತಿಂಡಿಯ ನಂತರ",
+    "after lunch": "ಮಧ್ಯಾಹ್ನದ ಊಟದ ನಂತರ",
+    "after dinner": "ರಾತ್ರಿಯ ಊಟದ ನಂತರ",
+    "before breakfast": "ತಿಂಡಿಗೆ ಮುಂಚೆ",
+    "before dinner": "ರಾತ್ರಿಯ ಊಟಕ್ಕೆ ಮುಂಚೆ",
+    "empty stomach in morning": "ಬೆಳಿಗ್ಗೆ ಖಾಲಿ ಹೊಟ್ಟೆಯಲ್ಲಿ",
+    "do not swallow": "ನುಂಗಬೇಡಿ",
+    "chew properly": "ಚೆನ್ನಾಗಿ ಅಗಿದು ತಿನ್ನಿ",
+    "dissolve in water": "ನೀರಿನಲ್ಲಿ ಕರಗಿಸಿ",
+    "apply locally": "ಬಾಧಿತ ಜಾಗಕ್ಕೆ ಹಚ್ಚಿ",
+    "gargle twice daily": "ದಿನಕ್ಕೆ ಎರಡು ಬಾರಿ ಗಂಟಲು ಮುಕ್ಕಳಿಸಿ",
+    "apply thin layer": "ತೆಳುವಾದ ಪದರವನ್ನು ಹಚ್ಚಿ",
+    "shake well before use": "ಬಳಸುವ ಮುನ್ನ ಚೆನ್ನಾಗಿ ಕುಲುಕಿ",
+    "avoid sunlight after applying": "ಹಚ್ಚಿದ ನಂತರ ಬಿಸಿಲಿಗೆ ಹೋಗಬೇಡಿ",
+    "take with plenty of fluids": "ಧಾರಾಳ ದ್ರವಾಹಾರದೊಂದಿಗೆ ತೆಗೆದುಕೊಳ್ಳಿ",
+    "for external use only": "ಕೇವಲ ಬಾಹ್ಯ ಬಳಕೆಗೆ ಮಾತ್ರ",
+    "instill 2 drops in each eye": "ಪ್ರತಿ ಕಣ್ಣಿಗೆ 2 ಹನಿಗಳನ್ನು ಹಾಕಿ",
+    "instill 2 drops in each ear": "ಪ್ರತಿ ಕಿವಿಗೆ 2 ಹನಿಗಳನ್ನು ಹಾಕಿ",
+    "inhale deeply": "ಆಳವಾಗಿ ಉಸಿರೆಳೆದುಕೊಳ್ಳಿ",
+    "swallow whole": "ಪೂರ್ಣ ಮಾತ್ರೆಯನ್ನು ನುಂಗಿ",
+    "do not crush or chew": "ಪುಡಿಮಾಡಬೇಡಿ ಅಥವಾ ಅಗಿಯಬೇಡಿ",
+    "rinse mouth after use": "ಬಳಕೆಯ ನಂತರ ಬಾಯಿ ತೊಳೆಯಿರಿ",
+    "take 30 mins before meals": "ಊಟಕ್ಕೆ 30 ನಿಮಿಷಗಳ ಮೊದಲು ತೆಗೆದುಕೊಳ್ಳಿ",
+    "take 30 minutes before meals": "ಊಟಕ್ಕೆ 30 ನಿಮಿಷಗಳ ಮೊದಲು ತೆಗೆದುಕೊಳ್ಳಿ",
+    "take 30 mins before food": "ಊಟಕ್ಕೆ 30 ನಿಮಿಷಗಳ ಮೊದಲು ತೆಗೆದುಕೊಳ್ಳಿ",
+  },
+  bn: {
+    "if fever": "জ্বর হলে",
+    "day afternoon": "দিনের বেলা দুপুর",
+    "with warm water": "ঈষদুষ্ণ জলের সাথে",
+    "with milk": "দুধের সাথে",
+    "with food": "খাবারের সাথে",
+    "empty stomach": "খালি পেটে",
+    "at bedtime": "ঘুমানোর সময়",
+    "as directed": "নির্দেশ অনুযায়ী",
+    "apply gently": "আলতো করে লাগান",
+    "after breakfast": "প্রাতঃরাশের পর",
+    "after lunch": "দুপুরের খাবারের পর",
+    "after dinner": "রাতের খাবারের পর",
+    "before breakfast": "প্রাতঃরাশের আগে",
+    "before dinner": "রাতের খাবারের আগে",
+    "empty stomach in morning": "সকালে খালি পেটে",
+    "do not swallow": "গিলবেন না",
+    "chew properly": "ভালোভাবে চিবিয়ে নিন",
+    "dissolve in water": "জলে গুলে নিন",
+    "apply locally": "আক্রান্ত স্থানে লাগান",
+    "gargle twice daily": "দিনে দুবার গার্গল করুন",
+    "apply thin layer": "পাতলা প্রলেপ লাগান",
+    "shake well before use": "ব্যবহারের পূর্বে ভালো করে ঝাঁকিয়ে নিন",
+    "avoid sunlight after applying": "লাগানোর পর রোদে যাবেন না",
+    "take with plenty of fluids": "প্রচুর তরলের সাথে নিন",
+    "for external use only": "শুধুমাত্র বাহ্যিক ব্যবহারের জন্য",
+    "instill 2 drops in each eye": "প্রতিটি চোখে ২ ফোঁটা করে দিন",
+    "instill 2 drops in each ear": "প্রতিটি কানে ২ ফোঁটা করে দিন",
+    "inhale deeply": "গভীর শ্বাস নিন",
+    "swallow whole": "পুরো ওষুধটি গিলে ফেলুন",
+    "do not crush or chew": "গুঁড়ো করবেন না বা চিবাবেন না",
+    "rinse mouth after use": "ব্যবহারের পর মুখ ধুয়ে ফেলুন",
+    "take 30 mins before meals": "খাবারের ৩০ মিনিট আগে নিন",
+    "take 30 minutes before meals": "খাবারের ৩০ মিনিট আগে নিন",
+    "take 30 mins before food": "খাবারের ৩০ মিনিট আগে নিন",
+  },
+  pa: {
+    "if fever": "ਬੁਖ਼ਾਰ ਹੋਣ 'ਤੇ",
+    "day afternoon": "ਦਿਨ ਦੁਪਹਿਰ",
+    "with warm water": "ਕੋਸੇ ਪਾਣੀ ਨਾਲ",
+    "with milk": "ਦੁੱਧ ਨਾਲ",
+    "with food": "ਭੋਜਨ ਨਾਲ",
+    "empty stomach": "ਖ਼ਾਲੀ ਪੇਟ",
+    "at bedtime": "ਸੌਣ ਵੇਲੇ",
+    "as directed": "ਹਿਦਾਇਤ ਅਨੁਸਾਰ",
+    "apply gently": "ਹੌਲੀ ਜਿਹੀ ਲਗਾਓ",
+    "after breakfast": "ਨਾਸ਼ਤੇ ਤੋਂ ਬਾਅਦ",
+    "after lunch": "ਦੁਪਹਿਰ ਦੇ ਖਾਣੇ ਤੋਂ ਬਾਅਦ",
+    "after dinner": "ਰਾਤ ਦੇ ਖਾਣੇ ਤੋਂ ਬਾਅਦ",
+    "before breakfast": "ਨਾਸ਼ਤੇ ਤੋਂ ਪਹਿਲਾਂ",
+    "before dinner": "ਰਾਤ ਦੇ ਖਾਣੇ ਤੋਂ ਪਹਿਲਾਂ",
+    "empty stomach in morning": "ਸਵੇਰੇ ਖ਼ਾਲੀ ਪੇਟ",
+    "do not swallow": "ਨਿਗਲੋ ਨਾ",
+    "chew properly": "ਚੰਗੀ ਤਰ੍ਹਾਂ ਚਬਾਓ",
+    "dissolve in water": "ਪਾਣੀ ਵਿੱਚ ਘੋਲ ਕੇ ਲਓ",
+    "apply locally": "ਪ੍ਰਭਾਵਿਤ ਥਾਂ 'ਤੇ ਲਗਾਓ",
+    "gargle twice daily": "ਦਿਨ ਵਿੱਚ ਦੋ ਵਾਰ ਕੁਰਲੀ/ਗਰਾਰੇ ਕਰੋ",
+    "apply thin layer": "ਪਤਲੀ ਪਰਤ ਲਗਾਓ",
+    "shake well before use": "ਵਰਤਣ ਤੋਂ ਪਹਿਲਾਂ ਚੰਗੀ ਤਰ੍ਹਾਂ ਹਿਲਾਓ",
+    "avoid sunlight after applying": "ਲਗਾਉਣ ਤੋਂ ਬਾਅਦ ਧੁੱਪ ਤੋਂ ਬਚੋ",
+    "take with plenty of fluids": "ਖੂਬ ਤਰਲ ਪਦਾਰਥਾਂ ਨਾਲ ਲਓ",
+    "for external use only": "ਸਿਰਫ਼ ਬਾਹਰੀ ਵਰਤੋਂ ਲਈ",
+    "instill 2 drops in each eye": "ਦੋਵਾਂ ਅੱਖਾਂ ਵਿੱਚ 2-2 ਬੂੰਦਾਂ ਪਾਓ",
+    "instill 2 drops in each ear": "ਦੋਵਾਂ ਕੰਨਾਂ ਵਿੱਚ 2-2 ਬੂੰਦਾਂ ਪਾਓ",
+    "inhale deeply": "ਡੂੰਘਾ ਸਾਹ ਅੰਦਰ ਖਿੱਚੋ",
+    "swallow whole": "ਪੂਰੀ ਗੋਲੀ ਨਿਗਲੋ",
+    "do not crush or chew": "ਤੋੜੋ ਜਾਂ ਚਬਾਓ ਨਾ",
+    "rinse mouth after use": "ਵਰਤੋਂ ਤੋਂ ਬਾਅਦ ਮੂੰਹ ਧੋਵੋ",
+    "take 30 mins before meals": "ਖਾਣੇ ਤੋਂ 30 ਮਿੰਟ ਪਹਿਲਾਂ ਲਓ",
+    "take 30 minutes before meals": "ਖਾਣੇ ਤੋਂ 30 ਮਿੰਟ ਪਹਿਲਾਂ ਲਓ",
+    "take 30 mins before food": "ਖਾਣੇ ਤੋਂ 30 ਮਿੰਟ ਪਹਿਲਾਂ ਲਓ",
+  },
+  ur: {
+    "if fever": "بخار ہونے پر",
+    "day afternoon": "دن دوپہر",
+    "with warm water": "نیم گرم پانی کے ساتھ",
+    "with milk": "دودھ کے ساتھ",
+    "with food": "کھانے کے ساتھ",
+    "empty stomach": "نہار منہ",
+    "at bedtime": "سوتے وقت",
+    "as directed": "ہدایت کے مطابق",
+    "apply gently": "آہستگی سے لگائیں",
+    "after breakfast": "ناشتے کے بعد",
+    "after lunch": "دوپہر کے کھانے کے بعد",
+    "after dinner": "رات کے کھانے کے بعد",
+    "before breakfast": "ناشتے سے پہلے",
+    "before dinner": "رات کے کھانے سے پہلے",
+    "empty stomach in morning": "صبح نہار منہ",
+    "do not swallow": "نگلیں نہیں",
+    "chew properly": "اچھی طرح چبا کر کھائیں",
+    "dissolve in water": "پانی میں گھول کر لیں",
+    "apply locally": "متاثرہ جگہ پر لگائیں",
+    "gargle twice daily": "دن میں دو بار غرارے کریں",
+    "apply thin layer": "باریک تہہ لگائیں",
+    "shake well before use": "استعمال سے پہلے اچھی طرح ہلائیں",
+    "avoid sunlight after applying": "لگانے کے بعد دھوپ سے بچیں",
+    "take with plenty of fluids": "بہت زیادہ سیال کے ساتھ لیں",
+    "for external use only": "صرف بیرونی استعمال کے لیے",
+    "instill 2 drops in each eye": "دونوں آنکھوں میں 2-2 قطرے ڈالیں",
+    "instill 2 drops in each ear": "دونوں کانوں میں 2-2 قطرے ڈالیں",
+    "inhale deeply": "گہرا سانس لیں",
+    "swallow whole": "پوری گولی نگلیں",
+    "do not crush or chew": "توڑیں یا چبائیں نہیں",
+    "rinse mouth after use": "استعمال کے بعد کلی کریں",
+    "take 30 mins before meals": "کھانے سے 30 منٹ پہلے لیں",
+    "take 30 minutes before meals": "کھانے سے 30 منٹ پہلے لیں",
+    "take 30 mins before food": "کھانے سے 30 منٹ پہلے لیں",
+  },
+  ml: {
+    "if fever": "പനി ഉണ്ടെങ്കിൽ",
+    "day afternoon": "പകൽ ഉച്ചയ്ക്ക്",
+    "with warm water": "ചെറുചൂടുവെള്ളത്തോടൊപ്പം",
+    "with milk": "പാലിനൊപ്പം",
+    "with food": "ഭക്ഷണത്തോടൊപ്പം",
+    "empty stomach": "വെറുംവയറ്റിൽ",
+    "at bedtime": "ഉറങ്ങാൻ പോകുന്നതിനു മുൻപ്",
+    "as directed": "നിർദ്ദേശിച്ച പ്രകാരം",
+    "apply gently": "പതുക്കെ പുരട്ടുക",
+    "after breakfast": "പ്രഭാതഭക്ഷണത്തിന് ശേഷം",
+    "after lunch": "ഉച്ചഭക്ഷണത്തിന് ശേഷം",
+    "after dinner": "അത്താഴത്തിന് ശേഷം",
+    "before breakfast": "പ്രഭാതഭക്ഷണത്തിന് മുൻപ്",
+    "before dinner": "അത്താഴത്തിന് മുൻപ്",
+    "empty stomach in morning": "രാവിലെ വെറുംവയറ്റിൽ",
+    "do not swallow": "വിഴുങ്ങരുത്",
+    "chew properly": "നന്നായി ചവച്ചരച്ച് കഴിക്കുക",
+    "dissolve in water": "വെള്ളത്തിൽ ലയിപ്പിച്ചു കഴിക്കുക",
+    "apply locally": "ബാധിച്ച ഭാഗത്ത് പുരട്ടുക",
+    "gargle twice daily": "ദിവസവും രണ്ടുതവണ കവിൾക്കൊള്ളുക",
+    "apply thin layer": "നേരിയ പാളിയായി പുരട്ടുക",
+    "shake well before use": "ഉപയോഗിക്കുന്നതിന് മുൻപ് നന്നായി കുലുക്കുക",
+    "avoid sunlight after applying": "പുരട്ടിയ ശേഷം വെയിൽ കൊള്ളരുത്",
+    "take with plenty of fluids": "ധാരാളം വെള്ളത്തോടൊപ്പം കഴിക്കുക",
+    "for external use only": "ബാഹ്യ ഉപയോഗത്തിന് മാത്രം",
+    "instill 2 drops in each eye": "ഓരോ കണ്ണിലും 2 തുള്ളി വീതം ഒഴിക്കുക",
+    "instill 2 drops in each ear": "ഓരോ ചെവിയിലും 2 തുള്ളി വീതം ഒഴിക്കുക",
+    "inhale deeply": "ദീർഘമായി ശ്വാസമെടുക്കുക",
+    "swallow whole": "ഗുളിക മുഴുവനായി വിഴുങ്ങുക",
+    "do not crush or chew": "പൊടിക്കുകയോ ചവയ്ക്കുകയോ ചെയ്യരുത്",
+    "rinse mouth after use": "ഉപയോഗിച്ചതിന് ശേഷം വായ കഴുകുക",
+    "take 30 mins before meals": "ഭക്ഷണത്തിന് 30 മിനിറ്റ് മുൻപ് കഴിക്കുക",
+    "take 30 minutes before meals": "ഭക്ഷണത്തിന് 30 മിനിറ്റ് മുൻപ് കഴിക്കുക",
+    "take 30 mins before food": "ഭക്ഷണത്തിന് 30 മിനിറ്റ് മുൻപ് കഴിക്കുക",
+  },
+};
+
+const RAW_CLINICAL_PHRASE_TRANSLATIONS = {
   hi: {
     // Clinical monitoring & note phrases
     "check liver enzymes": "लिवर एंजाइम की जांच कराएं",
@@ -261,8 +877,18 @@ export const CLINICAL_PHRASE_TRANSLATIONS = {
     "take medicine on empty stomach": "खाली पेट दवा लें",
     "take medicines at bedtime": "सोते समय दवाइयां लें",
     "take medicine at bedtime": "सोते समय दवा लें",
-    "take medicines as directed": "निर्देशानुसार दवाइयां लें",
-    "take medicine as directed": "निर्देशानुसार दवा लें",
+    "take with plenty of water": "भरपूर पानी के साथ दवाइयां लें",
+    "take with warm water": "गुनगुने पानी के साथ दवाइयां लें",
+    "take with lukewarm water": "गुनगुने पानी के साथ दवाइयां लें",
+    "take with water": "पानी के साथ दवाइयां लें",
+    "take with milk": "दूध के साथ दवाइयां लें",
+    "take with food": "भोजन के साथ दवाइयां लें",
+    "with plenty of water": "भरपूर पानी के साथ",
+    "with warm water": "गुनगुने पानी के साथ",
+    "with lukewarm water": "गुनगुने पानी के साथ",
+    "with plenty of fluids": "भरपूर तरल पदार्थ के साथ",
+    "take with plenty of fluids": "भरपूर तरल पदार्थ के साथ दवाइयां लें",
+    "monitor blood pressure": "रक्तचाप (बीपी) की नियमित निगरानी करें",
     "take medicines": "दवाइयां लें",
     "take medicine": "दवा लें",
 
@@ -1276,6 +1902,19 @@ export const CLINICAL_PHRASE_TRANSLATIONS = {
   },
 };
 
+export const CLINICAL_PHRASE_TRANSLATIONS = {
+  hi: { ...RAW_CLINICAL_PHRASE_TRANSLATIONS.hi, ...BASE_INSTRUCTION_TRANSLATIONS.hi, ...BASE_FREQUENCY_TRANSLATIONS.hi },
+  mr: { ...RAW_CLINICAL_PHRASE_TRANSLATIONS.mr, ...BASE_INSTRUCTION_TRANSLATIONS.mr, ...BASE_FREQUENCY_TRANSLATIONS.mr },
+  gu: { ...RAW_CLINICAL_PHRASE_TRANSLATIONS.gu, ...BASE_INSTRUCTION_TRANSLATIONS.gu, ...BASE_FREQUENCY_TRANSLATIONS.gu },
+  ta: { ...RAW_CLINICAL_PHRASE_TRANSLATIONS.ta, ...BASE_INSTRUCTION_TRANSLATIONS.ta, ...BASE_FREQUENCY_TRANSLATIONS.ta },
+  te: { ...RAW_CLINICAL_PHRASE_TRANSLATIONS.te, ...BASE_INSTRUCTION_TRANSLATIONS.te, ...BASE_FREQUENCY_TRANSLATIONS.te },
+  kn: { ...RAW_CLINICAL_PHRASE_TRANSLATIONS.kn, ...BASE_INSTRUCTION_TRANSLATIONS.kn, ...BASE_FREQUENCY_TRANSLATIONS.kn },
+  bn: { ...RAW_CLINICAL_PHRASE_TRANSLATIONS.bn, ...BASE_INSTRUCTION_TRANSLATIONS.bn, ...BASE_FREQUENCY_TRANSLATIONS.bn },
+  pa: { ...RAW_CLINICAL_PHRASE_TRANSLATIONS.pa, ...BASE_INSTRUCTION_TRANSLATIONS.pa, ...BASE_FREQUENCY_TRANSLATIONS.pa },
+  ur: { ...RAW_CLINICAL_PHRASE_TRANSLATIONS.ur, ...BASE_INSTRUCTION_TRANSLATIONS.ur, ...BASE_FREQUENCY_TRANSLATIONS.ur },
+  ml: { ...RAW_CLINICAL_PHRASE_TRANSLATIONS.ml, ...BASE_INSTRUCTION_TRANSLATIONS.ml, ...BASE_FREQUENCY_TRANSLATIONS.ml },
+};
+
 /**
  * Format and translate duration string (e.g. rawNum=8, rawDur="days", lang="hi" -> "8 दिन")
  * Translates week -> hafta, month -> mahina, day -> din, etc.
@@ -1283,6 +1922,9 @@ export const CLINICAL_PHRASE_TRANSLATIONS = {
 export const formatDurationWithLanguage = (rawNum, rawDur, language = "en") => {
   let num = String(rawNum || "").trim();
   let unit = String(rawDur || "").trim();
+
+  // Deduplicate repeated words from unit (e.g. "Days Days" -> "Days")
+  unit = unit.replace(/\b(\w+)\b(?:\s+\1\b)+/gi, '$1').trim();
 
   // If rawDur contains both number and unit (e.g. "8 days", "6 weeks", "45 hourly")
   const match = unit.match(/^(\d+)\s*(.*)$/);
@@ -1293,6 +1935,7 @@ export const formatDurationWithLanguage = (rawNum, rawDur, language = "en") => {
 
   // Remove leading numbers from unit
   unit = unit.replace(/^\d+\s*/, "");
+  unit = unit.replace(/\b(\w+)\b(?:\s+\1\b)+/gi, '$1').trim();
 
   // If unit is purely numeric, clear it
   const isPureNumber = /^\d+$/.test(unit);
@@ -1319,13 +1962,13 @@ export const formatDurationWithLanguage = (rawNum, rawDur, language = "en") => {
     normalizedKey = lowerUnit;
   }
 
-  if (!num && !normalizedKey) return "—";
+  if (!num && !normalizedKey) return "";
   if (!normalizedKey) {
     normalizedKey = !isNaN(count) && count === 1 ? "day" : "days";
   }
 
   // Translation lookup for unit
-  let displayUnit = normalizedKey;
+  let displayUnit = "";
   if (language && language !== "en") {
     const langDict = DURATION_UNIT_TRANSLATIONS[language] || DURATION_UNIT_TRANSLATIONS.hi;
     if (langDict && langDict[normalizedKey]) {
@@ -1333,8 +1976,26 @@ export const formatDurationWithLanguage = (rawNum, rawDur, language = "en") => {
     }
   }
 
+  if (!displayUnit) {
+    // English proper capitalization: Days, Weeks, Months, etc.
+    const capMap = {
+      day: "Day",
+      days: "Days",
+      week: "Week",
+      weeks: "Weeks",
+      month: "Month",
+      months: "Months",
+      year: "Year",
+      years: "Years",
+      hour: "Hour",
+      hours: "Hours",
+    };
+    displayUnit = capMap[normalizedKey] || (normalizedKey.charAt(0).toUpperCase() + normalizedKey.slice(1));
+  }
+
   if (!num) return displayUnit;
-  return `${num} ${displayUnit}`;
+  const out = `${num} ${displayUnit}`.replace(/\b(\w+)\b(?:\s+\1\b)+/gi, '$1').trim();
+  return out;
 };
 
 /**
@@ -1346,17 +2007,27 @@ export const translateSinglePhrase = (phrase, language = "en") => {
   if (!trimmed || !language || language === "en") return trimmed;
 
   const langDict = CLINICAL_PHRASE_TRANSLATIONS[language] || CLINICAL_PHRASE_TRANSLATIONS.hi;
-  if (!langDict) return trimmed;
-
   const lower = trimmed.toLowerCase();
-  if (langDict[lower]) {
-    return langDict[lower];
+  const cleanLower = lower.replace(/^[:\s\-•]+|[:\s\-•.]+$/g, "");
+
+  if (langDict) {
+    if (langDict[lower]) return langDict[lower];
+    if (langDict[cleanLower]) return langDict[cleanLower];
   }
 
-  // Check with common punctuation stripped
-  const cleanLower = lower.replace(/^[:\s\-•]+|[:\s\-•.]+$/g, "");
-  if (langDict[cleanLower]) {
-    return langDict[cleanLower];
+  // Check frequency translations dict as well
+  const freqDict = DOSAGE_FREQUENCY_TRANSLATIONS?.[language] || DOSAGE_FREQUENCY_TRANSLATIONS?.hi;
+  if (freqDict) {
+    if (freqDict[lower]) return freqDict[lower];
+    if (freqDict[cleanLower]) return freqDict[cleanLower];
+    const strippedParen = cleanLower.replace(/^\((.*)\)$/, '$1').trim();
+    if (freqDict[strippedParen]) return freqDict[strippedParen];
+  }
+
+  // Fallback to translateClinicalText
+  const clinicalResult = translateClinicalText(trimmed, language);
+  if (clinicalResult && clinicalResult !== trimmed) {
+    return clinicalResult;
   }
 
   return trimmed;
@@ -1469,6 +2140,10 @@ export const translateClinicalText = (input, language = "en") => {
     const transRest = translateClinicalText(rest, language);
     const suffix = TAKE_MEDICINE_SUFFIXES[language] || TAKE_MEDICINE_SUFFIXES.hi;
     if (suffix) {
+      // If transRest already contains suffix or regional non-latin text ending, avoid redundant append
+      if (transRest.includes(suffix)) {
+        return transRest;
+      }
       return `${transRest} ${suffix}`;
     }
   }
@@ -1501,32 +2176,75 @@ export const translateClinicalText = (input, language = "en") => {
  * deduplicates them, and translates dynamically if language is non-English.
  *
  * @param {Object} med - The medicine object
+/**
+ * Safely extracts a clean string from any value (string, object with title/name/label/value/etc., array, number).
+ * Prevents TypeError when properties like med.intake or med.instructions are objects or arrays.
+ */
+export const safeExtractString = (val) => {
+  if (val == null) return "";
+  if (typeof val === "string") return val.trim();
+  if (typeof val === "number" || typeof val === "boolean") return String(val).trim();
+  if (Array.isArray(val)) {
+    return val
+      .map(safeExtractString)
+      .filter(Boolean)
+      .join(", ")
+      .trim();
+  }
+  if (typeof val === "object") {
+    const candidate =
+      val.title ||
+      val.name ||
+      val.label ||
+      val.value ||
+      val.instruction ||
+      val.instructions ||
+      val.intake ||
+      val.timing ||
+      val.text ||
+      val.description ||
+      "";
+    if (candidate && typeof candidate === "object") {
+      return safeExtractString(candidate);
+    }
+    return String(candidate || "").trim();
+  }
+  return String(val).trim();
+};
+
+/**
+ * Extracts unified medicine instruction (intake + specific instruction + timing)
+ * and translates it into the specified language if available.
+ * 
+ * @param {object} med - Medicine object
  * @param {string} language - Target language code
  * @returns {string} The unified instruction string to display in the Instructions column
  */
 export const getMedicineInstruction = (med, language = "en") => {
-  if (!med) return "—";
+  if (!med) return "";
 
   const isNonEn = Boolean(language && language !== "en");
 
-  // 1. Gather all potential intake / instruction / timing texts from medicine
+  // 1. Gather all potential intake / instruction / timing texts safely
   const intakeText = (
-    med.intake ||
-    med.Intake ||
-    med.Intake_obj?.title ||
+    safeExtractString(med.intake) ||
+    safeExtractString(med.Intake) ||
+    safeExtractString(med.Intake_obj) ||
+    safeExtractString(med.intake_obj) ||
     ""
-  ).trim();
+  );
 
   const specificInstruction = (
-    med.instructions ||
-    med.instruction ||
-    med.instructions_obj?.title ||
-    med.timing ||
-    med.new_instruction ||
+    safeExtractString(med.instructions) ||
+    safeExtractString(med.instruction) ||
+    safeExtractString(med.instructions_obj) ||
+    safeExtractString(med.instruction_obj) ||
+    safeExtractString(med.timing) ||
+    safeExtractString(med.new_instruction) ||
     ""
-  ).trim();
+  );
 
-  const timingOnly = (med.timing || "").trim();
+  const timingOnly = safeExtractString(med.timing);
 
   // Distinct parts to show
   const parts = [];
@@ -1559,12 +2277,12 @@ export const getMedicineInstruction = (med, language = "en") => {
 
   // If backend provided a translated instruction string
   if (isNonEn && med.translated_instructions) {
-    return med.translated_instructions;
+    return safeExtractString(med.translated_instructions);
   }
 
   // If no parts found, check frequency suffix (e.g. "1-0-1 (After Food)")
   if (parts.length === 0) {
-    const freq = med.frequency_obj?.title || med.frequency || "";
+    const freq = safeExtractString(med.frequency_obj) || safeExtractString(med.frequency);
     if (freq && freq.includes(")")) {
       const suffix = freq.split(")")[1]?.trim();
       if (suffix) parts.push(suffix);
@@ -1576,7 +2294,7 @@ export const getMedicineInstruction = (med, language = "en") => {
   // Translate each part dynamically if non-English
   const displayParts = parts.map((part) => {
     if (!isNonEn) return part;
-    const translated = translateSinglePhrase(part, language);
+    const translated = translateSinglePhrase(part, language) || translateClinicalText(part, language);
     return translated || part;
   });
 
@@ -1591,7 +2309,7 @@ export const getMedicineInstruction = (med, language = "en") => {
     }
   }
 
-  if (uniqueDisplay.length === 0) return "—";
+  if (uniqueDisplay.length === 0) return "";
   if (uniqueDisplay.length === 1) return uniqueDisplay[0];
 
   // If two parts (e.g. "Before Food" and "2 Spoon In Water" -> "Before Food (2 Spoon In Water)")
@@ -1616,13 +2334,15 @@ export const getMedicineNotes = (med, language = "en") => {
     med.comments ||
     ""
   );
-  if (typeof note === "object" && note !== null) {
-    note = note.title || note.note || note.label || note.value || "";
-  }
-  note = String(note || "").trim();
+  note = safeExtractString(note);
 
   // Avoid duplicating if note is identical to intake/instruction
-  const inst = (med.instructions || med.instruction || med.intake || "").trim().toLowerCase();
+  const inst = (
+    safeExtractString(med.instructions) ||
+    safeExtractString(med.instruction) ||
+    safeExtractString(med.intake)
+  ).toLowerCase();
+
   if (note && inst && note.toLowerCase() === inst) {
     return "";
   }
@@ -1633,43 +2353,38 @@ export const getMedicineNotes = (med, language = "en") => {
   return note;
 };
 
+// Keep labels in English (no header or label should be translated)
 export const NOTE_LABELS = {
   en: "Note",
-  hi: "नोट",
-  mr: "टीप",
-  gu: "નોંધ",
-  ta: "குறிப்பு",
-  te: "గమనిక",
-  kn: "ಸೂಚನೆ",
-  bn: "নোট",
-  pa: "ਨੋਟ",
-  ur: "نوٹ",
-  ml: "കുറിപ്പ്",
+  hi: "Note",
+  mr: "Note",
+  gu: "Note",
+  ta: "Note",
+  te: "Note",
+  kn: "Note",
+  bn: "Note",
+  pa: "Note",
+  ur: "Note",
+  ml: "Note",
 };
 
 export const ROUTE_LABELS = {
   en: "Route",
-  hi: "मार्ग",
-  mr: "मार्ग",
-  gu: "માર્ગ",
-  ta: "முறை",
-  te: "మార్గం",
-  kn: "ಮಾರ್ಗ",
-  bn: "মাধ্যম",
-  pa: "ਤਰੀਕਾ",
-  ur: "طریقہ",
-  ml: "രീതി",
+  hi: "Route",
+  mr: "Route",
+  gu: "Route",
+  ta: "Route",
+  te: "Route",
+  kn: "Route",
+  bn: "Route",
+  pa: "Route",
+  ur: "Route",
+  ml: "Route",
 };
 
-export const getNoteLabel = (language = "en") => {
-  const l = String(language || "en").toLowerCase().trim();
-  return NOTE_LABELS[l] || NOTE_LABELS.en;
-};
+export const getNoteLabel = (_language = "en") => "Note";
 
-export const getRouteLabel = (language = "en") => {
-  const l = String(language || "en").toLowerCase().trim();
-  return ROUTE_LABELS[l] || ROUTE_LABELS.en;
-};
+export const getRouteLabel = (_language = "en") => "Route";
 
 export const ROUTE_TRANSLATIONS = {
   hi: {
@@ -2191,7 +2906,7 @@ export const DOSAGE_UNIT_TRANSLATIONS = {
   },
 };
 
-export const DOSAGE_FREQUENCY_TRANSLATIONS = {
+const RAW_DOSAGE_FREQUENCY_TRANSLATIONS = {
   hi: {
     od: "OD (दिन में 1 बार)",
     "o.d.": "OD (दिन में 1 बार)",
@@ -2219,7 +2934,10 @@ export const DOSAGE_FREQUENCY_TRANSLATIONS = {
     "three times a day": "दिन में 3 बार (TDS)",
     "four times a day": "दिन में 4 बार (QID)",
     "as needed": "जरूरत पड़ने पर (SOS)",
+    "before sleep": "सोने से पहले (HS)",
+    "before sleeping": "सोने से पहले (HS)",
     "at bedtime": "सोते समय (HS)",
+    "bedtime": "सोते समय (HS)",
   },
   mr: {
     od: "OD (दिवसातून 1 वेळा)",
@@ -2248,7 +2966,10 @@ export const DOSAGE_FREQUENCY_TRANSLATIONS = {
     "three times a day": "दिवसातून 3 वेळा (TDS)",
     "four times a day": "दिवसातून 4 वेळा (QID)",
     "as needed": "गरज भासल्यास (SOS)",
+    "before sleep": "झोपण्यापूर्वी (HS)",
+    "before sleeping": "झोपण्यापूर्वी (HS)",
     "at bedtime": "झोपताना (HS)",
+    "bedtime": "झोपताना (HS)",
   },
   gu: {
     od: "OD (દિવસમાં 1 વાર)",
@@ -2277,7 +2998,10 @@ export const DOSAGE_FREQUENCY_TRANSLATIONS = {
     "three times a day": "દિવસમાં 3 વાર (TDS)",
     "four times a day": "દિવસમાં 4 વાર (QID)",
     "as needed": "જરૂર પડે ત્યારે (SOS)",
+    "before sleep": "સૂતા પહેલા (HS)",
+    "before sleeping": "સૂતા પહેલા (HS)",
     "at bedtime": "સૂતી વખતે (HS)",
+    "bedtime": "સૂતી વખતે (HS)",
   },
   ta: {
     od: "OD (ஒரு நாளைக்கு 1 முறை)",
@@ -2298,6 +3022,18 @@ export const DOSAGE_FREQUENCY_TRANSLATIONS = {
     "h.s.": "HS (படுக்கைக்கு முன்)",
     stat: "STAT (உடனடியாக)",
     prn: "PRN (தேவைப்படும் போது)",
+    "once daily": "ஒரு நாளைக்கு 1 முறை (OD)",
+    "once a day": "ஒரு நாளைக்கு 1 முறை (OD)",
+    "twice daily": "ஒரு நாளைக்கு 2 முறை (BD)",
+    "twice a day": "ஒரு நாளைக்கு 2 முறை (BD)",
+    "thrice daily": "ஒரு நாளைக்கு 3 முறை (TDS)",
+    "three times a day": "ஒரு நாளைக்கு 3 முறை (TDS)",
+    "four times a day": "ஒரு நாளைக்கு 4 முறை (QID)",
+    "as needed": "தேவைப்படும் போது (SOS)",
+    "before sleep": "தூங்குவதற்கு முன் (HS)",
+    "before sleeping": "தூங்குவதற்கு முன் (HS)",
+    "at bedtime": "படுக்கைக்கு முன் (HS)",
+    "bedtime": "படுக்கைக்கு முன் (HS)",
   },
   te: {
     od: "OD (రోజుకు 1 సారి)",
@@ -2318,6 +3054,18 @@ export const DOSAGE_FREQUENCY_TRANSLATIONS = {
     "h.s.": "HS (పడుకునే ముందు)",
     stat: "STAT (వెంటనే)",
     prn: "PRN (అవసరమైనప్పుడు)",
+    "once daily": "రోజుకు 1 సారి (OD)",
+    "once a day": "రోజుకు 1 సారి (OD)",
+    "twice daily": "రోజుకు 2 సార్లు (BD)",
+    "twice a day": "రోజుకు 2 సార్లు (BD)",
+    "thrice daily": "రోజుకు 3 సార్లు (TDS)",
+    "three times a day": "రోజుకు 3 సార్లు (TDS)",
+    "four times a day": "రోజుకు 4 సార్లు (QID)",
+    "as needed": "అవసరమైనప్పుడు (SOS)",
+    "before sleep": "పడుకునే ముందు (HS)",
+    "before sleeping": "పడుకునే ముందు (HS)",
+    "at bedtime": "పడుకునే ముందు (HS)",
+    "bedtime": "పడుకునే ముందు (HS)",
   },
   kn: {
     od: "OD (ದಿನಕ್ಕೆ 1 ಬಾರಿ)",
@@ -2338,6 +3086,18 @@ export const DOSAGE_FREQUENCY_TRANSLATIONS = {
     "h.s.": "HS (ಮಲಗುವ ಮುನ್ನ)",
     stat: "STAT (ತಕ್ಷಣ)",
     prn: "PRN (ಅಗತ್ಯವಿದ್ದಾಗ)",
+    "once daily": "ದಿನಕ್ಕೆ 1 ಬಾರಿ (OD)",
+    "once a day": "ದಿನಕ್ಕೆ 1 ಬಾರಿ (OD)",
+    "twice daily": "ದಿನಕ್ಕೆ 2 ಬಾರಿ (BD)",
+    "twice a day": "ದಿನಕ್ಕೆ 2 ಬಾರಿ (BD)",
+    "thrice daily": "ದಿನಕ್ಕೆ 3 ಬಾರಿ (TDS)",
+    "three times a day": "ದಿನಕ್ಕೆ 3 ಬಾರಿ (TDS)",
+    "four times a day": "ದಿನಕ್ಕೆ 4 ಬಾರಿ (QID)",
+    "as needed": "ಅಗತ್ಯವಿದ್ದಾಗ (SOS)",
+    "before sleep": "ಮಲಗುವ ಮುನ್ನ (HS)",
+    "before sleeping": "ಮಲಗುವ ಮುನ್ನ (HS)",
+    "at bedtime": "ಮಲಗುವ ಮುನ್ನ (HS)",
+    "bedtime": "ಮಲಗುವ ಮುನ್ನ (HS)",
   },
   bn: {
     od: "OD (দিনে 1 বার)",
@@ -2358,6 +3118,18 @@ export const DOSAGE_FREQUENCY_TRANSLATIONS = {
     "h.s.": "HS (ঘুমানোর আগে)",
     stat: "STAT (অবিলম্বে)",
     prn: "PRN (প্রয়োজনে)",
+    "once daily": "দিনে 1 বার (OD)",
+    "once a day": "দিনে 1 বার (OD)",
+    "twice daily": "দিনে 2 বার (BD)",
+    "twice a day": "দিনে 2 বার (BD)",
+    "thrice daily": "দিনে 3 বার (TDS)",
+    "three times a day": "দিনে 3 বার (TDS)",
+    "four times a day": "দিনে 4 বার (QID)",
+    "as needed": "প্রয়োজনে (SOS)",
+    "before sleep": "ঘুমানোর আগে (HS)",
+    "before sleeping": "ঘুমানোর আগে (HS)",
+    "at bedtime": "ঘুমানোর সময় (HS)",
+    "bedtime": "ঘুমানোর সময় (HS)",
   },
   pa: {
     od: "OD (ਦਿਨ ਵਿੱਚ 1 ਵਾਰ)",
@@ -2378,6 +3150,18 @@ export const DOSAGE_FREQUENCY_TRANSLATIONS = {
     "h.s.": "HS (ਸੌਣ ਵੇਲੇ)",
     stat: "STAT (ਤੁਰੰਤ)",
     prn: "PRN (ਲੋੜ ਪੈਣ 'ਤੇ)",
+    "once daily": "ਦਿਨ ਵਿੱਚ 1 ਵਾਰ (OD)",
+    "once a day": "ਦਿਨ ਵਿੱਚ 1 ਵਾਰ (OD)",
+    "twice daily": "ਦਿਨ ਵਿੱਚ 2 ਵਾਰ (BD)",
+    "twice a day": "ਦਿਨ ਵਿੱਚ 2 ਵਾਰ (BD)",
+    "thrice daily": "ਦਿਨ ਵਿੱਚ 3 ਵਾਰ (TDS)",
+    "three times a day": "ਦਿਨ ਵਿੱਚ 3 ਵਾਰ (TDS)",
+    "four times a day": "ਦਿਨ ਵਿੱਚ 4 ਵਾਰ (QID)",
+    "as needed": "ਲੋੜ ਪੈਣ 'ਤੇ (SOS)",
+    "before sleep": "ਸੌਣ ਤੋਂ ਪਹਿਲਾਂ (HS)",
+    "before sleeping": "ਸੌਣ ਤੋਂ ਪਹਿਲਾਂ (HS)",
+    "at bedtime": "ਸੌਣ ਵੇਲੇ (HS)",
+    "bedtime": "ਸੌਣ ਵੇਲੇ (HS)",
   },
   ur: {
     od: "OD (دن میں 1 بار)",
@@ -2398,6 +3182,18 @@ export const DOSAGE_FREQUENCY_TRANSLATIONS = {
     "h.s.": "HS (سوتے وقت)",
     stat: "STAT (فوری طور پر)",
     prn: "PRN (ضرورت پڑنے پر)",
+    "once daily": "دن میں 1 بار (OD)",
+    "once a day": "دن میں 1 بار (OD)",
+    "twice daily": "دن میں 2 بار (BD)",
+    "twice a day": "دن میں 2 بار (BD)",
+    "thrice daily": "دن میں 3 بار (TDS)",
+    "three times a day": "دن میں 3 بار (TDS)",
+    "four times a day": "دن میں 4 بار (QID)",
+    "as needed": "ضرورت پڑنے پر (SOS)",
+    "before sleep": "سونے سے پہلے (HS)",
+    "before sleeping": "سونے سے پہلے (HS)",
+    "at bedtime": "سوتے وقت (HS)",
+    "bedtime": "سوتے وقت (HS)",
   },
   ml: {
     od: "OD (ദിവസത്തിൽ 1 തവണ)",
@@ -2418,7 +3214,32 @@ export const DOSAGE_FREQUENCY_TRANSLATIONS = {
     "h.s.": "HS (ഉറങ്ങാൻ പോകുന്നതിനു മുൻപ്)",
     stat: "STAT (ഉടൻ)",
     prn: "PRN (ആവശ്യമെങ്കിൽ)",
+    "once daily": "ദിവസത്തിൽ 1 തവണ (OD)",
+    "once a day": "ദിവസത്തിൽ 1 തവണ (OD)",
+    "twice daily": "ദിവസത്തിൽ 2 തവണ (BD)",
+    "twice a day": "ദിവസത്തിൽ 2 തവണ (BD)",
+    "thrice daily": "ദിവസത്തിൽ 3 തവണ (TDS)",
+    "three times a day": "ദിവസത്തിൽ 3 തവണ (TDS)",
+    "four times a day": "ദിവസത്തിൽ 4 തവണ (QID)",
+    "as needed": "ആവശ്യമെങ്കിൽ (SOS)",
+    "before sleep": "ഉറങ്ങുന്നതിനു മുൻപ് (HS)",
+    "before sleeping": "ഉറങ്ങുന്നതിനു മുൻപ് (HS)",
+    "at bedtime": "ഉറങ്ങാൻ പോകുന്നതിനു മുൻപ് (HS)",
+    "bedtime": "ഉറങ്ങാൻ പോകുന്നതിനു മുൻപ് (HS)",
   },
+};
+
+export const DOSAGE_FREQUENCY_TRANSLATIONS = {
+  hi: { ...RAW_DOSAGE_FREQUENCY_TRANSLATIONS.hi, ...BASE_FREQUENCY_TRANSLATIONS.hi },
+  mr: { ...RAW_DOSAGE_FREQUENCY_TRANSLATIONS.mr, ...BASE_FREQUENCY_TRANSLATIONS.mr },
+  gu: { ...RAW_DOSAGE_FREQUENCY_TRANSLATIONS.gu, ...BASE_FREQUENCY_TRANSLATIONS.gu },
+  ta: { ...RAW_DOSAGE_FREQUENCY_TRANSLATIONS.ta, ...BASE_FREQUENCY_TRANSLATIONS.ta },
+  te: { ...RAW_DOSAGE_FREQUENCY_TRANSLATIONS.te, ...BASE_FREQUENCY_TRANSLATIONS.te },
+  kn: { ...RAW_DOSAGE_FREQUENCY_TRANSLATIONS.kn, ...BASE_FREQUENCY_TRANSLATIONS.kn },
+  bn: { ...RAW_DOSAGE_FREQUENCY_TRANSLATIONS.bn, ...BASE_FREQUENCY_TRANSLATIONS.bn },
+  pa: { ...RAW_DOSAGE_FREQUENCY_TRANSLATIONS.pa, ...BASE_FREQUENCY_TRANSLATIONS.pa },
+  ur: { ...RAW_DOSAGE_FREQUENCY_TRANSLATIONS.ur, ...BASE_FREQUENCY_TRANSLATIONS.ur },
+  ml: { ...RAW_DOSAGE_FREQUENCY_TRANSLATIONS.ml, ...BASE_FREQUENCY_TRANSLATIONS.ml },
 };
 
 export const translateDosageText = (dosageStr, language = "en") => {
@@ -2430,15 +3251,37 @@ export const translateDosageText = (dosageStr, language = "en") => {
 
   let res = String(dosageStr).trim();
 
+  // Handle parenthesized combo frequency + instruction (e.g. "(Once a Week) If Fever" or "(Once a Week) Day Afternoon")
+  const parenComboMatch = res.match(/^\(([^)]+)\)\s*(.*)$/);
+  if (parenComboMatch) {
+    const innerFreq = parenComboMatch[1].trim();
+    const trailingText = parenComboMatch[2].trim();
+    const cleanInner = innerFreq.toLowerCase();
+    const transInner = freqDict?.[cleanInner] || translateDosageText(innerFreq, language) || innerFreq;
+    const transTrailing = trailingText ? (translateClinicalText(trailingText, language) || trailingText) : "";
+    if (transTrailing) {
+      return `(${transInner}) ${transTrailing}`;
+    }
+    return transInner;
+  }
+
   // If purely numeric/hyphen pattern like 1-1-1-1 or 1-5-6 or 1-0-1, preserve as is
   if (/^\d+(?:-\d+)+$/.test(res)) {
     return res;
   }
 
-  // Exact standalone frequency match
+  // If text already has Indic/regional characters, it is already translated. Return immediately to prevent double-translation.
+  if (/[\u0900-\u0D7F\u0980-\u09FF\u0A00-\u0A7F\u0A80-\u0AFF\u0B00-\u0B7F\u0B80-\u0BFF\u0C00-\u0C7F\u0C80-\u0CFF\u0D00-\u0D7F\u0600-\u06FF]/.test(res)) {
+    // Clean up any double adjacent parentheticals e.g. (HS (सोते समय) (सोते समय)) -> (HS (सोते समय))
+    res = res.replace(/\(([^)]+)\)\s*\(\1\)/g, "($1)");
+    return res;
+  }
+
+  // Exact standalone frequency match (also test with parentheses stripped)
   const cleanLower = res.toLowerCase().trim();
-  if (freqDict && freqDict[cleanLower]) {
-    return freqDict[cleanLower];
+  const strippedLower = cleanLower.replace(/^\((.*)\)$/, '$1').trim();
+  if (freqDict && (freqDict[cleanLower] || freqDict[strippedLower])) {
+    return freqDict[cleanLower] || freqDict[strippedLower];
   }
 
   // Unit replacement (e.g. 5 ml, 5ml, 500 mg, 1 tab, 2 drops)
@@ -2450,32 +3293,63 @@ export const translateDosageText = (dosageStr, language = "en") => {
     }
   }
 
-  // Embedded frequency replacement (e.g. "1 tab OD")
+  // Embedded frequency replacement (e.g. "1 tab OD", "Once a Week")
   if (freqDict) {
-    for (const [code, trans] of Object.entries(freqDict)) {
-      const reg = new RegExp(`\\b${code.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi");
+    const freqEntries = Object.entries(freqDict).sort((a, b) => b[0].length - a[0].length);
+    for (const [code, trans] of freqEntries) {
+      const reg = new RegExp(`\\b${code.replace(/[.*+?^${}()|[\\]\\]/g, "\\$&")}\\b`, "gi");
       if (reg.test(res)) {
         res = res.replace(reg, trans);
       }
     }
   }
 
+  // Clinical text fallback for any embedded instruction phrases (e.g. "If Fever", "Day Afternoon")
+  if (/[a-zA-Z]{3,}/.test(res)) {
+    const clinicalFallback = translateClinicalText(res, language);
+    if (clinicalFallback && clinicalFallback !== res) {
+      res = clinicalFallback;
+    }
+  }
+
+  // Final cleanup of duplicate parentheticals
+  res = res.replace(/\(([^)]+)\)\s*\(\1\)/g, "($1)");
   return res;
 };
 
 export const getMedicineDosage = (med, language = "en") => {
-  if (!med) return "—";
+  if (!med) return "";
   const freq = (
-    med.dosage ||
-    med.dosage_frequency ||
-    med.frequency_obj?.title ||
-    med.frequency ||
-    med.dose ||
-    med.amount ||
+    safeExtractString(med.dosage) ||
+    safeExtractString(med.dosage_frequency) ||
+    safeExtractString(med.frequency_obj) ||
+    safeExtractString(med.frequency) ||
+    safeExtractString(med.dose) ||
+    safeExtractString(med.amount) ||
     ""
-  ).trim();
-  const clean = freq.replace(/^\(|\)$/g, "").trim();
-  if (!clean) return "—";
+  );
+  let clean = freq;
+  if (clean.startsWith("(") && clean.endsWith(")")) {
+    let depth = 0;
+    let isEnclosed = true;
+    for (let i = 0; i < clean.length - 1; i++) {
+      if (clean[i] === "(") depth++;
+      else if (clean[i] === ")") depth--;
+      if (depth === 0) {
+        isEnclosed = false;
+        break;
+      }
+    }
+    if (isEnclosed) {
+      clean = clean.slice(1, -1).trim();
+    }
+  }
+  let open = (clean.match(/\(/g) || []).length;
+  let close = (clean.match(/\)/g) || []).length;
+  while (open > close) { clean += ")"; close++; }
+  while (close > open) { clean = "(" + clean; open++; }
+
+  if (!clean) return "";
   if (language && language !== "en") {
     return translateDosageText(clean, language);
   }

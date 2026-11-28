@@ -99,6 +99,7 @@ const EMRAccordionSearch = ({
         <Input
           prefix={prefix}
           placeholder={placeholder}
+          maxLength={props.maxLength || 60}
           onKeyPress={handleKeyPress}
         />
       </AutoComplete>
@@ -112,6 +113,7 @@ const EMRAccordionSearch = ({
       prefix={prefix}
       placeholder={placeholder}
       value={value}
+      maxLength={props.maxLength || 60}
       onChange={(e) => handleChange(e.target.value)}
       onKeyPress={handleKeyPress}
       allowClear={allowClear}

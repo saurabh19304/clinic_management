@@ -1,0 +1,6257 @@
+
+
+
+/*after user n all*/
+/* 
+.renewal-checkout-page {
+  --renewal-outer-bg: #ffffff;
+
+  position: fixed;
+  top: 88px;
+  left: 80px;
+  right: 16px;
+  bottom: 16px;
+
+  z-index: 1000;
+
+  display: flex;
+  flex-direction: column;
+
+  box-sizing: border-box;
+
+  overflow: hidden;
+
+  padding: 20px 24px;
+
+   background: #f4f8fc;
+
+  border: 1px solid #d0e5ff;
+
+  border-radius: 30px;
+
+  box-shadow: 0 0 0 100vmax var(--renewal-outer-bg);
+
+  clip-path: inset(-8px -16px -16px 0);
+
+  font-family:
+    "Inter",
+    "Roboto",
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+}
+
+.renewal-checkout-header {
+  margin: 0 0 20px;
+  flex-shrink: 0;
+}
+
+.renewal-back-button {
+  border: none;
+  background: transparent;
+
+  color: #0b5cab;
+
+  font-size: 11px;
+  font-weight: 500;
+
+  padding: 0;
+  margin: 0 0 14px;
+
+  cursor: pointer;
+}
+
+.renewal-back-button:hover {
+  text-decoration: underline;
+}
+
+.renewal-checkout-header h1 {
+  margin: 0;
+
+  color: #1c2b3a;
+
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.renewal-checkout-header p {
+  margin: 4px 0 0;
+
+  color: #6b7a89;
+
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.renewal-checkout-container {
+  flex: 1;
+
+  min-height: 0;
+
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1fr)
+    410px;
+
+  column-gap: 20px;
+
+  align-items: stretch;
+
+  overflow: hidden;
+}
+
+.renewal-checkout-left {
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 20px;
+
+  min-width: 0;
+  min-height: 0;
+
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  padding-right: 4px;
+
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.renewal-checkout-left::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.renewal-checkout-right {
+  align-self: start;
+
+  min-width: 0;
+}
+
+.renewal-card {
+  width: 100%;
+
+  background: #ffffff;
+
+  border: 1px solid #dbe6ef;
+
+  border-radius: 10px;
+
+  padding: 20px 22px;
+
+  box-sizing: border-box;
+
+  flex-shrink: 0;
+}
+
+.renewal-section-title {
+  margin: 0 0 12px;
+
+  color: #1c2b3a;
+
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.renewal-plan-section {
+  padding: 14px 18px;
+
+  overflow: visible;
+  flex-shrink: 0;
+}
+
+.renewal-plan-header {
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  gap: 20px;
+}
+
+.renewal-user-info {
+  flex: 1;
+
+  min-width: 0;
+
+  display: grid;
+
+  grid-template-columns:
+    34px
+    200px
+    minmax(0, 1fr);
+
+  column-gap: 10px;
+
+  row-gap: 3px;
+
+  align-items: center;
+}
+
+.renewal-user-details {
+  display: contents;
+}
+
+.renewal-avatar {
+  grid-column: 1;
+
+  grid-row: 1 / span 2;
+
+  width: 34px;
+
+  height: 34px;
+
+  border-radius: 50%;
+
+  background: #eadcc9;
+
+  color: #765636;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  font-size: 13px;
+
+  font-weight: 700;
+}
+
+.renewal-user-info h3 {
+  grid-column: 2;
+
+  grid-row: 1;
+
+  margin: 0;
+
+  color: #1c2b3a;
+
+  font-size: 13px;
+
+  font-weight: 600;
+}
+
+.renewal-plan-meta {
+  grid-column: 3;
+
+  grid-row: 1;
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 6px;
+}
+
+.renewal-plan-meta > span:first-child {
+  display: inline-flex;
+
+  align-items: center;
+
+  gap: 5px;
+
+  color: #1c2b3a;
+
+  font-size: 11px;
+
+  font-weight: 600;
+}
+
+.renewal-plan-meta > span:first-child::before {
+  content: "";
+
+  width: 13px;
+
+  height: 13px;
+
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%231768a8'%3E%3Cpath d='M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z'/%3E%3C/svg%3E")
+    center / contain
+    no-repeat;
+}
+
+.renewal-current-badge {
+  background: #dcebff;
+
+  color: #1768a8;
+
+  border-radius: 10px;
+
+  padding: 2px 8px;
+
+  font-size: 9px;
+
+  font-weight: 600;
+}
+
+.renewal-user-info p {
+  grid-column: 3;
+
+  grid-row: 2;
+
+  margin: 0;
+
+  color: #8896a3;
+
+  font-size: 10px;
+
+  overflow: hidden;
+
+  text-overflow: ellipsis;
+
+  white-space: nowrap;
+}
+
+.renewal-upgrade-button {
+  border: none;
+
+  background: #e3efff;
+
+  color: #1265a7;
+
+  border-radius: 5px;
+
+  padding: 8px 14px;
+
+  font-size: 11px;
+
+  font-weight: 600;
+
+  cursor: pointer;
+
+  white-space: nowrap;
+
+  flex-shrink: 0;
+}
+
+.renewal-upgrade-button:hover {
+  background: #d3e5fc;
+}
+
+.renewal-payment-billing-card {
+  width: 100%;
+
+  background: #ffffff;
+
+  border: 1px solid #dbe6ef;
+
+  border-radius: 10px;
+
+  padding: 20px 22px  30px;
+
+  box-sizing: border-box;
+
+  flex-shrink: 0;
+}
+
+.renewal-payment-section {
+  width: 100%;
+}
+
+.renewal-billing-section {
+  width: 100%;
+  margin-top: 18px;
+}
+
+.renewal-payment-card {
+  flex: 0 0 auto;
+
+  width: 100%;
+
+  height: auto;
+
+  min-height: 0;
+
+  max-height: none;
+
+  overflow: visible;
+
+  box-sizing: border-box;
+}
+
+.renewal-payment-card--expanded {
+  height: auto;
+
+  min-height: 0;
+
+  max-height: none;
+
+  overflow: visible;
+
+  box-sizing: border-box;
+}
+
+.renewal-payment-option {
+  height: 52px;
+
+  border: 1px solid #b7d0f2;
+
+  background: #e4effc;
+
+  border-radius: 6px;
+
+  padding: 0 14px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  cursor: pointer;
+
+  box-sizing: border-box;
+}
+
+.renewal-payment-option:hover {
+  border-color: #1680ca;
+}
+
+.renewal-payment-option--selected {
+  border-color: #b7d0f2;
+
+  background: #e4effc;
+}
+
+.renewal-payment-left {
+  display: flex;
+
+  align-items: center;
+}
+
+.renewal-card-icon {
+  display: none;
+}
+
+.renewal-card-details {
+  display: flex;
+
+  flex-direction: column;
+}
+
+.renewal-card-details strong {
+  color: #1c2b3a;
+
+  font-size: 14px;
+
+  font-weight: 500;
+}
+
+.renewal-card-details span {
+  display: none;
+}
+
+.renewal-selected-text {
+  color: #0b5cab;
+
+  font-size: 13px;
+
+  font-weight: 600;
+}
+
+.renewal-payment-links {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.renewal-payment-links button {
+  border: none;
+
+  background: transparent;
+
+  padding: 0;
+
+  color: #0b5cab;
+
+  font-size: 13px;
+
+  font-weight: 600;
+
+  text-decoration: underline;
+
+  cursor: pointer;
+}
+
+.renewal-payment-links button:hover {
+  color: #07548d;
+}
+
+.renewal-payment-links span {
+  color: #6b7a89;
+
+  font-size: 11px;
+}
+
+.renewal-inline-payment-box {
+  width: 100%;
+
+  box-sizing: border-box;
+
+  background: #eef8ff;
+
+  border: 1px solid #d6e8f5;
+
+  border-radius: 8px;
+
+  padding: 14px;
+
+  flex-shrink: 0;
+}
+
+.renewal-card-input-row {
+  display: grid;
+
+  grid-template-columns:
+    1fr
+    1fr;
+
+  gap: 10px;
+
+  margin-bottom: 10px;
+}
+
+.renewal-modal-input {
+  width: 100%;
+
+  height: 42px;
+
+  box-sizing: border-box;
+
+  border: 1px solid #d7e4ec;
+
+  border-radius: 6px;
+
+  padding: 0 12px;
+
+  background: #ffffff;
+
+  color: #1c2b3a;
+
+  font-size: 11px;
+
+  outline: none;
+}
+
+.renewal-modal-input::placeholder {
+  color: #7890a2;
+}
+
+.renewal-modal-input:focus {
+  border-color: #1680ca;
+}
+
+.renewal-upi-input {
+  margin-bottom: 12px;
+}
+
+.renewal-modal-actions {
+  display: flex;
+
+  align-items: center;
+
+  gap: 18px;
+
+  margin-top: 10px;
+}
+
+.renewal-modal-primary-button {
+  min-width: 100px;
+
+  height: 34px;
+
+  border: none;
+
+  border-radius: 6px;
+
+  background: #0864a9;
+
+  color: #ffffff;
+
+  font-size: 10px;
+
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+.renewal-modal-primary-button:hover {
+  background: #07548d;
+}
+
+.renewal-modal-cancel-button {
+  border: none;
+
+  background: transparent;
+
+  color: #0b5cab;
+
+  font-size: 10px;
+
+  font-weight: 600;
+
+  cursor: pointer;
+
+  padding: 0;
+}
+
+.renewal-modal-cancel-button:hover {
+  text-decoration: underline;
+}
+
+.renewal-billing-section {
+  width: 100%;
+}
+
+.renewal-billing-section .renewal-section-title {
+  margin-bottom: 12px;
+}
+
+.renewal-form {
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 14px;
+}
+
+.renewal-input {
+  width: 100%;
+
+  height: 50px;
+
+  box-sizing: border-box;
+
+  border: 1px solid #dfe6ec;
+
+  border-radius: 6px;
+
+  padding: 0 14px;
+
+  outline: none;
+
+  font-size: 14px;
+
+  color: #1c2b3a;
+
+  background: #ffffff;
+}
+
+.renewal-input::placeholder {
+  color: #7d8b98;
+}
+
+.renewal-input:focus {
+  border-color: #1680ca;
+}
+
+.renewal-country-wrapper {
+  position: relative;
+
+  width: 100%;
+
+  height: 50px;
+}
+
+.renewal-country-label {
+  position: absolute;
+
+  top: 7px;
+
+  left: 15px;
+
+  z-index: 2;
+
+  color: #7d8b98;
+
+  font-size: 9px;
+
+  line-height: 1;
+
+  pointer-events: none;
+}
+
+.renewal-country-select {
+  width: 100%;
+
+  height: 50px;
+}
+
+.renewal-country-select.ant-select {
+  width: 100%;
+}
+
+.renewal-country-select
+  .ant-select-selector {
+  height: 50px !important;
+
+  padding:
+    16px 38px 0 14px !important;
+
+  border:
+    1px solid #dfe6ec !important;
+
+  border-radius: 6px !important;
+
+  background: #ffffff !important;
+
+  box-shadow: none !important;
+
+  display: flex;
+
+  align-items: center;
+}
+
+.renewal-country-select:hover
+  .ant-select-selector {
+  border-color: #1680ca ;
+}
+
+.renewal-country-select.ant-select-focused
+  .ant-select-selector {
+  border-color: #1680ca ;
+
+  box-shadow:
+    0 0 0 1px
+    rgba(22, 128, 202, 0.08) ;
+}
+
+.renewal-country-select
+  .ant-select-selection-item {
+  color: #1c2b3a ;
+  font-size: 16px ;
+  font-weight: 400 ;
+  line-height: 1 ;
+  padding: 0 ;
+}
+
+.renewal-country-select
+  .ant-select-arrow {
+  right: 14px;
+
+  top: 50%;
+
+  transform: translateY(-20%);
+
+  color: #334e68;
+
+  font-size: 13px;
+
+  width: 18px;
+
+  height: 18px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+}
+
+.renewal-country-arrow {
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  width: 18px;
+
+  height: 18px;
+
+  color: #334e68;
+
+  font-size: 15px;
+
+  font-weight: 600;
+
+  line-height: 1;
+
+  transition:
+    transform 0.2s ease;
+}
+
+.renewal-country-select.ant-select-open
+  .renewal-country-arrow {
+  transform: rotate(180deg);
+}
+
+.renewal-country-dropdown {
+  padding: 5px;
+
+  border-radius: 8px;
+
+  box-shadow:
+    0 8px 24px
+    rgba(31, 61, 88, 0.14);
+
+  border:
+    1px solid #e0e9f0;
+}
+
+.renewal-country-dropdown
+  .ant-select-item {
+  min-height: 38px;
+
+  display: flex;
+
+  align-items: center;
+
+  padding:
+    8px 12px;
+
+  border-radius: 6px;
+
+  color: #34495e;
+
+  font-size: 12px;
+}
+
+.renewal-country-dropdown
+  .ant-select-item-option-active {
+  background: #eef7ff;
+}
+
+.renewal-country-dropdown
+  .ant-select-item-option-selected {
+  background: #e2f0ff;
+
+  color: #0864a9;
+
+  font-weight: 600;
+}
+
+.renewal-terms {
+  display: flex;
+
+  align-items: center;
+
+  gap: 8px;
+
+  margin-top: 28px;
+
+  padding-top: 0;
+
+  color: #4a5a68;
+
+  font-size: 12px;
+
+  line-height: 18px;
+}
+
+.renewal-terms .ant-checkbox {
+  flex-shrink: 0;
+}
+
+.renewal-terms .ant-checkbox-wrapper {
+  display: flex;
+
+  align-items: center;
+}
+
+.renewal-terms span {
+  display: inline-flex;
+
+  align-items: center;
+}
+
+.renewal-terms b {
+  font-weight: 400;
+
+  color: inherit;
+}
+
+.renewal-order-summary {
+  padding:
+    20px 22px 22px;
+
+  position: sticky;
+
+  top: 0;
+}
+.renewal-order-summary .renewal-section-title {
+  font-size: 17px;
+}
+
+.renewal-summary-row {
+  display: flex;
+
+  justify-content: space-between;
+
+  align-items: center;
+
+  gap: 8px;
+
+  margin-bottom: 16px;
+
+  color: #5a6a78;
+
+  font-size: 16px;
+}
+
+.renewal-summary-row span {
+  min-width: 0;
+}
+
+.renewal-summary-row strong {
+  color: #1c2b3a;
+
+  font-size: 16px;
+
+  font-weight: 600;
+
+  white-space: nowrap;
+}
+
+.renewal-summary-divider {
+  height: 1px;
+
+  background: #e2e8ed;
+
+  margin: 0 0 16px;
+}
+
+.renewal-summary-total {
+  display: flex;
+
+  justify-content: space-between;
+
+  align-items: center;
+
+  color: #1c2b3a;
+
+  font-size: 16px;
+
+  font-weight: 600;
+
+  margin-bottom: 16px;
+}
+
+.renewal-summary-total strong {
+  font-size: 16px;
+
+  font-weight: 700;
+}
+
+.renewal-pay-button {
+  width: 100%;
+
+  height: 46px;
+
+  border: none;
+
+  border-radius: 6px;
+
+  background: #084a8f;
+
+  color: #ffffff;
+
+  font-size: 16px;
+
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+.renewal-pay-button:hover:not(:disabled) {
+  background: #063d78;
+}
+
+.renewal-pay-button:disabled {
+  opacity: 0.55;
+
+  cursor: not-allowed;
+}
+
+.renewal-payment-note {
+  margin: 12px 0 0;
+
+  color: #7d8b98;
+
+  font-size: 14px;
+}
+
+.renewal-upgrade-modal .ant-modal {
+  width: 460px !important;
+  max-width: calc(100vw - 32px);
+}
+
+.renewal-upgrade-modal .ant-modal-content {
+  border-radius: 16px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.renewal-upgrade-modal .ant-modal-close {
+  color: #0b5cab;
+  top: 14px;
+  right: 14px;
+  z-index: 10;
+}
+
+.renewal-upgrade-content {
+  padding: 24px 16px 16px;
+  background: #ffffff;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.renewal-upgrade-header {
+  text-align: center;
+  padding: 0 20px;
+}
+
+.renewal-upgrade-header h2 {
+  margin: 0;
+  color: #1c2b3a;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.renewal-upgrade-header p {
+  margin: 7px auto 18px;
+  max-width: 390px;
+  color: #698092;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.renewal-billing-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 24px;
+  box-sizing: border-box;
+}
+
+.renewal-cycle-toggle {
+  display: flex;
+  align-items: center;
+  width: 142px;
+  height: 34px;
+  padding: 2px;
+  box-sizing: border-box;
+  border: 1px solid #d9e8f4;
+  border-radius: 18px;
+  background: #eef6fc;
+  flex-shrink: 0;
+}
+
+.renewal-cycle-button {
+  position: relative;
+  flex: 1;
+  width: 50%;
+  height: 28px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: 15px;
+  background: transparent;
+  color: #6f8496;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-size: 10px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.renewal-cycle-button--active {
+  background: #ffffff;
+  color: #0b72c9;
+  border-color: #78b9f2;
+  box-shadow: 0 1px 4px rgba(22, 140, 255, 0.12);
+  font-weight: 600;
+}
+
+.renewal-cycle-button:hover:not(.renewal-cycle-button--active) {
+  color: #0b5cab;
+}
+
+.renewal-save-badge {
+  padding: 6px 9px;
+  border-radius: 14px;
+  background: #dceeff;
+  color: #0864a9;
+  font-size: 8px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.renewal-upgrade-plans {
+  display: flex;
+  flex-direction: row;
+  gap: 12px;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  padding: 20px 2px 10px;
+  box-sizing: border-box;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: #b9d6ef transparent;
+  overscroll-behavior-x: contain;
+}
+
+.renewal-upgrade-plans::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.renewal-upgrade-plans::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.renewal-upgrade-plans::-webkit-scrollbar-thumb {
+  background: #b9d6ef;
+  border-radius: 10px;
+}
+
+.renewal-upgrade-plans::-webkit-scrollbar-thumb:hover {
+  background: #8db9dd;
+}
+
+.renewal-upgrade-plan-card {
+  position: relative;
+  flex: 0 0 176px;
+  width: 176px;
+  min-width: 176px;
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 14px 12px;
+  border: 1px solid #d7e3ec;
+  border-radius: 10px;
+  background: #ffffff;
+  box-sizing: border-box;
+  overflow: visible;
+}
+
+.renewal-upgrade-plan-card--current {
+  border: 1.5px solid #168cff;
+  box-shadow: 0 0 0 1px rgba(22, 140, 255, 0.04);
+}
+
+.renewal-upgrade-plan-card--selected {
+  border: 1px solid #d7e3ec;
+  box-shadow: none;
+}
+
+.renewal-current-plan-label {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 14px;
+  background: #168cff;
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  z-index: 100;
+}
+
+.renewal-upgrade-plan-card h3 {
+  margin: 0;
+  color: #1c2b3a;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.renewal-plan-description {
+  min-height: 32px;
+  margin: 5px 0 10px;
+
+  color: #71879a;
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.renewal-plan-price {
+  color: #123e63;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.renewal-plan-price span {
+  margin-left: 2px;
+  color: #647b8e;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.renewal-validity {
+  align-self: flex-end;
+  margin-top: -15px;
+
+  padding: 4px 7px;
+  border-radius: 4px;
+
+  background: #eef5fa;
+  color: #71879a;
+  font-size: 8px;
+}
+
+.renewal-plan-divider {
+  height: 1px;
+  margin: 12px 0;
+  background: #e4ebf0;
+}
+
+.renewal-plan-features {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.renewal-plan-feature {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.renewal-plan-feature span {
+  flex-shrink: 0;
+  color: #168cff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.renewal-plan-feature p {
+  margin: 0;
+  color: #6c8294;
+  font-size: 8.5px;
+  line-height: 1.4;
+}
+
+.renewal-plan-select-button {
+  width: 100%;
+  height: 34px;
+  margin-top: auto;
+
+  border: 1px solid #d6e4ed;
+  border-radius: 6px;
+
+  background: #ffffff;
+  color: #587084;
+
+  font-size: 9px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.renewal-plan-select-button:hover:not(:disabled) {
+  border-color: #168cff;
+  color: #0b5cab;
+  background: #f4faff;
+}
+
+.renewal-plan-select-button--current {
+  border-color: transparent;
+  background: #edf7ff;
+  color: #71879a;
+  cursor: default;
+}
+
+@media (max-height: 860px) {
+
+  .renewal-checkout-page {
+    padding:
+      14px 24px;
+  }
+
+  .renewal-checkout-header {
+    margin-bottom: 14px;
+  }
+
+  .renewal-back-button {
+    margin-bottom: 8px;
+  }
+
+  .renewal-checkout-left {
+    gap: 14px;
+  }
+
+  .renewal-card {
+    padding-top: 14px;
+  }
+
+  .renewal-payment-billing-card {
+    padding-top: 14px;
+  }
+
+  .renewal-input,
+  .renewal-country-select,
+  .renewal-country-select
+  .ant-select-selector {
+    height: 42px !important;
+  }
+
+  .renewal-country-wrapper {
+    height: 42px;
+  }
+
+  .renewal-form {
+    gap: 10px;
+  }
+
+  .renewal-payment-option {
+    height: 44px;
+  }
+
+  .renewal-inline-payment-box {
+    padding: 12px;
+  }
+
+}
+
+@media (max-height: 700px) {
+
+  .renewal-input,
+  .renewal-country-select,
+  .renewal-country-select
+  .ant-select-selector {
+    height: 36px !important;
+  }
+
+  .renewal-country-wrapper {
+    height: 36px;
+  }
+
+  .renewal-form {
+    gap: 8px;
+  }
+
+  .renewal-checkout-header h1 {
+    font-size: 16px;
+  }
+
+}
+
+@media (max-width: 1000px) {
+
+  .renewal-checkout-container {
+    grid-template-columns:
+      minmax(0, 1fr)
+      300px;
+  }
+
+}
+
+@media (max-width: 850px) {
+
+  .renewal-checkout-page {
+    left: 70px;
+  }
+
+  .renewal-checkout-container {
+    grid-template-columns: 1fr;
+
+    row-gap: 20px;
+
+    overflow-y: auto;
+
+    scrollbar-width: none;
+
+    -ms-overflow-style: none;
+  }
+
+  .renewal-checkout-container::-webkit-scrollbar {
+    width: 0;
+
+    height: 0;
+  }
+
+  .renewal-checkout-left {
+    overflow: visible;
+  }
+
+  .renewal-checkout-right {
+    position: static;
+  }
+
+}
+
+@media (max-width: 520px) {
+
+  .renewal-upgrade-modal .ant-modal {
+    width: calc(100vw - 24px) ;
+    max-width: calc(100vw - 24px);
+  }
+
+  .renewal-upgrade-content {
+    padding: 22px 12px 14px;
+  }
+
+  .renewal-upgrade-header {
+    padding: 0 18px;
+  }
+
+  .renewal-billing-toggle {
+    margin-bottom: 18px;
+  }
+
+  .renewal-upgrade-plans {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+
+}
+
+@media (max-width: 600px) {
+
+  .renewal-checkout-page {
+    top: 70px;
+
+    left: 0;
+
+    right: 0;
+
+    bottom: 0;
+
+    border-radius: 0;
+
+    padding: 14px 16px;
+  }
+
+  .renewal-user-info {
+    grid-template-columns:
+      34px
+      minmax(0, 1fr);
+  }
+
+  .renewal-user-info h3,
+  .renewal-plan-meta,
+  .renewal-user-info p {
+    grid-column: 2;
+
+    grid-row: auto;
+  }
+
+  .renewal-plan-header {
+    flex-wrap: wrap;
+  }
+
+  .renewal-card-input-row {
+    grid-template-columns: 1fr;
+  }
+
+  .renewal-upgrade-header {
+    padding: 0;
+  }
+
+  .renewal-billing-toggle {
+    flex-wrap: nowrap;
+  }
+
+  .renewal-cycle-toggle {
+    width: 142px;
+    flex-shrink: 0;
+  }
+
+  .renewal-save-badge {
+    flex-shrink: 0;
+  }
+
+}
+
+@media (max-width: 420px) {
+
+  .renewal-checkout-page {
+    padding:
+      12px 10px;
+  }
+
+  .renewal-payment-billing-card {
+    padding:
+      16px;
+  }
+
+  .renewal-plan-section {
+    padding:
+      12px 14px;
+  }
+
+  .renewal-user-info {
+    grid-template-columns:
+      34px
+      minmax(0, 1fr);
+  }
+
+  .renewal-payment-links {
+    flex-wrap: wrap;
+  }
+
+}
+
+.renewal-upgrade-modal .ant-modal-content {
+  height: 540px !important;
+  max-height: 540px !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+
+.renewal-upgrade-modal .ant-modal-body {
+  height: 100% !important;
+  max-height: 100% !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+.renewal-upgrade-content {
+  height: 540px !important;
+  min-height: 540px !important;
+  max-height: 540px !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+
+.renewal-billing-toggle {
+  height: 34px !important;
+  min-height: 34px !important;
+  max-height: 34px !important;
+  flex-shrink: 0 !important;
+}
+
+.renewal-upgrade-plans {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+  max-width: 100%;
+  height: 354px !important;
+  min-height: 354px !important;
+  max-height: 354px !important;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 20px 4px 8px;
+  box-sizing: border-box;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: #b9d6ef transparent;
+}
+
+.renewal-upgrade-plan-card {
+  height: 320px !important;
+  min-height: 320px !important;
+  max-height: 320px !important;
+  flex: 0 0 176px !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+
+.renewal-plan-features {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: hidden !important;
+}
+
+.renewal-plan-select-button {
+  flex-shrink: 0 !important;
+  margin-top: auto !important;
+}
+
+@media (max-width: 520px) {
+  .renewal-upgrade-modal .ant-modal-content {
+    height: 540px !important;
+    max-height: 540px !important;
+  }
+
+  .renewal-upgrade-content {
+    height: 540px !important;
+    min-height: 540px !important;
+    max-height: 540px !important;
+  }
+}
+
+.renewal-upgrade-modal .ant-modal-content {
+  overflow: visible !important;
+}
+
+.renewal-upgrade-modal .ant-modal-body {
+  overflow: visible !important;
+}
+
+.renewal-upgrade-content {
+  overflow: visible !important;
+}
+
+.renewal-upgrade-plans {
+  overflow-x: auto !important;
+  overflow-y: visible !important;
+  padding-top: 24px !important;
+}
+
+.renewal-upgrade-plan-card {
+  overflow: visible !important;
+}
+
+.renewal-current-plan-label {
+  top: -14px !important;
+  z-index: 999 !important;
+}
+
+.renewal-upgrade-modal .ant-modal {
+  max-height: 540px !important;
+}
+
+.renewal-upgrade-modal .ant-modal-content {
+  height: 540px !important;
+  max-height: 540px !important;
+  border-radius: 18px !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
+}
+
+.renewal-upgrade-modal .ant-modal-body {
+  height: 100% !important;
+  max-height: 100% !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
+}
+
+.renewal-upgrade-content {
+  height: 540px !important;
+  min-height: 540px !important;
+  max-height: 540px !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
+}
+
+.renewal-upgrade-plans {
+  height: 354px !important;
+  min-height: 354px !important;
+  max-height: 354px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  padding-top: 24px !important;
+  scrollbar-width: none !important;
+  box-sizing: border-box !important;
+}
+
+.renewal-upgrade-plans::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.renewal-upgrade-plan-card {
+  height: 320px !important;
+  min-height: 320px !important;
+  max-height: 320px !important;
+  overflow: visible !important;
+  border-radius: 14px !important;
+  box-sizing: border-box !important;
+}
+
+.renewal-upgrade-plan-card--current,
+.renewal-upgrade-plan-card--selected {
+  border-radius: 14px !important;
+}
+
+.renewal-current-plan-label {
+  z-index: 999 !important;
+}
+
+@media (max-width: 520px) {
+  .renewal-upgrade-modal .ant-modal {
+    max-height: 540px !important;
+  }
+
+  .renewal-upgrade-modal .ant-modal-content {
+    height: 540px !important;
+    max-height: 540px !important;
+    border-radius: 18px !important;
+  }
+
+  .renewal-upgrade-content {
+    height: 540px !important;
+    min-height: 540px !important;
+    max-height: 540px !important;
+  }
+}
+
+
+.renewal-upgrade-modal .ant-modal {
+  border-radius: 18px !important;
+  overflow: hidden !important;
+}
+
+.renewal-upgrade-modal .ant-modal-content {
+  border-radius: 18px !important;
+}
+
+
+.renewal-upgrade-modal.ant-modal {
+  border-radius: 20px !important;
+  overflow: hidden !important;
+  clip-path: inset(0 round 20px) !important;
+}
+
+.renewal-upgrade-modal.ant-modal .ant-modal-content {
+  border-radius: 20px !important;
+  overflow: hidden !important;
+  background: #ffffff !important;
+}
+
+.renewal-upgrade-modal.ant-modal .ant-modal-body {
+  border-radius: 20px !important;
+}
+
+.renewal-upgrade-modal.ant-modal .ant-modal-close {
+  border-radius: 50% !important;
+}
+.renewal-user-info .renewal-user-email {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  margin: 0 !important;
+  color: #8896a3 !important;
+  font-size: 10px !important;
+  line-height: 14px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+.renewal-user-info > p:not(.renewal-user-email) {
+  grid-column: 3 !important;
+  grid-row: 2 !important;
+  margin: 0 !important;
+  color: #8896a3 !important;
+  font-size: 10px !important;
+  line-height: 14px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+.renewal-checkout-page {
+  width: auto;
+  max-width: none;
+}
+
+@media (max-width: 1100px) {
+  .renewal-checkout-page {
+    left: 70px;
+    right: 12px;
+    padding: 18px 20px;
+  }
+
+  .renewal-checkout-container {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    column-gap: 16px;
+  }
+
+  .renewal-user-info {
+    grid-template-columns: 34px 150px minmax(0, 1fr);
+  }
+
+  .renewal-upgrade-button {
+    padding: 8px 11px;
+  }
+
+  .renewal-summary-row {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 850px) {
+  .renewal-checkout-page {
+    top: 70px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 16px;
+    border-radius: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .renewal-checkout-header {
+    margin-bottom: 16px;
+  }
+
+  .renewal-checkout-container {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: auto;
+    height: auto;
+    overflow: visible;
+  }
+
+  .renewal-checkout-left {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: auto;
+    overflow: visible;
+    padding-right: 0;
+  }
+
+  .renewal-checkout-right {
+    width: 100%;
+    position: static;
+  }
+
+  .renewal-order-summary {
+    position: static;
+    width: 100%;
+  }
+
+  .renewal-payment-billing-card {
+    padding-bottom: 22px;
+  }
+}
+
+@media (max-width: 600px) {
+  .renewal-checkout-page {
+    top: 64px;
+    padding: 14px 12px 20px;
+  }
+
+  .renewal-checkout-header {
+    margin-bottom: 14px;
+  }
+
+  .renewal-back-button {
+    margin-bottom: 10px;
+    font-size: 11px;
+  }
+
+  .renewal-checkout-header h1 {
+    font-size: 18px;
+  }
+
+  .renewal-checkout-header p {
+    font-size: 11px;
+  }
+
+  .renewal-card,
+  .renewal-payment-billing-card {
+    border-radius: 10px;
+    padding: 16px;
+  }
+
+  .renewal-plan-section {
+    padding: 14px;
+  }
+
+  .renewal-plan-header {
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .renewal-user-info {
+    width: 100%;
+    grid-template-columns: 34px minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 4px;
+  }
+
+  .renewal-avatar {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+  }
+
+  .renewal-user-info h3 {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 13px;
+  }
+
+  .renewal-plan-meta {
+    grid-column: 2;
+    grid-row: 2;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+
+  .renewal-user-info .renewal-user-email {
+    grid-column: 2 !important;
+    grid-row: 3 !important;
+    max-width: 100%;
+  }
+
+  .renewal-user-info > p:not(.renewal-user-email) {
+    grid-column: 2 !important;
+    grid-row: 4 !important;
+    max-width: 100%;
+  }
+
+  .renewal-upgrade-button {
+    flex-shrink: 0;
+    align-self: flex-start;
+    padding: 8px 10px;
+    font-size: 10px;
+  }
+
+  .renewal-payment-billing-card {
+    padding: 16px;
+  }
+
+  .renewal-section-title {
+    font-size: 15px;
+  }
+
+  .renewal-payment-option {
+    height: 48px;
+    padding: 0 12px;
+  }
+
+  .renewal-payment-links {
+    margin-top: 16px;
+    gap: 12px;
+  }
+
+  .renewal-form {
+    gap: 10px;
+  }
+
+  .renewal-input,
+  .renewal-country-wrapper,
+  .renewal-country-select,
+  .renewal-country-select .ant-select-selector {
+    height: 46px !important;
+  }
+
+  .renewal-country-select .ant-select-selector {
+    padding: 15px 36px 0 12px !important;
+  }
+
+  .renewal-terms {
+    margin-top: 18px;
+    align-items: flex-start;
+    font-size: 11px;
+  }
+
+  .renewal-order-summary {
+    padding: 16px;
+    border-radius: 10px;
+  }
+
+  .renewal-order-summary .renewal-section-title {
+    font-size: 16px;
+  }
+
+  .renewal-summary-row {
+    margin-bottom: 12px;
+    font-size: 14px;
+  }
+
+  .renewal-summary-row strong {
+    font-size: 14px;
+  }
+
+  .renewal-summary-total {
+    margin-bottom: 14px;
+    font-size: 15px;
+  }
+
+  .renewal-summary-total strong {
+    font-size: 15px;
+  }
+
+  .renewal-pay-button {
+    height: 44px;
+    font-size: 14px;
+  }
+
+  .renewal-payment-note {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .renewal-checkout-page {
+    padding: 12px 10px 18px;
+  }
+
+  .renewal-checkout-header h1 {
+    font-size: 17px;
+  }
+
+  .renewal-plan-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .renewal-upgrade-button {
+    width: 100%;
+    align-self: stretch;
+  }
+
+  .renewal-user-info {
+    grid-template-columns: 32px minmax(0, 1fr);
+    column-gap: 9px;
+  }
+
+  .renewal-avatar {
+    width: 32px;
+    height: 32px;
+    font-size: 12px;
+  }
+
+  .renewal-user-info h3 {
+    font-size: 12px;
+  }
+
+  .renewal-plan-meta > span:first-child {
+    font-size: 10px;
+  }
+
+  .renewal-current-badge {
+    font-size: 8px;
+    padding: 2px 7px;
+  }
+
+  .renewal-user-info .renewal-user-email,
+  .renewal-user-info > p:not(.renewal-user-email) {
+    font-size: 9px !important;
+  }
+
+  .renewal-card-input-row {
+    grid-template-columns: 1fr;
+  }
+
+  .renewal-payment-links {
+    flex-wrap: wrap;
+  }
+
+  .renewal-summary-row {
+    font-size: 13px;
+  }
+
+  .renewal-summary-row strong {
+    font-size: 13px;
+  }
+
+  .renewal-upgrade-modal .ant-modal {
+    width: calc(100vw - 20px) !important;
+    max-width: calc(100vw - 20px) !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .renewal-checkout-page {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .renewal-card,
+  .renewal-payment-billing-card,
+  .renewal-order-summary {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .renewal-user-info .renewal-user-email,
+  .renewal-user-info > p:not(.renewal-user-email) {
+    max-width: 210px;
+  }
+} */
+
+
+
+
+
+
+/*best one*/
+/* 
+.renewal-checkout-page {
+  --renewal-outer-bg: #ffffff;
+
+  position: fixed;
+  top: 88px;
+  left: 80px;
+  right: 16px;
+  bottom: 16px;
+
+  z-index: 1000;
+
+  display: flex;
+  flex-direction: column;
+
+  box-sizing: border-box;
+
+  overflow: hidden;
+
+  padding: 20px 24px;
+
+   background: #f4f8fc;
+
+  border: 1px solid #d0e5ff;
+
+  border-radius: 30px;
+
+  box-shadow: 0 0 0 100vmax var(--renewal-outer-bg);
+
+  clip-path: inset(-8px -16px -16px 0);
+
+  font-family:
+    "Inter",
+    "Roboto",
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+}
+
+.renewal-checkout-header {
+  margin: 0 0 20px;
+  flex-shrink: 0;
+}
+
+.renewal-back-button {
+  border: none;
+  background: transparent;
+
+  color: #0b5cab;
+
+  font-size: 11px;
+  font-weight: 500;
+
+  padding: 0;
+  margin: 0 0 14px;
+
+  cursor: pointer;
+}
+
+.renewal-back-button:hover {
+  text-decoration: underline;
+}
+
+.renewal-checkout-header h1 {
+  margin: 0;
+
+  color: #1c2b3a;
+
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.renewal-checkout-header p {
+  margin: 4px 0 0;
+
+  color: #6b7a89;
+
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.renewal-checkout-container {
+  flex: 1;
+
+  min-height: 0;
+
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1fr)
+    410px;
+
+  column-gap: 20px;
+
+  align-items: stretch;
+
+  overflow: hidden;
+}
+
+.renewal-checkout-left {
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 20px;
+
+  min-width: 0;
+  min-height: 0;
+
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  padding-right: 4px;
+
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.renewal-checkout-left::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.renewal-checkout-right {
+  align-self: start;
+
+  min-width: 0;
+}
+
+.renewal-card {
+  width: 100%;
+
+  background: #ffffff;
+
+  border: 1px solid #dbe6ef;
+
+  border-radius: 10px;
+
+  padding: 20px 22px;
+
+  box-sizing: border-box;
+
+  flex-shrink: 0;
+}
+
+.renewal-section-title {
+  margin: 0 0 12px;
+
+  color: #1c2b3a;
+
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.renewal-plan-section {
+  padding: 14px 18px;
+
+  overflow: visible;
+  flex-shrink: 0;
+}
+
+.renewal-plan-header {
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  gap: 20px;
+}
+
+.renewal-user-info {
+  flex: 1;
+
+  min-width: 0;
+
+  display: grid;
+
+  grid-template-columns:
+    34px
+    200px
+    minmax(0, 1fr);
+
+  column-gap: 10px;
+
+  row-gap: 3px;
+
+  align-items: center;
+}
+
+.renewal-user-details {
+  display: contents;
+}
+
+.renewal-avatar {
+  grid-column: 1;
+
+  grid-row: 1 / span 2;
+
+  width: 34px;
+
+  height: 34px;
+
+  border-radius: 50%;
+
+  background: #eadcc9;
+
+  color: #765636;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  font-size: 13px;
+
+  font-weight: 700;
+}
+
+.renewal-user-info h3 {
+  grid-column: 2;
+
+  grid-row: 1;
+
+  margin: 0;
+
+  color: #1c2b3a;
+
+  font-size: 13px;
+
+  font-weight: 600;
+}
+
+.renewal-plan-meta {
+  grid-column: 3;
+
+  grid-row: 1;
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 6px;
+}
+
+.renewal-plan-meta > span:first-child {
+  display: inline-flex;
+
+  align-items: center;
+
+  gap: 5px;
+
+  color: #1c2b3a;
+
+  font-size: 11px;
+
+  font-weight: 600;
+}
+
+.renewal-plan-meta > span:first-child::before {
+  content: "";
+
+  width: 13px;
+
+  height: 13px;
+
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%231768a8'%3E%3Cpath d='M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z'/%3E%3C/svg%3E")
+    center / contain
+    no-repeat;
+}
+
+.renewal-current-badge {
+  background: #dcebff;
+
+  color: #1768a8;
+
+  border-radius: 10px;
+
+  padding: 2px 8px;
+
+  font-size: 9px;
+
+  font-weight: 600;
+}
+
+.renewal-user-info p {
+  grid-column: 3;
+
+  grid-row: 2;
+
+  margin: 0;
+
+  color: #8896a3;
+
+  font-size: 10px;
+
+  overflow: hidden;
+
+  text-overflow: ellipsis;
+
+  white-space: nowrap;
+}
+
+.renewal-upgrade-button {
+  border: none;
+
+  background: #e3efff;
+
+  color: #1265a7;
+
+  border-radius: 5px;
+
+  padding: 8px 14px;
+
+  font-size: 11px;
+
+  font-weight: 600;
+
+  cursor: pointer;
+
+  white-space: nowrap;
+
+  flex-shrink: 0;
+}
+
+.renewal-upgrade-button:hover {
+  background: #d3e5fc;
+}
+
+.renewal-payment-billing-card {
+  width: 100%;
+
+  background: #ffffff;
+
+  border: 1px solid #dbe6ef;
+
+  border-radius: 10px;
+
+  padding: 20px 22px  30px;
+
+  box-sizing: border-box;
+
+  flex-shrink: 0;
+}
+
+.renewal-payment-section {
+  width: 100%;
+}
+
+.renewal-billing-section {
+  width: 100%;
+  margin-top: 18px;
+}
+
+.renewal-payment-card {
+  flex: 0 0 auto;
+
+  width: 100%;
+
+  height: auto;
+
+  min-height: 0;
+
+  max-height: none;
+
+  overflow: visible;
+
+  box-sizing: border-box;
+}
+
+.renewal-payment-card--expanded {
+  height: auto;
+
+  min-height: 0;
+
+  max-height: none;
+
+  overflow: visible;
+
+  box-sizing: border-box;
+}
+
+.renewal-payment-option {
+  height: 52px;
+
+  border: 1px solid #b7d0f2;
+
+  background: #e4effc;
+
+  border-radius: 6px;
+
+  padding: 0 14px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  cursor: pointer;
+
+  box-sizing: border-box;
+}
+
+.renewal-payment-option:hover {
+  border-color: #1680ca;
+}
+
+.renewal-payment-option--selected {
+  border-color: #b7d0f2;
+
+  background: #e4effc;
+}
+
+.renewal-payment-left {
+  display: flex;
+
+  align-items: center;
+}
+
+.renewal-card-icon {
+  display: none;
+}
+
+.renewal-card-details {
+  display: flex;
+
+  flex-direction: column;
+}
+
+.renewal-card-details strong {
+  color: #1c2b3a;
+
+  font-size: 14px;
+
+  font-weight: 500;
+}
+
+.renewal-card-details span {
+  display: none;
+}
+
+.renewal-selected-text {
+  color: #0b5cab;
+
+  font-size: 13px;
+
+  font-weight: 600;
+}
+
+.renewal-payment-links {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.renewal-payment-links button {
+  border: none;
+
+  background: transparent;
+
+  padding: 0;
+
+  color: #0b5cab;
+
+  font-size: 13px;
+
+  font-weight: 600;
+
+  text-decoration: underline;
+
+  cursor: pointer;
+}
+
+.renewal-payment-links button:hover {
+  color: #07548d;
+}
+
+.renewal-payment-links span {
+  color: #6b7a89;
+
+  font-size: 11px;
+}
+
+.renewal-inline-payment-box {
+  width: 100%;
+
+  box-sizing: border-box;
+
+  background: #eef8ff;
+
+  border: 1px solid #d6e8f5;
+
+  border-radius: 8px;
+
+  padding: 14px;
+
+  flex-shrink: 0;
+}
+
+.renewal-card-input-row {
+  display: grid;
+
+  grid-template-columns:
+    1fr
+    1fr;
+
+  gap: 10px;
+
+  margin-bottom: 10px;
+}
+
+.renewal-modal-input {
+  width: 100%;
+
+  height: 42px;
+
+  box-sizing: border-box;
+
+  border: 1px solid #d7e4ec;
+
+  border-radius: 6px;
+
+  padding: 0 12px;
+
+  background: #ffffff;
+
+  color: #1c2b3a;
+
+  font-size: 11px;
+
+  outline: none;
+}
+
+.renewal-modal-input::placeholder {
+  color: #7890a2;
+}
+
+.renewal-modal-input:focus {
+  border-color: #1680ca;
+}
+
+.renewal-upi-input {
+  margin-bottom: 12px;
+}
+
+.renewal-modal-actions {
+  display: flex;
+
+  align-items: center;
+
+  gap: 18px;
+
+  margin-top: 10px;
+}
+
+.renewal-modal-primary-button {
+  min-width: 100px;
+
+  height: 34px;
+
+  border: none;
+
+  border-radius: 6px;
+
+  background: #0864a9;
+
+  color: #ffffff;
+
+  font-size: 10px;
+
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+.renewal-modal-primary-button:hover {
+  background: #07548d;
+}
+
+.renewal-modal-cancel-button {
+  border: none;
+
+  background: transparent;
+
+  color: #0b5cab;
+
+  font-size: 10px;
+
+  font-weight: 600;
+
+  cursor: pointer;
+
+  padding: 0;
+}
+
+.renewal-modal-cancel-button:hover {
+  text-decoration: underline;
+}
+
+.renewal-billing-section {
+  width: 100%;
+}
+
+.renewal-billing-section .renewal-section-title {
+  margin-bottom: 12px;
+}
+
+.renewal-form {
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 14px;
+}
+
+.renewal-input {
+  width: 100%;
+
+  height: 50px;
+
+  box-sizing: border-box;
+
+  border: 1px solid #dfe6ec;
+
+  border-radius: 6px;
+
+  padding: 0 14px;
+
+  outline: none;
+
+  font-size: 14px;
+
+  color: #1c2b3a;
+
+  background: #ffffff;
+}
+
+.renewal-input::placeholder {
+  color: #7d8b98;
+}
+
+.renewal-input:focus {
+  border-color: #1680ca;
+}
+
+.renewal-country-wrapper {
+  position: relative;
+
+  width: 100%;
+
+  height: 50px;
+}
+
+.renewal-country-label {
+  position: absolute;
+
+  top: 7px;
+
+  left: 15px;
+
+  z-index: 2;
+
+  color: #7d8b98;
+
+  font-size: 9px;
+
+  line-height: 1;
+
+  pointer-events: none;
+}
+
+.renewal-country-select {
+  width: 100%;
+
+  height: 50px;
+}
+
+.renewal-country-select.ant-select {
+  width: 100%;
+}
+
+.renewal-country-select
+  .ant-select-selector {
+  height: 50px !important;
+
+  padding:
+    16px 38px 0 14px !important;
+
+  border:
+    1px solid #dfe6ec !important;
+
+  border-radius: 6px !important;
+
+  background: #ffffff !important;
+
+  box-shadow: none !important;
+
+  display: flex;
+
+  align-items: center;
+}
+
+.renewal-country-select:hover
+  .ant-select-selector {
+  border-color: #1680ca ;
+}
+
+.renewal-country-select.ant-select-focused
+  .ant-select-selector {
+  border-color: #1680ca ;
+
+  box-shadow:
+    0 0 0 1px
+    rgba(22, 128, 202, 0.08) ;
+}
+
+.renewal-country-select
+  .ant-select-selection-item {
+  color: #1c2b3a ;
+  font-size: 16px ;
+  font-weight: 400 ;
+  line-height: 1 ;
+  padding: 0 ;
+}
+
+.renewal-country-select
+  .ant-select-arrow {
+  right: 14px;
+
+  top: 50%;
+
+  transform: translateY(-20%);
+
+  color: #334e68;
+
+  font-size: 13px;
+
+  width: 18px;
+
+  height: 18px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+}
+
+.renewal-country-arrow {
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  width: 18px;
+
+  height: 18px;
+
+  color: #334e68;
+
+  font-size: 15px;
+
+  font-weight: 600;
+
+  line-height: 1;
+
+  transition:
+    transform 0.2s ease;
+}
+
+.renewal-country-select.ant-select-open
+  .renewal-country-arrow {
+  transform: rotate(180deg);
+}
+
+.renewal-country-dropdown {
+  padding: 5px;
+
+  border-radius: 8px;
+
+  box-shadow:
+    0 8px 24px
+    rgba(31, 61, 88, 0.14);
+
+  border:
+    1px solid #e0e9f0;
+}
+
+.renewal-country-dropdown
+  .ant-select-item {
+  min-height: 38px;
+
+  display: flex;
+
+  align-items: center;
+
+  padding:
+    8px 12px;
+
+  border-radius: 6px;
+
+  color: #34495e;
+
+  font-size: 12px;
+}
+
+.renewal-country-dropdown
+  .ant-select-item-option-active {
+  background: #eef7ff;
+}
+
+.renewal-country-dropdown
+  .ant-select-item-option-selected {
+  background: #e2f0ff;
+
+  color: #0864a9;
+
+  font-weight: 600;
+}
+
+.renewal-terms {
+  display: flex;
+
+  align-items: center;
+
+  gap: 8px;
+
+  margin-top: 28px;
+
+  padding-top: 0;
+
+  color: #4a5a68;
+
+  font-size: 12px;
+
+  line-height: 18px;
+}
+
+.renewal-terms .ant-checkbox {
+  flex-shrink: 0;
+}
+
+.renewal-terms .ant-checkbox-wrapper {
+  display: flex;
+
+  align-items: center;
+}
+
+.renewal-terms span {
+  display: inline-flex;
+
+  align-items: center;
+}
+
+.renewal-terms b {
+  font-weight: 400;
+
+  color: inherit;
+}
+
+.renewal-order-summary {
+  padding:
+    20px 22px 22px;
+
+  position: sticky;
+
+  top: 0;
+}
+.renewal-order-summary .renewal-section-title {
+  font-size: 17px;
+}
+
+.renewal-summary-row {
+  display: flex;
+
+  justify-content: space-between;
+
+  align-items: center;
+
+  gap: 8px;
+
+  margin-bottom: 16px;
+
+  color: #5a6a78;
+
+  font-size: 16px;
+}
+
+.renewal-summary-row span {
+  min-width: 0;
+}
+
+.renewal-summary-row strong {
+  color: #1c2b3a;
+
+  font-size: 16px;
+
+  font-weight: 600;
+
+  white-space: nowrap;
+}
+
+.renewal-summary-divider {
+  height: 1px;
+
+  background: #e2e8ed;
+
+  margin: 0 0 16px;
+}
+
+.renewal-summary-total {
+  display: flex;
+
+  justify-content: space-between;
+
+  align-items: center;
+
+  color: #1c2b3a;
+
+  font-size: 16px;
+
+  font-weight: 600;
+
+  margin-bottom: 16px;
+}
+
+.renewal-summary-total strong {
+  font-size: 16px;
+
+  font-weight: 700;
+}
+
+.renewal-pay-button {
+  width: 100%;
+
+  height: 46px;
+
+  border: none;
+
+  border-radius: 6px;
+
+  background: #084a8f;
+
+  color: #ffffff;
+
+  font-size: 16px;
+
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+.renewal-pay-button:hover:not(:disabled) {
+  background: #063d78;
+}
+
+.renewal-pay-button:disabled {
+  opacity: 0.55;
+
+  cursor: not-allowed;
+}
+
+.renewal-payment-note {
+  margin: 12px 0 0;
+
+  color: #7d8b98;
+
+  font-size: 14px;
+}
+
+.renewal-upgrade-modal .ant-modal {
+  width: 460px !important;
+  max-width: calc(100vw - 32px);
+}
+
+.renewal-upgrade-modal .ant-modal-content {
+  border-radius: 16px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.renewal-upgrade-modal .ant-modal-close {
+  color: #0b5cab;
+  top: 14px;
+  right: 14px;
+  z-index: 10;
+}
+
+.renewal-upgrade-content {
+  padding: 24px 16px 16px;
+  background: #ffffff;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.renewal-upgrade-header {
+  text-align: center;
+  padding: 0 20px;
+}
+
+.renewal-upgrade-header h2 {
+  margin: 0;
+  color: #1c2b3a;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.renewal-upgrade-header p {
+  margin: 7px auto 18px;
+  max-width: 390px;
+  color: #698092;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.renewal-billing-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 24px;
+  box-sizing: border-box;
+}
+
+.renewal-cycle-toggle {
+  display: flex;
+  align-items: center;
+  width: 142px;
+  height: 34px;
+  padding: 2px;
+  box-sizing: border-box;
+  border: 1px solid #d9e8f4;
+  border-radius: 18px;
+  background: #eef6fc;
+  flex-shrink: 0;
+}
+
+.renewal-cycle-button {
+  position: relative;
+  flex: 1;
+  width: 50%;
+  height: 28px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: 15px;
+  background: transparent;
+  color: #6f8496;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-size: 10px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.renewal-cycle-button--active {
+  background: #ffffff;
+  color: #0b72c9;
+  border-color: #78b9f2;
+  box-shadow: 0 1px 4px rgba(22, 140, 255, 0.12);
+  font-weight: 600;
+}
+
+.renewal-cycle-button:hover:not(.renewal-cycle-button--active) {
+  color: #0b5cab;
+}
+
+.renewal-save-badge {
+  padding: 6px 9px;
+  border-radius: 14px;
+  background: #dceeff;
+  color: #0864a9;
+  font-size: 8px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.renewal-upgrade-plans {
+  display: flex;
+  flex-direction: row;
+  gap: 12px;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  padding: 20px 2px 10px;
+  box-sizing: border-box;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: #b9d6ef transparent;
+  overscroll-behavior-x: contain;
+}
+
+.renewal-upgrade-plans::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.renewal-upgrade-plans::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.renewal-upgrade-plans::-webkit-scrollbar-thumb {
+  background: #b9d6ef;
+  border-radius: 10px;
+}
+
+.renewal-upgrade-plans::-webkit-scrollbar-thumb:hover {
+  background: #8db9dd;
+}
+
+.renewal-upgrade-plan-card {
+  position: relative;
+  flex: 0 0 176px;
+  width: 176px;
+  min-width: 176px;
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 14px 12px;
+  border: 1px solid #d7e3ec;
+  border-radius: 10px;
+  background: #ffffff;
+  box-sizing: border-box;
+  overflow: visible;
+}
+
+.renewal-upgrade-plan-card--current {
+  border: 2px solid #0d99ff !important;
+  box-shadow: none !important;
+  position: relative;
+}
+
+.renewal-upgrade-plan-card--selected:not(.renewal-upgrade-plan-card--current) {
+  border: 2px solid #0d99ff;
+  box-shadow: none;
+}
+
+.renewal-current-plan-label {
+  position: absolute !important;
+  top: -14px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  background: #0d99ff !important;
+  color: #ffffff !important;
+  padding: 5px 16px !important;
+  border-radius: 14px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  z-index: 10 !important;
+}
+
+.renewal-upgrade-plan-card h3 {
+  margin: 0;
+  color: #1c2b3a;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.renewal-plan-description {
+  min-height: 32px;
+  margin: 5px 0 10px;
+
+  color: #71879a;
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.renewal-plan-price {
+  color: #123e63;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.renewal-plan-price span {
+  margin-left: 2px;
+  color: #647b8e;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.renewal-validity {
+  align-self: flex-end;
+  margin-top: -15px;
+
+  padding: 4px 7px;
+  border-radius: 4px;
+
+  background: #eef5fa;
+  color: #71879a;
+  font-size: 8px;
+}
+
+.renewal-plan-divider {
+  height: 1px;
+  margin: 12px 0;
+  background: #e4ebf0;
+}
+
+.renewal-plan-features {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.renewal-plan-feature {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.renewal-plan-feature span {
+  flex-shrink: 0;
+  color: #168cff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.renewal-plan-feature p {
+  margin: 0;
+  color: #6c8294;
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.renewal-plan-select-button {
+  width: 100%;
+  height: 34px;
+  margin-top: auto;
+
+  border: 1px solid #d6e4ed;
+  border-radius: 6px;
+
+  background: #ffffff;
+  color: #587084;
+
+  font-size: 9px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.renewal-plan-select-button:hover:not(:disabled) {
+  border-color: #168cff;
+  color: #0b5cab;
+  background: #f4faff;
+}
+
+.renewal-plan-select-button--current {
+  background: #edf6ff !important;
+  border: none !important;
+  color: #6d8295 !important;
+  cursor: not-allowed !important;
+}
+
+@media (max-height: 860px) {
+
+  .renewal-checkout-page {
+    padding:
+      14px 24px;
+  }
+
+  .renewal-checkout-header {
+    margin-bottom: 14px;
+  }
+
+  .renewal-back-button {
+    margin-bottom: 8px;
+  }
+
+  .renewal-checkout-left {
+    gap: 14px;
+  }
+
+  .renewal-card {
+    padding-top: 14px;
+  }
+
+  .renewal-payment-billing-card {
+    padding-top: 14px;
+  }
+
+  .renewal-input,
+  .renewal-country-select,
+  .renewal-country-select
+  .ant-select-selector {
+    height: 42px !important;
+  }
+
+  .renewal-country-wrapper {
+    height: 42px;
+  }
+
+  .renewal-form {
+    gap: 10px;
+  }
+
+  .renewal-payment-option {
+    height: 44px;
+  }
+
+  .renewal-inline-payment-box {
+    padding: 12px;
+  }
+
+}
+
+@media (max-height: 700px) {
+
+  .renewal-input,
+  .renewal-country-select,
+  .renewal-country-select
+  .ant-select-selector {
+    height: 36px !important;
+  }
+
+  .renewal-country-wrapper {
+    height: 36px;
+  }
+
+  .renewal-form {
+    gap: 8px;
+  }
+
+  .renewal-checkout-header h1 {
+    font-size: 16px;
+  }
+
+}
+
+@media (max-width: 1000px) {
+
+  .renewal-checkout-container {
+    grid-template-columns:
+      minmax(0, 1fr)
+      300px;
+  }
+
+}
+
+@media (max-width: 850px) {
+
+  .renewal-checkout-page {
+    left: 70px;
+  }
+
+  .renewal-checkout-container {
+    grid-template-columns: 1fr;
+
+    row-gap: 20px;
+
+    overflow-y: auto;
+
+    scrollbar-width: none;
+
+    -ms-overflow-style: none;
+  }
+
+  .renewal-checkout-container::-webkit-scrollbar {
+    width: 0;
+
+    height: 0;
+  }
+
+  .renewal-checkout-left {
+    overflow: visible;
+  }
+
+  .renewal-checkout-right {
+    position: static;
+  }
+
+}
+
+@media (max-width: 520px) {
+
+  .renewal-upgrade-modal .ant-modal {
+    width: calc(100vw - 24px) ;
+    max-width: calc(100vw - 24px);
+  }
+
+  .renewal-upgrade-content {
+    padding: 22px 12px 14px;
+  }
+
+  .renewal-upgrade-header {
+    padding: 0 18px;
+  }
+
+  .renewal-billing-toggle {
+    margin-bottom: 18px;
+  }
+
+  .renewal-upgrade-plans {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+
+}
+
+@media (max-width: 600px) {
+
+  .renewal-checkout-page {
+    top: 70px;
+
+    left: 0;
+
+    right: 0;
+
+    bottom: 0;
+
+    border-radius: 0;
+
+    padding: 14px 16px;
+  }
+
+  .renewal-user-info {
+    grid-template-columns:
+      34px
+      minmax(0, 1fr);
+  }
+
+  .renewal-user-info h3,
+  .renewal-plan-meta,
+  .renewal-user-info p {
+    grid-column: 2;
+
+    grid-row: auto;
+  }
+
+  .renewal-plan-header {
+    flex-wrap: wrap;
+  }
+
+  .renewal-card-input-row {
+    grid-template-columns: 1fr;
+  }
+
+  .renewal-upgrade-header {
+    padding: 0;
+  }
+
+  .renewal-billing-toggle {
+    flex-wrap: nowrap;
+  }
+
+  .renewal-cycle-toggle {
+    width: 142px;
+    flex-shrink: 0;
+  }
+
+  .renewal-save-badge {
+    flex-shrink: 0;
+  }
+
+}
+
+@media (max-width: 420px) {
+
+  .renewal-checkout-page {
+    padding:
+      12px 10px;
+  }
+
+  .renewal-payment-billing-card {
+    padding:
+      16px;
+  }
+
+  .renewal-plan-section {
+    padding:
+      12px 14px;
+  }
+
+  .renewal-user-info {
+    grid-template-columns:
+      34px
+      minmax(0, 1fr);
+  }
+
+  .renewal-payment-links {
+    flex-wrap: wrap;
+  }
+
+}
+
+.renewal-upgrade-modal .ant-modal-content {
+  height: 540px !important;
+  max-height: 540px !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+
+.renewal-upgrade-modal .ant-modal-body {
+  height: 100% !important;
+  max-height: 100% !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+.renewal-upgrade-content {
+  height: 540px !important;
+  min-height: 540px !important;
+  max-height: 540px !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+
+.renewal-billing-toggle {
+  height: 34px !important;
+  min-height: 34px !important;
+  max-height: 34px !important;
+  flex-shrink: 0 !important;
+}
+
+.renewal-upgrade-plans {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+  max-width: 100%;
+  height: 354px !important;
+  min-height: 354px !important;
+  max-height: 354px !important;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 20px 4px 8px;
+  box-sizing: border-box;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: #b9d6ef transparent;
+}
+
+.renewal-upgrade-plan-card {
+  height: 320px !important;
+  min-height: 320px !important;
+  max-height: 320px !important;
+  flex: 0 0 176px !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+
+.renewal-plan-features {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: hidden !important;
+}
+
+.renewal-plan-select-button {
+  flex-shrink: 0 !important;
+  margin-top: auto !important;
+}
+
+@media (max-width: 520px) {
+  .renewal-upgrade-modal .ant-modal-content {
+    height: 540px !important;
+    max-height: 540px !important;
+  }
+
+  .renewal-upgrade-content {
+    height: 540px !important;
+    min-height: 540px !important;
+    max-height: 540px !important;
+  }
+}
+
+.renewal-upgrade-modal .ant-modal-content {
+  overflow: visible !important;
+}
+
+.renewal-upgrade-modal .ant-modal-body {
+  overflow: visible !important;
+}
+
+.renewal-upgrade-content {
+  overflow: visible !important;
+}
+
+.renewal-upgrade-plans {
+  overflow-x: auto !important;
+  overflow-y: visible !important;
+  padding-top: 24px !important;
+}
+
+.renewal-upgrade-plan-card {
+  overflow: visible !important;
+}
+
+.renewal-current-plan-label {
+  top: -14px !important;
+  z-index: 999 !important;
+}
+
+.renewal-upgrade-modal .ant-modal {
+  max-height: 540px !important;
+}
+
+.renewal-upgrade-modal .ant-modal-content {
+  height: 540px !important;
+  max-height: 540px !important;
+  border-radius: 18px !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
+}
+
+.renewal-upgrade-modal .ant-modal-body {
+  height: 100% !important;
+  max-height: 100% !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
+}
+
+.renewal-upgrade-content {
+  height: 540px !important;
+  min-height: 540px !important;
+  max-height: 540px !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
+}
+
+.renewal-upgrade-plans {
+  height: 354px !important;
+  min-height: 354px !important;
+  max-height: 354px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  padding-top: 24px !important;
+  scrollbar-width: none !important;
+  box-sizing: border-box !important;
+}
+
+.renewal-upgrade-plans::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.renewal-upgrade-plan-card {
+  height: 320px !important;
+  min-height: 320px !important;
+  max-height: 320px !important;
+  overflow: visible !important;
+  border-radius: 14px !important;
+  box-sizing: border-box !important;
+}
+
+.renewal-upgrade-plan-card--current,
+.renewal-upgrade-plan-card--selected {
+  border-radius: 14px !important;
+}
+
+.renewal-current-plan-label {
+  z-index: 999 !important;
+}
+
+@media (max-width: 520px) {
+  .renewal-upgrade-modal .ant-modal {
+    max-height: 540px !important;
+  }
+
+  .renewal-upgrade-modal .ant-modal-content {
+    height: 540px !important;
+    max-height: 540px !important;
+    border-radius: 18px !important;
+  }
+
+  .renewal-upgrade-content {
+    height: 540px !important;
+    min-height: 540px !important;
+    max-height: 540px !important;
+  }
+}
+
+
+.renewal-upgrade-modal .ant-modal {
+  border-radius: 18px !important;
+  overflow: hidden !important;
+}
+
+.renewal-upgrade-modal .ant-modal-content {
+  border-radius: 18px !important;
+}
+
+
+.renewal-upgrade-modal.ant-modal {
+  border-radius: 20px !important;
+  overflow: hidden !important;
+  clip-path: inset(0 round 20px) !important;
+}
+
+.renewal-upgrade-modal.ant-modal .ant-modal-content {
+  border-radius: 20px !important;
+  overflow: hidden !important;
+  background: #ffffff !important;
+}
+
+.renewal-upgrade-modal.ant-modal .ant-modal-body {
+  border-radius: 20px !important;
+}
+
+.renewal-upgrade-modal.ant-modal .ant-modal-close {
+  border-radius: 50% !important;
+}
+.renewal-user-info .renewal-user-email {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  margin: 0 !important;
+  color: #8896a3 !important;
+  font-size: 12px !important;
+  line-height: 14px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+.renewal-user-info > p:not(.renewal-user-email) {
+  grid-column: 3 !important;
+  grid-row: 2 !important;
+  margin: 0 !important;
+  color: #8896a3 !important;
+  font-size: 10px !important;
+  line-height: 14px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+.renewal-checkout-page {
+  width: auto;
+  max-width: none;
+}
+
+@media (max-width: 1100px) {
+  .renewal-checkout-page {
+    left: 70px;
+    right: 12px;
+    padding: 18px 20px;
+  }
+
+  .renewal-checkout-container {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    column-gap: 16px;
+  }
+
+  .renewal-user-info {
+    grid-template-columns: 34px 150px minmax(0, 1fr);
+  }
+
+  .renewal-upgrade-button {
+    padding: 8px 11px;
+  }
+
+  .renewal-summary-row {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 850px) {
+  .renewal-checkout-page {
+    top: 70px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 16px;
+    border-radius: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .renewal-checkout-header {
+    margin-bottom: 16px;
+  }
+
+  .renewal-checkout-container {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: auto;
+    height: auto;
+    overflow: visible;
+  }
+
+  .renewal-checkout-left {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: auto;
+    overflow: visible;
+    padding-right: 0;
+  }
+
+  .renewal-checkout-right {
+    width: 100%;
+    position: static;
+  }
+
+  .renewal-order-summary {
+    position: static;
+    width: 100%;
+  }
+
+  .renewal-payment-billing-card {
+    padding-bottom: 22px;
+  }
+}
+
+@media (max-width: 600px) {
+  .renewal-checkout-page {
+    top: 64px;
+    padding: 14px 12px 20px;
+  }
+
+  .renewal-checkout-header {
+    margin-bottom: 14px;
+  }
+
+  .renewal-back-button {
+    margin-bottom: 10px;
+    font-size: 11px;
+  }
+
+  .renewal-checkout-header h1 {
+    font-size: 18px;
+  }
+
+  .renewal-checkout-header p {
+    font-size: 11px;
+  }
+
+  .renewal-card,
+  .renewal-payment-billing-card {
+    border-radius: 10px;
+    padding: 16px;
+  }
+
+  .renewal-plan-section {
+    padding: 14px;
+  }
+
+  .renewal-plan-header {
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .renewal-user-info {
+    width: 100%;
+    grid-template-columns: 34px minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 4px;
+  }
+
+  .renewal-avatar {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+  }
+
+  .renewal-user-info h3 {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 13px;
+  }
+
+  .renewal-plan-meta {
+    grid-column: 2;
+    grid-row: 2;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+
+  .renewal-user-info .renewal-user-email {
+    grid-column: 2 !important;
+    grid-row: 3 !important;
+    max-width: 100%;
+  }
+
+  .renewal-user-info > p:not(.renewal-user-email) {
+    grid-column: 2 !important;
+    grid-row: 4 !important;
+    max-width: 100%;
+  }
+
+  .renewal-upgrade-button {
+    flex-shrink: 0;
+    align-self: flex-start;
+    padding: 8px 10px;
+    font-size: 10px;
+  }
+
+  .renewal-payment-billing-card {
+    padding: 16px;
+  }
+
+  .renewal-section-title {
+    font-size: 15px;
+  }
+
+  .renewal-payment-option {
+    height: 48px;
+    padding: 0 12px;
+  }
+
+  .renewal-payment-links {
+    margin-top: 16px;
+    gap: 12px;
+  }
+
+  .renewal-form {
+    gap: 10px;
+  }
+
+  .renewal-input,
+  .renewal-country-wrapper,
+  .renewal-country-select,
+  .renewal-country-select .ant-select-selector {
+    height: 46px !important;
+  }
+
+  .renewal-country-select .ant-select-selector {
+    padding: 15px 36px 0 12px !important;
+  }
+
+  .renewal-terms {
+    margin-top: 18px;
+    align-items: flex-start;
+    font-size: 11px;
+  }
+
+  .renewal-order-summary {
+    padding: 16px;
+    border-radius: 10px;
+  }
+
+  .renewal-order-summary .renewal-section-title {
+    font-size: 16px;
+  }
+
+  .renewal-summary-row {
+    margin-bottom: 12px;
+    font-size: 14px;
+  }
+
+  .renewal-summary-row strong {
+    font-size: 14px;
+  }
+
+  .renewal-summary-total {
+    margin-bottom: 14px;
+    font-size: 15px;
+  }
+
+  .renewal-summary-total strong {
+    font-size: 15px;
+  }
+
+  .renewal-pay-button {
+    height: 44px;
+    font-size: 14px;
+  }
+
+  .renewal-payment-note {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .renewal-checkout-page {
+    padding: 12px 10px 18px;
+  }
+
+  .renewal-checkout-header h1 {
+    font-size: 17px;
+  }
+
+  .renewal-plan-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .renewal-upgrade-button {
+    width: 100%;
+    align-self: stretch;
+  }
+
+  .renewal-user-info {
+    grid-template-columns: 32px minmax(0, 1fr);
+    column-gap: 9px;
+  }
+
+  .renewal-avatar {
+    width: 32px;
+    height: 32px;
+    font-size: 12px;
+  }
+
+  .renewal-user-info h3 {
+    font-size: 12px;
+  }
+
+  .renewal-plan-meta > span:first-child {
+    font-size: 10px;
+  }
+
+  .renewal-current-badge {
+    font-size: 8px;
+    padding: 2px 7px;
+  }
+
+  .renewal-user-info .renewal-user-email,
+  .renewal-user-info > p:not(.renewal-user-email) {
+    font-size: 9px !important;
+  }
+
+  .renewal-card-input-row {
+    grid-template-columns: 1fr;
+  }
+
+  .renewal-payment-links {
+    flex-wrap: wrap;
+  }
+
+  .renewal-summary-row {
+    font-size: 13px;
+  }
+
+  .renewal-summary-row strong {
+    font-size: 13px;
+  }
+
+  .renewal-upgrade-modal .ant-modal {
+    width: calc(100vw - 20px) !important;
+    max-width: calc(100vw - 20px) !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .renewal-checkout-page {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .renewal-card,
+  .renewal-payment-billing-card,
+  .renewal-order-summary {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .renewal-user-info .renewal-user-email,
+  .renewal-user-info > p:not(.renewal-user-email) {
+    max-width: 210px;
+  }
+} */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/*testing upgrade plans*/
+.renewal-checkout-page {
+  --renewal-outer-bg: #ffffff;
+
+  position: fixed;
+  top: 88px;
+  left: 80px;
+  right: 16px;
+  bottom: 16px;
+
+  z-index: 1000;
+
+  display: flex;
+  flex-direction: column;
+
+  box-sizing: border-box;
+
+  overflow: hidden;
+
+  padding: 20px 24px;
+
+   background: #f4f8fc;
+
+  border: 1px solid #d0e5ff;
+
+  border-radius: 30px;
+
+  box-shadow: 0 0 0 100vmax var(--renewal-outer-bg);
+
+  clip-path: inset(-8px -16px -16px 0);
+
+  font-family:
+    "Inter",
+    "Roboto",
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+}
+
+.renewal-checkout-header {
+  margin: 0 0 20px;
+  flex-shrink: 0;
+}
+
+.renewal-back-button {
+  border: none;
+  background: transparent;
+
+  color: #0b5cab;
+
+  font-size: 11px;
+  font-weight: 500;
+
+  padding: 0;
+  margin: 0 0 14px;
+
+  cursor: pointer;
+}
+
+.renewal-back-button:hover {
+  text-decoration: underline;
+}
+
+.renewal-checkout-header h1 {
+  margin: 0;
+
+  color: #1c2b3a;
+
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.renewal-checkout-header p {
+  margin: 4px 0 0;
+
+  color: #6b7a89;
+
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.renewal-checkout-container {
+  flex: 1;
+
+  min-height: 0;
+
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1fr)
+    410px;
+
+  column-gap: 20px;
+
+  align-items: stretch;
+
+  overflow: hidden;
+}
+
+.renewal-checkout-left {
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 20px;
+
+  min-width: 0;
+  min-height: 0;
+
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  padding-right: 4px;
+
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.renewal-checkout-left::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.renewal-checkout-right {
+  align-self: start;
+
+  min-width: 0;
+}
+
+.renewal-card {
+  width: 100%;
+
+  background: #ffffff;
+
+  border: 1px solid #dbe6ef;
+
+  border-radius: 10px;
+
+  padding: 20px 22px;
+
+  box-sizing: border-box;
+
+  flex-shrink: 0;
+}
+
+.renewal-section-title {
+  margin: 0 0 12px;
+
+  color: #1c2b3a;
+
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.renewal-plan-section {
+  padding: 14px 18px;
+
+  overflow: visible;
+  flex-shrink: 0;
+}
+
+.renewal-plan-header {
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  gap: 20px;
+}
+
+.renewal-user-info {
+  flex: 1;
+
+  min-width: 0;
+
+  display: grid;
+
+  grid-template-columns:
+    34px
+    200px
+    minmax(0, 1fr);
+
+  column-gap: 10px;
+
+  row-gap: 3px;
+
+  align-items: center;
+}
+
+.renewal-user-details {
+  display: contents;
+}
+
+.renewal-avatar {
+  grid-column: 1;
+
+  grid-row: 1 / span 2;
+
+  width: 34px;
+
+  height: 34px;
+
+  border-radius: 50%;
+
+  background: #eadcc9;
+
+  color: #765636;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  font-size: 13px;
+
+  font-weight: 700;
+}
+
+.renewal-user-info h3 {
+  grid-column: 2;
+
+  grid-row: 1;
+
+  margin: 0;
+
+  color: #1c2b3a;
+
+  font-size: 13px;
+
+  font-weight: 600;
+}
+
+.renewal-plan-meta {
+  grid-column: 3;
+
+  grid-row: 1;
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 6px;
+}
+
+.renewal-plan-meta > span:first-child {
+  display: inline-flex;
+
+  align-items: center;
+
+  gap: 5px;
+
+  color: #1c2b3a;
+
+  font-size: 11px;
+
+  font-weight: 600;
+}
+
+.renewal-plan-meta > span:first-child::before {
+  content: "";
+
+  width: 13px;
+
+  height: 13px;
+
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%231768a8'%3E%3Cpath d='M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z'/%3E%3C/svg%3E")
+    center / contain
+    no-repeat;
+}
+
+.renewal-current-badge {
+  background: #dcebff;
+
+  color: #1768a8;
+
+  border-radius: 10px;
+
+  padding: 2px 8px;
+
+  font-size: 9px;
+
+  font-weight: 600;
+}
+
+.renewal-user-info p {
+  grid-column: 3;
+
+  grid-row: 2;
+
+  margin: 0;
+
+  color: #8896a3;
+
+  font-size: 10px;
+
+  overflow: hidden;
+
+  text-overflow: ellipsis;
+
+  white-space: nowrap;
+}
+
+.renewal-upgrade-button {
+  border: none;
+
+  background: #e3efff;
+
+  color: #1265a7;
+
+  border-radius: 5px;
+
+  padding: 8px 14px;
+
+  font-size: 11px;
+
+  font-weight: 600;
+
+  cursor: pointer;
+
+  white-space: nowrap;
+
+  flex-shrink: 0;
+}
+
+.renewal-upgrade-button:hover {
+  background: #d3e5fc;
+}
+
+.renewal-payment-billing-card {
+  width: 100%;
+
+  background: #ffffff;
+
+  border: 1px solid #dbe6ef;
+
+  border-radius: 10px;
+
+  padding: 20px 22px  30px;
+
+  box-sizing: border-box;
+
+  flex-shrink: 0;
+}
+
+.renewal-payment-section {
+  width: 100%;
+}
+
+.renewal-billing-section {
+  width: 100%;
+  margin-top: 18px;
+}
+
+.renewal-payment-card {
+  flex: 0 0 auto;
+
+  width: 100%;
+
+  height: auto;
+
+  min-height: 0;
+
+  max-height: none;
+
+  overflow: visible;
+
+  box-sizing: border-box;
+}
+
+.renewal-payment-card--expanded {
+  height: auto;
+
+  min-height: 0;
+
+  max-height: none;
+
+  overflow: visible;
+
+  box-sizing: border-box;
+}
+
+.renewal-payment-option {
+  height: 52px;
+
+  border: 1px solid #b7d0f2;
+
+  background: #e4effc;
+
+  border-radius: 6px;
+
+  padding: 0 14px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  cursor: pointer;
+
+  box-sizing: border-box;
+}
+
+.renewal-payment-option:hover {
+  border-color: #1680ca;
+}
+
+.renewal-payment-option--selected {
+  border-color: #b7d0f2;
+
+  background: #e4effc;
+}
+
+.renewal-payment-left {
+  display: flex;
+
+  align-items: center;
+}
+
+.renewal-card-icon {
+  display: none;
+}
+
+.renewal-card-details {
+  display: flex;
+
+  flex-direction: column;
+}
+
+.renewal-card-details strong {
+  color: #1c2b3a;
+
+  font-size: 14px;
+
+  font-weight: 500;
+}
+
+.renewal-card-details span {
+  display: none;
+}
+
+.renewal-selected-text {
+  color: #0b5cab;
+
+  font-size: 13px;
+
+  font-weight: 600;
+}
+
+.renewal-payment-links {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.renewal-payment-links button {
+  border: none;
+
+  background: transparent;
+
+  padding: 0;
+
+  color: #0b5cab;
+
+  font-size: 13px;
+
+  font-weight: 600;
+
+  text-decoration: underline;
+
+  cursor: pointer;
+}
+
+.renewal-payment-links button:hover {
+  color: #07548d;
+}
+
+.renewal-payment-links span {
+  color: #6b7a89;
+
+  font-size: 11px;
+}
+
+.renewal-inline-payment-box {
+  width: 100%;
+
+  box-sizing: border-box;
+
+  background: #eef8ff;
+
+  border: 1px solid #d6e8f5;
+
+  border-radius: 8px;
+
+  padding: 14px;
+
+  flex-shrink: 0;
+}
+
+.renewal-card-input-row {
+  display: grid;
+
+  grid-template-columns:
+    1fr
+    1fr;
+
+  gap: 10px;
+
+  margin-bottom: 10px;
+}
+
+.renewal-modal-input {
+  width: 100%;
+
+  height: 42px;
+
+  box-sizing: border-box;
+
+  border: 1px solid #d7e4ec;
+
+  border-radius: 6px;
+
+  padding: 0 12px;
+
+  background: #ffffff;
+
+  color: #1c2b3a;
+
+  font-size: 11px;
+
+  outline: none;
+}
+
+.renewal-modal-input::placeholder {
+  color: #7890a2;
+}
+
+.renewal-modal-input:focus {
+  border-color: #1680ca;
+}
+
+.renewal-upi-input {
+  margin-bottom: 12px;
+}
+
+.renewal-modal-actions {
+  display: flex;
+
+  align-items: center;
+
+  gap: 18px;
+
+  margin-top: 10px;
+}
+
+.renewal-modal-primary-button {
+  min-width: 100px;
+
+  height: 34px;
+
+  border: none;
+
+  border-radius: 6px;
+
+  background: #0864a9;
+
+  color: #ffffff;
+
+  font-size: 10px;
+
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+.renewal-modal-primary-button:hover {
+  background: #07548d;
+}
+
+.renewal-modal-cancel-button {
+  border: none;
+
+  background: transparent;
+
+  color: #0b5cab;
+
+  font-size: 10px;
+
+  font-weight: 600;
+
+  cursor: pointer;
+
+  padding: 0;
+}
+
+.renewal-modal-cancel-button:hover {
+  text-decoration: underline;
+}
+
+.renewal-billing-section {
+  width: 100%;
+}
+
+.renewal-billing-section .renewal-section-title {
+  margin-bottom: 12px;
+}
+
+.renewal-form {
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 14px;
+}
+
+.renewal-input {
+  width: 100%;
+
+  height: 50px;
+
+  box-sizing: border-box;
+
+  border: 1px solid #dfe6ec;
+
+  border-radius: 6px;
+
+  padding: 0 14px;
+
+  outline: none;
+
+  font-size: 14px;
+
+  color: #1c2b3a;
+
+  background: #ffffff;
+}
+
+.renewal-input::placeholder {
+  color: #7d8b98;
+}
+
+.renewal-input:focus {
+  border-color: #1680ca;
+}
+
+.renewal-country-wrapper {
+  position: relative;
+
+  width: 100%;
+
+  height: 50px;
+}
+
+.renewal-country-label {
+  position: absolute;
+
+  top: 7px;
+
+  left: 15px;
+
+  z-index: 2;
+
+  color: #7d8b98;
+
+  font-size: 9px;
+
+  line-height: 1;
+
+  pointer-events: none;
+}
+
+.renewal-country-select {
+  width: 100%;
+
+  height: 50px;
+}
+
+.renewal-country-select.ant-select {
+  width: 100%;
+}
+
+.renewal-country-select
+  .ant-select-selector {
+  height: 50px !important;
+
+  padding:
+    16px 38px 0 14px !important;
+
+  border:
+    1px solid #dfe6ec !important;
+
+  border-radius: 6px !important;
+
+  background: #ffffff !important;
+
+  box-shadow: none !important;
+
+  display: flex;
+
+  align-items: center;
+}
+
+.renewal-country-select:hover
+  .ant-select-selector {
+  border-color: #1680ca ;
+}
+
+.renewal-country-select.ant-select-focused
+  .ant-select-selector {
+  border-color: #1680ca ;
+
+  box-shadow:
+    0 0 0 1px
+    rgba(22, 128, 202, 0.08) ;
+}
+
+.renewal-country-select
+  .ant-select-selection-item {
+  color: #1c2b3a ;
+  font-size: 16px ;
+  font-weight: 400 ;
+  line-height: 1 ;
+  padding: 0 ;
+}
+
+.renewal-country-select
+  .ant-select-arrow {
+  right: 14px;
+
+  top: 50%;
+
+  transform: translateY(-20%);
+
+  color: #334e68;
+
+  font-size: 13px;
+
+  width: 18px;
+
+  height: 18px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+}
+
+.renewal-country-arrow {
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  width: 18px;
+
+  height: 18px;
+
+  color: #334e68;
+
+  font-size: 15px;
+
+  font-weight: 600;
+
+  line-height: 1;
+
+  transition:
+    transform 0.2s ease;
+}
+
+.renewal-country-select.ant-select-open
+  .renewal-country-arrow {
+  transform: rotate(180deg);
+}
+
+.renewal-country-dropdown {
+  padding: 5px;
+
+  border-radius: 8px;
+
+  box-shadow:
+    0 8px 24px
+    rgba(31, 61, 88, 0.14);
+
+  border:
+    1px solid #e0e9f0;
+}
+
+.renewal-country-dropdown
+  .ant-select-item {
+  min-height: 38px;
+
+  display: flex;
+
+  align-items: center;
+
+  padding:
+    8px 12px;
+
+  border-radius: 6px;
+
+  color: #34495e;
+
+  font-size: 12px;
+}
+
+.renewal-country-dropdown
+  .ant-select-item-option-active {
+  background: #eef7ff;
+}
+
+.renewal-country-dropdown
+  .ant-select-item-option-selected {
+  background: #e2f0ff;
+
+  color: #0864a9;
+
+  font-weight: 600;
+}
+
+.renewal-terms {
+  display: flex;
+
+  align-items: center;
+
+  gap: 8px;
+
+  margin-top: 28px;
+
+  padding-top: 0;
+
+  color: #4a5a68;
+
+  font-size: 12px;
+
+  line-height: 18px;
+}
+
+.renewal-terms .ant-checkbox {
+  flex-shrink: 0;
+}
+
+.renewal-terms .ant-checkbox-wrapper {
+  display: flex;
+
+  align-items: center;
+}
+
+.renewal-terms span {
+  display: inline-flex;
+
+  align-items: center;
+}
+
+.renewal-terms b {
+  font-weight: 400;
+
+  color: inherit;
+}
+
+.renewal-order-summary {
+  padding:
+    20px 22px 22px;
+
+  position: sticky;
+
+  top: 0;
+}
+.renewal-order-summary .renewal-section-title {
+  font-size: 17px;
+}
+
+.renewal-summary-row {
+  display: flex;
+
+  justify-content: space-between;
+
+  align-items: center;
+
+  gap: 8px;
+
+  margin-bottom: 16px;
+
+  color: #5a6a78;
+
+  font-size: 16px;
+}
+
+.renewal-summary-row span {
+  min-width: 0;
+}
+
+.renewal-summary-row strong {
+  color: #1c2b3a;
+
+  font-size: 16px;
+
+  font-weight: 600;
+
+  white-space: nowrap;
+}
+
+.renewal-summary-divider {
+  height: 1px;
+
+  background: #e2e8ed;
+
+  margin: 0 0 16px;
+}
+
+.renewal-summary-total {
+  display: flex;
+
+  justify-content: space-between;
+
+  align-items: center;
+
+  color: #1c2b3a;
+
+  font-size: 16px;
+
+  font-weight: 600;
+
+  margin-bottom: 16px;
+}
+
+.renewal-summary-total strong {
+  font-size: 16px;
+
+  font-weight: 700;
+}
+
+.renewal-pay-button {
+  width: 100%;
+
+  height: 46px;
+
+  border: none;
+
+  border-radius: 6px;
+
+  background: #084a8f;
+
+  color: #ffffff;
+
+  font-size: 16px;
+
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+.renewal-pay-button:hover:not(:disabled) {
+  background: #063d78;
+}
+
+.renewal-pay-button:disabled {
+  opacity: 0.55;
+
+  cursor: not-allowed;
+}
+
+.renewal-payment-note {
+  margin: 12px 0 0;
+
+  color: #7d8b98;
+
+  font-size: 14px;
+}
+
+.renewal-upgrade-modal .ant-modal {
+  width: 460px !important;
+  max-width: calc(100vw - 32px);
+}
+
+.renewal-upgrade-modal .ant-modal-content {
+  border-radius: 16px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.renewal-upgrade-modal .ant-modal-close {
+  color: #0b5cab;
+  top: 14px;
+  right: 14px;
+  z-index: 10;
+}
+
+.renewal-upgrade-content {
+  padding: 24px 16px 16px;
+  background: #ffffff;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.renewal-upgrade-header {
+  text-align: center;
+  padding: 0 20px;
+}
+
+.renewal-upgrade-header h2 {
+  margin: 0;
+  color: #1c2b3a;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.renewal-upgrade-header p {
+  margin: 7px auto 18px;
+  max-width: 390px;
+  color: #698092;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.renewal-billing-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 24px;
+  box-sizing: border-box;
+}
+
+.renewal-cycle-toggle {
+  display: flex;
+  align-items: center;
+  width: 142px;
+  height: 34px;
+  padding: 2px;
+  box-sizing: border-box;
+  border: 1px solid #d9e8f4;
+  border-radius: 18px;
+  background: #eef6fc;
+  flex-shrink: 0;
+}
+
+.renewal-cycle-button {
+  position: relative;
+  flex: 1;
+  width: 50%;
+  height: 28px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: 15px;
+  background: transparent;
+  color: #6f8496;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-size: 10px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.renewal-cycle-button--active {
+  background: #ffffff;
+  color: #0b72c9;
+  border-color: #78b9f2;
+  box-shadow: 0 1px 4px rgba(22, 140, 255, 0.12);
+  font-weight: 600;
+}
+
+.renewal-cycle-button:hover:not(.renewal-cycle-button--active) {
+  color: #0b5cab;
+}
+
+.renewal-save-badge {
+  padding: 6px 9px;
+  border-radius: 14px;
+  background: #dceeff;
+  color: #0864a9;
+  font-size: 8px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.renewal-upgrade-plans {
+  display: flex;
+  flex-direction: row;
+  gap: 12px;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  padding: 20px 2px 10px;
+  box-sizing: border-box;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: #b9d6ef transparent;
+  overscroll-behavior-x: contain;
+}
+
+.renewal-upgrade-plans::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.renewal-upgrade-plans::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.renewal-upgrade-plans::-webkit-scrollbar-thumb {
+  background: #b9d6ef;
+  border-radius: 10px;
+}
+
+.renewal-upgrade-plans::-webkit-scrollbar-thumb:hover {
+  background: #8db9dd;
+}
+
+.renewal-upgrade-plan-card {
+  position: relative;
+  flex: 0 0 176px;
+  width: 176px;
+  min-width: 176px;
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 12px 10px;
+  border: 1px solid #d7e3ec;
+  border-radius: 10px;
+  background: #ffffff;
+  box-sizing: border-box;
+  overflow: visible;
+}
+
+.renewal-upgrade-plan-card--current {
+  border: 2px solid #0d99ff !important;
+  box-shadow: none !important;
+  position: relative;
+}
+
+.renewal-upgrade-plan-card--selected:not(.renewal-upgrade-plan-card--current) {
+  border: 2px solid #0d99ff;
+  box-shadow: none;
+}
+
+.renewal-current-plan-label {
+  position: absolute !important;
+  top: -14px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  background: #0d99ff !important;
+  color: #ffffff !important;
+  padding: 5px 16px !important;
+  border-radius: 14px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  z-index: 10 !important;
+}
+
+.renewal-upgrade-plan-card h3 {
+  margin: 0;
+  color: #1c2b3a;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+
+  min-height: 32px;
+}
+
+.renewal-plan-description {
+  min-height: 34px;
+  max-height: 34px;
+  margin: 5px 0 8px;
+
+  color: #71879a;
+  font-size: 8.5px;
+  line-height: 1.35;
+
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.renewal-plan-price {
+  color: #123e63;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.renewal-plan-price span {
+  margin-left: 2px;
+  color: #647b8e;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.renewal-validity {
+  align-self: flex-end;
+  margin-top: -15px;
+
+  padding: 4px 7px;
+  border-radius: 4px;
+
+  background: #eef5fa;
+  color: #71879a;
+  font-size: 8px;
+}
+
+.renewal-plan-divider {
+  height: 1px;
+  margin: 12px 0;
+  background: #e4ebf0;
+}
+
+.renewal-plan-features {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.renewal-plan-feature {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.renewal-plan-feature span {
+  flex-shrink: 0;
+  color: #168cff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.renewal-plan-feature p {
+  margin: 0;
+  color: #6c8294;
+  font-size: 8px;
+  line-height: 1.35;
+
+  min-width: 0;
+
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.renewal-plan-select-button {
+  width: 100%;
+  height: 34px;
+  margin-top: auto;
+
+  border: 1px solid #d6e4ed;
+  border-radius: 6px;
+
+  background: #ffffff;
+  color: #587084;
+
+  font-size: 9px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.renewal-plan-select-button:hover:not(:disabled) {
+  border-color: #168cff;
+  color: #0b5cab;
+  background: #f4faff;
+}
+
+.renewal-plan-select-button--current {
+  background: #edf6ff !important;
+  border: none !important;
+  color: #6d8295 !important;
+  cursor: not-allowed !important;
+}
+
+@media (max-height: 860px) {
+
+  .renewal-checkout-page {
+    padding:
+      14px 24px;
+  }
+
+  .renewal-checkout-header {
+    margin-bottom: 14px;
+  }
+
+  .renewal-back-button {
+    margin-bottom: 8px;
+  }
+
+  .renewal-checkout-left {
+    gap: 14px;
+  }
+
+  .renewal-card {
+    padding-top: 14px;
+  }
+
+  .renewal-payment-billing-card {
+    padding-top: 14px;
+  }
+
+  .renewal-input,
+  .renewal-country-select,
+  .renewal-country-select
+  .ant-select-selector {
+    height: 42px !important;
+  }
+
+  .renewal-country-wrapper {
+    height: 42px;
+  }
+
+  .renewal-form {
+    gap: 10px;
+  }
+
+  .renewal-payment-option {
+    height: 44px;
+  }
+
+  .renewal-inline-payment-box {
+    padding: 12px;
+  }
+
+}
+
+@media (max-height: 700px) {
+
+  .renewal-input,
+  .renewal-country-select,
+  .renewal-country-select
+  .ant-select-selector {
+    height: 36px !important;
+  }
+
+  .renewal-country-wrapper {
+    height: 36px;
+  }
+
+  .renewal-form {
+    gap: 8px;
+  }
+
+  .renewal-checkout-header h1 {
+    font-size: 16px;
+  }
+
+}
+
+@media (max-width: 1000px) {
+
+  .renewal-checkout-container {
+    grid-template-columns:
+      minmax(0, 1fr)
+      300px;
+  }
+
+}
+
+@media (max-width: 850px) {
+
+  .renewal-checkout-page {
+    left: 70px;
+  }
+
+  .renewal-checkout-container {
+    grid-template-columns: 1fr;
+
+    row-gap: 20px;
+
+    overflow-y: auto;
+
+    scrollbar-width: none;
+
+    -ms-overflow-style: none;
+  }
+
+  .renewal-checkout-container::-webkit-scrollbar {
+    width: 0;
+
+    height: 0;
+  }
+
+  .renewal-checkout-left {
+    overflow: visible;
+  }
+
+  .renewal-checkout-right {
+    position: static;
+  }
+
+}
+
+@media (max-width: 520px) {
+
+  .renewal-upgrade-modal .ant-modal {
+    width: calc(100vw - 24px) ;
+    max-width: calc(100vw - 24px);
+  }
+
+  .renewal-upgrade-content {
+    padding: 22px 12px 14px;
+  }
+
+  .renewal-upgrade-header {
+    padding: 0 18px;
+  }
+
+  .renewal-billing-toggle {
+    margin-bottom: 18px;
+  }
+
+  .renewal-upgrade-plans {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+
+}
+
+@media (max-width: 600px) {
+
+  .renewal-checkout-page {
+    top: 70px;
+
+    left: 0;
+
+    right: 0;
+
+    bottom: 0;
+
+    border-radius: 0;
+
+    padding: 14px 16px;
+  }
+
+  .renewal-user-info {
+    grid-template-columns:
+      34px
+      minmax(0, 1fr);
+  }
+
+  .renewal-user-info h3,
+  .renewal-plan-meta,
+  .renewal-user-info p {
+    grid-column: 2;
+
+    grid-row: auto;
+  }
+
+  .renewal-plan-header {
+    flex-wrap: wrap;
+  }
+
+  .renewal-card-input-row {
+    grid-template-columns: 1fr;
+  }
+
+  .renewal-upgrade-header {
+    padding: 0;
+  }
+
+  .renewal-billing-toggle {
+    flex-wrap: nowrap;
+  }
+
+  .renewal-cycle-toggle {
+    width: 142px;
+    flex-shrink: 0;
+  }
+
+  .renewal-save-badge {
+    flex-shrink: 0;
+  }
+
+}
+
+@media (max-width: 420px) {
+
+  .renewal-checkout-page {
+    padding:
+      12px 10px;
+  }
+
+  .renewal-payment-billing-card {
+    padding:
+      16px;
+  }
+
+  .renewal-plan-section {
+    padding:
+      12px 14px;
+  }
+
+  .renewal-user-info {
+    grid-template-columns:
+      34px
+      minmax(0, 1fr);
+  }
+
+  .renewal-payment-links {
+    flex-wrap: wrap;
+  }
+
+}
+
+.renewal-upgrade-modal .ant-modal-content {
+  height: 540px !important;
+  max-height: 540px !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+
+.renewal-upgrade-modal .ant-modal-body {
+  height: 100% !important;
+  max-height: 100% !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+.renewal-upgrade-content {
+  height: 540px !important;
+  min-height: 540px !important;
+  max-height: 540px !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+
+.renewal-billing-toggle {
+  height: 34px !important;
+  min-height: 34px !important;
+  max-height: 34px !important;
+  flex-shrink: 0 !important;
+}
+
+.renewal-upgrade-plans {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+  max-width: 100%;
+  height: 354px !important;
+  min-height: 354px !important;
+  max-height: 354px !important;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 20px 4px 8px;
+  box-sizing: border-box;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: #b9d6ef transparent;
+}
+
+.renewal-upgrade-plan-card {
+  height: 320px !important;
+  min-height: 320px !important;
+  max-height: 320px !important;
+  flex: 0 0 176px !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+
+.renewal-plan-features {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: hidden !important;
+}
+
+.renewal-plan-select-button {
+  flex-shrink: 0 !important;
+  margin-top: auto !important;
+}
+
+@media (max-width: 520px) {
+  .renewal-upgrade-modal .ant-modal-content {
+    height: 540px !important;
+    max-height: 540px !important;
+  }
+
+  .renewal-upgrade-content {
+    height: 540px !important;
+    min-height: 540px !important;
+    max-height: 540px !important;
+  }
+}
+
+.renewal-upgrade-modal .ant-modal-content {
+  overflow: visible !important;
+}
+
+.renewal-upgrade-modal .ant-modal-body {
+  overflow: visible !important;
+}
+
+.renewal-upgrade-content {
+  overflow: visible !important;
+}
+
+.renewal-upgrade-plans {
+  overflow-x: auto !important;
+  overflow-y: visible !important;
+  padding-top: 24px !important;
+}
+
+.renewal-upgrade-plan-card {
+  overflow: visible !important;
+}
+
+.renewal-current-plan-label {
+  top: -14px !important;
+  z-index: 999 !important;
+}
+
+.renewal-upgrade-modal .ant-modal {
+  max-height: 540px !important;
+}
+
+.renewal-upgrade-modal .ant-modal-content {
+  height: 540px !important;
+  max-height: 540px !important;
+  border-radius: 18px !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
+}
+
+.renewal-upgrade-modal .ant-modal-body {
+  height: 100% !important;
+  max-height: 100% !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
+}
+
+.renewal-upgrade-content {
+  height: 540px !important;
+  min-height: 540px !important;
+  max-height: 540px !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
+}
+
+.renewal-upgrade-plans {
+  height: 354px !important;
+  min-height: 354px !important;
+  max-height: 354px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  padding-top: 24px !important;
+  scrollbar-width: none !important;
+  box-sizing: border-box !important;
+}
+
+.renewal-upgrade-plans::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.renewal-upgrade-plan-card {
+  height: 320px !important;
+  min-height: 320px !important;
+  max-height: 320px !important;
+  overflow: visible !important;
+  border-radius: 14px !important;
+  box-sizing: border-box !important;
+}
+
+.renewal-upgrade-plan-card--current,
+.renewal-upgrade-plan-card--selected {
+  border-radius: 14px !important;
+}
+
+.renewal-current-plan-label {
+  z-index: 999 !important;
+}
+
+@media (max-width: 520px) {
+  .renewal-upgrade-modal .ant-modal {
+    max-height: 540px !important;
+  }
+
+  .renewal-upgrade-modal .ant-modal-content {
+    height: 540px !important;
+    max-height: 540px !important;
+    border-radius: 18px !important;
+  }
+
+  .renewal-upgrade-content {
+    height: 540px !important;
+    min-height: 540px !important;
+    max-height: 540px !important;
+  }
+}
+
+
+.renewal-upgrade-modal .ant-modal {
+  border-radius: 18px !important;
+  overflow: hidden !important;
+}
+
+.renewal-upgrade-modal .ant-modal-content {
+  border-radius: 18px !important;
+}
+
+
+.renewal-upgrade-modal.ant-modal {
+  border-radius: 20px !important;
+  overflow: hidden !important;
+  clip-path: inset(0 round 20px) !important;
+}
+
+.renewal-upgrade-modal.ant-modal .ant-modal-content {
+  border-radius: 20px !important;
+  overflow: hidden !important;
+  background: #ffffff !important;
+}
+
+.renewal-upgrade-modal.ant-modal .ant-modal-body {
+  border-radius: 20px !important;
+}
+
+.renewal-upgrade-modal.ant-modal .ant-modal-close {
+  border-radius: 50% !important;
+}
+.renewal-user-info .renewal-user-email {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  margin: 0 !important;
+  color: #8896a3 !important;
+  font-size: 12px !important;
+  line-height: 14px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+.renewal-user-info > p:not(.renewal-user-email) {
+  grid-column: 3 !important;
+  grid-row: 2 !important;
+  margin: 0 !important;
+  color: #8896a3 !important;
+  font-size: 10px !important;
+  line-height: 14px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+.renewal-checkout-page {
+  width: auto;
+  max-width: none;
+}
+
+@media (max-width: 1100px) {
+  .renewal-checkout-page {
+    left: 70px;
+    right: 12px;
+    padding: 18px 20px;
+  }
+
+  .renewal-checkout-container {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    column-gap: 16px;
+  }
+
+  .renewal-user-info {
+    grid-template-columns: 34px 150px minmax(0, 1fr);
+  }
+
+  .renewal-upgrade-button {
+    padding: 8px 11px;
+  }
+
+  .renewal-summary-row {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 850px) {
+  .renewal-checkout-page {
+    top: 70px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 16px;
+    border-radius: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .renewal-checkout-header {
+    margin-bottom: 16px;
+  }
+
+  .renewal-checkout-container {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: auto;
+    height: auto;
+    overflow: visible;
+  }
+
+  .renewal-checkout-left {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: auto;
+    overflow: visible;
+    padding-right: 0;
+  }
+
+  .renewal-checkout-right {
+    width: 100%;
+    position: static;
+  }
+
+  .renewal-order-summary {
+    position: static;
+    width: 100%;
+  }
+
+  .renewal-payment-billing-card {
+    padding-bottom: 22px;
+  }
+}
+
+@media (max-width: 600px) {
+  .renewal-checkout-page {
+    top: 64px;
+    padding: 14px 12px 20px;
+  }
+
+  .renewal-checkout-header {
+    margin-bottom: 14px;
+  }
+
+  .renewal-back-button {
+    margin-bottom: 10px;
+    font-size: 11px;
+  }
+
+  .renewal-checkout-header h1 {
+    font-size: 18px;
+  }
+
+  .renewal-checkout-header p {
+    font-size: 11px;
+  }
+
+  .renewal-card,
+  .renewal-payment-billing-card {
+    border-radius: 10px;
+    padding: 16px;
+  }
+
+  .renewal-plan-section {
+    padding: 14px;
+  }
+
+  .renewal-plan-header {
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .renewal-user-info {
+    width: 100%;
+    grid-template-columns: 34px minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 4px;
+  }
+
+  .renewal-avatar {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+  }
+
+  .renewal-user-info h3 {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 13px;
+  }
+
+  .renewal-plan-meta {
+    grid-column: 2;
+    grid-row: 2;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+
+  .renewal-user-info .renewal-user-email {
+    grid-column: 2 !important;
+    grid-row: 3 !important;
+    max-width: 100%;
+  }
+
+  .renewal-user-info > p:not(.renewal-user-email) {
+    grid-column: 2 !important;
+    grid-row: 4 !important;
+    max-width: 100%;
+  }
+
+  .renewal-upgrade-button {
+    flex-shrink: 0;
+    align-self: flex-start;
+    padding: 8px 10px;
+    font-size: 10px;
+  }
+
+  .renewal-payment-billing-card {
+    padding: 16px;
+  }
+
+  .renewal-section-title {
+    font-size: 15px;
+  }
+
+  .renewal-payment-option {
+    height: 48px;
+    padding: 0 12px;
+  }
+
+  .renewal-payment-links {
+    margin-top: 16px;
+    gap: 12px;
+  }
+
+  .renewal-form {
+    gap: 10px;
+  }
+
+  .renewal-input,
+  .renewal-country-wrapper,
+  .renewal-country-select,
+  .renewal-country-select .ant-select-selector {
+    height: 46px !important;
+  }
+
+  .renewal-country-select .ant-select-selector {
+    padding: 15px 36px 0 12px !important;
+  }
+
+  .renewal-terms {
+    margin-top: 18px;
+    align-items: flex-start;
+    font-size: 11px;
+  }
+
+  .renewal-order-summary {
+    padding: 16px;
+    border-radius: 10px;
+  }
+
+  .renewal-order-summary .renewal-section-title {
+    font-size: 16px;
+  }
+
+  .renewal-summary-row {
+    margin-bottom: 12px;
+    font-size: 14px;
+  }
+
+  .renewal-summary-row strong {
+    font-size: 14px;
+  }
+
+  .renewal-summary-total {
+    margin-bottom: 14px;
+    font-size: 15px;
+  }
+
+  .renewal-summary-total strong {
+    font-size: 15px;
+  }
+
+  .renewal-pay-button {
+    height: 44px;
+    font-size: 14px;
+  }
+
+  .renewal-payment-note {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .renewal-checkout-page {
+    padding: 12px 10px 18px;
+  }
+
+  .renewal-checkout-header h1 {
+    font-size: 17px;
+  }
+
+  .renewal-plan-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .renewal-upgrade-button {
+    width: 100%;
+    align-self: stretch;
+  }
+
+  .renewal-user-info {
+    grid-template-columns: 32px minmax(0, 1fr);
+    column-gap: 9px;
+  }
+
+  .renewal-avatar {
+    width: 32px;
+    height: 32px;
+    font-size: 12px;
+  }
+
+  .renewal-user-info h3 {
+    font-size: 12px;
+  }
+
+  .renewal-plan-meta > span:first-child {
+    font-size: 10px;
+  }
+
+  .renewal-current-badge {
+    font-size: 8px;
+    padding: 2px 7px;
+  }
+
+  .renewal-user-info .renewal-user-email,
+  .renewal-user-info > p:not(.renewal-user-email) {
+    font-size: 9px !important;
+  }
+
+  .renewal-card-input-row {
+    grid-template-columns: 1fr;
+  }
+
+  .renewal-payment-links {
+    flex-wrap: wrap;
+  }
+
+  .renewal-summary-row {
+    font-size: 13px;
+  }
+
+  .renewal-summary-row strong {
+    font-size: 13px;
+  }
+
+  .renewal-upgrade-modal .ant-modal {
+    width: calc(100vw - 20px) !important;
+    max-width: calc(100vw - 20px) !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .renewal-checkout-page {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .renewal-card,
+  .renewal-payment-billing-card,
+  .renewal-order-summary {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .renewal-user-info .renewal-user-email,
+  .renewal-user-info > p:not(.renewal-user-email) {
+    max-width: 210px;
+  }
+}

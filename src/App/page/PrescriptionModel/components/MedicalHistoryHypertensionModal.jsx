@@ -13,7 +13,7 @@ export const FAMILY_MEMBERS_OPTIONS = [
   "Uncle",
 ];
 
-const NOTES_MAX = 500;
+const NOTES_MAX = 60;
 
 /**
  * Detail popup for Hypertension from Medical History quick-add row.
@@ -142,6 +142,7 @@ const MedicalHistoryHypertensionModal = ({
               className="mh-t2dm-modal__duration-chip"
               style={{ padding: "0 8px", textAlign: "center", border: "1px solid #1677ff", outline: "none", boxShadow: "none" }}
               value={newMember}
+              maxLength={60}
               onChange={(e) => setNewMember(e.target.value)}
               onBlur={handleAddCustomMember}
               onKeyDown={(e) => { if (e.key === 'Enter') handleAddCustomMember(); }}
@@ -169,6 +170,7 @@ const MedicalHistoryHypertensionModal = ({
           onChange={(e) => setNotes(e.target.value.slice(0, NOTES_MAX))}
           placeholder="Add any additional notes about this symptoms...."
           rows={4}
+          maxLength={NOTES_MAX}
           showCount={false}
         />
         <div className="mh-t2dm-modal__count">

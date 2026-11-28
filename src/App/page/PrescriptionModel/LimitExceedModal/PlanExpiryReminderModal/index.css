@@ -1,0 +1,390 @@
+/* .expiry-reminder-modal .ant-modal-content {
+  padding: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.expiry-reminder-modal .ant-modal-body {
+  padding: 0;
+}
+
+.expiry-reminder-modal .ant-modal-close {
+  top: 14px;
+  right: 14px;
+  width: 30px;
+  height: 30px;
+  color: #8b949c;
+}
+
+.expiry-reminder-modal .ant-modal-close:hover {
+  color: #4e5962;
+  background: transparent;
+}
+
+.expiry-reminder {
+  position: relative;
+  padding: 24px 24px 20px;
+  text-align: center;
+  background: #ffffff;
+  border-radius: 18px;
+}
+
+.expiry-icon-wrapper {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.expiry-icon {
+  font-size: 58px;
+  color: #ff7445;
+  line-height: 1;
+}
+
+.expiry-icon-mark {
+  position: absolute;
+  top: 17px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #ffffff;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.expiry-reminder h2 {
+  margin: 0 32px 10px;
+  color: #172536;
+  font-size: 17px;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+.expiry-description {
+  max-width: 340px;
+  margin: 0 auto 16px;
+  color: #66788a;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.subscription-info {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  margin-bottom: 13px;
+
+  background: #eff8ff;
+  border: 1px solid #b9ddf7;
+  border-radius: 10px;
+
+  text-align: left;
+}
+
+.subscription-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+
+  min-height: 27px;
+}
+
+.subscription-row span {
+  color: #5e7589;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.subscription-row strong {
+  color: #172536;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.subscription-row .expiry-date {
+  color: #ff3030;
+}
+
+.renew-button {
+  width: 100%;
+  height: 34px;
+
+  border: none;
+  border-radius: 6px;
+
+  background: #0864a9;
+  color: #ffffff;
+
+  font-size: 10px;
+  font-weight: 700;
+
+  cursor: pointer;
+
+  transition: background 0.2s ease;
+}
+
+.renew-button:hover {
+  background: #075895;
+}
+
+.remind-button {
+  display: block;
+  width: 100%;
+
+  margin-top: 8px;
+  padding: 3px 0;
+
+  border: none;
+  background: transparent;
+
+  color: #0864a9;
+
+  font-size: 9px;
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+.remind-button:hover {
+  color: #075895;
+}
+
+@media (max-width: 576px) {
+  .expiry-reminder-modal {
+    max-width: calc(100vw - 24px);
+  }
+
+  .expiry-reminder {
+    padding: 22px 18px 18px;
+  }
+
+  .expiry-reminder h2 {
+    margin-left: 15px;
+    margin-right: 15px;
+    font-size: 16px;
+  }
+
+  .subscription-row {
+    gap: 10px;
+  }
+}
+
+ */
+
+
+
+
+
+
+ .expiry-reminder-modal .ant-modal-content {
+  padding: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.expiry-reminder-modal .ant-modal-body {
+  padding: 0;
+}
+
+.expiry-reminder-modal .ant-modal-close {
+  top: 14px;
+  right: 14px;
+  width: 30px;
+  height: 30px;
+  color: #8b949c;
+  z-index: 10;
+}
+
+.expiry-reminder-modal .ant-modal-close:hover {
+  color: #4e5962;
+  background: transparent;
+}
+
+.expiry-reminder {
+  position: relative;
+  padding: 24px 24px 20px;
+  text-align: center;
+  background: #ffffff;
+  border-radius: 18px;
+}
+
+.expiry-icon-wrapper {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.expiry-warning-icon {
+  position: relative;
+  width: 52px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ff7043;
+  clip-path: polygon(
+    50% 0%,
+    96% 88%,
+    90% 100%,
+    10% 100%,
+    4% 88%
+  );
+  filter: drop-shadow(0 2px 2px rgba(255, 112, 67, 0.15));
+}
+
+.expiry-warning-icon::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  background: #ff7043;
+  clip-path: polygon(
+    50% 0%,
+    96% 88%,
+    90% 100%,
+    10% 100%,
+    4% 88%
+  );
+}
+
+.expiry-warning-icon span {
+  position: relative;
+  z-index: 2;
+  margin-top: 6px;
+  color: #ffffff;
+  font-size: 27px;
+  line-height: 1;
+  font-weight: 800;
+  font-family: Arial, sans-serif;
+}
+
+.expiry-reminder h2 {
+  margin: 0 32px 10px;
+  color: #172536;
+  font-size: 20px;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+.expiry-description {
+  max-width: 340px;
+  margin: 0 auto 16px;
+  color: #66788a;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.subscription-info {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  margin-bottom: 13px;
+  background: #eff8ff;
+  border: 1px solid #b9ddf7;
+  border-radius: 10px;
+  text-align: left;
+}
+
+.subscription-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 27px;
+}
+
+.subscription-row span {
+  color: #5e7589;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.subscription-row strong {
+  color: #172536;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.subscription-row .expiry-date {
+  color: #ff3030;
+}
+
+.renew-button {
+  width: 100%;
+  height: 34px;
+  border: none;
+  border-radius: 6px;
+  background: #0864a9;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.renew-button:hover {
+  background: #075895;
+}
+
+.remind-button {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 3px 0;
+  border: none;
+  background: transparent;
+  color: #0864a9;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.remind-button:hover {
+  color: #075895;
+}
+
+@media (max-width: 576px) {
+  .expiry-reminder-modal {
+    max-width: calc(100vw - 24px);
+  }
+
+  .expiry-reminder {
+    padding: 22px 18px 18px;
+  }
+
+  .expiry-icon-wrapper {
+    width: 58px;
+    height: 58px;
+    margin-bottom: 10px;
+  }
+
+  .expiry-warning-icon {
+    width: 48px;
+    height: 44px;
+  }
+
+  .expiry-warning-icon span {
+    font-size: 24px;
+  }
+
+  .expiry-reminder h2 {
+    margin-left: 15px;
+    margin-right: 15px;
+    font-size: 16px;
+  }
+
+  .subscription-row {
+    gap: 10px;
+  }
+}

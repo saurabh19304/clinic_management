@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Popover } from 'antd';
-import axios from 'axios';
+import { fetchPatientPrescriptionHistory } from '../../../services/patientCache';
 import ABHALinkedLogo from '../../../assest/abhalogos/abha_linked_logo.svg';
 import AbhaLinkedPopoverContent from './AbhaLinkedPopoverContent';
 import CreateConsentModal from '../../../page/PatientProfile/CreateConsentModal';
@@ -12,17 +12,17 @@ const AbhaLinkedBadge = ({ patient }) => {
 
   useEffect(() => {
     if (patient?.id) {
-      axios.get('/apiV1/prescription/', { params: { patient: patient?.id } })
-        .then(res => {
-          if (Array.isArray(res.data)) {
-            setPrescriptionCount(res.data.length);
-          } else if (res.data?.count !== undefined) {
-            setPrescriptionCount(res.data.count);
-          } else if (res.data?.results) {
-            setPrescriptionCount(res.data.results.length);
+      fetchPatientPrescriptionHistory(patient.id, { limit: 1 })
+        .then(data => {
+          if (Array.isArray(data)) {
+            setPrescriptionCount(data.length);
+          } else if (data?.count !== undefined) {
+            setPrescriptionCount(data.count);
+          } else if (data?.results) {
+            setPrescriptionCount(data.results.length);
           }
         })
-        .catch(err => console.error("Error fetching prescriptions:", err));
+        .catch(err => console.warn("[AbhaLinkedBadge] Error fetching prescriptions:", err?.message));
     }
   }, [patient?.id]);
 
@@ -77,8 +77,7 @@ const AbhaLinkedBadge = ({ patient }) => {
       open={open}
       onOpenChange={handleOpenChange}
       placement="bottom"
-      overlayStyle={{ borderRadius: '16px' }}
-      overlayInnerStyle={{ borderRadius: '16px', padding: '16px' }}
+      styles={{ body: { borderRadius: '16px', padding: '16px' } }}
     >
       <div style={{ flexShrink: 0, display: "flex", alignItems: "center" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "10px", height: "30px", background: "linear-gradient(90deg, #9DF2C7 0%, #FDF4A6 100%)", borderRadius: "8px", padding: "4px 12px", boxSizing: "border-box", cursor: "pointer" }}>
